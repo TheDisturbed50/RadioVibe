@@ -257,7 +257,7 @@ typedef struct {
 	// copy 60 bytes
 	uint8_t sig_dmr[3];
 	uint8_t sig_fm[3];
-	uint8_t bt_off;			// Settings > Connections > Bluetooth off (board_bt_enable; was reserved11[0]: an
+	uint8_t bt_off;			// Settings > Connections > Bluetooth off (bt_apply; was reserved11[0]: an
 					// older record reads 0, on, as before)
 	// RadioVibe's theme (was reserved11: an older record reads 0, Desktop 95, RadioVibe's default): 0 Desktop 95,
 	// 1 Pixel Pager, 2 Vapor Chrome, 3 one of RadioFoundry's four, which the theme field above then names
@@ -276,6 +276,9 @@ typedef struct {
 	// The FM talk permit tone's own volume (was reserved12: an older record reads 0, as Tone volume): 0 as the other
 	// tones, n the level n - 1 (0-10) of Tone volume's scale
 	uint8_t tpt_volume;
+	// Bluetooth's levels and options (core/bt/bt.h BT_FLAG_*; appended: an older record reads 0, the defaults)
+	uint8_t bt_flags;
+	uint8_t reserved13[3];
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
