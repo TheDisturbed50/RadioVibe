@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 The RadioVibe Authors
 // Home, quick settings and the boot splash, laid out from the display size (docs/ux/information-architecture.md 3, 5;
 // docs/ux/wireframes). Regions top to bottom: status strip, place, talk target, activity, hint row.
 #include <string.h>
@@ -12,6 +13,7 @@
 #include "cjk_font.h"	// CJK_FONT_H: the line height a CJK language needs (CONFIG_LANG_ZH)
 #include "config.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
+#include "settings/settings.h"	// SETTINGS_THEME_VIBE_BASE: the theme values stored (vibe_theme)
 #if CONFIG_DMR_TRUNK
 #include "dmr/trunk/t3_ms.h"	// the engine's states, for the trunked status words
 #endif
@@ -22,7 +24,15 @@ static const font_t *font_largest;	// the large text setting's font (large_font)
 // Colors carry meaning only (P5); every color cue also has a word. On 1 bpp panels everything is ink on paper
 // and pills are inverse video
 ui_colors_t ui_col;
-static uint8_t ui_theme;
+static uint8_t ui_theme;	// dark until the settings are read (the boot splash keeps its own colors); then theirs
+_Static_assert(UI_THEME_DESKTOP95 == SETTINGS_THEME_VIBE_BASE && UI_THEME_COUNT == SETTINGS_THEME_VIBE_BASE +
+	       SETTINGS_VIBE_THEMES, "settings_t.vibe_theme's mapping (core/settings/settings.h)");
+
+// A theme with a light background: accent shades don't read as digits on it
+static bool theme_light(void)
+{
+	return ui_theme == UI_THEME_LIGHT || ui_theme == UI_THEME_DESKTOP95;
+}
 
 static uint8_t ui_accent;	// UI_ACCENT_*
 static bool ui_strip_fill;
@@ -76,7 +86,27 @@ static void accent_apply(void)
 	if (a != UI_ACCENT_DEFAULT) {
 		ui_col.focus = c;
 		ui_col.focus_fg = RGB565(0, 0, 0);
-		ui_col.chnum = ui_theme == UI_THEME_LIGHT ? ui_col.fg : c;	// light shades don't read as digits on white
+		ui_col.chnum = theme_light() ? ui_col.fg : c;	// light shades don't read as digits on white
+		return;
+	}
+	// RadioVibe's themes keep their own strip and focus with the Default highlight. The filled strip's text is
+	// pill_dark_fg (black; white in Desktop 95, whose strip is a navy title bar): 7.5:1 or more on each strip, and
+	// each warning shade 5:1 or more, after RGB565 rounding, as the highlight shades above
+	if (ui_theme == UI_THEME_DESKTOP95) {
+		ui_col.strip_bg = RGB565(0, 0, 128);		// a navy title bar; its text is white here (ui_theme_set)
+		ui_col.strip_warn = RGB565(255, 255, 0);
+		ui_col.focus_fg = RGB565(255, 255, 255);	// white on the navy selection
+		ui_col.chnum = RGB565(0, 0, 128);
+	} else if (ui_theme == UI_THEME_PAGER) {
+		ui_col.strip_bg = RGB565(255, 176, 0);		// amber
+		ui_col.strip_warn = RGB565(0, 40, 152);
+		ui_col.focus_fg = RGB565(0, 0, 0);
+		ui_col.chnum = RGB565(255, 176, 0);
+	} else if (ui_theme == UI_THEME_VAPOR) {
+		ui_col.strip_bg = RGB565(255, 112, 184);	// hot pink, light enough for black text
+		ui_col.strip_warn = RGB565(0, 0, 112);
+		ui_col.focus_fg = RGB565(0, 0, 0);
+		ui_col.chnum = RGB565(0, 212, 255);
 	}
 }
 
@@ -124,6 +154,48 @@ void ui_theme_set(uint8_t theme)
 		ui_col.focus = RGB565(64, 128, 232);
 		ui_col.hint_bg = RGB565(224, 224, 224);
 		ui_col.priv = RGB565(0, 72, 200);
+	} else if (theme == UI_THEME_DESKTOP95) {
+		// RadioVibe Desktop 95: black text on window gray, a navy selection and a navy title bar for the status strip
+		// (accent_apply). The meaning colors are dark enough to read as text on the gray (4.5:1 or more), so the RX and
+		// NO TX pills take white words, as the strip does: pill_dark_fg is white in this theme
+		ui_col.bg = RGB565(192, 192, 192);
+		ui_col.fg = RGB565(0, 0, 0);
+		ui_col.dim = RGB565(64, 64, 64);
+		ui_col.line = RGB565(128, 128, 128);
+		ui_col.tx = RGB565(150, 0, 0);
+		ui_col.rx = RGB565(0, 88, 24);
+		ui_col.warn = RGB565(120, 64, 0);
+		ui_col.pill_dark_fg = RGB565(255, 255, 255);
+		ui_col.idle = RGB565(96, 96, 96);
+		ui_col.focus = RGB565(0, 0, 128);
+		ui_col.hint_bg = RGB565(224, 224, 224);
+		ui_col.priv = RGB565(0, 0, 176);
+	} else if (theme == UI_THEME_PAGER) {
+		// RadioVibe Pixel Pager: amber phosphor on black. TX keeps a red and RX a phosphor green, each with its word
+		ui_col.bg = RGB565(0, 0, 0);
+		ui_col.fg = RGB565(255, 176, 0);
+		ui_col.dim = RGB565(184, 128, 0);
+		ui_col.line = RGB565(80, 56, 0);
+		ui_col.tx = RGB565(224, 28, 14);	// 4.5:1 both as text on black and under the TX pill's white word
+		ui_col.rx = RGB565(48, 200, 88);
+		ui_col.warn = RGB565(255, 224, 96);
+		ui_col.idle = RGB565(96, 68, 0);
+		ui_col.focus = RGB565(255, 176, 0);
+		ui_col.hint_bg = RGB565(32, 22, 0);
+		ui_col.priv = RGB565(96, 200, 255);
+	} else if (theme == UI_THEME_VAPOR) {
+		// RadioVibe Vapor Chrome: chrome white on deep purple, cyan selection, the hot pink strip (accent_apply)
+		ui_col.bg = RGB565(20, 5, 42);
+		ui_col.fg = RGB565(233, 251, 255);
+		ui_col.dim = RGB565(184, 136, 224);
+		ui_col.line = RGB565(80, 32, 112);
+		ui_col.tx = RGB565(224, 28, 14);
+		ui_col.rx = RGB565(40, 200, 150);
+		ui_col.warn = RGB565(255, 227, 110);
+		ui_col.idle = RGB565(96, 48, 136);
+		ui_col.focus = RGB565(0, 212, 255);
+		ui_col.hint_bg = RGB565(43, 10, 71);
+		ui_col.priv = RGB565(176, 160, 255);
 	} else if (theme == UI_THEME_HIGH_CONTRAST) {
 		// High contrast: pure black and white, saturated meaning colors, nothing gray
 		ui_col.bg = RGB565(0, 0, 0);

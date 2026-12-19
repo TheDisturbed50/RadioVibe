@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 The RadioVibe Authors
 // The radio's own settings, kept across power cycles (docs/spec/settings-store.md): where the radio was (zone,
 // channel, VFO), the VFO's settings and the user's preferences. Stored as versioned records appended to a ring of
 // flash sectors (board.flash->map settings area): a record is valid only once its commit word is programmed, so a
@@ -258,7 +259,9 @@ typedef struct {
 	uint8_t sig_fm[3];
 	uint8_t bt_off;			// Settings > Connections > Bluetooth off (board_bt_enable; was reserved11[0]: an
 					// older record reads 0, on, as before)
-	uint8_t reserved11;		// 0
+	// RadioVibe's theme (was reserved11: an older record reads 0, Desktop 95, RadioVibe's default): 0 Desktop 95,
+	// 1 Pixel Pager, 2 Vapor Chrome, 3 one of RadioFoundry's four, which the theme field above then names
+	uint8_t vibe_theme;
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
@@ -368,6 +371,12 @@ static inline void settings_set_aprs_cp_ssid(settings_t *s, uint8_t ssid_plus_1)
 // Each reader has an _of form that takes the field's value, for a caller that read just that field (SETTINGS_FIELD)
 static inline uint8_t settings_theme_of(uint8_t theme) { return theme & SETTINGS_SMALL_MASK; }
 static inline uint8_t settings_theme(const settings_t *s) { return settings_theme_of(s->theme); }
+// vibe_theme: RadioVibe's own themes come first; SETTINGS_VIBE_CLASSIC hands over to the theme field
+#define SETTINGS_VIBE_THEMES	3u
+#define SETTINGS_VIBE_CLASSIC	3u
+// The UI's value (Settings > Display > Theme) of RadioVibe's first theme: the classic four are 0..3, Desktop 95 is
+// 4, then Pixel Pager and Vapor Chrome (UI_THEME_DESKTOP95 in core/ui/ui_screens.h, checked there)
+#define SETTINGS_THEME_VIBE_BASE	4u
 static inline uint8_t settings_updown_home_of(uint8_t updown_home)
 {
 	return (updown_home & 3u) <= 2u ? updown_home & 3u : 0;

@@ -4,7 +4,7 @@
 """Write an application image to an Ailunce (Retevis) HA2 through its vendor bootloader.
 
 The bootloader ("HA2 Radio IAP Application") starts when the radio is powered on with PTT and PF1 held (the LED turns
-red) and talks on the K1 programming cable at 115200 8N1. It prints a menu; "1111" selects the download, after which
+red) and talks on the programming cable (or an adapter to it) at 115200 8N1. It prints a menu; "1111" selects the download, after which
 it asks for a file the YMODEM way, with repeated 'C'. The transfer is YMODEM with 1 KB blocks (STX), the header block
 1 KB too, and one difference from the standard: the CRC-16 (XMODEM polynomial) goes low byte first. After the header
 the bootloader erases the application area (0x08004000 up), which takes seconds. The file ends with EOT, EOT and a
@@ -192,7 +192,7 @@ def flash(port, img, name, log=print, reboot=True, progress=None):
                 break
     if not ready:
         raise Ha2Error("the radio never asked for a file. Power it on with PTT and PF1 held (red LED), and check the "
-                       "port is the K1 programming cable's")
+                       "port is the programming cable's")
     named = family_check(link.seen)
     log("bootloader: HA2" if named else "note: the bootloader did not print its name; going by the image checks")
 
@@ -416,7 +416,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("image", nargs="?")
-    ap.add_argument("--port", help="the K1 cable's serial port (COM5, /dev/ttyUSB0)")
+    ap.add_argument("--port", help="the programming cable's serial port (COM5, /dev/ttyUSB0)")
     ap.add_argument("--no-reboot", action="store_true", help="stay in the bootloader after writing")
     ap.add_argument("--dry-run", action="store_true", help="check the image and stop")
     ap.add_argument("--selftest", action="store_true", help="run against a simulated bootloader")
