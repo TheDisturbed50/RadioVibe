@@ -517,6 +517,9 @@ typedef enum {
 	// SmartBeaconing 0/1, KISS on the host port 0/1, the speaker off on the APRS frequency 0/1
 	UI_SET_APRS_BEACONS, UI_SET_APRS_POWER, UI_SET_APRS_INTERVAL, UI_SET_APRS_SMART, UI_SET_APRS_KISS,
 	UI_SET_APRS_MUTE,
+	// The fixed position's altitude in meters, POSITION_ALT_NONE = not set (Settings > Location > Fixed position;
+	// position_cfg_t.fix_alt_m). Satellite passes need it
+	UI_SET_POS_FIXED_ALT,
 	UI_SET_COUNT
 } ui_setting_t;
 _Static_assert(UI_SET_COUNT <= 255, "a setting's id is a byte (ui_set_row_t.id, the codeplug key registry)");
