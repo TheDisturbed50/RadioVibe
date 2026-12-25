@@ -86,7 +86,7 @@ typedef enum {
 	SDIO2_IRQn = 60,
 	I2C3_EV_IRQn = 61,
 	I2C3_ER_IRQn = 62,
-	SPI4_IRQn = 63,		// SPI4 (APB1 + 0x4000): the HA2's display bus
+	SPI4_IRQn = 63,		// SPI4 (APB1 + 0x4000)
 	CAN1_TX_IRQn = 68,	// Artery: CAN2_TX (64..67 are reserved)
 	CAN1_RX0_IRQn = 69,
 	CAN1_RX1_IRQn = 70,
@@ -100,8 +100,7 @@ typedef enum {
 	UART7_IRQn = 78,	// Artery: UART8
 } IRQn_Type;
 
-// Vector table length: 16 core entries and 80 device entries, as the HA2's stock image lays its table out (the
-// entries from 0x08004040 to 0x0800417C, then code)
+// Vector table length: 16 core entries and 80 device entries, as Artery's own start-up files lay the table out
 #define AT32A_IRQ_COUNT		80
 
 #define __CM4_REV		0x0001u
@@ -402,7 +401,7 @@ typedef struct {
 #define DMA_CHCTL_PRIO_HIGH	(2u << 12)
 #define DMA_INTC_ALL(c)		(0xFu << (4u * (c)))
 
-// SPI4 (Artery's APB1 SPI at 0x40004000; the GD32F303 has none there): the HA2's display bus (stock image: one-byte
+// SPI4 (Artery's APB1 SPI at 0x40004000; the GD32F303 has none there): a display bus (one-byte
 // writes, waiting on sts bit 1, TDBE)
 #define SPI4_BASE		0x40004000u
 

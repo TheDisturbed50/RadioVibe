@@ -4,8 +4,7 @@
 // differences (at32f403a.h): the PLL multiplier's high bits at 29..30, pllrange at 31 for a PLL over 72 MHz, the USB
 // divider's high bit at 27, and no high-driver mode. A switch to a system clock above 108 MHz goes through the auto
 // step mode (MISC3), which ramps the clock so the supply doesn't dip. AHB and APB2 run at the core clock, at most
-// 120 MHz on APB2; APB1 at half. The HA2's stock image runs the core at 72 MHz (HEXT x 9), with the PLL range bit
-// clear, which fits an 8 MHz crystal
+// 120 MHz on APB2; APB1 at half. 72 MHz from an 8 MHz crystal (HEXT x 9) leaves the PLL range bit clear
 #include "platform.h"
 #include "../cortexm/dwt_clock.h"
 

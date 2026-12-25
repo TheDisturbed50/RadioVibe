@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioVibe Authors
+# The HA2's registry entry (tools/boards.py, docs/dev/adding-a-radio.md). Build facts stay in board.mk and config.mk,
+# the memory layout in boards/ha2/memory.ld.
+
+id = "ha2"
+name = "Ailunce HA2"
+maker = "Ailunce"
+model = "HA2"
+also = ["Retevis HA2"]
+kind = "handheld"
+# where the radio appears in the site's lists (the lowest: the home page's radio)
+order = 30
+# the sixth character of the APRS tocall (docs/spec/aprs.md 4.2): one per radio, never reused
+aprs_tocall = "H"
+
+# One-line summaries for the site and the generated tables
+[hardware]
+cpu = "AT32F403A"
+bands = "136-174 / 400-520 MHz"
+power = "up to 5 W"
+display = "1.77\" color, 160 × 128"
+gallery = "160x128"
+clock = { rtc = "unknown", note = "the AT32F403A RTC on the 32.768 kHz crystal the stock firmware starts; whether a backup supply keeps it through power-off is not known" }
+
+[status]
+level = "bring-up"
+summary = """\
+RadioVibe bring-up: display, keypad, side keys, channel knob, backlight and battery reading. Receive and transmit are \
+not written yet, and settings are not stored."""
+release = "testing"
+
+# The vendor bootloader (0x08000000..0x08003FFF) is never written; its update mode writes the image to 0x08004000
+[flash]
+family = "ymodem-iap"
+keep_codec = false
+stock_versions = ["V1.00.07.007"]
+backup = { stock = "none", rfoundry = "none", spi_size = 0 }
+
+# What no tool erases or writes, as offsets in the program flash
+[[flash.protect]]
+mem = "progmem"
+start = 0x0
+end = 0x4000
+what = "the vendor bootloader and its update mode"
+
+[flash.bootloader]
+hold = ["ptt", "sk1"]
+steps = [
+	"Turn the radio off and connect the programming cable.",
+	"Hold PTT and side key 1 (PF1) and turn the radio on. The LED lights red and the screen stays dark.",
+]
+
+# How the site draws the radio
+[frame]
+shape = "handheld"
+body = "#1b1c1e"
+accent = "#f07020"
+lens = [16, 12]

@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioVibe Authors
+// Ailunce (Retevis) HA2: the board's private declarations and its keys
+#ifndef HA2_H
+#define HA2_H
+
+#include <stdint.h>
+#include <stdbool.h>
+#include "hal_display.h"
+#include "hal_input.h"
+#include "hal_power.h"
+#include "hal_radio.h"
+#include "hal_stream.h"
+
+// The key scan's bits (input_ha2.c): the keypad matrix in the stock key-ID order (ID n is bit n - 1: 0 is ID 1),
+// then the four direct keys. The names are the drawing's key ids (docs/dev/adding-a-radio.md, The drawing)
+enum {
+	KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9,
+	KEY_STAR, KEY_HASH, KEY_UP, KEY_DOWN, KEY_MENU, KEY_EXIT,
+	KEY_PTT, KEY_SK1, KEY_SK2, KEY_TK,
+	KEY_COUNT
+};
+_Static_assert(KEY_COUNT <= 32, "the key scan is a 32-bit mask");
+
+extern const hal_display_t ha2_display;
+extern const hal_input_t ha2_input;
+extern const hal_power_t ha2_power;
+extern const hal_radio_t ha2_radio;
+extern const hal_stream_t ha2_host_uart;
+
+// The backlight, 0-100 % (power_ha2.c): the PWM duty on PA2
+void ha2_backlight(uint8_t percent);
+// A speaker mic or headset is plugged in (power_ha2.c)
+bool ha2_mic_plugged(void);
+// The charger: plugged in, and whether its status pin says it is charging (power_ha2.c)
+bool ha2_charger_in(void);
+bool ha2_charging(void);
+// Every RF output to the state the stock firmware sets at power-on: transmitter, PA and RF switches off
+void ha2_rf_safe(void);
+uint16_t ha2_rf_chip_id(void);
+void ha2_diag_reset(void);
+bool ha2_diag_line(uint8_t i, char *buf, uint8_t len);
+
+#endif

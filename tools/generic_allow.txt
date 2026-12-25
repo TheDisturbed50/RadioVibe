@@ -143,3 +143,7 @@ site/tests/stocklayouts.test.mjs a build named by its stock file in a comment
 
 # One section of a generic doc that names radios on purpose (owner-approved): path#anchor, that section only.
 docs/spec/sfr.md#6-known-issues-by-radio the per-radio known issues of the experimental standalone SFR
+
+# A vendor bootloader's own flasher: the loader's menu text names the radio, and the tool checks it so it never writes
+# another model (HA1G / HA1UV) by mistake.
+tools/ha2_ymodem.py the vendor bootloader's menu names the radio; the tool matches it to refuse other models

@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioVibe Authors
+// Ailunce (Retevis) HA2 pin map: AT32F403AVGT7. Each line says where the fact comes from: the stock V1.00.07.007
+// image (its GPIO set-up, read statically), or the bring-up probes on a radio (PROBE1-PROBE7, 2026-12-25). Pin names
+// are the part's (PA0 ..); the platform's GPIO, timer and USART names count from 0 as the GD32 parts do (its USART0
+// is the part's USART1, TIMER1 its TMR2).
+#ifndef HA2_PINS_H
+#define HA2_PINS_H
+
+#include "mcu_io.h"
+
+// ST7735S 160x128 on the part's SPI4, remapped (stock SPI4_GMUX_0001: SCK PE11, MOSI PE14), with CS, D/C and reset
+// on GPIO (stock 0x080A5F9C; the probes drew with this)
+#define PIN_LCD_SCK		GPIOE, MCU_PIN(11)
+#define PIN_LCD_MOSI		GPIOE, MCU_PIN(14)
+#define PIN_LCD_CS		GPIOE, MCU_PIN(12)
+#define PIN_LCD_DC		GPIOE, MCU_PIN(13)	// high = data
+#define PIN_LCD_RESET		GPIOE, MCU_PIN(10)
+// Backlight: PWM on PA2, the part's TMR2 channel 3, active high (stock 0x0803EBB0; PROBE4 lit the screen with it)
+#define PIN_BACKLIGHT		GPIOA, MCU_PIN(2)
+
+// BK4819 on its 3-wire bus (stock register writer 0x08064B80)
+#define PIN_RF_SCK		GPIOD, MCU_PIN(0)
+#define PIN_RF_SDATA		GPIOD, MCU_PIN(1)
+#define PIN_RF_SCN		GPIOD, MCU_PIN(2)
+
+// Keypad: a 4x4 matrix scanned in both directions (stock 0x0802AA98, pin tables in its start-up data; PROBE6)
+#define KP_A0			GPIOE, MCU_PIN(9)
+#define KP_A1			GPIOE, MCU_PIN(8)
+#define KP_A2			GPIOE, MCU_PIN(7)
+#define KP_A3			GPIOB, MCU_PIN(2)
+#define KP_B0			GPIOB, MCU_PIN(1)
+#define KP_B1			GPIOB, MCU_PIN(0)
+#define KP_B2			GPIOC, MCU_PIN(5)
+#define KP_B3			GPIOC, MCU_PIN(4)
+// Direct keys, low when pressed, pull-ups (stock 0x08026314; PROBE6). The speaker mic's PTT is on PD8 too (PROBE7)
+#define PIN_KEY_PTT		GPIOD, MCU_PIN(8)
+#define PIN_KEY_SK1		GPIOD, MCU_PIN(9)
+#define PIN_KEY_SK2		GPIOD, MCU_PIN(10)
+#define PIN_KEY_TK		GPIOE, MCU_PIN(4)	// the orange alert key on top
+// Channel knob: quadrature encoder, half a cycle per click (stock EXINT2 / EXINT3, decoder 0x0801901C; PROBE7:
+// clockwise moves PE2 first)
+#define PIN_ENC_A		GPIOE, MCU_PIN(2)
+#define PIN_ENC_B		GPIOE, MCU_PIN(3)
+// Speaker mic or headset plugged in: low (PROBE7). A floating input in stock: the jack pulls it
+#define PIN_MIC_DETECT		GPIOB, MCU_PIN(9)
+
+// Power: battery on PC0 (ADC channel 10), the charger's input on PC1 (channel 11), the charger's status on PC2
+// (stock 0x08024328, 0x0800EC9C; PROBE7)
+#define PIN_BATTERY		GPIOC, MCU_PIN(0)
+#define ADC_CH_BATTERY		10u
+#define PIN_CHARGER_IN		GPIOC, MCU_PIN(1)
+#define ADC_CH_CHARGER		11u
+#define PIN_CHARGE_STATUS	GPIOC, MCU_PIN(2)
+// The Bluetooth module's supply, on with USART2 (stock 0x08046AAC). Held off: no Bluetooth glue yet
+#define PIN_BT_POWER		GPIOA, MCU_PIN(8)
+// PB4: driven from a user setting in stock (0x0802468C), low after its board set-up (0x08024FC8); held low
+#define PIN_PB4			GPIOB, MCU_PIN(4)
+
+// The programming cable: the part's USART1 on PA9 (TX) / PA10 (RX), 115200 8N1, as the vendor bootloader uses it
+#define PIN_HOST_TX		GPIOA, MCU_PIN(9)
+#define PIN_HOST_RX		GPIOA, MCU_PIN(10)
+
+#endif

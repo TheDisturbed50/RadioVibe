@@ -70,6 +70,8 @@ FAMILIES = {
     "anytone-update": {"link": "usb", "needs": (), "web": "anytone-update", "update_mode": "anytone"},	# the vendor
     # update mode on the radio's own USB serial port, which writes the image itself
     # (tools/rfoundry/rfoundry/anytone.py)
+    "ymodem-iap": {"link": "serial-cable", "needs": (), "web": "ymodem-iap", "update_mode": "ymodem"},	# a vendor
+    # IAP loader on the cable that takes the image by YMODEM-1K (the radio's flasher in tools/ names its menu)
     "boot-rom": {"link": "serial-cable", "needs": (), "web": "c7000-stub", "update_mode": None},	# no vendor loader:
     # the SoC's boot ROM serial window on the cable at every power-on, through the RAM stub
 }

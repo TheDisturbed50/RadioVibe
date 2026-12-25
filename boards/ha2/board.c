@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioVibe Authors
+// Ailunce (Retevis) HA2: the board descriptor, its keys and its start-up.
+//
+// Bring-up stage (docs/dev/adding-a-radio.md, bring-up order 1-3): the display, keys, knob, backlight, battery and
+// the host port on the programming cable run; the BK4819 is only read (radio_ha2.c), so nothing receives or
+// transmits yet, and nothing is stored (no flash interface: settings and channels live in RAM until the 128 KB
+// EEPROM's driver and layout are written, and the stock codeplug in it is never touched). Every band is receive only.
+#include "board.h"
+#include "config.h"
+#include "ha2.h"
+#include "pins.h"
+#include "mcu_io.h"
+#include "hal_time.h"
+
+// The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). Receive only in this image
+static const band_t bands[] = {
+	{ 136000000, 174000000, false },
+	{ 400000000, 520000000, false },
+};
+
+// Ailunce's power levels for the HA2 (low, middle, high); nothing transmits yet, so they only label the setting
+static const char *const power_names[] = { "L", "M", "H" };
+
+#if CONFIG_DMR_EMERGENCY
+#define TK_ACTION	ACT_EMERGENCY
+#else
+#define TK_ACTION	ACT_USER_3
+#endif
+
+// The five key rules (docs/ux/principles.md): MENU is Ok, EXIT is Back, the arrows move (and repeat), * is Quick and #
+// the context menu (and send their DTMF digits while PTT is held), the digits type. Side key 1 is Monitor, side key 2
+// and the alert key are assignable (side_keys below)
+static const keymap_entry_t keymap[] = {
+	{ KEY_MENU, ACT_SELECT, ACT_SELECT, false, false, 0 },
+	{ KEY_EXIT, ACT_BACK, ACT_BACK, false, false, 0 },
+	{ KEY_UP, ACT_NAV_UP, ACT_NAV_UP, false, true, 0 },
+	{ KEY_DOWN, ACT_NAV_DOWN, ACT_NAV_DOWN, false, true, 0 },
+	{ KEY_STAR, ACT_QUICK, ACT_QUICK, false, false, '*' },
+	{ KEY_HASH, ACT_CONTEXT, ACT_CONTEXT, false, false, '#' },
+	{ KEY_0, ACT_DIGIT_0, ACT_DIGIT_0, false, false, 0 },
+	{ KEY_1, ACT_DIGIT_1, ACT_DIGIT_1, false, false, 0 },
+	{ KEY_2, ACT_DIGIT_2, ACT_DIGIT_2, false, false, 0 },
+	{ KEY_3, ACT_DIGIT_3, ACT_DIGIT_3, false, false, 0 },
+	{ KEY_4, ACT_DIGIT_4, ACT_DIGIT_4, false, false, 0 },
+	{ KEY_5, ACT_DIGIT_5, ACT_DIGIT_5, false, false, 0 },
+	{ KEY_6, ACT_DIGIT_6, ACT_DIGIT_6, false, false, 0 },
+	{ KEY_7, ACT_DIGIT_7, ACT_DIGIT_7, false, false, 0 },
+	{ KEY_8, ACT_DIGIT_8, ACT_DIGIT_8, false, false, 0 },
+	{ KEY_9, ACT_DIGIT_9, ACT_DIGIT_9, false, false, 0 },
+	{ KEY_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
+	{ KEY_SK1, ACT_MONITOR, ACT_MONITOR, true, false, 0 },
+	{ KEY_SK2, ACT_USER_1, ACT_USER_2, false, false, 0 },
+	{ KEY_TK, TK_ACTION, TK_ACTION, false, false, 0 },
+};
+
+static const uint8_t side_keys[] = { KEY_SK1, KEY_SK2, KEY_TK };
+static const char *const side_key_names[] = { "SK1", "SK2", "TK" };
+
+const board_t board = {
+	.name = "HA2",
+	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT,
+	.bands = bands,
+	.band_count = sizeof(bands) / sizeof(bands[0]),
+	.power_count = sizeof(power_names) / sizeof(power_names[0]),
+	.power_names = power_names,
+	.power_default = 0,
+	.display = &ha2_display,
+	.input = &ha2_input,
+	.keymap = keymap,
+	.keymap_len = sizeof(keymap) / sizeof(keymap[0]),
+	.side_keys = side_keys,
+	.side_key_names = side_key_names,
+	.side_key_count = sizeof(side_keys),
+	.quick_label = "*",
+	.context_label = "#",
+	.lock_label = "#",
+	.radio = &ha2_radio,
+	.power = &ha2_power,
+	.host_port = &ha2_host_uart,
+	.system = &mcu_system,
+#if CONFIG_DIAG
+	.diag_line = ha2_diag_line,
+	.diag_reset = ha2_diag_reset,
+#endif
+	// 2-cell Li-ion: about 10 % and 0 % on power_ha2.c's 6.8-8.3 V scale
+	.battery_low_mv = 6950,
+	.battery_critical_mv = 6800,
+};
+
+#define CRYSTAL_HZ	8000000u
+#define CORE_HZ		72000000u	// the stock firmware's clock (HEXT x 9; stock 0x080A7E78)
+
+// The stock firmware's power-on output levels (its GPIO set-up, 0x08016348): every output low but PD12 (the receive
+// side of the PD4 / PD12 pair), then PB4 low (0x08024FC8). Among them are the transmitter's, the PA's and the RF
+// switches' controls (which line is which isn't known yet), so this is the safe state: nothing keyed. PA2 is the
+// backlight (power_ha2.c sets it up) and PA8 the Bluetooth module's supply, held off
+void ha2_rf_safe(void)
+{
+	mcu_pin_force(GPIOE, MCU_PIN(0) | MCU_PIN(1) | MCU_PIN(15), false);
+	mcu_pin_force(GPIOB, MCU_PIN(3) | MCU_PIN(4) | MCU_PIN(5) | MCU_PIN(6) | MCU_PIN(7) | MCU_PIN(8), false);
+	mcu_pin_force(GPIOC, MCU_PIN(3) | MCU_PIN(7) | MCU_PIN(10) | MCU_PIN(12), false);
+	mcu_pin_force(GPIOD, MCU_PIN(4), false);
+	mcu_pin_force(GPIOD, MCU_PIN(12), true);
+	mcu_pin_force(GPIOA, MCU_PIN(1) | MCU_PIN(4) | MCU_PIN(5) | MCU_PIN(7) | MCU_PIN(8) | MCU_PIN(15), false);
+}
+
+void board_rf_safe(void)
+{
+	ha2_rf_safe();
+}
+
+void board_early_init(void)
+{
+	mcu_clock_init(CRYSTAL_HZ, CORE_HZ);
+	mcu_jtag_release();	// SWD stays; PA15, PB3 and PB4 become GPIO, as in stock
+	ha2_rf_safe();		// again, now that the JTAG pins are free
+}
+
+void board_init(void)
+{
+	ha2_power.init();	// the backlight's timer before the display turns it on
+}

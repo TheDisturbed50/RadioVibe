@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioVibe Authors
+# Ailunce (Retevis) HA2 (handheld): Artery AT32F403AVGT7 (Cortex-M4F, 1 MB flash, 224 KB SRAM as the stock firmware
+# sets it up), one BK4819 (direct conversion), ST7735S 160x128 on SPI4, a 128 KB I2C EEPROM (bit-banged, PB14 / PB15),
+# a Bluetooth module on USART2. No DMR. The PC link is the programming cable on USART1 (PA9 / PA10)
+PLATFORM   := at32f403a
+MCU        := at32f403a
+# The vendor bootloader holds 0x08000000..0x08003FFF and starts the application at 0x08004000; its update mode
+# (PTT + PF1 at power-on, YMODEM on the cable: tools/ha2_ymodem.py) writes the image there and never itself
+APP_BASE   := 0x08004000
+BOARD_DIRS := boards/ha2 drivers/display/st7735 drivers/input/quadrature drivers/rf/rfbus
+# The 160x128 panel in 16 colors: the 4 bpp frame buffer is 10240 B and 128 rows (as the other 160x128 radios)
+MCU_DEFS   += -DGFX_INDEXED=1 -DGFX_FB_BYTES=10240u -DGFX_MAX_ROWS=128u
