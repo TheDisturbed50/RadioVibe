@@ -89,6 +89,7 @@ const board_t board = {
 	.side_key_count = sizeof(side_keys),
 	.quick_label = "*",
 	.context_label = "#",
+	.ok_label = "Menu",	// the select key is printed MENU: the hints' "OK" names it
 	.lock_label = "#",
 	.radio = &ha2_radio,
 	.power = &ha2_power,

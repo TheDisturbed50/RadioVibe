@@ -211,6 +211,17 @@ static void draw_status(const ui_position_t *p, int y)
 			if (!row(&y, "   ", buf, ui_col.dim))
 				return;
 		}
+		if (p->utc_hms != 0xFFFFFFFFu) {	// the time of the last fix, ahead of altitude, speed and dilution so a
+							// short panel (160x128) shows it too; stale once the fix is lost
+			sb_init(&b, buf, sizeof buf);
+			sb_u32(&b, p->utc_hms / 10000u, 2);
+			sb_chr(&b, ':');
+			sb_u32(&b, p->utc_hms / 100u % 100u, 2);
+			sb_chr(&b, ':');
+			sb_u32(&b, p->utc_hms % 100u, 2);
+			if (!row(&y, "UTC", buf, ui_col.fg))
+				return;
+		}
 		if (p->alt_ok) {
 			sb_init(&b, buf, sizeof buf);
 			sb_i32(&b, p->alt_m);
@@ -235,15 +246,6 @@ static void draw_status(const ui_position_t *p, int y)
 		sb_dop(&b, p->hdop10);
 		if (!row(&y, "HDOP", buf, ui_col.fg))
 			return;
-	}
-	if (p->fix && p->utc_hms != 0xFFFFFFFFu) {	// the time of the last fix: stale once it's lost
-		sb_init(&b, buf, sizeof buf);
-		sb_u32(&b, p->utc_hms / 10000u, 2);
-		sb_chr(&b, ':');
-		sb_u32(&b, p->utc_hms / 100u % 100u, 2);
-		sb_chr(&b, ':');
-		sb_u32(&b, p->utc_hms % 100u, 2);
-		row(&y, "UTC", buf, ui_col.fg);
 	}
 }
 

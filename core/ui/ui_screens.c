@@ -778,7 +778,8 @@ static bool board_has_digits(void)
 static const char *key_names(const char *text, char *out, size_t cap, bool hint)
 {
 	bool digits = board_has_digits() || !hint;
-	if (text == NULL || cap == 0 || (digits && board.quick_label == NULL && board.context_label == NULL))
+	if (text == NULL || cap == 0 ||
+	    (digits && board.quick_label == NULL && board.context_label == NULL && board.ok_label == NULL))
 		return text;
 	size_t n = 0;
 	for (const char *p = text; *p && n + 1 < cap; p++) {
@@ -793,7 +794,20 @@ static const char *key_names(const char *text, char *out, size_t cap, bool hint)
 				p += 2;
 			continue;
 		}
-		bool alone = (p == text || p[-1] == ' ' || alt_mark(p[-1])) && (p[1] == 0 || p[1] == ' ' || alt_mark(p[1]));
+		bool before = p == text || p[-1] == ' ' || alt_mark(p[-1]);
+		if (board.ok_label != NULL && before && p[0] == 'O' && p[1] == 'K' &&
+		    (p[2] == 0 || p[2] == ' ' || alt_mark(p[2]))) {
+			// The SELECT key's own name; "OK Menu" with a key printed "Menu" says it once
+			size_t ln = strlen(board.ok_label);
+			for (const char *sub = board.ok_label; *sub && n + 1 < cap; sub++)
+				out[n++] = *sub;
+			p++;
+			if (p[1] == ' ' && strncmp(p + 2, board.ok_label, ln) == 0 &&
+			    (p[2 + ln] == 0 || p[2 + ln] == ' ' || alt_mark(p[2 + ln])))
+				p += 1 + ln;
+			continue;
+		}
+		bool alone = before && (p[1] == 0 || p[1] == ' ' || alt_mark(p[1]));
 		bool held = p - text >= 5 && memcmp(p - 5, "hold ", 5) == 0 && board.lock_label != NULL;
 		const char *sub = !alone ? NULL : *p == '*' ? (held ? board.lock_label : board.quick_label) :
 			*p == '#' ? board.context_label : NULL;

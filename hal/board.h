@@ -135,6 +135,9 @@ typedef struct {
 	// Optional: the key whose hold sends QUICK (the key lock) when it isn't the quick_label key ("MENU"), for the hints'
 	// "hold *"; NULL: quick_label
 	const char *lock_label;
+	// Optional: the SELECT key's name as printed on the radio when it isn't "OK" ("Menu"), for every "OK" that stands
+	// alone in a hint or toast; a hint group that then names it twice ("OK Menu" on Home) keeps one. NULL: "OK"
+	const char *ok_label;
 	// The key lock is long BACK from Home (long BACK unlocks it, as long QUICK still does), for a radio whose OK key's
 	// hold is held OK (the save) rather than long QUICK; long BACK elsewhere still goes Home. false: long QUICK only
 	bool lock_on_back;
