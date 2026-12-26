@@ -903,13 +903,35 @@ void ui_draw_hint(const char *text, bool toast)
 
 // --- boot splash ---
 
-// The mark: RadioVibe's sunset. A striped sun sinking behind a neon horizon, over a grid floor running to it. It is
+// The mark: RadioVibe's sunset. A striped sun sinking behind a neon horizon, over a grid floor running to it, with a
+// handheld's dark silhouette standing in front (a rugged handheld's outline: antenna at the left, the channel and volume knobs
+// beside it, the alert key at the right; a dim screen so it reads as a radio). It is
 // drawn per pixel from shapes laid out on a 1024 grid (the sun's center 512,452, radius 400; the horizon at 712), so it
 // scales to every display class with no bitmap. Five flat colors fit the 16-entry palette of a 4 bpp panel. On a 1 bpp
-// panel everything is ink; a small mark has fewer stripes and grid lines, so the strokes stay a pixel or more
+// panel everything is ink and the silhouette is cut out of it, outlined; a small mark has fewer stripes and grid lines,
+// so the strokes stay a pixel or more
 
 static const color_t SUN_TOP = RGB565(255, 214, 64), SUN_MID = RGB565(255, 128, 64), SUN_LOW = RGB565(255, 61, 154),
-	NEON = RGB565(0, 213, 255), DUSK = RGB565(70, 24, 110);
+	NEON = RGB565(0, 213, 255), DUSK = RGB565(70, 24, 110), SHADE = RGB565(16, 6, 28);
+
+static bool in_rrect(int px, int py, int x, int y, int w, int h, int r)
+{
+	if (px < x || px >= x + w || py < y || py >= y + h)
+		return false;
+	int cx = px < x + r ? x + r : px >= x + w - r ? x + w - r - 1 : px;
+	int cy = py < y + r ? y + r : py >= y + h - r ? y + h - r - 1 : py;
+	return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
+}
+
+// The handheld, grown by g grid units on every side (the 1 bpp outline): body, antenna, knobs, alert key
+static bool in_radio(int X, int Y, int g)
+{
+	return in_rrect(X, Y, 358 - g, 330 - g, 308 + 2 * g, 540 + 2 * g, 56 + g) ||	// body
+	       in_rrect(X, Y, 378 - g, 96 - g, 70 + 2 * g, 260 + 2 * g, 32 + g) ||	// antenna
+	       in_rrect(X, Y, 470 - g, 252 - g, 72 + 2 * g, 100 + 2 * g, 16 + g) ||	// channel knob
+	       in_rrect(X, Y, 560 - g, 272 - g, 62 + 2 * g, 80 + 2 * g, 16 + g) ||	// volume knob
+	       in_rrect(X, Y, 650 - g, 360 - g, 36 + 2 * g, 120 + 2 * g, 12 + g);	// alert key at the side
+}
 
 #define MARK_HORIZON	712
 #define MARK_FLOOR	1000
@@ -919,6 +941,13 @@ static int mark_color(int X, int Y, bool mono, bool small)
 {
 	color_t ink = ui_col.fg;
 	int dx = X - 512, dy = Y - 452;
+	if (in_radio(X, Y, 0)) {
+		if (mono)
+			return small ? -1 : in_rrect(X, Y, 396, 392, 232, 168, 16) ? ink : -1;	// a cut-out, the screen inked
+		return in_rrect(X, Y, 396, 392, 232, 168, 16) ? DUSK : SHADE;
+	}
+	if (mono && in_radio(X, Y, small ? 40 : 26))
+		return ink;	// the outline that keeps the cut-out visible where it stands on paper
 	if (Y < MARK_HORIZON - 12) {
 		if (dx * dx + dy * dy > 400 * 400)
 			return -1;
