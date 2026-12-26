@@ -937,12 +937,25 @@ static bool in_rrect(int px, int py, int x, int y, int w, int h, int r)
 	return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
 }
 
+// A flare from y0 to y1 about the center x cx: w0 wide at the top, w1 at the bottom, widening slowly first and quickly
+// at the end (a curved neck, its width growing with the square of the way down; grown by g on every side)
+static bool in_flare(int px, int py, int cx, int y0, int y1, int w0, int w1, int g)
+{
+	if (py < y0 - g || py >= y1 + g)
+		return false;
+	int len = y1 - y0, t = py < y0 ? 0 : py >= y1 ? len : py - y0;
+	int half = (w0 + (w1 - w0) * t / len * t / len) / 2 + g;
+	return px >= cx - half && px < cx + half;
+}
+
 // The handheld, grown by g grid units on every side (the 1 bpp outline), drawn after RadioVibe's own radio: a tall,
 // narrow body with gently rounded corners; on its top the ridged channel knob at the left (its wider collar below), the
-// volume knob beside it, the small top key, and the long antenna at the right, its tip rounded
+// volume knob beside it, the small top key, and the long antenna at the right, its tip rounded, its neck flaring out
+// into the body
 static bool in_radio(int X, int Y, int g)
 {
 	return in_rrect(X, Y, 413 - g, 355 - g, 214 + 2 * g, 525 + 2 * g, 22 + g) ||	// body
+	       in_flare(X, Y, 594, 250, 358, 36, 66, g) ||				// the antenna's flared neck
 	       in_rrect(X, Y, 576 - g, 104 - g, 36 + 2 * g, 262 + 2 * g, 18 + g) ||	// antenna
 	       in_rrect(X, Y, 432 - g, 300 - g, 36 + 2 * g, 32 + 2 * g, 8 + g) ||	// channel knob, ridged top
 	       in_rrect(X, Y, 426 - g, 326 - g, 48 + 2 * g, 34 + 2 * g, 6 + g) ||	// ... its collar
