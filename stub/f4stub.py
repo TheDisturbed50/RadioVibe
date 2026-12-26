@@ -457,6 +457,19 @@ def a4_sectors(flash_kb=1024):
     return [(i, FLASH_BASE + i * A4_SECTOR, A4_SECTOR) for i in range(n)]
 
 
+# The SRAM end of a target whose parts run with more than the first 128 KB: the AT32F403A has 224 KB once its option
+# byte says so, as the HA2's vendor bootloader sets it up (stack top 0x2002AE88)
+SRAM_END = {"at32f403a": 0x20038000}
+
+
+def sram_stack_ok(target, sp):
+    """An initial stack pointer the target's bootloader would start: in SRAM. A target in SRAM_END: up to its end,
+    word aligned; the others: in the first 128 KB, as before"""
+    if target in SRAM_END:
+        return 0x20000000 < sp <= SRAM_END[target] and sp % 4 == 0
+    return sp & 0x2FFE0000 == 0x20000000
+
+
 class Target:
     """A stub target: its image (embedded in this file as <var>_B64), the header that names it, its HELLO name and op
     magic, the protocol versions, the flash map its engine sees, the board record CONFIG takes, and where RadioFoundry
@@ -1092,7 +1105,7 @@ class F4Radio(stubtool.Radio):
         if not segments or segments[0][0] != base or len(segments[0][1]) < 8:
             raise F4Refusal("the image must start at 0x%08X with the vector table" % base)
         sp = int.from_bytes(segments[0][1][:4], "little")
-        if sp & 0x2FFE0000 != 0x20000000:
+        if not sram_stack_ok(self.target, sp):
             raise F4Refusal("the image's first word 0x%08X is not a RAM stack pointer: the bootloader would not start it" % sp)
         new, changed, kept = {}, [], {}
         for idx, saddr, size in self.sectors():

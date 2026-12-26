@@ -86,6 +86,10 @@ MARKED = bytes(0x5A if i in (0, 1, 2048, 4095) else 0xFF for i in range(4096))
 CONTROLLER = {"gd32f30x": 0x40022000, "at32f43x": 0x40023C00, "at32f403a": 0x40022000}
 
 
+# An image's stack top where a target's boards put it above the first 128 KB (the HA2: 0x2002AE88)
+STACK_TOP = {"at32f403a": 0x2002AE88}
+
+
 def short_main(sim, target):
     """Every board whose platform builds the target's stub (GD32F30x, AT32F43x), through that stub's real engine"""
     t = f4stub.TARGETS[target]
@@ -104,9 +108,10 @@ def short_main(sim, target):
         first = f4stub.sector_of(t.sectors(1024), base)[0]
         flash = bytearray((i * 5 + 3 + (i >> 11)) & 0xFF for i in range(0x100000))
         flash[0x3000:0x4000] = MARKED     # in the bootloader, which every board reads back below
-        flash[o:o + 4] = (0x20017FF0).to_bytes(4, "little")
+        sp = STACK_TOP.get(target, 0x20017FF0)
+        flash[o:o + 4] = sp.to_bytes(4, "little")
         app = bytearray((i * 3 + (i >> 9)) & 0xFF for i in range(250000))
-        app[:4] = (0x20017FF0).to_bytes(4, "little")
+        app[:4] = sp.to_bytes(4, "little")
 
         out, res, log = run(sim, bytes(flash), lambda r, d: r.write_image(bid, [(base, bytes(app))], backup_dir=d),
                             board=bid)
