@@ -62,6 +62,14 @@ uint8_t ha2_eeprom_device(void);
 bool ha2_stock_channel(const uint8_t *rec, channel_t *out);
 bool ha2_stock_present(uint16_t *channels);
 bool ha2_stock_cal_present(void);
+
+// Transmit power from the factory calibration (powercal_ha2.c, as stock 0x08034734). load: read it from the stock
+// EEPROM (once, at start); ok: it is there and looks like one; point: a calibration point's drive for a level (0 when
+// none); duty: the PA drive in percent for a frequency and power level (0 L, 1 M, 2 H), 32 for every level without one
+void ha2_powercal_load(void);
+bool ha2_powercal_ok(void);
+uint8_t ha2_powercal_point(uint8_t point, uint8_t level);
+uint8_t ha2_powercal_duty(uint32_t hz, uint8_t level);
 int ha2_stock_import(void (*progress)(unsigned done, unsigned total));
 bool ha2_boot_busy(void);
 

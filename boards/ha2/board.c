@@ -27,7 +27,7 @@ static const band_t bands[] = {
 	{ 450000001, 520000000, false },
 };
 
-// Ailunce's power levels for the HA2 (low, middle, high). This image drives all three at the lowest (radio_ha2.c)
+// Ailunce's power levels for the HA2 (low, middle, high), driven from the factory calibration (powercal_ha2.c)
 static const char *const power_names[] = { "L", "M", "H" };
 
 #if CONFIG_DMR_EMERGENCY
@@ -204,4 +204,5 @@ void board_init(void)
 		hal_delay_ms(ok ? 500 : 3000);
 	}
 	(void)ha2_flash.init();
+	ha2_powercal_load();	// the factory power calibration, before any transmission (no task uses the EEPROM yet)
 }

@@ -27,9 +27,9 @@
 //   270 MHz, PE0 above; 0x08016DC0), 0x7D = 0xE340 | mic gain, 0x43, 0x38/0x39, the transmit equalizer 0x44/0x45/0x74
 //   (0x08066F00 at its middle), 0x37 on, 0x52 = 0x028F, 0x30 = 0 then 0xC1FE, the microphone live (0x50 = 0x3B18),
 //   the deviation 0x40 = 0x3000 | word. 0x36 = 0xBB below 222 MHz at low power, else 0xBF (0x080A6428). The PA's
-//   drive is DAC 1 on PA4, 8 bits, duty % x 255 / 100 ("Drv TxPwr", 0x08016EC8); uncalibrated, stock's duties are
-//   32 / 49 / 65 / 90 % (0x200029F7, from its data image), the calibrated ones are in the EEPROM (never read here).
-//   This image drives every power level at the lowest, 32 %. The speaker is off while transmitting (0x080A6392). The
+//   drive is DAC 1 on PA4, 8 bits, duty % x 255 / 100 ("Drv TxPwr", 0x08016EC8), per level and frequency from the
+//   factory calibration in the stock EEPROM, as stock works it out (powercal_ha2.c). 0x36 = 0xBB only for the low
+//   level below 222 MHz (0x080A6428 takes the level). The speaker is off while transmitting (0x080A6392). The
 //   microphone's mute line PC3 (stock "MICMUTE", 0x0802B080) is high while transmitting, low otherwise.
 //
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
@@ -52,7 +52,7 @@
 #define BK_STATE_TX		0xC1FEu		// stock's transmit state (0x08033BB4 from the receive state)
 #define BK_MIC_GAIN		0xE35Eu		// 0x7D: 0xE340 | mic gain 0x1E, the power-on value
 #define TX_SPLIT_HZ		270000000u	// the transmit path's split (0x08016DC0): PE1 below, PE0 above
-#define TX_DUTY_LOW_PCT		32u		// stock's uncalibrated lowest drive (0x200029F7[0])
+#define DRIVE_MAX		255u		// the PA drive in stock's 8-bit DAC counts (100 %)
 // The beep's timer: the part's TMR5 (the platform's TIMER4), channel 2 on PA1, counting at 2 MHz as stock
 #define BEEP_TMR		TIMER_BASE(4)
 #define BEEP_CTRL1		(*(volatile uint32_t *)(BEEP_TMR + 0x00u))
@@ -282,15 +282,53 @@ static bool tx_allowed(uint32_t hz)
 	return (hz >= 144000000u && hz <= 148000000u) || (hz >= 420000000u && hz <= 450000000u);
 }
 
-static void pa_drive(uint32_t pct)
+// The PA drive in stock's units: 8-bit DAC counts, percent x 255 / 100 (0x08016EC8)
+static uint16_t drive_override;	// the debug link's drive for the next transmission (power_cal.py), 0 = the level's
+static uint16_t drive_top;	// the highest level's drive at the frequency being sent on, 0 when not sending
+
+static void pa_counts(uint32_t counts)
 {
-	at32a_dac_write(0, (uint16_t)((pct * 255u / 100u) << 4));	// 8 bits as stock, on the 12-bit channel
+	at32a_dac_write(0, (uint16_t)((counts > DRIVE_MAX ? DRIVE_MAX : counts) << 4));	// 8 bits, on the 12-bit channel
 }
 
-// FM transmit in the stock order (0x0800AE34). Every power level drives at the lowest in this image
+static void pa_drive(uint32_t pct)
+{
+	pa_counts(pct * 255u / 100u);
+}
+
+static uint16_t tx_drive_level(uint32_t hz, uint8_t level)
+{
+	if (!tx_allowed(hz) || level > 2u)
+		return 0;
+	return (uint16_t)(ha2_powercal_duty(hz, level) * 255u / 100u);
+}
+
+static bool tx_drive(uint16_t drive)
+{
+	if (drive > DRIVE_MAX)
+		return false;
+	drive_override = drive;
+	return true;
+}
+
+static uint16_t tx_drive_top(void)
+{
+	return transmitting ? drive_top : 0;
+}
+
+static bool tx_drive_now(uint16_t drive)
+{
+	if (!transmitting || drive > DRIVE_MAX)
+		return false;
+	pa_counts(drive);
+	return true;
+}
+
+// FM transmit in the stock order (0x0800AE34), the PA driven at the level's calibrated drive
 static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_tone)
 {
-	(void)power;
+	if (power > 2u)
+		power = 2u;
 	if (!chip_ok || !tx_allowed(hz)) {
 		return false;
 	}
@@ -327,8 +365,12 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 	// plugged in (PB9 low) PC3 stays low and only the accessory's is heard; stock 0x0802B080 does the same, with the
 	// plug state (bit 2 of its audio flags) inverting the line
 	mcu_pin_write(PIN_MIC_ON, !ha2_mic_plugged());
-	wr(BK4819_REG_PA, hz < 222000000u ? 0x00BBu : BK4819_PA_MAX);
-	pa_drive(TX_DUTY_LOW_PCT);
+	wr(BK4819_REG_PA, hz < 222000000u && power == 0u ? 0x00BBu : BK4819_PA_MAX);
+	drive_top = tx_drive_level(hz, 2u);
+	if (drive_override != 0u)
+		pa_counts(drive_override);
+	else
+		pa_drive(ha2_powercal_duty(hz, power));
 	return true;
 }
 
@@ -336,6 +378,8 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 static void tx_off(void)
 {
 	pa_drive(0);
+	drive_override = 0;	// one transmission only
+	drive_top = 0;
 	mcu_pin_write(PIN_MIC_ON, false);
 	if (transmitting) {
 		transmitting = false;
@@ -483,6 +527,10 @@ const hal_radio_t ha2_radio = {
 	.rx = rx,
 	.tx = tx,
 	.tx_off = tx_off,
+	.tx_drive_level = tx_drive_level,
+	.tx_drive = tx_drive,
+	.tx_drive_top = tx_drive_top,
+	.tx_drive_now = tx_drive_now,
 	.status = status,
 	.audio = audio,
 	.beep_tone = beep_tone,

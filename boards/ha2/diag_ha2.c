@@ -45,6 +45,18 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 		}
 		return true;
 	}
+	case 6:
+	case 7: {
+		// The PA drive each level gets (percent of full), from the factory calibration, at a 2 m and a 70 cm frequency
+		uint32_t hz = i == 6 ? 146520000u : 446000000u;
+		if (!ha2_powercal_ok()) {
+			snprintf(buf, len, i == 6 ? "Power cal none: all L" : "(drive 32%% every level)");
+			return true;
+		}
+		snprintf(buf, len, "%s L%u M%u H%u%%", i == 6 ? "146.52" : "446.00", (unsigned)ha2_powercal_duty(hz, 0),
+			 (unsigned)ha2_powercal_duty(hz, 1), (unsigned)ha2_powercal_duty(hz, 2));
+		return true;
+	}
 	default:
 		return false;
 	}
