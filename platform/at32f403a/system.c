@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// AT32F403A system services (hal_system.h): chip identity, memory reads, reboot. No flash stub and no ROM bootloader
+// AT32F403A system services (hal_system.h): chip identity, memory reads, reboot. The flash stub through stub_entry.c (CONFIG_STUB_ENTRY); no ROM bootloader
 // entry from software yet: the vendor bootloader's own update mode is the way back (the board's hardware page)
 #include <string.h>
 #include "config.h"
@@ -65,5 +65,11 @@ const hal_system_t at32a_system = {
 	.reg = cortexm_reg,
 #if CONFIG_SUPPORT_INFO
 	.image = cortexm_image,
+#endif
+#if CONFIG_STUB_ENTRY
+	// stub_entry.c: staged in the frame buffer (no span of its own), copied to the SRAM base
+	.stub_run_addr = 0x20000000u,			// A4STUB_RUN_ADDR
+	.stub_image_ok = at32a_stub_image_ok,
+	.enter_stub_staged = at32a_enter_stub_staged,
 #endif
 };

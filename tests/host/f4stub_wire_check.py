@@ -83,7 +83,7 @@ def run(sim, flash, job, want_spi=False, board="dm1701"):
 MARKED = bytes(0x5A if i in (0, 1, 2048, 4095) else 0xFF for i in range(4096))
 
 # A peripheral address PEEK must refuse on each short-record target: its flash controller
-CONTROLLER = {"gd32f30x": 0x40022000, "at32f43x": 0x40023C00}
+CONTROLLER = {"gd32f30x": 0x40022000, "at32f43x": 0x40023C00, "at32f403a": 0x40022000}
 
 
 def short_main(sim, target):
@@ -179,14 +179,14 @@ def short_main(sim, target):
         out, why, log = run(sim, bytes(flash), other, board=None)
         check("config" not in log and "%s stub runs" % t.label in why, "%s: an STM32F4 board refused (%s)" % (bid, why))
 
-    print("f4stub_wire_check --%s %s (%d board%s, %d failure%s)" % (
-        target[:4], "PASSED" if not fails else "FAILED", len(boards), "" if len(boards) == 1 else "s", len(fails),
+    print("f4stub_wire_check %s %s (%d board%s, %d failure%s)" % (
+        t.label, "PASSED" if not fails else "FAILED", len(boards), "" if len(boards) == 1 else "s", len(fails),
         "" if len(fails) == 1 else "s"))
     return 0 if not fails else 1
 
 
 def main():
-    for flag, target in (("--gd32", "gd32f30x"), ("--at32", "at32f43x")):
+    for flag, target in (("--gd32", "gd32f30x"), ("--at32", "at32f43x"), ("--a4", "at32f403a")):
         if sys.argv[1:2] == [flag]:
             return short_main(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, flag[2:] + "stubSim"), target)
     sim = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "f4stubSim")

@@ -1468,6 +1468,18 @@ gd32stubSim: gd32stubSim.c $(GD32STUB_SRC) $(GD32STUB_H)
 	$(CC) $(CFLAGS) $(GD32STUB_OPTS) -Wshadow -I$(ROOT)/stub/common -I$(ROOT)/stub/gd32f30x -o $@ gd32stubSim.c $(GD32STUB_SRC)
 
 run: run-gd32stub
+
+# The AT32F403A stub's portable parts with the same engine (stub/at32f403a/a4stub_board.c, docs/spec/stub-at32f403a.md)
+A4STUB_SRC := $(ROOT)/stub/common/stubeng.c $(ROOT)/core/cps/cps_lz4.c $(ROOT)/stub/at32f403a/a4stub_board.c
+A4STUB_H   := $(ROOT)/stub/common/stubeng.h $(ROOT)/stub/at32f403a/a4stub.h $(ROOT)/stub/at32f403a/a4stub_header.h
+TESTS   += a4stubSim
+a4stubSim: a4stubSim.c $(A4STUB_SRC) $(A4STUB_H)
+	$(CC) $(CFLAGS) $(GD32STUB_OPTS) -Wshadow -I$(ROOT)/stub/common -I$(ROOT)/stub/at32f403a -o $@ a4stubSim.c $(A4STUB_SRC)
+
+run: run-a4stub
+run-a4stub: a4stubSim
+	python3 f4stub_wire_check.py --a4 ./a4stubSim
+.PHONY: run-a4stub
 # The stubs' shared SPI NAND reader against a simulated chip: 2 and 4 KB pages, single and dual SPI, GigaDevice's
 # cache read, the ID
 TESTS   += stubnandTest

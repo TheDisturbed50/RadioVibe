@@ -32,6 +32,12 @@ extern const hal_system_t at32a_system;
 // Watchdog (watchdog.c): the free watchdog can't be stopped, so before the stub entry it gets its longest
 // timeout (about 26 s) and a feed. The stub feeds it from then on
 void at32a_watchdog_stretch(void);
+// The flash stub entry (stub_entry.c, CONFIG_STUB_ENTRY): the image check and the copy-and-jump the core calls with the
+// image staged in the frame buffer (hal_system_t.stub_image_ok / enter_stub_staged); the host link's USART for the
+// stub (weak, 0 = USART0)
+bool at32a_stub_image_ok(const uint8_t *img, uint32_t len);
+bool at32a_enter_stub_staged(const uint8_t *img, uint32_t len, uint32_t entry);
+unsigned at32a_stub_uart(void);
 
 // Pin modes (the CTL nibble: MD in the low two bits, CTL in the high two)
 #define AT32A_PIN_ANALOG		0x0u

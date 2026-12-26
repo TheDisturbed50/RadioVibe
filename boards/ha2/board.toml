@@ -45,6 +45,18 @@ start = 0x0
 end = 0x4000
 what = "the vendor bootloader and its update mode"
 
+[[flash.protect]]
+mem = "progmem"
+start = 0x50000
+end = 0x100000
+what = "RadioVibe's settings and codeplug (flash_ha2.c), and the stock image's upper part until the first start erases it"
+
+# The flash stub (stub/at32f403a), entered from the running firmware over the programming cable: an update needs no
+# key combination. The vendor bootloader's update mode stays the way back
+[flash.stub]
+id = 8
+tested = false
+
 [flash.bootloader]
 hold = ["ptt", "sk1"]
 steps = [

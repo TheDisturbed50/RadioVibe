@@ -326,6 +326,60 @@ ATSTUB_B64 = (
     "fUD/kaxF6L8BalwQBQ=="
 )
 # --- ATSTUB end
+# --- A4STUB begin (f4stub.py --embed rewrites everything up to the end marker)
+A4STUB_SHA256 = "7d3f61cc1ac09159a781c0662e35c23854b6218a5ac1f954001b5844923f15e6"
+A4STUB_B64 = (
+    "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"
+)
+# --- A4STUB end
 
 MAGIC = 0x46345342                     # 'F4SB': the STM32F4 stub's ERASE and RESET (stub/stm32f4/f4stub.h)
 OP_HELLO, OP_PEEK, OP_SUMS, OP_READ, OP_RESET, OP_ERASE, OP_PROGRAM = 0x01, 0x02, 0x07, 0x09, 0x0D, 0x10, 0x11
@@ -347,7 +401,7 @@ REC_LEN, REC_LAYOUT = 24, 1            # the board record (stub/stm32f4/f4stub.h
 BLOCK = 4096
 FLASH_BASE = 0x08000000
 UID_ADDR = 0x1FFF7A10                  # the chip's 96-bit unique ID: names this radio's sector copies
-UID_ADDRS = {"stm32f4": UID_ADDR, "gd32f30x": 0x1FFFF7E8, "at32f43x": 0x1FFFF7E8}   # each target's (its stub may PEEK it)
+UID_ADDRS = {"stm32f4": UID_ADDR, "gd32f30x": 0x1FFFF7E8, "at32f43x": 0x1FFFF7E8, "at32f403a": 0x1FFFF7E8}   # each target's (its stub may PEEK it)
 APP_BASE = 0x0800C000                  # sector 3: the bootloader starts the application here; 0-2 are never written
 SUM_MAX = 800                          # SUMS records per request (the stub allows 820)
 READ_PACK = 16                         # blocks per READ request
@@ -393,6 +447,16 @@ def at32_sectors(flash_kb=1024):
     return [(i, FLASH_BASE + i * AT32_SECTOR, AT32_SECTOR) for i in range(n)]
 
 
+A4_SECTOR, A4_SECTORS = 0x1000, 256  # stub/at32f403a/a4stub.h: 4 KB logical sectors, up to 1 MB
+
+
+def a4_sectors(flash_kb=1024):
+    """[(index, addr, size)] the AT32F403A stub's engine sees: 4 KB sectors (two 2 KB sectors each) over the flash it
+    reports (docs/spec/stub-at32f403a.md 2)."""
+    n = min(flash_kb * 1024 // A4_SECTOR, A4_SECTORS)
+    return [(i, FLASH_BASE + i * A4_SECTOR, A4_SECTOR) for i in range(n)]
+
+
 class Target:
     """A stub target: its image (embedded in this file as <var>_B64), the header that names it, its HELLO name and op
     magic, the protocol versions, the flash map its engine sees, the board record CONFIG takes, and where RadioFoundry
@@ -423,6 +487,9 @@ TARGETS = {
                        gd32_sectors, "GDSTUB", "FWDGT"),
     "at32f43x": Target("at32f43x", "AT32F43x", b"ATSTUB", 0x41545342, 0x48535441, 1, 1, 1, 8, 0x20000000, 32 * 1024,
                        at32_sectors, "ATSTUB", "WDT"),
+    # The AT32F403A stub talks on the firmware's host link USART (the HA2's programming cable), not USB
+    "at32f403a": Target("at32f403a", "AT32F403A", b"A4STUB", 0x41345342, 0x48533441, 1, 1, 1, 8, 0x20000000,
+                        32 * 1024, a4_sectors, "A4STUB", "WDT"),
 }
 
 

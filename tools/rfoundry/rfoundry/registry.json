@@ -5699,7 +5699,9 @@
    "model": "HA2",
    "part_of": null,
    "platform": "at32f403a",
-   "platform_stubs": [],
+   "platform_stubs": [
+    "stub/at32f403a"
+   ],
    "family": "ymodem-iap",
    "link": "serial-cable",
    "release": "testing",
@@ -8249,6 +8251,12 @@
      "start": 0,
      "end": 16384,
      "what": "the vendor bootloader and its update mode"
+    },
+    {
+     "mem": "progmem",
+     "start": 327680,
+     "end": 1048576,
+     "what": "RadioVibe's settings and codeplug (flash_ha2.c), and the stock image's upper part until the first start erases it"
     }
    ],
    "keep_codec_supported": false,
@@ -8282,7 +8290,15 @@
    "dfu_layout": null,
    "original_version": null,
    "original_backup": null,
-   "stub": null,
+   "stub": {
+    "tool": "f4stub",
+    "id": 8,
+    "tested": false,
+    "boot_end": 134234112,
+    "hse": null,
+    "spi": null,
+    "spi_nand": null
+   },
    "variants": {},
    "anytone_models": {},
    "build_options": [],
