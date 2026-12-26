@@ -6,6 +6,8 @@
   ha2_import.py STOCK.json --out radiovibe.bin [--base current.bin]    convert to an image file, with a report
   ha2_import.py STOCK.json --port COM5                                 read the radio, convert, write, verify
 
+STOCK can also be a .bin read from the stock firmware with tools/ha2_stock_cps.py (the factory CPS's layout).
+
 STOCK.json is the factory CPS's export (File > Export, the "HA2_ChannelData" / "HA2_ZoneData" JSON). The stock
 codeplug in the radio's EEPROM is never read or written: this works from the export alone, and the result goes into
 RadioVibe's own codeplug over the open-firmware CPS protocol (tools/cps_client.py), so going back to the stock
@@ -201,8 +203,13 @@ def main(argv=None):
     ap.add_argument("--exec", dest="exec_cmd", help=argparse.SUPPRESS)
     ap.add_argument("--report", help="also save the report here")
     a = ap.parse_args(argv)
-    with open(a.stock, encoding="utf-8-sig") as f:
-        stock = json.load(f)
+    if a.stock.lower().endswith(".bin"):
+        import ha2_stock_cps
+        with open(a.stock, "rb") as f:
+            stock = ha2_stock_cps.to_export(f.read())
+    else:
+        with open(a.stock, encoding="utf-8-sig") as f:
+            stock = json.load(f)
     if stock.get("RadioType") not in (None, "HA2"):
         sys.exit(f"{a.stock}: a {stock.get('RadioType')} export, not an HA2's")
     regions = cps.REGIONS["radio"]
