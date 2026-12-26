@@ -8,8 +8,11 @@ debug link, the stub installs the build (only the 4 KB sectors that changed, eac
 last), and the radio restarts into it. Then the debug link is asked for its version, diagnostics, state and log, and
 a screenshot is taken, all into one folder to send back.
 
-    python ha2_update.py --port COM5 "RadioVibe HA2 bringup15.bin"
-    python ha2_update.py --port COM5 --report-only                     the report alone, nothing installed
+    python tools/ha2_update.py --port COM5 "firmware/RadioVibe HA2 bringup21.bin"
+    python tools/ha2_update.py --port COM5 --report-only                the report alone, nothing installed
+
+The report goes to reports/RadioVibe report DATE TIME in the tools folder (next to tools/ and firmware/), --out
+elsewhere.
 
 The radio must be on and running RadioVibe bringup 14 or later (the first with the stub entry). If anything goes wrong
 part way, run the same command again: a stub left running is picked up and the install carries on. The vendor
@@ -56,7 +59,7 @@ def main():
     ap.add_argument("image", nargs="?", help="the RadioVibe build (.bin) to install")
     ap.add_argument("--port", required=True, help="the programming cable's serial port (COM5, /dev/ttyUSB0)")
     ap.add_argument("--report-only", action="store_true", help="install nothing; only write the report")
-    ap.add_argument("--out", help="the report folder (default: RadioVibe report DATE TIME next to the image)")
+    ap.add_argument("--out", help="the report folder (default: reports/RadioVibe report DATE TIME in the tools folder)")
     a = ap.parse_args()
     if not a.report_only and not a.image:
         ap.error("give the build to install, or --report-only")
@@ -64,8 +67,9 @@ def main():
         sys.exit("ha2_update: %s: no such file" % a.image)
 
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H%M%S")
-    out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.image)) if a.image else os.getcwd(),
-                                "RadioVibe report " + stamp)
+    # The bundle's own folder (tools/ and stub/ are in it); in the repository, where the script is
+    root = os.path.dirname(HERE) if os.path.basename(HERE) == "tools" else HERE
+    out = a.out or os.path.join(root, "reports", "RadioVibe report " + stamp)
     os.makedirs(out, exist_ok=True)
     debug = [sys.executable, find("rfoundry_debug.py"), "--port", a.port]
     ok = True
