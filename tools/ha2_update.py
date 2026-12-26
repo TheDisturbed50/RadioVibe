@@ -10,6 +10,7 @@ a screenshot is taken, all into one folder to send back.
 
     python tools/ha2_update.py --port COM5 "firmware/RadioVibe HA2 bringup21.bin"
     python tools/ha2_update.py --port COM5 --report-only                the report alone, nothing installed
+    python tools/ha2_update.py --port COM5 --report-only --squelch-log 120   plus 2 minutes of squelch readings
 
 The report goes to reports/RadioVibe report DATE TIME in the tools folder (next to tools/ and firmware/), --out
 elsewhere.
@@ -66,11 +67,58 @@ def run(cmd, log, timeout):
     return p.returncode
 
 
+def squelch_log(port, seconds, out, log):
+    """Sample the receiver for `seconds`: the squelch's state and level, the noise it sees, and the BK4819's own noise
+    (0x65), glitch count (0x63) and signal strength, as fast as the debug link answers. Writes squelch.csv and a
+    summary; for tuning the squelch on a quiet channel"""
+    sys.path.insert(0, os.path.dirname(find("rfoundry_debug.py")))
+    import rfoundry_debug as rd
+    rows = []
+    print("Logging the squelch for %d s: leave the radio on a quiet channel and don't press anything..." % seconds)
+    with rd.DebugLink(port) as link:
+        t0 = time.monotonic()
+        last = -1
+        while time.monotonic() - t0 < seconds:
+            _, _, kv = link.view_section("core")
+            try:
+                raw = link.chip_reg(0, 0x65) & 0x7F
+                glitch = link.chip_reg(0, 0x63) & 0xFF
+            except rd.DebugLinkError:
+                raw = glitch = ""
+            t = time.monotonic() - t0
+            rows.append((round(t, 2), kv.get("state", ""), kv.get("squelch", ""), kv.get("rx_hz", ""),
+                         kv.get("noise", ""), raw, glitch, kv.get("rssi_dbm", "")))
+            if int(t) // 10 != last:
+                last = int(t) // 10
+                print("  %3d s" % int(t))
+                sys.stdout.flush()
+    with open(os.path.join(out, "squelch.csv"), "w", encoding="utf-8") as f:
+        f.write("t_s,state,squelch_level,rx_hz,noise_seen,noise_chip,glitch,rssi_dbm\n")
+        for r in rows:
+            f.write(",".join(str(x) for x in r) + "\n")
+    opens = sum(1 for a, b in zip(rows, rows[1:]) if a[1] != "rx" and b[1] == "rx")
+    def ints(i):
+        return sorted(int(r[i]) for r in rows if str(r[i]).lstrip("-").isdigit())
+    def spread(v):
+        if not v:
+            return "-"
+        return "min %d, median %d, max %d" % (v[0], v[len(v) // 2], v[-1])
+    text = ("\nsquelch log: %d samples in %d s (%.1f a second), squelch opened %d times\n"
+            "  noise the squelch saw: %s\n  chip noise (0x65): %s\n  glitch count (0x63): %s\n  RSSI dBm: %s\n"
+            % (len(rows), seconds, len(rows) / max(seconds, 1), opens, spread(ints(4)), spread(ints(5)),
+               spread(ints(6)), spread(ints(7))))
+    log.write(text)
+    log.flush()
+    sys.stdout.write(text)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("image", nargs="?", help="the RadioVibe build (.bin) to install")
     ap.add_argument("--port", required=True, help="the programming cable's serial port (COM5, /dev/ttyUSB0)")
     ap.add_argument("--report-only", action="store_true", help="install nothing; only write the report")
+    ap.add_argument("--squelch-log", type=int, metavar="SECONDS",
+                    help="after the report, log the receiver's noise and squelch this long (a quiet channel)")
     ap.add_argument("--out", help="the report folder (default: reports/RadioVibe report DATE TIME in the tools folder)")
     a = ap.parse_args()
     if not a.report_only and not a.image:
@@ -111,6 +159,12 @@ def main():
         else:
             shot = os.path.join(out, "screen.png")
             run(debug + ["screenshot", "-o", shot, "--scale", "3"], log, 60)
+            if a.squelch_log:
+                try:
+                    squelch_log(a.port, a.squelch_log, out, log)
+                except Exception as e:     # the report so far stands
+                    log.write("squelch log failed: %s\n" % e)
+                    print("The squelch log failed: %s" % e)
         log.write("\nresult: %s\n" % ("ok" if ok else "problem (see above)"))
     print("\nReport: %s" % out)
     return 0 if ok else 1

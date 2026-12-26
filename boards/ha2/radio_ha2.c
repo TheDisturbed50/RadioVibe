@@ -34,7 +34,10 @@
 //
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
 // firmware's (0x0807ACC4) is on RSSI against a table per level with noise and glitch ceilings; the RSSI reading
-// (0x67) goes to the screen's meter as it does there. Sub-audio: the chip's CTCSS / DCS detector (bk4819_set_rx_tone),
+// (0x67) goes to the screen's meter as it does there. Two of stock's checks are kept, in the noise status() reports:
+// UHF reads SQL_UHF_NOISE_BIAS noisier (stock's ceiling is 60 there, 62 on VHF), and with the squelch shut a weak
+// signal (noise over SQL_GLITCH_WEAK_NOISE) whose glitch count (0x63) is over SQL_GLITCH_OPEN_MAX reads as no
+// carrier, so a dip of the noise floor doesn't open it. An open squelch isn't closed by glitches. Sub-audio: the chip's CTCSS / DCS detector (bk4819_set_rx_tone),
 // its verdict in 0x0C.
 #include "ha2.h"
 #include "pins.h"
@@ -87,6 +90,11 @@ static volatile uint8_t beep_amp;	// the sine's amplitude in counts (0 = the sil
 static const int8_t *volatile pcm_s;	// a recording plays (beep_pcm): its samples, NULL for the sine
 static volatile uint32_t pcm_i, pcm_end;	// in carrier periods: where it is (the lead first), and where it ends
 static uint16_t last_rssi_raw, last_noise_raw = 0x7Fu;
+static uint8_t last_glitch;
+#define SQL_UHF_NOISE_BIAS	2u	// UHF's noise reads this much higher for the squelch
+#define SQL_GLITCH_OPEN_MAX	0x18u	// stock's loosest glitch ceiling for opening
+#define SQL_GLITCH_WEAK_NOISE	40u	// below this noise a signal opens whatever the glitches
+#define BK4819_REG_GLITCH	0x63u
 static bool transmitting;
 
 static void bus_cs(bool level)
@@ -423,6 +431,28 @@ static void tx_off(void)
 static void amp_settle(void);
 static void beep_stop(void);
 
+// The noise as the squelch is to see it (the checks above)
+static uint8_t squelch_noise(uint8_t noise)
+{
+	if (rx_hz >= VHF_UHF_SPLIT_HZ) {
+		noise = (uint8_t)(noise + SQL_UHF_NOISE_BIAS > 0x7Fu ? 0x7Fu : noise + SQL_UHF_NOISE_BIAS);
+	}
+	if (!audio_open && noise > SQL_GLITCH_WEAK_NOISE && last_glitch > SQL_GLITCH_OPEN_MAX) {
+		noise = 0x7Fu;
+	}
+	return noise;
+}
+
+// Bench reads of the BK4819's registers (board_t.chip_reg: chip 0, page 0); no writes
+bool ha2_chip_reg(uint8_t chip, uint8_t page, uint8_t reg, uint32_t *val, bool write)
+{
+	if (chip != 0u || page != 0u || write || reg > 0x7Fu || !chip_ok) {
+		return false;
+	}
+	*val = bk4819_read(&bk, reg);
+	return true;
+}
+
 static void status(radio_status_t *st)
 {
 	amp_settle();
@@ -442,8 +472,9 @@ static void status(radio_status_t *st)
 	}
 	last_rssi_raw = bk4819_read(&bk, BK4819_REG_RSSI);
 	last_noise_raw = bk4819_read(&bk, BK4819_REG_NOISE);
+	last_glitch = (uint8_t)(bk4819_read(&bk, BK4819_REG_GLITCH) & 0xFFu);
 	st->rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
-	st->noise = (uint8_t)(last_noise_raw & 0x7Fu);
+	st->noise = squelch_noise((uint8_t)(last_noise_raw & 0x7Fu));
 	st->tone_ok = bk4819_rx_tone_ok(&bk, bk_tone(rx_tone.type));
 }
 

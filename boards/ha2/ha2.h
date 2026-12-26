@@ -81,4 +81,6 @@ uint8_t ha2_powercal_duty(uint32_t hz, uint8_t level);
 int ha2_stock_import(void (*progress)(unsigned done, unsigned total));
 bool ha2_boot_busy(void);
 
+bool ha2_chip_reg(uint8_t chip, uint8_t page, uint8_t reg, uint32_t *val, bool write);
+
 #endif

@@ -90,6 +90,7 @@ const board_t board = {
 	.quick_label = "*",
 	.context_label = "#",
 	.ok_label = "Menu",	// the select key is printed MENU: the hints' "OK" names it
+	.chip_reg = ha2_chip_reg,	// the BK4819's registers, read only (the squelch log)
 	.lock_label = "#",
 	.radio = &ha2_radio,
 	.power = &ha2_power,
