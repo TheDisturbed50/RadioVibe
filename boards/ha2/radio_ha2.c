@@ -16,10 +16,11 @@
 // - Audio (0x08031156, 0x0803E018): the AF output on, 0x47 = 0x6142 (FM), and the speaker amplifier: PC10 for the
 //   radio's own speaker, PB8 for a speaker microphone's (PB9 low: one is plugged in, ha2_mic_plugged), never both.
 //   Off: the amplifiers first, then the AF output muted.
-// - Beep (0x0800AD34): tone 1 at gain 0x20 (0x70 = 0xA000) into the AF output (0x47 = 0x6342), the microphone ADC
-//   muted (0x50 = 0xBB18), 0x30 = 0 then 0x0302 (AF DAC and DSP only, the receiver off for the tone), the tone word
-//   Hz x 10.3244 in 0x71, then the mute lifted (0x50 = 0x3B18), which is what makes it heard; the end puts the
-//   receive state, the AF select and 0x70 back.
+// - Beep: not the BK4819. The stock key beeps (0x08016D38 -> 0x0803ECAC) are PWM on PA1 from TMR5 channel 2
+//   (0x40000C00), counting at 2 MHz, into the speaker amplifier; stock steps the duty through a sine table at a 20 kHz
+//   carrier from TMR5's interrupt. This plays the tone itself as the PWM (a square wave, its duty the level), so no
+//   interrupt is needed, and the receiver keeps running under the beep. The BK4819 beep (0x0800AD34) is stock's only
+//   when a mode flag (0x20002A7E bit 1) asks for it.
 //
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
 // firmware's (0x0807ACC4) is on RSSI against a table per level with noise and glitch ceilings; the RSSI reading
@@ -36,11 +37,17 @@
 
 #define VHF_UHF_SPLIT_HZ	270000000u	// the receive path's split (stock 0x08016DA2)
 #define BK_AF_FM		0x6142u		// the stock AF word for FM audio (0x6042 | 1 << 8)
-#define BK_AF_BEEP		0x6342u		// the tone generator to the AF output (0x6042 | 3 << 8)
 #define BK_AF_GAIN_STOCK	0xB354u		// 0x48 at power-on (0x0800A10C with the AF level 0x35)
-#define BK_STATE_BEEP		0x0302u
-#define BK_TONE_BEEP_GAIN	0x20u		// stock 0x70 = 0xA000: tone 1 on, gain 0x20
-#define BK_TONE_WORD_X10000	103244u		// the tone word per Hz, x 10000 (stock 10.3244)
+// The beep's timer: the part's TMR5 (the platform's TIMER4), channel 2 on PA1, counting at 2 MHz as stock
+#define BEEP_TMR		TIMER_BASE(4)
+#define BEEP_CTRL1		(*(volatile uint32_t *)(BEEP_TMR + 0x00u))
+#define BEEP_SWEVT		(*(volatile uint32_t *)(BEEP_TMR + 0x14u))
+#define BEEP_CM1		(*(volatile uint32_t *)(BEEP_TMR + 0x18u))
+#define BEEP_CCTRL		(*(volatile uint32_t *)(BEEP_TMR + 0x20u))
+#define BEEP_DIV		(*(volatile uint32_t *)(BEEP_TMR + 0x28u))
+#define BEEP_PR			(*(volatile uint32_t *)(BEEP_TMR + 0x2Cu))
+#define BEEP_C2DT		(*(volatile uint32_t *)(BEEP_TMR + 0x38u))
+#define BEEP_COUNT_HZ		2000000u
 
 static rfbus_3w_t bus;
 static bk4819_t bk;
@@ -51,7 +58,7 @@ static uint32_t rx_hz;		// the last rx(); 0 = none yet
 static radio_bw_t rx_bw = RADIO_BW_12K5;
 static subtone_t rx_tone;
 static bool audio_open;		// what audio() was last asked
-static bool beeping;		// a beep has the chip's output (beep_tone)
+static bool beeping;		// a beep plays on PA1 (beep_tone): the amplifier stays on
 static uint16_t last_rssi_raw, last_noise_raw = 0x7Fu;
 
 static void bus_cs(bool level)
@@ -163,6 +170,14 @@ static void init(void)
 	mcu_pin_out(PIN_SPK_MIC, false, false);
 	mcu_pin_out(PIN_RX_UHF, false, false);
 	mcu_pin_out(PIN_RX_VHF, false, false);
+	// The beep's timer, stopped; PA1 stays a low output until a beep
+	mcu_pin_out(PIN_BEEP, false, false);
+	mcu_tim_clock_on(5);
+	BEEP_CTRL1 = 0;
+	BEEP_DIV = SystemCoreClock / BEEP_COUNT_HZ - 1u;
+	BEEP_CM1 = (BEEP_CM1 & ~0xFF00u) | (6u << 12) | (1u << 11);	// channel 2: PWM mode A, buffered
+	BEEP_C2DT = 0;
+	BEEP_CCTRL = (BEEP_CCTRL & ~(0xFu << 4)) | (1u << 4);		// channel 2 on, active high
 	rfbus_3w_attach(&bus, &pins);
 	bk4819_attach(&bk, &bus.bus);
 	bk.idle = BK4819_STATE_IDLE_MAIN;	// the stock idle 0x0200 (0x08032FDC)
@@ -223,7 +238,7 @@ static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
 	rx_hz = hz;
 	rx_bw = bw;
 	rx_tone = tone != NULL ? *tone : (subtone_t){ TONE_NONE, 0 };
-	if (chip_ok && !beeping) {
+	if (chip_ok) {
 		tune();
 	}
 	return true;
@@ -244,7 +259,7 @@ static void tx_off(void)
 {
 	mcu_pin_write(PIN_TX_UHF, false);
 	mcu_pin_write(PIN_TX_VHF, false);
-	if (chip_ok && rx_hz != 0u && !beeping) {
+	if (chip_ok && rx_hz != 0u) {
 		tune();
 	}
 }
@@ -259,75 +274,63 @@ static void status(radio_status_t *st)
 		st->tone_ok = false;
 		return;
 	}
-	if (!beeping) {			// the receiver is off for a beep: the readings from before it
-		last_rssi_raw = bk4819_read(&bk, BK4819_REG_RSSI);
-		last_noise_raw = bk4819_read(&bk, BK4819_REG_NOISE);
-	}
+	last_rssi_raw = bk4819_read(&bk, BK4819_REG_RSSI);
+	last_noise_raw = bk4819_read(&bk, BK4819_REG_NOISE);
 	st->rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
 	st->noise = (uint8_t)(last_noise_raw & 0x7Fu);
-	st->tone_ok = beeping || bk4819_rx_tone_ok(&bk, bk_tone(rx_tone.type));
+	st->tone_ok = bk4819_rx_tone_ok(&bk, bk_tone(rx_tone.type));
 }
 
 static void audio(bool on)
 {
 	audio_open = on;
-	if (!chip_ok || beeping) {
-		return;			// the beep's end puts the path as asked
+	if (!chip_ok) {
+		return;
 	}
 	if (on) {
 		wr(BK4819_REG_AF, BK_AF_FM);
 		amp(true);
 	} else {
-		amp(false);
+		if (!beeping) {
+			amp(false);	// a beep's end turns it off
+		}
 		wr(BK4819_REG_AF, BK4819_AF_MUTE);
 	}
 }
 
-// A beep through the chip's tone generator (stock 0x0800AD34). The tone sounds only once the transmit audio mute
-// (0x50 bit 15) is off: stock sets the tone up muted (0xBB18) and lifts the mute (0x3B18) after the frequency
-// (0x0800ADE6). Level 0 with hz is the silent lead (hal_radio_t.beep_lead_ms): the tone runs, muted, while the
-// generator's level settles; hz 0 ends the beep and puts receive back
+// A beep (hal_radio_t.beep_tone): the tone as PWM on PA1 at hz, its duty the level (50 % at level 100), through the
+// speaker amplifier. Level 0 with hz is the silent lead (beep_lead_ms): the amplifier on, the timer at 0 % duty, so
+// its turn-on comes ahead of the tone. hz 0: the beep over
 static void beep_tone(uint16_t hz, uint8_t level)
 {
-	if (!chip_ok) {
-		return;
-	}
 	if (hz == 0u) {
 		if (!beeping) {
 			return;
 		}
 		beeping = false;
-		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_TONE);	// muted before the tone stops: no click
-		wr(BK4819_REG_TONE_CTRL, 0x0000);
+		BEEP_CTRL1 = 0;
+		mcu_pin_out(PIN_BEEP, false, false);
 		if (!audio_open) {
 			amp(false);
 		}
-		wr(BK4819_REG_AF, audio_open ? BK_AF_FM : BK4819_AF_MUTE);
-		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_LIVE);
-		if (rx_hz != 0u) {
-			tune();
-		} else {
-			bk4819_set_state(&bk, BK4819_STATE_IDLE);
-		}
 		return;
 	}
+	uint32_t period = BEEP_COUNT_HZ / hz;
+	if (period < 4u) {
+		period = 4u;
+	} else if (period > 0x10000u) {
+		period = 0x10000u;
+	}
+	uint32_t duty = period * (level > 100u ? 100u : level) / 200u;
+	BEEP_PR = period - 1u;
+	BEEP_C2DT = duty;
 	if (!beeping) {
 		beeping = true;
-		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_TONE);
-		wr(BK4819_REG_AF, BK_AF_BEEP);
-		wr(BK4819_REG_ENABLES, 0x0000);
-		wr(BK4819_REG_ENABLES, BK_STATE_BEEP);
 		amp(true);
+		BEEP_SWEVT = 1u;			// the new period and duty now
+		BEEP_CTRL1 = (1u << 7) | 1u;		// buffered period, counting
+		mcu_pin_af(PIN_BEEP, 0, false);
 	}
-	uint32_t gain = (uint32_t)BK_TONE_BEEP_GAIN * 2u * (level != 0u ? level : 50u) / 100u;
-	if (gain == 0u) {
-		gain = 1u;
-	} else if (gain > BK4819_TONE_GAIN_MAX) {
-		gain = BK4819_TONE_GAIN_MAX;
-	}
-	wr(BK4819_REG_TONE_CTRL, (uint16_t)(0x8000u | gain << 8));
-	wr(BK4819_REG_TONE1_FREQ, (uint16_t)((uint32_t)hz * BK_TONE_WORD_X10000 / 10000u));
-	wr(BK4819_REG_TX_AUDIO, level != 0u ? BK4819_TX_AUDIO_LIVE : BK4819_TX_AUDIO_TONE);
 }
 
 uint16_t ha2_rf_chip_id(void)
@@ -344,5 +347,5 @@ const hal_radio_t ha2_radio = {
 	.status = status,
 	.audio = audio,
 	.beep_tone = beep_tone,
-	.beep_lead_ms = 30,	// the tone generator's level settles over its first ~30 ms (it runs on the TX DSP)
+	.beep_lead_ms = 10,	// the amplifier's turn-on ahead of the tone
 };

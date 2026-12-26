@@ -34,6 +34,7 @@
 // Speaker amplifiers (stock SPK_Control, 0x0803E018): the radio's own, a speaker microphone's. High = on, one at a time
 #define PIN_SPK_INTERNAL	GPIOC, MCU_PIN(10)
 #define PIN_SPK_MIC		GPIOB, MCU_PIN(8)
+#define PIN_BEEP		GPIOA, MCU_PIN(1)	// key beeps: TMR5 channel 2 PWM into the amplifier (stock 0x0803ECAC)
 #define PIN_PSAVE		GPIOC, MCU_PIN(12)	// the stock power save line ("Psave:ON"), low in use
 
 // Keypad: a 4x4 matrix scanned in both directions (stock 0x0802AA98, pin tables in its start-up data; PROBE6)
