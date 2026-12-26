@@ -937,48 +937,56 @@ static bool in_rrect(int px, int py, int x, int y, int w, int h, int r)
 	return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
 }
 
-// The body's flared top, the finger tabs between the knobs and the screen: the sides widen toward the top, slowly at
-// first and then quickly (the extra width grows with the square of the height above y1), extra wider on each side at
-// y0; its top corners rounded off by r (grown by g on every side)
-static bool in_flare_top(int px, int py, int x, int w, int y0, int y1, int extra, int r, int g)
+// The handheld: RadioVibe's radio traced from a photograph of it, its outline simplified to these points on the 1024
+// grid (the antenna at the right, the two knobs and the top key, the finger tabs at the top of the body, the side keys
+// at the right, the battery's step at the bottom), filled by the even-odd rule
+static const int16_t radio_outline[][2] = {
+	{ 611, 104 }, { 572, 104 }, { 572, 267 }, { 565, 380 }, { 560, 381 }, { 558, 389 }, { 554, 388 }, { 551, 382 },
+	{ 542, 380 }, { 548, 375 }, { 546, 326 }, { 521, 321 }, { 496, 323 }, { 491, 327 }, { 490, 377 }, { 475, 376 },
+	{ 475, 348 }, { 469, 343 }, { 424, 343 }, { 417, 348 }, { 416, 375 }, { 407, 376 }, { 405, 390 }, { 398, 398 },
+	{ 393, 399 }, { 393, 477 }, { 399, 486 }, { 399, 496 }, { 407, 511 }, { 405, 640 }, { 410, 647 }, { 406, 663 },
+	{ 410, 689 }, { 406, 706 }, { 412, 730 }, { 407, 762 }, { 407, 838 }, { 409, 855 }, { 414, 865 }, { 425, 875 },
+	{ 436, 879 }, { 601, 879 }, { 614, 874 }, { 623, 866 }, { 630, 847 }, { 630, 749 }, { 626, 737 }, { 626, 711 },
+	{ 629, 692 }, { 636, 685 }, { 645, 683 }, { 646, 662 }, { 645, 655 }, { 637, 655 }, { 640, 535 }, { 629, 525 },
+	{ 627, 506 }, { 645, 475 }, { 645, 400 }, { 638, 398 }, { 634, 391 }, { 627, 391 }, { 625, 382 }, { 619, 380 },
+	{ 611, 257 },
+};
+#define RADIO_POINTS	(sizeof radio_outline / sizeof radio_outline[0])
+
+static bool in_outline(int X, int Y)
 {
-	if (py < y0 - g || py >= y1)
-		return false;
-	int len = y1 - y0, t = py < y0 ? len : y1 - py;
-	int ext = extra * t / len * t / len + g;
-	int x0 = x - ext, x1 = x + w + ext;
-	if (py < y0 + r) {	// the corners: the tab's outer edge rounds off toward the top
-		int dy = y0 + r - py, q = 0;
-		if (dy > r)
-			dy = r;
-		while ((q + 1) * (q + 1) <= r * r - dy * dy)
-			q++;	// the circle's half width at this row (r is small: a few steps)
-		int cut = r - q;
-		x0 += cut;
-		x1 -= cut;
+	bool in = false;
+	for (unsigned i = 0, j = RADIO_POINTS - 1u; i < RADIO_POINTS; j = i++) {
+		int xi = radio_outline[i][0], yi = radio_outline[i][1], xj = radio_outline[j][0], yj = radio_outline[j][1];
+		if ((yi > Y) != (yj > Y) && X < xi + (xj - xi) * (Y - yi) / (yj - yi))
+			in = !in;
 	}
-	return px >= x0 && px < x1;
+	return in;
 }
 
-// The handheld, grown by g grid units on every side (the 1 bpp outline), drawn after RadioVibe's own radio: a tall,
-// narrow body with gently rounded corners; on its top the ridged channel knob at the left (its wider collar below), the
-// volume knob beside it, the small top key, and the long antenna at the right, its tip rounded; the body's top flares
-// out into the finger tabs above the screen
+// Inside the handheld, or within g grid units of it (the 1 bpp outline: the outline tested around the point)
 static bool in_radio(int X, int Y, int g)
 {
-	return in_rrect(X, Y, 413 - g, 355 - g, 214 + 2 * g, 525 + 2 * g, 22 + g) ||	// body
-	       in_flare_top(X, Y, 413, 214, 355, 470, 22, 16, g) ||			// the flared top, the finger tabs
-	       in_rrect(X, Y, 576 - g, 104 - g, 36 + 2 * g, 262 + 2 * g, 18 + g) ||	// antenna
-	       in_rrect(X, Y, 432 - g, 300 - g, 36 + 2 * g, 32 + 2 * g, 8 + g) ||	// channel knob, ridged top
-	       in_rrect(X, Y, 426 - g, 326 - g, 48 + 2 * g, 34 + 2 * g, 6 + g) ||	// ... its collar
-	       in_rrect(X, Y, 494 - g, 310 - g, 40 + 2 * g, 50 + 2 * g, 8 + g) ||	// volume knob
-	       in_rrect(X, Y, 552 - g, 340 - g, 18 + 2 * g, 18 + 2 * g, 4 + g);	// top key
+	if (X < 393 - g || X > 646 + g || Y < 104 - g || Y > 879 + g)
+		return false;
+	if (in_outline(X, Y))
+		return true;
+	if (g == 0)
+		return false;
+	static const int8_t dirs[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+	for (unsigned k = 0; k < 8u; k++) {
+		int d = k < 4u ? g : g * 7 / 10;
+		if (in_outline(X + dirs[k][0] * d, Y + dirs[k][1] * d))
+			return true;
+	}
+	return false;
 }
 
-// The face's screen: in the middle of the body, below the speaker and the name plate, above the keypad
+// The face's screen, traced with the outline: in the middle of the body, below the speaker and the name plate, above
+// the keypad
 static bool in_radio_screen(int X, int Y)
 {
-	return in_rrect(X, Y, 446, 572, 148, 118, 8);
+	return in_rrect(X, Y, 449, 601, 140, 115, 6);
 }
 
 #define MARK_HORIZON	712
