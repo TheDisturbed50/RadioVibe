@@ -7806,8 +7806,10 @@ static void sc_summary(char *out, size_t len, uint8_t ev)
 // (1000 Hz), as a conventional Motorola-style permit tone. Triple: three short tones, as a Motorola-style trunking
 // permit. Any other chain (edited in Start steps) shows as Custom; OK from it goes back to Default
 enum { TPT_DEFAULT, TPT_SINGLE, TPT_TRIPLE, TPT_PRESETS, TPT_CUSTOM = TPT_PRESETS };
-static const uint16_t tpt_hz[TPT_PRESETS][5] = { { 0 }, { 750 }, { 910, 0, 910, 0, 910 } };
-static const uint16_t tpt_ms[TPT_PRESETS][5] = { { 0 }, { 150 }, { 50, 30, 50, 30, 50 } };
+// Timed from a recording of a trunking talk permit tone: two short pips and a longer third at 900 Hz, about 0.16 s in
+// all; the single tone is a short low beep, under the key beeps' pitch
+static const uint16_t tpt_hz[TPT_PRESETS][5] = { { 0 }, { 750 }, { 900, 0, 900, 0, 900 } };
+static const uint16_t tpt_ms[TPT_PRESETS][5] = { { 0 }, { 60 }, { 20, 20, 30, 20, 50 } };
 
 static uint8_t tpt_now(void)
 {
