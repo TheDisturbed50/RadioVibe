@@ -4460,6 +4460,21 @@ msgid " steps"
 msgstr " 步"
 
 #: core/ui/ui_menus.c
+msgctxt "TPT_VALUE_SINGLE"
+msgid "Single tone"
+msgstr "单音"
+
+#: core/ui/ui_menus.c
+msgctxt "TPT_VALUE_TRIPLE"
+msgid "Triple tone"
+msgstr "三音"
+
+#: core/ui/ui_menus.c
+msgctxt "TPT_VALUE_CUSTOM"
+msgid "Custom"
+msgstr "自定义"
+
+#: core/ui/ui_menus.c
 msgctxt "WHY_PERMIT_TONE_NOT_IN_BUILD"
 msgid "Talk permit tone: not in this build"
 msgstr "通话许可音：本版本无"

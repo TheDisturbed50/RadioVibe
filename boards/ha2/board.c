@@ -71,9 +71,9 @@ static const char *const side_key_names[] = { "SK1", "SK2", "TK" };
 const board_t board = {
 	.name = "HA2",
 #if CONFIG_GPS
-	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_GPS,	// the GNSS receiver, said only once it is heard
+	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_GPS | CAP_BEEP_NOT_IN_FM_TX,	// the GNSS receiver, said only once it is heard
 #else
-	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT,
+	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_BEEP_NOT_IN_FM_TX,
 #endif
 	.bands = bands,
 	.band_count = sizeof(bands) / sizeof(bands[0]),

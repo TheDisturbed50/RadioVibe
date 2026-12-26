@@ -4458,6 +4458,21 @@ msgid " steps"
 msgstr " passi"
 
 #: core/ui/ui_menus.c
+msgctxt "TPT_VALUE_SINGLE"
+msgid "Single tone"
+msgstr "Tono singolo"
+
+#: core/ui/ui_menus.c
+msgctxt "TPT_VALUE_TRIPLE"
+msgid "Triple tone"
+msgstr "Tono triplo"
+
+#: core/ui/ui_menus.c
+msgctxt "TPT_VALUE_CUSTOM"
+msgid "Custom"
+msgstr "Personalizzato"
+
+#: core/ui/ui_menus.c
 msgctxt "WHY_PERMIT_TONE_NOT_IN_BUILD"
 msgid "Talk permit tone: not in this build"
 msgstr "Tono via libera: non in questa build"

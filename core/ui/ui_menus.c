@@ -6866,7 +6866,8 @@ static const ui_scr_def_t tools_screen = {
 
 typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
-	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE };	// signaling tone steps, by sig_event_t
+	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE,	// signaling tone steps, by sig_event_t
+	SA_TPT };	// the FM talk permit tone's presets (tpt_*)
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -7138,6 +7139,11 @@ static const set_item_t s_sound[] = {
 	TOGGLE(TRN(SET_LABEL_EMERGENCY_TONE, "Emergency tone"), "alarm", UI_SET_EMERGENCY_TONE),
 	TOGGLE(TRN(SET_LABEL_VOICE_PROMPTS, "Voice prompts"), "speech", UI_SET_VOICE_PROMPTS),
 	TOGGLE(TRN(SET_LABEL_MESSAGE_TONE, "Message tone"), NULL, UI_SET_MESSAGE_TONE),
+#if CONFIG_SIG_TONES && !CONFIG_DMR
+	// An FM only radio's talk permit tone: presets of the FM start tone on the speaker (tpt_*), OK steps through them
+	ACTION(TRN(SET_LABEL_TALK_PERMIT_TONE, "Talk permit tone"), "tpt transmit start beep ptt motorola trunking",
+	       SA_TPT),
+#endif
 #if CONFIG_VIBRATE
 	TOGGLE(TRN(SET_LABEL_VIBRATE, "Vibrate"), "vibration motor silent", UI_SET_VIBRATE),
 #endif
@@ -7792,6 +7798,58 @@ static void sc_summary(char *out, size_t len, uint8_t ev)
 	sb_u32(&b, n, 1);
 	sb_str(&b, n == 1 ? TR(SIG_UNIT_STEP, " step") : TR(SIG_UNIT_STEPS, " steps"));
 }
+
+#if !CONFIG_DMR
+// Settings > Sound > Talk permit tone on an FM only radio: presets of the FM start tone (Settings > Signaling tones),
+// played on the speaker as PTT goes down, before the carrier where the board can't sound it while sending
+// (CAP_BEEP_NOT_IN_FM_TX). Default: the start tone as it was (none on FM). Single: one tone, lower than a key beep
+// (1000 Hz), as a conventional Motorola-style permit tone. Triple: three short tones, as a Motorola-style trunking
+// permit. Any other chain (edited in Start steps) shows as Custom; OK from it goes back to Default
+enum { TPT_DEFAULT, TPT_SINGLE, TPT_TRIPLE, TPT_PRESETS, TPT_CUSTOM = TPT_PRESETS };
+static const uint16_t tpt_hz[TPT_PRESETS][5] = { { 0 }, { 750 }, { 910, 0, 910, 0, 910 } };
+static const uint16_t tpt_ms[TPT_PRESETS][5] = { { 0 }, { 150 }, { 50, 30, 50, 30, 50 } };
+
+static uint8_t tpt_now(void)
+{
+	uint8_t out = (uint8_t)ui_svc_setting_get(UI_SET_SIG_FM + SIG_EV_BEGIN);
+	for (uint8_t p = 0; p < TPT_PRESETS; p++) {
+		if (out != (p == TPT_DEFAULT ? SIG_OUT_DEFAULT : SIG_OUT_LOCAL))
+			continue;
+		bool same = true;
+		for (uint8_t k = 0; k < SIG_STEPS && same; k++) {
+			int32_t hz = k < 5 ? tpt_hz[p][k] : 0, ms = k < 5 ? tpt_ms[p][k] : 0;
+			same = sc_get(SIG_EV_BEGIN, k, true) == ms && (ms == 0 || sc_get(SIG_EV_BEGIN, k, false) == hz);
+			// (a step of 0 ms ends the chain: what follows it isn't played, nor compared)
+			if (ms == 0)
+				break;
+		}
+		if (same)
+			return p;
+	}
+	return TPT_CUSTOM;
+}
+
+static const char *tpt_name(uint8_t p)
+{
+	return p == TPT_SINGLE ? TR(TPT_VALUE_SINGLE, "Single tone") : p == TPT_TRIPLE ? TR(TPT_VALUE_TRIPLE, "Triple tone") :
+	       p == TPT_DEFAULT ? TR(VALUE_DEFAULT, "Default") : TR(TPT_VALUE_CUSTOM, "Custom");
+}
+
+// The next preset: its steps, then where it sounds (the steps first, so the tone never plays a half-written chain)
+static void tpt_next(void)
+{
+	uint8_t p = tpt_now();
+	p = p >= TPT_TRIPLE ? TPT_DEFAULT : (uint8_t)(p + 1u);
+	for (uint8_t k = 0; k < SIG_STEPS; k++) {
+		uint32_t ms = k < 5 ? tpt_ms[p][k] : 0, hz = ms != 0 ? tpt_hz[p][k] : 0;
+		if (sc_get(SIG_EV_BEGIN, k, true) == (int32_t)ms && sc_get(SIG_EV_BEGIN, k, false) == (int32_t)hz)
+			continue;	// a step at once (frequency and length: ui_svc.h UI_SET_SIG_STEP)
+		sc_store(UI_SET_SIG_STEP, (int32_t)(hz | (ms / SIG_MS_UNIT) << 12 | (uint32_t)k << 19 |
+						    (uint32_t)SIG_EV_BEGIN << 23));
+	}
+	sc_store(UI_SET_SIG_FM + SIG_EV_BEGIN, p == TPT_DEFAULT ? SIG_OUT_DEFAULT : SIG_OUT_LOCAL);
+}
+#endif
 #endif
 
 // A group: each row shows its value; toggles and lists change on OK, numbers open an inline editor
@@ -8034,6 +8092,10 @@ static void group_item(uint16_t i, ui_item_t *it)
 #if CONFIG_SIG_TONES
 	else if (s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE)
 		sc_summary(it->value, sizeof it->value, (uint8_t)(s->id - SA_SIG_BEGIN));
+#if !CONFIG_DMR
+	else if (s->id == SA_TPT)
+		str_copy(it->value, sizeof it->value, tpt_name(tpt_now()));
+#endif
 #endif
 	if (s->id == UI_SET_PRIVACY_KEY && s->type == ST_NUMBER && !edit && ui_svc_setting_get(UI_SET_PRIVACY_TYPE) == 0)
 		strcpy(it->value, "-");
@@ -8117,6 +8179,9 @@ static void group_select(uint16_t i, bool hold)
 		case SA_LANGUAGE: ui_push(SCR_LANGUAGE, 0); break;
 #if CONFIG_SIG_TONES
 		case SA_SIG_BEGIN ... SA_SIG_IDLE: ui_push(SCR_SIG_CHAIN, (uint16_t)(s->id - SA_SIG_BEGIN)); break;
+#if !CONFIG_DMR
+		case SA_TPT: tpt_next(); break;
+#endif
 #endif
 #if DATA_IDS
 		case SA_DATA_SERVICES: ui_push(SCR_DATA_SERVICES, 0); break;
