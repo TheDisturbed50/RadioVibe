@@ -77,7 +77,7 @@
 #define PIN_PB4			GPIOB, MCU_PIN(4)
 
 // The programming cable: the part's USART1 on PA9 (TX) / PA10 (RX), 115200 8N1, as the vendor bootloader uses it
-#define PIN_HOST_TX		GPIOA, MCU_PIN(9)
-#define PIN_HOST_RX		GPIOA, MCU_PIN(10)
+#define PIN_HOST_TX		GPIOB, MCU_PIN(10)	// USART3 (platform USART2), the programming cable
+#define PIN_HOST_RX		GPIOB, MCU_PIN(11)
 
 #endif

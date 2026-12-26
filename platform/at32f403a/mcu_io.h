@@ -196,7 +196,7 @@ static inline bool mcu_clock_init(uint32_t hxtal_hz, uint32_t sys_hz)
 #define mcu_uart_stop		at32a_uart_stop
 #define mcu_uart_take		at32a_uart_take
 #define mcu_uart_put		at32a_uart_put
-#define mcu_uart_start_dma	at32a_uart_start_dma	// MCU_USART1 only
+#define mcu_uart_start_dma	at32a_uart_start_dma	// USART0 or USART2, one at a time
 #define mcu_uart_dma_pos	at32a_uart_dma_pos
 #define mcu_uart_dma_ack	at32a_uart_dma_ack
 #define mcu_uart_dma_error	at32a_uart_dma_error

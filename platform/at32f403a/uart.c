@@ -2,14 +2,16 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // A USART for a board's simple serial device (a hand microphone or a Bluetooth module): 8N1, transmit on when asked.
 // It receives a byte at a time from its receive interrupt (at32a_uart_start; the board's handler calls at32a_uart_take),
-// or by DMA into a circular buffer (at32a_uart_start_dma, USART0 only), which no interrupt latency can overrun. The
+// or by DMA into a circular buffer (at32a_uart_start_dma: USART0 or USART2, one at a time), which no interrupt latency can overrun. The
 // board sets its pins and owns the interrupt handlers. The GPS receiver has its own driver (gps_uart/)
 #include "platform.h"
 
-// USART0's receive DMA: DMA0 channel 4, the part's fixed request for USART0_RX (AT32F403A user manual, "DMA").
-// The channel registers are 0x14 apart from 0x08; the flags and their clear bits are 4 per channel
+// The receive DMA: DMA0 channel 4 for USART0_RX, channel 2 for USART2_RX, the part's fixed requests (the F103's map;
+// AT32F403A user manual, "DMA"). The channel registers are 0x14 apart from 0x08; the flags and their clear bits are 4
+// per channel. One USART receives by DMA at a time (the board's host link)
 #define RX_DMA_BASE		DMA0_BASE
-#define RX_DMA_CH		4u
+static uint32_t rx_dma_ch = 4u;
+#define RX_DMA_CH		rx_dma_ch
 #define RX_DMA_INTC		DMA_INTC(RX_DMA_BASE)
 #define RX_DMA_CHCTL		DMA_CHCTL(RX_DMA_BASE, RX_DMA_CH)
 #define RX_DMA_CHCNT		DMA_CHCNT(RX_DMA_BASE, RX_DMA_CH)
@@ -52,6 +54,7 @@ void at32a_uart_start(at32a_usart_t *u, uint32_t baud, bool tx)
 void at32a_uart_start_dma(at32a_usart_t *u, uint32_t baud, bool tx, uint8_t *ring, uint16_t len)
 {
 	setup(u, baud);
+	rx_dma_ch = u == USART2 ? 2u : 4u;
 	RCU_AHBEN |= RCU_AHBEN_DMA0EN;
 	(void)RCU_AHBEN;
 	RX_DMA_CHCTL = 0;

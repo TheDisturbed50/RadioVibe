@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioVibe Authors
-// HA2 host port: the programming cable on the part's USART1 (the platform's USART0), PA9 TX / PA10 RX, 115200 8N1, as
-// the vendor bootloader uses it. Received bytes land in a ring by DMA (no interrupt can lose one); sending waits for
+// HA2 host port: the programming cable on the part's USART3 (the platform's USART2), PB10 TX / PB11 RX, 115200 8N1. The
+// stock firmware's factory CPS protocol and its tuning mode read this USART (its init 0x080A6840, interrupt ring
+// 0x20014245 read by 0x080255A4 for the CPS state machine 0x080387C8; replies through 0x080255D8). Bring-ups 1-14 had
+// it on USART1 (PA9 / PA10), which stock reads for its GPS position instead (ring 0x20015C6E, parser 0x080232DC).
+// Received bytes land in a ring by DMA (no interrupt can lose one); sending waits for
 // each byte, which at 115200 baud is about 87 us. The cable has no detect line (PROBE7), so the port is always up.
 #include <stddef.h>
 #include "ha2.h"
@@ -21,7 +24,7 @@ static bool start(void)
 {
 	mcu_pin_af(PIN_HOST_TX, 0, false);
 	mcu_pin_in(PIN_HOST_RX, MCU_PULL_UP);
-	at32a_uart_start_dma(USART0, HOST_BAUD, true, ring, RING_LEN);
+	at32a_uart_start_dma(USART2, HOST_BAUD, true, ring, RING_LEN);
 	rd_pos = 0;
 	return true;
 }
@@ -40,7 +43,7 @@ static size_t available(void)
 static size_t rd(uint8_t *buf, size_t max)
 {
 	size_t n = 0;
-	(void)at32a_uart_dma_error(USART0, RING_LEN);	// clears an overrun or framing flag; the byte stays in the ring
+	(void)at32a_uart_dma_error(USART2, RING_LEN);	// clears an overrun or framing flag; the byte stays in the ring
 	while (n < max && available() > 0) {
 		buf[n++] = ring[rd_pos];
 		rd_pos = (uint16_t)((rd_pos + 1u) % RING_LEN);
@@ -63,9 +66,15 @@ static bool wait_rx(uint32_t timeout_ms)
 static size_t wr(const uint8_t *buf, size_t len)
 {
 	for (size_t i = 0; i < len; i++) {
-		at32a_uart_put(USART0, buf[i]);
+		at32a_uart_put(USART2, buf[i]);
 	}
 	return len;
+}
+
+// The flash stub talks on the same USART (platform/at32f403a/stub_entry.c, entry r0)
+unsigned at32a_stub_uart(void)
+{
+	return 2u;	// USART2 in the platform's numbering
 }
 
 const hal_stream_t ha2_host_uart = {
