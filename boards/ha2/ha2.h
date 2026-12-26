@@ -11,6 +11,8 @@
 #include "hal_power.h"
 #include "hal_radio.h"
 #include "hal_stream.h"
+#include "hal_afsk.h"
+#include "config.h"
 
 // The key scan's bits (input_ha2.c): the keypad matrix in the stock key-ID order (ID n is bit n - 1: 0 is ID 1),
 // then the four direct keys. The names are the drawing's key ids (docs/dev/adding-a-radio.md, The drawing)
@@ -69,6 +71,10 @@ bool ha2_stock_cal_present(void);
 void ha2_powercal_load(void);
 // The GNSS receiver (gps_ha2.c, CONFIG_GPS): its supply and USART1 handed to the platform's GPS driver
 void ha2_gps_init(void);
+#if CONFIG_APRS_AFSK
+// APRS AFSK (radio_ha2.c): the BK4819's tone generator for transmit, PA6's audio for receive
+extern const hal_afsk_t ha2_afsk;
+#endif
 bool ha2_powercal_ok(void);
 uint8_t ha2_powercal_point(uint8_t point, uint8_t level);
 uint8_t ha2_powercal_duty(uint32_t hz, uint8_t level);

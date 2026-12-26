@@ -93,6 +93,9 @@ const board_t board = {
 	.lock_label = "#",
 	.radio = &ha2_radio,
 	.power = &ha2_power,
+#if CONFIG_APRS_AFSK
+	.afsk = &ha2_afsk,	// APRS: the BK4819's tone generator, PA6's receive audio (radio_ha2.c)
+#endif
 #if CONFIG_GPS
 	.gps = &mcu_gps,	// the GNSS receiver on USART1 (gps_ha2.c); present once it has been heard
 #endif

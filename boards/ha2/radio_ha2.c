@@ -112,10 +112,19 @@ static bool bus_data_in(void)
 // The bus frame runs with the scheduler held, so no task switch splits it. Before the scheduler runs there is nothing
 // to hold. The lock returns whether it suspended, and the unlock resumes only then: the state reads "suspended" in
 // between, so it can't be asked again
+// APRS sends its symbols from the AFSK timer's interrupt (afsk_tick), one BK4819 write each: a task's transaction holds
+// that interrupt off while it runs (a symbol edge moves by tens of microseconds at most), and the interrupt's own write
+// takes no lock (no scheduler call from an interrupt)
+#define AFSK_IRQn	TIMER5_IRQn	// TMR6 (TIMER_BASE(5))
+
 static uint32_t bus_lock(void)
 {
+	if (__get_IPSR() != 0u) {
+		return 0;		// the AFSK interrupt: tasks hold it off while they use the bus
+	}
+	NVIC_DisableIRQ(AFSK_IRQn);
 	if (xTaskGetSchedulerState() != taskSCHEDULER_RUNNING) {
-		return 0;
+		return 2;
 	}
 	vTaskSuspendAll();
 	return 1;
@@ -123,8 +132,11 @@ static uint32_t bus_lock(void)
 
 static void bus_unlock(uint32_t saved)
 {
-	if (saved != 0u) {
+	if (saved == 1u) {
 		(void)xTaskResumeAll();
+	}
+	if (saved != 0u) {
+		NVIC_EnableIRQ(AFSK_IRQn);	// enabled at start; nothing pends while the timer is stopped
 	}
 }
 
@@ -209,6 +221,8 @@ static void init(void)
 	TIMER_DMAINTEN(BEEP_TMR) = 1u;			// the overflow interrupt steps the sine
 	NVIC_SetPriority(TIMER4_IRQn, 5);
 	NVIC_EnableIRQ(TIMER4_IRQn);
+	NVIC_SetPriority(AFSK_IRQn, 3);		// the AFSK symbol clock: no RTOS calls, ahead of the beep's sine
+	NVIC_EnableIRQ(AFSK_IRQn);
 	BEEP_CCTRL = (BEEP_CCTRL & ~(0xFu << 4)) | (1u << 4);		// channel 2 on, active high
 	rfbus_3w_attach(&bus, &pins);
 	bk4819_attach(&bk, &bus.bus);
@@ -415,6 +429,12 @@ static void status(radio_status_t *st)
 		st->tone_ok = false;
 		return;
 	}
+	if (transmitting) {			// nothing to measure while sending; the last reading stands
+		st->rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
+		st->noise = (uint8_t)(last_noise_raw & 0x7Fu);
+		st->tone_ok = false;
+		return;
+	}
 	last_rssi_raw = bk4819_read(&bk, BK4819_REG_RSSI);
 	last_noise_raw = bk4819_read(&bk, BK4819_REG_NOISE);
 	st->rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
@@ -520,6 +540,124 @@ uint16_t ha2_rf_chip_id(void)
 {
 	return chip_id;
 }
+
+#if CONFIG_APRS_AFSK
+// ---- APRS AFSK (hal_afsk.h). Transmit: the BK4819's own tone generator replaces the microphone (bk4819_tone_start,
+// as stock's tone path), retuned to mark or space at each symbol by TMR6's interrupt at the baud rate, the phase carried
+// over by the chip. The deviation follows 0x40 (bk4819_tone_deviation), scaled from the level. Receive: the FM audio
+// the stock firmware samples for its own APRS decoder, on PA6 (ADC channel 6; about 0x94E at rest), streamed by the
+// platform's ADC stream (TMR8 trigger, DMA) into a ring the radio task reads
+#define AFSK_TMR		TIMER_BASE(5)
+#define AFSK_COUNT_HZ		1000000u	// TMR6 counts microseconds
+#define AFSK_TONE_GAIN		0x30u		// the tone generator's level; the deviation is 0x40's
+#define AFSK_DEV_NOMINAL	0x04D0u		// 0x40 bits 11:0 at level 50, the plain TX deviation word
+#define AFSK_RX_HZ		9600u
+#define AFSK_RX_LEN		2048u		// 213 ms of audio: the core reads every poll
+#define PIN_AFSK_RX		GPIOA, MCU_PIN(6)
+#define ADC_CH_AFSK_RX		6u
+
+static const uint8_t *afsk_tones;
+static volatile uint16_t afsk_n, afsk_i;
+static uint16_t afsk_mark, afsk_space;
+static volatile bool afsk_sending;
+
+static uint16_t afsk_hz(uint16_t i)
+{
+	return (afsk_tones[i >> 3] >> (i & 7u)) & 1u ? afsk_mark : afsk_space;
+}
+
+void TIMER5_IRQHandler(void)
+{
+	TIMER_INTF(AFSK_TMR) = 0;
+	if (!afsk_sending) {
+		return;
+	}
+	uint16_t i = afsk_i;
+	if (i >= afsk_n) {
+		TIMER_CTL0(AFSK_TMR) = 0;
+		afsk_sending = false;
+		return;
+	}
+	afsk_i = (uint16_t)(i + 1u);
+	bk4819_tone_freq(&bk, afsk_hz(i));
+}
+
+static bool afsk_tx_start(const uint8_t *tones, uint16_t nbits, uint16_t baud, uint16_t mark_hz, uint16_t space_hz,
+			  uint8_t level)
+{
+	if (!chip_ok || !transmitting || afsk_sending || tones == NULL || nbits == 0u || baud == 0u) {
+		return false;
+	}
+	afsk_tones = tones;
+	afsk_n = nbits;
+	afsk_mark = mark_hz;
+	afsk_space = space_hz;
+	uint32_t dev = (uint32_t)AFSK_DEV_NOMINAL * (level > 100u ? 100u : level) / 50u;
+	bk4819_tone_deviation(&bk, (uint16_t)(dev > 0xFFFu ? 0xFFFu : dev));
+	bk4819_tone_start(&bk, afsk_hz(0), AFSK_TONE_GAIN);	// the first symbol now, the rest from the timer
+	afsk_i = 1;
+	mcu_tim_clock_on(6);
+	TIMER_CTL0(AFSK_TMR) = 0;
+	TIMER_PSC(AFSK_TMR) = SystemCoreClock / AFSK_COUNT_HZ - 1u;
+	TIMER_CAR(AFSK_TMR) = (AFSK_COUNT_HZ + baud / 2u) / baud - 1u;
+	TIMER_SWEVG(AFSK_TMR) = TIMER_SWEVG_UPG;	// load PSC and CAR
+	TIMER_INTF(AFSK_TMR) = 0;
+	TIMER_DMAINTEN(AFSK_TMR) = TIMER_DMAINTEN_UPIE;
+	afsk_sending = true;
+	TIMER_CTL0(AFSK_TMR) = TIMER_CTL0_UPS | TIMER_CTL0_CEN;
+	return true;
+}
+
+static bool afsk_tx_busy(void)
+{
+	return afsk_sending;
+}
+
+static void afsk_tx_stop(void)
+{
+	TIMER_CTL0(AFSK_TMR) = 0;
+	afsk_sending = false;
+	if (chip_ok && transmitting) {
+		bk4819_tone_stop(&bk);		// the microphone path back; the core unkeys next
+	}
+}
+
+static uint16_t afsk_rx_buf[AFSK_RX_LEN];
+static uint16_t afsk_rx_pos;
+
+static bool afsk_rx_start(void)
+{
+	mcu_pin_analog(PIN_AFSK_RX);
+	mcu_adc_stream_start(ADC_CH_AFSK_RX, AFSK_RX_HZ, afsk_rx_buf, AFSK_RX_LEN);
+	afsk_rx_pos = 0;
+	return true;
+}
+
+static uint16_t afsk_rx_read(int16_t *buf, uint16_t max)
+{
+	uint16_t wr_pos = mcu_adc_stream_pos(AFSK_RX_LEN) % AFSK_RX_LEN, n = 0;
+	while (n < max && afsk_rx_pos != wr_pos) {
+		buf[n++] = (int16_t)(((int32_t)afsk_rx_buf[afsk_rx_pos] - 2048) * 16);	// 12-bit unsigned to Q15
+		afsk_rx_pos = (uint16_t)((afsk_rx_pos + 1u) % AFSK_RX_LEN);
+	}
+	return n;
+}
+
+static void afsk_rx_stop(void)
+{
+	mcu_adc_stream_stop();
+}
+
+const hal_afsk_t ha2_afsk = {
+	.tx_start = afsk_tx_start,
+	.tx_busy = afsk_tx_busy,
+	.tx_stop = afsk_tx_stop,
+	.rx_rate_hz = HAL_AFSK_RX_RATE(AFSK_RX_HZ),
+	.rx_start = afsk_rx_start,
+	.rx_read = afsk_rx_read,
+	.rx_stop = afsk_rx_stop,
+};
+#endif
 
 const hal_radio_t ha2_radio = {
 	.init = init,

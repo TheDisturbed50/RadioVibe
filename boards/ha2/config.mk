@@ -34,9 +34,8 @@ BOARD_NOT_WRITTEN += BCAST_FM	# a BK1080-like receiver on PA11 / PA12 (I2C), not
 CONFIG_GPS ?= y
 CONFIG_VOX ?= n
 BOARD_NOT_WRITTEN += VOX	# no hal_power_t.mic_level yet
-CONFIG_APRS ?= n
-BOARD_NOT_WRITTEN += APRS	# the receive audio on PA6 and the transmit audio on PA5 (DAC) have no glue yet
-BOARD_NOT_WRITTEN += APRS_RX	# needs the receive audio on PA6 (above)
+# APRS: AFSK sent with the BK4819's tone generator, received from PA6's audio (radio_ha2.c), the position from the GPS
+CONFIG_APRS ?= y
 CONFIG_CPS_OPENFW ?= y
 CONFIG_SATELLITE_TLE ?= n
 BOARD_NOT_WRITTEN += SATELLITE_TLE	# the data area has no room left for a TLE store (flash_ha2.c)
