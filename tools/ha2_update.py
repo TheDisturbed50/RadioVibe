@@ -23,6 +23,7 @@ import argparse
 import datetime
 import os
 import subprocess
+import threading
 import sys
 import time
 
@@ -38,19 +39,30 @@ def find(name):
 
 
 def run(cmd, log, timeout):
-    """Run a helper, echo and keep its output; its exit code"""
+    """Run a helper, echo its output as it comes (the install's sector steps count up live) and keep it; its exit
+    code"""
     log.write("\n$ %s\n" % " ".join(cmd))
     log.flush()
+    if cmd and cmd[0] == sys.executable:
+        cmd = [cmd[0], "-u"] + cmd[1:]     # the helper's lines unbuffered, so they arrive as it prints them
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                         encoding="utf-8", errors="replace")
+    timer = threading.Timer(timeout, p.kill)
+    timer.start()
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
+        for line in p.stdout:
+            log.write(line)
+            log.flush()
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        p.wait()
+    finally:
+        timed_out = not timer.is_alive() and p.returncode != 0
+        timer.cancel()
+    if timed_out:
         log.write("(timed out after %d s)\n" % timeout)
         print("  timed out")
         return 124
-    out = (p.stdout or "") + (p.stderr or "")
-    log.write(out)
-    log.flush()
-    sys.stdout.write(out)
     return p.returncode
 
 
