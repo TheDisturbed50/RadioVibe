@@ -41,4 +41,9 @@ uint16_t ha2_rf_chip_id(void);
 void ha2_diag_reset(void);
 bool ha2_diag_line(uint8_t i, char *buf, uint8_t len);
 
+// The bring-up boot report (bootreport_ha2.c, HA2_BOOT_REPORT): the reset flags as start-up found them, and the
+// crash record drawn on the panel through put
+void ha2_boot_report_capture(void);
+void ha2_boot_report(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px));
+
 #endif

@@ -108,6 +108,13 @@ void ha2_rf_safe(void)
 void board_rf_safe(void)
 {
 	ha2_rf_safe();
+#if HA2_BOOT_REPORT
+	static bool captured;	// main() calls this first, before the core clears the reset flags
+	if (!captured) {
+		captured = true;
+		ha2_boot_report_capture();
+	}
+#endif
 }
 
 void board_early_init(void)

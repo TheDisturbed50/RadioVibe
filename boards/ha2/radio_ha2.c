@@ -44,18 +44,21 @@ static bool bus_data_in(void)
 	return mcu_pin_read(PIN_RF_SDATA);
 }
 
+// The bus frame runs with the scheduler held, so no task switch splits it. Before the scheduler runs there is nothing
+// to hold. The lock returns whether it suspended, and the unlock resumes only then: the state reads "suspended" in
+// between, so it can't be asked again
 static uint32_t bus_lock(void)
 {
-	if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
-		vTaskSuspendAll();
+	if (xTaskGetSchedulerState() != taskSCHEDULER_RUNNING) {
+		return 0;
 	}
-	return 0;
+	vTaskSuspendAll();
+	return 1;
 }
 
 static void bus_unlock(uint32_t saved)
 {
-	(void)saved;
-	if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
+	if (saved != 0u) {
 		(void)xTaskResumeAll();
 	}
 }

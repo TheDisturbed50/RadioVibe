@@ -11,3 +11,6 @@ APP_BASE   := 0x08004000
 BOARD_DIRS := boards/ha2 drivers/display/st7735 drivers/input/quadrature drivers/rf/rfbus
 # The 160x128 panel in 16 colors: the 4 bpp frame buffer is 10240 B and 128 rows (as the other 160x128 radios)
 MCU_DEFS   += -DGFX_INDEXED=1 -DGFX_FB_BYTES=10240u -DGFX_MAX_ROWS=128u
+# Bring-up: the boot report on the panel before the splash (bootreport_ha2.c): the reset flags and the kept crash record
+HA2_BOOT_REPORT ?= 1
+MCU_DEFS   += -DHA2_BOOT_REPORT=$(HA2_BOOT_REPORT)

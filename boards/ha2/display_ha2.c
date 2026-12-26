@@ -121,6 +121,10 @@ static const uint8_t init_seq[] = {
 	0x3A, 1, 0x05,			// 16 bits a pixel
 };
 
+#if HA2_BOOT_REPORT
+static void put_px(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px);
+#endif
+
 static void init(void)
 {
 	CRM_APB1EN_REG |= CRM_APB1EN_SPI4;
@@ -158,8 +162,29 @@ static void init(void)
 	bus_end();
 	st7735_fill_raw(&panel, 0, 0, LCD_W, LCD_H, 0x0000);
 	st7735_display_on(&panel, true);
+#if HA2_BOOT_REPORT
+	ha2_backlight(100);
+	ha2_boot_report(put_px);
+#endif
 	ready = true;
 }
+
+#if HA2_BOOT_REPORT
+static void put_px(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px)
+{
+	uint8_t a[4];
+	bus_begin();
+	bus_cmd(0x2A);
+	a[0] = 0; a[1] = (uint8_t)x; a[2] = 0; a[3] = (uint8_t)(x + w - 1u);
+	bus_data(a, 4);
+	bus_cmd(0x2B);
+	a[1] = (uint8_t)y; a[3] = (uint8_t)(y + h - 1u);
+	bus_data(a, 4);
+	bus_cmd(0x2C);
+	bus_pixels(px, (uint32_t)w * h, false);
+	bus_end();
+}
+#endif
 
 static void flush(const void *fb, const uint16_t *palette, uint16_t y0, uint16_t y1)
 {
