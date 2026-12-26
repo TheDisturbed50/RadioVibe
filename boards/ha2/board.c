@@ -2,9 +2,9 @@
 // Copyright (c) 2026 The RadioVibe Authors
 // Ailunce (Retevis) HA2: the board descriptor, its keys and its start-up.
 //
-// Bring-up stage (docs/dev/adding-a-radio.md, bring-up order 1-3): the display, keys, knob, backlight, battery and
-// the host port on the programming cable run; the BK4819 is only read (radio_ha2.c), so nothing receives or
-// transmits yet. Settings and the codeplug are kept in the MCU's own flash above the application (flash_ha2.c); the
+// Bring-up stage (docs/dev/adding-a-radio.md, bring-up order 1-5): the display, keys, knob, backlight, battery and
+// the host port on the programming cable run, and the BK4819 receives FM with the stock set-ups (radio_ha2.c);
+// nothing transmits yet. Settings and the codeplug are kept in the MCU's own flash above the application (flash_ha2.c); the
 // 128 KB EEPROM with the stock codeplug is never touched. Every band is receive only.
 #include "board.h"
 #include "config.h"

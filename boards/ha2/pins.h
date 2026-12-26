@@ -24,6 +24,18 @@
 #define PIN_RF_SDATA		GPIOD, MCU_PIN(1)
 #define PIN_RF_SCN		GPIOD, MCU_PIN(2)
 
+// Front end (stock 0x08039DD8 / 0x08039E1A): one receive path and one transmit path, by band. Receive splits at
+// 270 MHz; transmit at 174 MHz / 270 MHz (0x08016DC0). High = on
+#define PIN_RX_UHF		GPIOB, MCU_PIN(3)
+#define PIN_RX_VHF		GPIOB, MCU_PIN(5)
+#define PIN_TX_UHF		GPIOE, MCU_PIN(0)
+#define PIN_TX_VHF		GPIOE, MCU_PIN(1)
+
+// Speaker amplifiers (stock SPK_Control, 0x0803E018): the radio's own, a speaker microphone's. High = on, one at a time
+#define PIN_SPK_INTERNAL	GPIOC, MCU_PIN(10)
+#define PIN_SPK_MIC		GPIOB, MCU_PIN(8)
+#define PIN_PSAVE		GPIOC, MCU_PIN(12)	// the stock power save line ("Psave:ON"), low in use
+
 // Keypad: a 4x4 matrix scanned in both directions (stock 0x0802AA98, pin tables in its start-up data; PROBE6)
 #define KP_A0			GPIOE, MCU_PIN(9)
 #define KP_A1			GPIOE, MCU_PIN(8)

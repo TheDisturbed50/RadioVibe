@@ -1,23 +1,57 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioVibe Authors
-// HA2 radio, bring-up stage: the BK4819 is only read, never set up, and nothing transmits.
+// HA2 radio: one BK4819, direct conversion (no superhet), receive only. Nothing transmits in this image: tx() refuses
+// every request and the transmit path pins (PE0 UHF, PE1 VHF), the PA and the microphone stay where ha2_rf_safe puts
+// them.
 //
-// The HA2 has one BK4819 (direct conversion, no superhet) on a 3-wire bus: SCK PD0, SDATA PD1, SCN PD2 (stock register
-// writer 0x08064B80; read flag bit 7 of the address, MSB first, sampled before the rising edge). This first image
-// reads the chip's ID and its RSSI for the diagnostics, accepts every receive request without tuning (so the UI and
-// the radio core run normally on the built-in channels), and refuses every transmit request. The receive and transmit
-// set-ups come with the BK4819 bring-up, from the stock firmware's register writes (docs/dev/adding-a-radio.md,
-// bring-up order 5). The RF switches, PA and audio outputs stay where ha2_rf_safe puts them.
+// Bus: a 3-wire bus, SCK PD0, SDATA PD1, SCN PD2 (stock register writer 0x08064B80; read flag bit 7 of the address,
+// MSB first). All the set-ups below are the stock V1.00.07 firmware's, read from its register writes:
+//
+// - Power-on (0x0800A190): soft reset, 0x37 on, 0x13, the AGC table (0x0803337E, table 0), 0x36, 0x7D, 0x48 = 0xB354,
+//   the AF output muted (0x47 = 0x6042), 0x1E 0x1F 0x3E 0x25 0x77 0x2A 0x28 0x29 0x1A, 0x7D again, 0x3F.
+// - Channel (0x0800A3C8): bandwidth 0x43 (0x0803349C), the frequency 0x38/0x39 in 10 Hz units (0x080335F4), the AF
+//   filters 0x2B (0x08033198), the receive equalizer 0x54/0x55/0x75 at its middle setting (0x08033240), 0x37 on and
+//   0x30 idle then receive 0xBFF1 (0x08032FD0), then the front end's receive path: PB3 above 270 MHz (UHF), PB5 below
+//   (VHF), the other low (0x08016D8C, 0x08039DD8). 0x31 with the scrambler and compander off (0x0803305C).
+// - Audio (0x08031156, 0x0803E018): the AF output on, 0x47 = 0x6142 (FM), and the speaker amplifier: PC10 for the
+//   radio's own speaker, PB8 for a speaker microphone's (PB9 low: one is plugged in, ha2_mic_plugged), never both.
+//   Off: the amplifiers first, then the AF output muted.
+// - Beep (0x0800AD34): tone 1 at gain 0x20 (0x70 = 0xA000) into the AF output (0x47 = 0x6342), the microphone ADC
+//   held off (0x50 = 0xBB18), 0x30 = 0 then 0x0302 (AF DAC and DSP only, the receiver off for the tone), the tone
+//   word Hz x 10.3244 in 0x71; the end puts the receive state, the AF select and 0x70 back.
+//
+// Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
+// firmware's (0x0807ACC4) is on RSSI against a table per level with noise and glitch ceilings; the RSSI reading
+// (0x67) goes to the screen's meter as it does there. Sub-audio: the chip's CTCSS / DCS detector (bk4819_set_rx_tone),
+// its verdict in 0x0C.
 #include "ha2.h"
 #include "pins.h"
 #include "mcu_io.h"
 #include "hal_time.h"
 #include "rf/rfbus/rfbus.h"
+#include "rf/bk4819/bk4819.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
+#define VHF_UHF_SPLIT_HZ	270000000u	// the receive path's split (stock 0x08016DA2)
+#define BK_AF_FM		0x6142u		// the stock AF word for FM audio (0x6042 | 1 << 8)
+#define BK_AF_BEEP		0x6342u		// the tone generator to the AF output (0x6042 | 3 << 8)
+#define BK_AF_GAIN_STOCK	0xB354u		// 0x48 at power-on (0x0800A10C with the AF level 0x35)
+#define BK_STATE_BEEP		0x0302u
+#define BK_TONE_BEEP_GAIN	0x20u		// stock 0x70 = 0xA000: tone 1 on, gain 0x20
+#define BK_TONE_WORD_X10000	103244u		// the tone word per Hz, x 10000 (stock 10.3244)
+
 static rfbus_3w_t bus;
+static bk4819_t bk;
 static uint16_t chip_id;
+static bool chip_ok;		// the ID read 0x4819 at start: everything below writes only then
+
+static uint32_t rx_hz;		// the last rx(); 0 = none yet
+static radio_bw_t rx_bw = RADIO_BW_12K5;
+static subtone_t rx_tone;
+static bool audio_open;		// what audio() was last asked
+static bool beeping;		// a beep has the chip's output (beep_tone)
+static uint16_t last_rssi_raw, last_noise_raw = 0x7Fu;
 
 static void bus_cs(bool level)
 {
@@ -68,25 +102,124 @@ static const rfbus_3w_pins_t pins = {
 	false,
 };
 
+static void wr(uint8_t reg, uint16_t val)
+{
+	bk4819_write(&bk, reg, val);
+}
+
+// The speaker amplifiers: the speaker microphone's when one is plugged in, else the radio's own; never both
+static void amp(bool on)
+{
+	bool mic = ha2_mic_plugged();
+	mcu_pin_write(PIN_SPK_INTERNAL, on && !mic);
+	mcu_pin_write(PIN_SPK_MIC, on && mic);
+}
+
+// Power-on table (stock 0x0800A190)
+static void chip_init(void)
+{
+	wr(0x00, 0x8000);	// soft reset
+	wr(0x00, 0x0000);
+	wr(0x37, BK4819_POWER_ON);
+	wr(0x13, 0x03BE);
+	// AGC table 0 (stock 0x0803337E)
+	wr(0x12, 0x037B);
+	wr(0x11, 0x027B);
+	wr(0x10, 0x007A);
+	wr(0x14, 0x0019);
+	wr(0x49, 0x2A38);
+	wr(0x7B, 0x8420);
+	wr(0x36, BK4819_PA_MAX);
+	wr(0x7D, 0xE95E);
+	wr(BK4819_REG_AF_GAIN, BK_AF_GAIN_STOCK);
+	wr(BK4819_REG_AF, BK4819_AF_MUTE);
+	wr(0x1E, 0x4C58);
+	wr(0x1F, 0xA656);
+	wr(0x3E, 0xA037);
+	wr(0x25, 0xC1BA);
+	wr(0x77, 0x88EF);
+	wr(0x2A, 0x4F18);
+	wr(0x28, 0x6B00);
+	wr(0x29, 0xAB40);
+	wr(0x1A, 0x5C00);
+	wr(0x7D, 0xE35E);
+	wr(0x3F, 0x0FF0);
+	// 0x31: scrambler, compander and bit 0 off, the rest as the chip has it (stock 0x0803305C)
+	wr(0x31, (uint16_t)(bk4819_read(&bk, 0x31) & ~0x000Bu));
+	wr(BK4819_REG_AF_FILTER, 0x0000);	// all the receive and transmit audio filters in (stock 0x08033198)
+	// Receive equalizer at its middle setting (stock 0x08033240, offset 0)
+	wr(0x54, 0x9009);
+	wr(0x55, 0x31A9);
+	wr(0x75, 0xF50B);
+}
+
 static void init(void)
 {
 	mcu_pin_out(PIN_RF_SCN, true, false);
 	mcu_pin_out(PIN_RF_SCK, true, false);
 	bus_data_release();
+	mcu_pin_out(PIN_SPK_INTERNAL, false, false);
+	mcu_pin_out(PIN_SPK_MIC, false, false);
+	mcu_pin_out(PIN_RX_UHF, false, false);
+	mcu_pin_out(PIN_RX_VHF, false, false);
 	rfbus_3w_attach(&bus, &pins);
-	chip_id = rfbus_read(&bus.bus, 0x00);
+	bk4819_attach(&bk, &bus.bus);
+	bk.idle = BK4819_STATE_IDLE_MAIN;	// the stock idle 0x0200 (0x08032FDC)
+	chip_id = bk4819_read(&bk, BK4819_REG_ID);
+	chip_ok = chip_id == BK4819_ID;
+	if (chip_ok) {
+		chip_init();
+	}
 }
 
 static void set_mode(radio_mode_t mode)
 {
-	(void)mode;
+	(void)mode;	// FM only
 }
 
-static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *rx_tone)
+static bk4819_tone_t bk_tone(uint8_t type)
 {
-	(void)hz;
-	(void)bw;
-	(void)rx_tone;
+	switch (type) {
+	case TONE_CTCSS: return BK4819_TONE_CTCSS;
+	case TONE_DCS: return BK4819_TONE_DCS;
+	case TONE_DCS_INV: return BK4819_TONE_DCS_INV;
+	default: return BK4819_TONE_NONE;
+	}
+}
+
+// The board's bands (board.c): VHF 136-174 MHz, UHF 400-520 MHz
+static bool in_band(uint32_t hz)
+{
+	return (hz >= 136000000u && hz <= 174000000u) || (hz >= 400000000u && hz <= 520000000u);
+}
+
+// The channel set-up in the stock order (0x0800A3C8); the AF output stays as audio() left it
+static void tune(void)
+{
+	bool uhf = rx_hz >= VHF_UHF_SPLIT_HZ;
+	wr(BK4819_REG_BANDWIDTH, rx_bw == RADIO_BW_25K ? BK4819_BW_25K : BK4819_BW_12K5);
+	bk4819_set_freq(&bk, rx_hz);			// idle, then 0x38 / 0x39
+	wr(0x37, BK4819_POWER_ON);
+	bk4819_set_state(&bk, BK4819_STATE_RX);
+	// Front end: one receive path at a time, the transmit paths off
+	mcu_pin_write(PIN_TX_UHF, false);
+	mcu_pin_write(PIN_TX_VHF, false);
+	mcu_pin_write(uhf ? PIN_RX_VHF : PIN_RX_UHF, false);
+	mcu_pin_write(uhf ? PIN_RX_UHF : PIN_RX_VHF, true);
+	bk4819_set_rx_tone(&bk, bk_tone(rx_tone.type), rx_tone.value);
+}
+
+static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
+{
+	if (!in_band(hz)) {
+		return false;
+	}
+	rx_hz = hz;
+	rx_bw = bw;
+	rx_tone = tone != NULL ? *tone : (subtone_t){ TONE_NONE, 0 };
+	if (chip_ok && !beeping) {
+		tune();
+	}
 	return true;
 }
 
@@ -100,25 +233,89 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 	return false;
 }
 
+// Back to receive on the last rx() settings (tx() never keys, so this only makes sure of it)
 static void tx_off(void)
 {
-	ha2_rf_safe();
+	mcu_pin_write(PIN_TX_UHF, false);
+	mcu_pin_write(PIN_TX_VHF, false);
+	if (chip_ok && rx_hz != 0u && !beeping) {
+		tune();
+	}
 }
 
-// RSSI: 0x67 bits 8:0 in half dB over -160 dBm (the BK4819's register list). No squelch is set up, so no carrier
 static void status(radio_status_t *st)
 {
-	uint16_t r = rfbus_read(&bus.bus, 0x67) & 0x01FFu;
-	st->rssi_dbm = (int16_t)(r / 2u) - 160;
-	st->noise = UINT8_MAX;
-	st->carrier = false;
-	st->tone_ok = true;
 	st->unlocked = false;
+	st->carrier = false;
+	if (!chip_ok || rx_hz == 0u) {
+		st->rssi_dbm = -160;
+		st->noise = UINT8_MAX;		// all noise: the squelch stays shut
+		st->tone_ok = false;
+		return;
+	}
+	if (!beeping) {			// the receiver is off for a beep: the readings from before it
+		last_rssi_raw = bk4819_read(&bk, BK4819_REG_RSSI);
+		last_noise_raw = bk4819_read(&bk, BK4819_REG_NOISE);
+	}
+	st->rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
+	st->noise = (uint8_t)(last_noise_raw & 0x7Fu);
+	st->tone_ok = beeping || bk4819_rx_tone_ok(&bk, bk_tone(rx_tone.type));
 }
 
 static void audio(bool on)
 {
-	(void)on;
+	audio_open = on;
+	if (!chip_ok || beeping) {
+		return;			// the beep's end puts the path as asked
+	}
+	if (on) {
+		wr(BK4819_REG_AF, BK_AF_FM);
+		amp(true);
+	} else {
+		amp(false);
+		wr(BK4819_REG_AF, BK4819_AF_MUTE);
+	}
+}
+
+// A beep through the chip's tone generator (stock 0x0800AD34). Level 0 with hz: the tone set up, the output silent
+// (hal_radio_t.beep_lead_ms); hz 0: the beep over, receive back
+static void beep_tone(uint16_t hz, uint8_t level)
+{
+	if (!chip_ok) {
+		return;
+	}
+	if (hz == 0u) {
+		if (!beeping) {
+			return;
+		}
+		beeping = false;
+		wr(BK4819_REG_TONE_CTRL, 0x0000);
+		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_LIVE);
+		if (!audio_open) {
+			amp(false);
+		}
+		wr(BK4819_REG_AF, audio_open ? BK_AF_FM : BK4819_AF_MUTE);
+		if (rx_hz != 0u) {
+			tune();
+		} else {
+			bk4819_set_state(&bk, BK4819_STATE_IDLE);
+		}
+		return;
+	}
+	uint32_t gain = level == 0u ? 0u : (uint32_t)BK_TONE_BEEP_GAIN * 2u * level / 100u;
+	if (gain > BK4819_TONE_GAIN_MAX) {
+		gain = BK4819_TONE_GAIN_MAX;
+	}
+	if (!beeping) {
+		beeping = true;
+		wr(BK4819_REG_AF, BK_AF_BEEP);
+		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_TONE);
+		wr(BK4819_REG_ENABLES, 0x0000);
+		wr(BK4819_REG_ENABLES, BK_STATE_BEEP);
+		amp(true);
+	}
+	wr(BK4819_REG_TONE_CTRL, (uint16_t)(gain != 0u ? 0x8000u | gain << 8 : 0x0000u));
+	wr(BK4819_REG_TONE1_FREQ, (uint16_t)((uint32_t)hz * BK_TONE_WORD_X10000 / 10000u));
 }
 
 uint16_t ha2_rf_chip_id(void)
@@ -134,4 +331,6 @@ const hal_radio_t ha2_radio = {
 	.tx_off = tx_off,
 	.status = status,
 	.audio = audio,
+	.beep_tone = beep_tone,
+	.beep_lead_ms = 5,
 };

@@ -26,8 +26,8 @@ clock = { rtc = "unknown", note = "the AT32F403A RTC on the 32.768 kHz crystal t
 [status]
 level = "bring-up"
 summary = """\
-RadioVibe bring-up: display, keypad, side keys, channel knob, backlight, battery reading, and settings and the codeplug \
-stored in the MCU's own flash. Receive and transmit are not written yet."""
+RadioVibe bring-up: display, keypad, side keys, channel knob, backlight, battery reading, settings and the codeplug \
+stored in the MCU's own flash, and FM receive with squelch, sub-audio and key beeps. Transmit is not written yet."""
 release = "testing"
 
 # The vendor bootloader (0x08000000..0x08003FFF) is never written; its update mode writes the image to 0x08004000

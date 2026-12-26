@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioVibe Authors
 # HA2 feature defaults (config/features.mk lists them all). Bring-up state: display, keys, knob, backlight, battery and
-# the host link on the programming cable; the BK4819 is read only and nothing transmits (radio_ha2.c). Settings and the
+# the host link on the programming cable, FM receive on the BK4819 (radio_ha2.c; nothing transmits). Settings and the
 # codeplug are stored in the MCU's own flash (flash_ha2.c), so the open-firmware CPS works on the cable.
 # The host link on the programming cable (debug link: screenshots, key injection, logs). The core ties it to USB by
 # default; this radio's link is its UART (host_ha2.c)
@@ -40,3 +40,5 @@ CONFIG_CPS_OPENFW ?= y
 CONFIG_SATELLITE_TLE ?= n
 BOARD_NOT_WRITTEN += SATELLITE_TLE	# the data area has no room left for a TLE store (flash_ha2.c)
 BOARD_REQUIRED := FM
+# No PCM path from the MCU to the speaker: beeps are the BK4819's tone generator (radio_ha2.c beep_tone)
+BOARD_NO_PCM := y
