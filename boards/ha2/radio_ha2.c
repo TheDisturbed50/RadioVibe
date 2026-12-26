@@ -20,7 +20,8 @@
 //   (0x40000C00), counting at 2 MHz, into the speaker amplifier; stock steps the duty through a sine table at a 20 kHz
 //   carrier from TMR5's interrupt (IRQ 50), and so does this, so the receiver keeps running under the beep. The
 //   amplifier takes a while to wake: each beep runs silent first (beep_lead_ms), and the amplifier stays on a moment
-//   after a beep (AMP_HOLD_MS) so a run of key presses all sound. The BK4819 beep (0x0800AD34) is stock's only
+//   after a beep (AMP_HOLD_MS) with the PWM held at half duty, so a run of key presses all sound and no beep starts or
+//   ends on a step. The BK4819 beep (0x0800AD34) is stock's only
 //   when a mode flag (0x20002A7E bit 1) asks for it.
 //
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
@@ -51,7 +52,7 @@
 #define BEEP_COUNT_HZ		2000000u
 #define BEEP_CARRIER_HZ		20000u		// the PWM's own rate: period 100 counts, as stock
 #define BEEP_PERIOD		(BEEP_COUNT_HZ / BEEP_CARRIER_HZ)
-#define AMP_HOLD_MS		1500u		// the amplifier stays on this long after a beep
+#define AMP_HOLD_MS		5000u		// the amplifier stays on this long after a beep
 
 static rfbus_3w_t bus;
 static bk4819_t bk;
@@ -278,6 +279,7 @@ static void tx_off(void)
 }
 
 static void amp_settle(void);
+static void beep_stop(void);
 
 static void status(radio_status_t *st)
 {
@@ -309,6 +311,7 @@ static void audio(bool on)
 	} else {
 		if (!beeping && (int32_t)(hal_millis() - amp_off_at) >= 0) {
 			amp(false);	// else a beep or its hold has it: amp_settle turns it off
+			beep_stop();
 		}
 		wr(BK4819_REG_AF, BK4819_AF_MUTE);
 	}
@@ -338,11 +341,21 @@ void TIMER4_IRQHandler(void)
 	BEEP_C2DT = (uint32_t)((int)(BEEP_PERIOD / 2u) + sine(ph) * (int)beep_amp / 127);
 }
 
+// The PWM off and PA1 back to a low output, with the amplifier already off (so the step isn't heard)
+static void beep_stop(void)
+{
+	if ((BEEP_CTRL1 & 1u) != 0u) {
+		BEEP_CTRL1 = 0;
+		mcu_pin_out(PIN_BEEP, false, false);
+	}
+}
+
 // The amplifier off once a beep's hold has run out, with nothing else playing. Radio task (status polls)
 static void amp_settle(void)
 {
 	if (amp_on && !beeping && !audio_open && (int32_t)(hal_millis() - amp_off_at) >= 0) {
 		amp(false);
+		beep_stop();
 	}
 }
 
@@ -356,8 +369,7 @@ static void beep_tone(uint16_t hz, uint8_t level)
 			return;
 		}
 		beeping = false;
-		BEEP_CTRL1 = 0;
-		mcu_pin_out(PIN_BEEP, false, false);
+		beep_amp = 0;		// the PWM stays at half duty through the hold: no step at the next beep
 		amp_off_at = hal_millis() + AMP_HOLD_MS;
 		return;
 	}
@@ -365,14 +377,16 @@ static void beep_tone(uint16_t hz, uint8_t level)
 	beep_amp = (uint8_t)((BEEP_PERIOD / 2u - 1u) * (level > 100u ? 100u : level) / 100u);
 	if (!beeping) {
 		beeping = true;
+		if ((BEEP_CTRL1 & 1u) == 0u) {		// the PWM up at half duty before the amplifier: its step goes unheard
+			beep_phase = 0;
+			BEEP_C2DT = BEEP_PERIOD / 2u;
+			BEEP_SWEVT = 1u;
+			BEEP_CTRL1 = (1u << 7) | 1u;	// buffered period, counting
+			mcu_pin_af(PIN_BEEP, 0, false);
+		}
 		if (!amp_on) {
 			amp(true);
 		}
-		beep_phase = 0;
-		BEEP_C2DT = BEEP_PERIOD / 2u;
-		BEEP_SWEVT = 1u;
-		BEEP_CTRL1 = (1u << 7) | 1u;		// buffered period, counting
-		mcu_pin_af(PIN_BEEP, 0, false);
 	}
 }
 
@@ -390,5 +404,5 @@ const hal_radio_t ha2_radio = {
 	.status = status,
 	.audio = audio,
 	.beep_tone = beep_tone,
-	.beep_lead_ms = 60,	// the amplifier's wake-up ahead of the tone (a 25 ms key beep was lost with 10)
+	.beep_lead_ms = 100,	// the amplifier's wake-up ahead of the tone (10 ms lost a 25 ms key beep, 60 clipped some)
 };
