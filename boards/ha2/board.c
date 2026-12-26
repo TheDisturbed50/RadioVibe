@@ -13,6 +13,8 @@
 #include "mcu_io.h"
 #include "hal_time.h"
 #include <stdio.h>
+#include "FreeRTOS.h"
+#include "task.h"
 
 // The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). While transmit is brought up it is allowed on
 // the 2 m and 70 cm amateur bands only (radio_ha2.c checks the same); the rest receives only
@@ -88,6 +90,7 @@ const board_t board = {
 	.system = &mcu_system,
 #if CONFIG_DIAG
 	.diag_line = ha2_diag_line,
+	.boot_busy = ha2_boot_busy,
 	.diag_reset = ha2_diag_reset,
 #endif
 	// 2-cell Li-ion: about 10 % and 0 % on power_ha2.c's 6.8-8.3 V scale
@@ -129,6 +132,54 @@ void board_early_init(void)
 	mcu_clock_init(CRYSTAL_HZ, CORE_HZ);
 	mcu_jtag_release();	// SWD stays; PA15, PB3 and PB4 become GPIO, as in stock
 	ha2_rf_safe();		// again, now that the JTAG pins are free
+}
+
+static void import_progress(unsigned done, unsigned total)
+{
+	char line[24];
+	snprintf(line, sizeof line, "  %u / %u   ", done, total);
+	ha2_display_text(8, line, 0xFFFFu);
+}
+
+// Under the boot splash, once (the UI task, after the codeplug is up): the alert key held at power-on offers the stock
+// codeplug import; held 2 s more it runs (stockimport_ha2.c), let go it doesn't
+bool ha2_boot_busy(void)
+{
+	static bool done;
+	if (done) {
+		return false;
+	}
+	done = true;
+	if (mcu_pin_read(PIN_KEY_TK)) {
+		return false;		// active low: not held
+	}
+	uint16_t channels = 0;
+	if (!ha2_stock_present(&channels)) {
+		ha2_display_text(4, " Stock codeplug not found", 0xF800u);
+		vTaskDelay(pdMS_TO_TICKS(2000));
+		return false;
+	}
+	char line[32];
+	ha2_display_text(3, " Import stock codeplug?", 0xFFE0u);
+	snprintf(line, sizeof line, " %u channels, replaces", (unsigned)channels);
+	ha2_display_text(4, line, 0xFFFFu);
+	ha2_display_text(5, " RadioVibe's channels+zones", 0xFFFFu);
+	for (int t = 20; t > 0; t--) {
+		snprintf(line, sizeof line, " Keep holding the alert key %u ", (unsigned)(t + 9) / 10u);
+		ha2_display_text(7, line, 0xFFFFu);
+		vTaskDelay(pdMS_TO_TICKS(100));
+		if (mcu_pin_read(PIN_KEY_TK)) {
+			ha2_display_text(7, " Cancelled                    ", 0xF800u);
+			vTaskDelay(pdMS_TO_TICKS(1000));
+			return false;
+		}
+	}
+	ha2_display_text(7, " Importing...                 ", 0xFFE0u);
+	int n = ha2_stock_import(import_progress);
+	snprintf(line, sizeof line, n >= 0 ? " Imported %d channels   " : " EEPROM read failed      ", n);
+	ha2_display_text(9, line, n >= 0 ? 0x07E0u : 0xF800u);
+	vTaskDelay(pdMS_TO_TICKS(2500));
+	return false;
 }
 
 static void format_progress(uint8_t percent)

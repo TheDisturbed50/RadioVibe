@@ -54,5 +54,15 @@ extern hal_flash_t ha2_flash;
 bool ha2_flash_formatted(void);
 bool ha2_flash_format(void (*progress)(uint8_t percent));
 void ha2_boot_report(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px));
+// The stock EEPROM, read only (eeprom_ha2.c); the device address that answered, 0 before the first read, 0xFF none
+bool ha2_eeprom_read(uint32_t addr, void *buf, uint32_t len);
+uint8_t ha2_eeprom_device(void);
+// The stock codeplug into RadioVibe's (stockimport_ha2.c)
+#include "codeplug/codeplug.h"
+bool ha2_stock_channel(const uint8_t *rec, channel_t *out);
+bool ha2_stock_present(uint16_t *channels);
+bool ha2_stock_cal_present(void);
+int ha2_stock_import(void (*progress)(unsigned done, unsigned total));
+bool ha2_boot_busy(void);
 
 #endif

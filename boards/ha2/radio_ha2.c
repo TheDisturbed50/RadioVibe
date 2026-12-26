@@ -29,7 +29,8 @@
 //   the deviation 0x40 = 0x3000 | word. 0x36 = 0xBB below 222 MHz at low power, else 0xBF (0x080A6428). The PA's
 //   drive is DAC 1 on PA4, 8 bits, duty % x 255 / 100 ("Drv TxPwr", 0x08016EC8); uncalibrated, stock's duties are
 //   32 / 49 / 65 / 90 % (0x200029F7, from its data image), the calibrated ones are in the EEPROM (never read here).
-//   This image drives every power level at the lowest, 32 %. The speaker is off while transmitting (0x080A6392).
+//   This image drives every power level at the lowest, 32 %. The speaker is off while transmitting (0x080A6392). The
+//   microphone's mute line PC3 (stock "MICMUTE", 0x0802B080) is high while transmitting, low otherwise.
 //
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
 // firmware's (0x0807ACC4) is on RSSI against a table per level with noise and glitch ceilings; the RSSI reading
@@ -196,6 +197,7 @@ static void init(void)
 	mcu_pin_out(PIN_TX_UHF, false, false);
 	mcu_pin_out(PIN_TX_VHF, false, false);
 	at32a_dac_init(0);			// PA4: the PA's drive, at 0
+	mcu_pin_out(PIN_MIC_ON, false, false);	// the microphone muted until a transmission
 	// The beep's timer, stopped; PA1 stays a low output until a beep
 	mcu_pin_out(PIN_BEEP, false, false);
 	mcu_tim_clock_on(5);
@@ -321,6 +323,7 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 	wr(BK4819_REG_ENABLES, 0x0000);
 	wr(BK4819_REG_ENABLES, BK_STATE_TX);
 	wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_LIVE);	// the microphone live
+	mcu_pin_write(PIN_MIC_ON, true);		// and its mute line off (stock MICMUTE, PC3)
 	wr(BK4819_REG_PA, hz < 222000000u ? 0x00BBu : BK4819_PA_MAX);
 	pa_drive(TX_DUTY_LOW_PCT);
 	return true;
@@ -330,6 +333,7 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 static void tx_off(void)
 {
 	pa_drive(0);
+	mcu_pin_write(PIN_MIC_ON, false);
 	if (transmitting) {
 		transmitting = false;
 		if (chip_ok) {

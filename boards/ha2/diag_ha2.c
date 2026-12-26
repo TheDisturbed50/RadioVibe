@@ -25,6 +25,26 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 	case 3:
 		snprintf(buf, len, "Storage %s", ha2_flash_formatted() ? "ready" : "not set up");
 		return true;
+	case 4:
+	case 5: {
+		// The stock EEPROM, read once (it never changes under RadioVibe)
+		static int8_t stock = -1, cal = -1;
+		static uint16_t stock_ch;
+		if (stock < 0) {
+			stock = ha2_stock_present(&stock_ch) ? 1 : 0;
+			cal = ha2_stock_cal_present() ? 1 : 0;
+		}
+		if (i == 4) {
+			if (stock != 0) {
+				snprintf(buf, len, "Stock codeplug %u ch", (unsigned)stock_ch);
+			} else {
+				snprintf(buf, len, "Stock EEPROM %s", ha2_eeprom_device() == 0xFFu ? "no answer" : "not stock");
+			}
+		} else {
+			snprintf(buf, len, "Factory cal %s", cal != 0 ? "found" : "not found");
+		}
+		return true;
+	}
 	default:
 		return false;
 	}
