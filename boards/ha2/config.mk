@@ -7,6 +7,8 @@
 # default; this radio's link is its UART (host_ha2.c)
 CONFIG_HOSTLINK ?= y
 CONFIG_DEBUGLINK ?= y
+# RadioVibe's menus show only what the HA2 has (no dimmed DMR rows, no GPS or Bluetooth settings)
+CONFIG_UI_HIDE_ABSENT ?= y
 # The HA2 has no DMR modem
 CONFIG_DMR ?= n
 # 160x128 like the other 160x128 radios

@@ -4012,6 +4012,17 @@ static bool feat(uint32_t f)
 	return (ui_svc_features() & f) != 0;
 }
 
+bool ui_quick_absent(uint8_t kind)
+{
+#if CONFIG_UI_HIDE_ABSENT
+	return (kind == QT_VOX && !feat(UI_FEAT_VOX)) || (kind == QT_MODE && !CONFIG_DMR) ||
+	       (kind == QT_SCAN && !feat(UI_FEAT_SCAN)) || (kind == QT_PRIVACY && !feat(UI_FEAT_PRIVACY));
+#else
+	(void)kind;
+	return false;
+#endif
+}
+
 bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *label, size_t label_len,
 	char *value, size_t value_len)
 {
@@ -4048,6 +4059,13 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 	uint8_t kind = ui_quick_kind(tile, v);
 	bool editing = s->quick_edit && s->quick_focus == tile;
 	sbuf_t b;
+	if (ui_quick_absent(kind)) {	// left blank: nothing this build or radio has
+		if (label_len > 0)
+			label[0] = '\0';
+		if (value_len > 0)
+			value[0] = '\0';
+		return false;
+	}
 	sb_init(&b, label, label_len);
 	sb_chr(&b, (char)('1' + tile));
 	sb_str(&b, tr(names[kind]));

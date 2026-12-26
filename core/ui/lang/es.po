@@ -1568,6 +1568,11 @@ msgid "Up Down page  Back"
 msgstr "Arr Ab página  Atrás"
 
 #: core/ui/ui_menus.c
+msgctxt "TOOLS_HINT_OPEN_BACK"
+msgid " open  Back"
+msgstr " abrir  Atrás"
+
+#: core/ui/ui_menus.c
 msgctxt "HUB_ROW_LAST_CALLER"
 msgid "Last caller"
 msgstr "Último en llamar"
@@ -3603,11 +3608,6 @@ msgid "Crash report not sent"
 msgstr "Informe de fallo no enviado"
 
 #: core/ui/ui_menus.c
-msgctxt "TOOLS_HINT_OPEN_BACK"
-msgid " open  Back"
-msgstr " abrir  Atrás"
-
-#: core/ui/ui_menus.c
 msgctxt "TOOLS_ROW_USB_NETWORK"
 msgid "USB network"
 msgstr "Red USB"
@@ -3671,6 +3671,21 @@ msgstr "2m/tenue"
 msgctxt "VALUE_NEVER"
 msgid "Never"
 msgstr "Nunca"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_VAPOR"
+msgid "Vapor Chrome"
+msgstr "Vapor Chrome"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_DESKTOP95"
+msgid "Desktop 95"
+msgstr "Desktop 95"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_PAGER"
+msgid "Pixel Pager"
+msgstr "Pixel Pager"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_DARK"
@@ -4266,6 +4281,11 @@ msgstr "Repetir tecla"
 msgctxt "SET_LABEL_UP_DOWN_ON_HOME"
 msgid "Up/Down on Home"
 msgstr "Arr/Ab en Inicio"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_RADIO_NAME"
+msgid "Radio name"
+msgstr "Nombre de radio"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_DMR_ID_AND_NAME"

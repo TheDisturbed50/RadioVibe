@@ -39,7 +39,7 @@
 #define PIN_TX_POWER		GPIOA, MCU_PIN(4)	// DAC 1: the PA drive ("Drv TxPwr: duty", stock 0x08016EC8)
 #define PIN_EE_SDA		GPIOB, MCU_PIN(14)	// the stock EEPROM's I2C (stock 0x08017110), open drain
 #define PIN_EE_SCL		GPIOB, MCU_PIN(15)
-#define PIN_MIC_ON		GPIOC, MCU_PIN(3)	// microphone mute (stock "MICMUTE", 0x0802B080): high = live
+#define PIN_MIC_ON		GPIOC, MCU_PIN(3)	// the radio's own microphone (stock "MICMUTE", 0x0802B080): high = live; a speaker mic's is always in
 #define PIN_BEEP		GPIOA, MCU_PIN(1)	// key beeps: TMR5 channel 2 PWM into the amplifier (stock 0x0803ECAC)
 #define PIN_PSAVE		GPIOC, MCU_PIN(12)	// the stock power save line ("Psave:ON"), low in use
 

@@ -91,12 +91,68 @@ static bool hub_has_last(void)
 	return !ui_has_action(ACT_CONTEXT);	// few-key boards: "Last caller" stands in for CONTEXT (7.5)
 }
 
+#if CONFIG_UI_HIDE_ABSENT
+// The entries this build has: the call ones only with a digital voice mode, Messages only with a way to send them,
+// Channels only with the channel list; the numbers close up (1-4 on an FM only radio)
+static bool hub_present(uint8_t e)
+{
+	bool calls = CONFIG_DMR || CONFIG_YSF;
+	switch (e) {
+	case HUB_LAST_CALLER: return calls && hub_has_last();
+	case HUB_CONTACTS: case HUB_RECENT: return calls;
+	case HUB_MESSAGES: return (ui_svc_features() & UI_FEAT_SMS) || CONFIG_APRS_AFSK;
+	case HUB_CHANNELS: return CONFIG_CHANNEL_LIST;
+	default: return true;
+	}
+}
+
+static uint16_t hub_count(void)
+{
+	uint16_t n = 0;
+	for (uint8_t e = 0; e <= HUB_SETTINGS; e++)
+		n += hub_present(e);
+	return n;
+}
+
+static uint8_t hub_entry(uint16_t i)
+{
+	for (uint8_t e = 0; e <= HUB_SETTINGS; e++)
+		if (hub_present(e) && i-- == 0)
+			return e;
+	return HUB_SETTINGS;
+}
+
+// The row's key: its place in the list here, not the entry's number in a full build
+static uint16_t hub_key(uint16_t i, uint8_t e)
+{
+	(void)e;
+	return (uint16_t)(i + 1u);
+}
+
+static const char *hub_hint(void)
+{
+	static char h[24];
+	sbuf_t b;
+	sb_init(&b, h, sizeof h);
+	sb_str(&b, "1-");
+	sb_u32(&b, hub_count(), 1);
+	sb_str(&b, TR(TOOLS_HINT_OPEN_BACK, " open  Back"));
+	return h;
+}
+#else
 static uint16_t hub_count(void) { return hub_has_last() ? 8 : 7; }
 
 static uint8_t hub_entry(uint16_t i)
 {
 	return (uint8_t)(hub_has_last() ? i : i + 1u);
 }
+
+static uint16_t hub_key(uint16_t i, uint8_t e)
+{
+	(void)i;
+	return e;	// the numbers stay the same in every build
+}
+#endif
 
 static void hub_item(uint16_t i, ui_item_t *it)
 {
@@ -105,7 +161,7 @@ static void hub_item(uint16_t i, ui_item_t *it)
 		TRN(TITLE_CHANNELS, "Channels"), TRN(TITLE_TOOLS, "Tools"), TRN(TITLE_SETTINGS, "Settings") };
 	uint8_t e = hub_entry(i);
 	str_copy(it->label, sizeof it->label, tr(names[e]));
-	item_num(it, e);
+	item_num(it, hub_key(i, e));
 	sbuf_t b;
 	sb_init(&b, it->value, sizeof it->value);
 	if (e == HUB_MESSAGES && ui_st.unread) {
@@ -145,7 +201,11 @@ static void hub_select(uint16_t i, bool hold)
 }
 
 static const ui_scr_def_t hub_screen = {
+#if CONFIG_UI_HIDE_ABSENT
+	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_HINT_FN, .hint_fn = hub_hint,
+#else
 	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .hint = TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
+#endif
 	.count = hub_count, .item = hub_item, .select = hub_select,
 };
 
@@ -3034,6 +3094,8 @@ static void ced_build(void)
 			continue;
 		if (r == CE_SHARE && !CONFIG_ZONE_SHARE)
 			continue;
+		if (r == CE_VOX && CONFIG_UI_HIDE_ABSENT && !CONFIG_VOX)
+			continue;	// no VOX in this build: no row saying so
 		if ((r == CE_SAVE && !(changed || fresh)) || ((r == CE_SAVE || r == CE_SAVE_NEW) && !edit))
 			continue;
 		ced_rows[ced_n++] = r;
@@ -6617,6 +6679,19 @@ static bool tool_shown(uint16_t i)
 	if (i == T_ZONE_OFFER)
 		return offer_waiting();	// 0 on the keypad: only while another radio's zone waits
 #endif
+#if CONFIG_UI_HIDE_ABSENT
+	// and none that this build or radio can't open (they are shown dimmed otherwise)
+	switch (i) {
+	case T_SCAN: if (!(feats() & UI_FEAT_SCAN)) return false; break;
+	case T_POSITION: if (!(feats() & UI_FEAT_GPS)) return false; break;
+	case T_HOTSPOT: if (!CONFIG_HOTSPOT) return false; break;
+	case T_USB_NET: if (!USB_NET_UI) return false; break;
+	case T_SFR: if (!CONFIG_SFR) return false; break;
+	case T_ROAM: if (!CONFIG_DMR_ROAMING) return false; break;
+	case T_APRS: if (!CONFIG_APRS) return false; break;
+	default: break;
+	}
+#endif
 	return (i != T_DIAG || CONFIG_DIAG) && i != T_ZONE_OFFER && (i != T_SATELLITE || CONFIG_SATELLITE_TLE) &&
 	       (i != T_ROOMS || CONFIG_YSF);
 }
@@ -6629,7 +6704,7 @@ static uint16_t tools_count(void)
 	for (uint16_t i = 0; i < T_COUNT; i++) {
 		if (tool_shown(i)) {
 			n++;
-			last = (uint16_t)(i + 1u);
+			last = CONFIG_UI_HIDE_ABSENT ? n : (uint16_t)(i + 1u);	// numbered by row when the rest are left out
 		}
 	}
 	tools_last = last;
@@ -6670,7 +6745,8 @@ static void tools_item(uint16_t row, ui_item_t *it)
 	if (i >= T_COUNT)
 		return;
 	str_copy(it->label, sizeof it->label, tr(names[i]));
-	uint16_t num = (uint16_t)(i + 1u);	// the tool's own number, not its row (see the enum)
+	uint16_t num = CONFIG_UI_HIDE_ABSENT ? (uint16_t)(row + 1u) :	// its row, with the absent ones left out
+		(uint16_t)(i + 1u);	// the tool's own number, not its row (see the enum)
 #if CONFIG_YSF
 	// Rooms takes the 0 while no zone offer waits for it (the offer is the rarer and the shorter-lived)
 	if (i == T_ROOMS) {
@@ -7266,7 +7342,11 @@ static const set_item_t s_keys[] = {
 #endif
 };
 static const set_item_t s_my_radio[] = {
+#if CONFIG_UI_HIDE_ABSENT && !CONFIG_DMR
+	ACTION(TRN(SET_ROW_RADIO_NAME, "Radio name"), "callsign boot text", SA_MY_RADIO),	// no DMR ID here
+#else
 	ACTION(TRN(SET_ROW_DMR_ID_AND_NAME, "DMR ID and name"), "callsign", SA_MY_RADIO),
+#endif
 	// Also in Advanced, where users didn't look for it
 	ACTION(TRN(TITLE_ABOUT, "About"), "firmware version release build date", SA_FIRMWARE),
 };
@@ -7339,10 +7419,18 @@ static uint16_t hwopt_visible(void)
 }
 #endif
 
+#if CONFIG_UI_HIDE_ABSENT
+static bool set_absent(const set_item_t *s);
+#endif
+
 // Settings a radio without a battery (or a broadcast receiver, or the key) doesn't have are left out of the list, not
 // shown disabled
 static bool set_hidden(const set_item_t *s)
 {
+#if CONFIG_UI_HIDE_ABSENT
+	if (set_absent(s))
+		return true;	// nor anything else this build or radio leaves out
+#endif
 #if RFOUNDRY_HWOPTS
 	if (s->type == ST_ACTION && s->id == SA_HARDWARE)
 		return hwopt_visible() == 0;	// none, or every one detected
@@ -7427,8 +7515,46 @@ void ui_open_setting(uint8_t g, uint8_t i)
 // Key lock on a radio with no key lock (board.no_key_lock): the group keeps its number (the user docs count the
 // groups, and the digits open them by number), dimmed as the Privacy placeholder is, and OK says why. Its rows are
 // hidden (set_hidden), so Find doesn't offer them either
+#if !CONFIG_UI_HIDE_ABSENT
 static bool group_absent(uint8_t g) { return board_no_key_lock() && groups[g].items == s_lock; }
+#endif
 
+#if CONFIG_UI_HIDE_ABSENT
+// Only the groups with a setting this radio has (no Privacy without DMR, no Location without a GPS); the numbers close
+// up. The row's group: settings_group
+static uint8_t settings_group(uint16_t i)
+{
+	for (uint8_t g = 0; g < GROUPS; g++)
+		if (ui_set_item_count(g) > 0 && i-- == 0)
+			return g;
+	return GROUPS;
+}
+
+static uint16_t settings_count(void)
+{
+	uint16_t n = 0;
+	for (uint8_t g = 0; g < GROUPS; g++)
+		n += ui_set_item_count(g) > 0;
+	return n;
+}
+
+static void settings_item(uint16_t i, ui_item_t *it)
+{
+	uint8_t g = settings_group(i);
+	if (g >= GROUPS)
+		return;
+	str_copy(it->label, sizeof it->label, tr(groups[g].name));
+	item_num(it, (uint16_t)(i + 1u));
+}
+
+static void settings_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	uint8_t g = settings_group(i);
+	if (g < GROUPS)
+		ui_push(SCR_GROUP, g);
+}
+#else
 static uint16_t settings_count(void) { return GROUPS; }
 
 static void settings_item(uint16_t i, ui_item_t *it)
@@ -7458,6 +7584,8 @@ static void settings_select(uint16_t i, bool hold)
 	}
 	ui_push(SCR_GROUP, i);
 }
+
+#endif
 
 static const ui_scr_def_t settings_screen = {
 	.name = "settings", .flags = SF_LIST | SF_NUMBERED, .prefix = TRN(TITLE_SETTINGS, "Settings"),
@@ -7767,7 +7895,7 @@ static bool mic_agc_on(void)
 }
 
 // Why a setting can't be used on this radio or in this build (the row is dimmed and OK says it), NULL if it can
-static const char *set_why_not(const set_item_t *s)
+static const char *set_why_reason(const set_item_t *s)
 {
 	if (s->type == ST_ACTION)
 		return s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE && !(CONFIG_BEEP && CONFIG_SIG_TONES) ?
@@ -7849,6 +7977,32 @@ static const char *set_why_not(const set_item_t *s)
 	default:
 		return NULL;
 	}
+}
+
+#if CONFIG_UI_HIDE_ABSENT
+// The setting can't be used at all here (this build or this radio leaves it out), not only for now (a key type to pick
+// first, Mic AGC on, the Night theme): these are left out of the list (set_hidden)
+static bool set_absent(const set_item_t *s)
+{
+	// DMR's own settings, which a full build shows on an FM channel too (they apply when a DMR call comes)
+	if (s->type != ST_ACTION && !CONFIG_DMR && (s->id == UI_SET_REPLY_S || s->id == UI_SET_CHECK_REPLY ||
+	    s->id == UI_SET_ALERT_ANSWER || s->id == UI_SET_POS_REPLY))
+		return true;
+	if (s->type != ST_ACTION && !CONFIG_HOTSPOT && s->id == UI_SET_HOTSPOT_AUTO)
+		return true;
+	const char *why = set_why_reason(s);
+	if (why == NULL)
+		return false;
+	return why != TR(SET_WHY_MIC_AGC_SETS_LEVEL, "Mic AGC sets the level") &&
+	       why != TR(SET_WHY_NIGHT_RED_ONLY, "Night theme: red only") &&
+	       why != TR(SET_WHY_PICK_KEY_TYPE_FIRST, "Pick a key type first");
+}
+#endif
+
+// Why a setting can't be used on this radio or in this build (the row is dimmed and OK says it), NULL if it can
+static const char *set_why_not(const set_item_t *s)
+{
+	return set_why_reason(s);
 }
 
 // A number setting's range: the privacy key's follows its type (8-bit 1-255, 16-bit 0-65535)

@@ -323,7 +323,10 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 	wr(BK4819_REG_ENABLES, 0x0000);
 	wr(BK4819_REG_ENABLES, BK_STATE_TX);
 	wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_LIVE);	// the microphone live
-	mcu_pin_write(PIN_MIC_ON, true);		// and its mute line off (stock MICMUTE, PC3)
+	// The radio's own microphone: PC3 high lets it through. A speaker microphone's is wired in on its own, so with one
+	// plugged in (PB9 low) PC3 stays low and only the accessory's is heard; stock 0x0802B080 does the same, with the
+	// plug state (bit 2 of its audio flags) inverting the line
+	mcu_pin_write(PIN_MIC_ON, !ha2_mic_plugged());
 	wr(BK4819_REG_PA, hz < 222000000u ? 0x00BBu : BK4819_PA_MAX);
 	pa_drive(TX_DUTY_LOW_PCT);
 	return true;

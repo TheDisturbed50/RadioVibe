@@ -1496,6 +1496,8 @@ static void quick_close_editor(void)
 
 static void quick_unavailable(uint8_t kind)
 {
+	if (ui_quick_absent(kind))
+		return;	// a blank tile: nothing to explain
 	switch (kind) {
 	case QT_TONE:
 	case QT_BANDWIDTH:

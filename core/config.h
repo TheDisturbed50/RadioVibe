@@ -232,6 +232,9 @@
 #ifndef CONFIG_UI_SETTINGS
 #define CONFIG_UI_SETTINGS		1
 #endif
+#ifndef CONFIG_UI_HIDE_ABSENT
+#define CONFIG_UI_HIDE_ABSENT		0	// menus show what isn't there dimmed, with the reason
+#endif
 #ifndef CONFIG_SCAN
 #define CONFIG_SCAN			1
 #endif

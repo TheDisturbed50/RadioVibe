@@ -1570,6 +1570,11 @@ msgid "Up Down page  Back"
 msgstr "上下翻页  返回"
 
 #: core/ui/ui_menus.c
+msgctxt "TOOLS_HINT_OPEN_BACK"
+msgid " open  Back"
+msgstr " 打开  返回"
+
+#: core/ui/ui_menus.c
 msgctxt "HUB_ROW_LAST_CALLER"
 msgid "Last caller"
 msgstr "最近来电"
@@ -3605,11 +3610,6 @@ msgid "Crash report not sent"
 msgstr "崩溃报告未发送"
 
 #: core/ui/ui_menus.c
-msgctxt "TOOLS_HINT_OPEN_BACK"
-msgid " open  Back"
-msgstr " 打开  返回"
-
-#: core/ui/ui_menus.c
 msgctxt "TOOLS_ROW_USB_NETWORK"
 msgid "USB network"
 msgstr "USB 网络"
@@ -3673,6 +3673,21 @@ msgstr "2分/暗"
 msgctxt "VALUE_NEVER"
 msgid "Never"
 msgstr "从不"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_VAPOR"
+msgid "Vapor Chrome"
+msgstr "Vapor Chrome"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_DESKTOP95"
+msgid "Desktop 95"
+msgstr "Desktop 95"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_PAGER"
+msgid "Pixel Pager"
+msgstr "Pixel Pager"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_DARK"
@@ -4268,6 +4283,11 @@ msgstr "按键重复"
 msgctxt "SET_LABEL_UP_DOWN_ON_HOME"
 msgid "Up/Down on Home"
 msgstr "主页上下键"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_RADIO_NAME"
+msgid "Radio name"
+msgstr "电台名称"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_DMR_ID_AND_NAME"
