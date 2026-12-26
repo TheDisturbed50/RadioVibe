@@ -17,6 +17,8 @@ typedef enum { RADIO_BW_12K5, RADIO_BW_25K } radio_bw_t;
 
 typedef enum { TONE_NONE, TONE_CTCSS, TONE_DCS, TONE_DCS_INV } tone_type_t;
 // hal_radio_t.dmr_keying
+#define HAL_BEEP_PCM_HZ	10000u	// hal_radio_t.beep_pcm's sample rate
+
 typedef struct {
 	bool last_direct;	// the last DMR burst was keyed straight from RX
 	uint32_t direct, idle;	// bursts keyed straight from RX and through idle since boot
@@ -95,6 +97,10 @@ typedef struct {
 	// With beep_tone: ms each tone runs silent before it sounds, for a tone that takes time to settle (a pattern's
 	// shorter gap before a tone is stretched to it); 0 = none
 	uint8_t beep_lead_ms;
+	// Optional, with beep_tone: play a recorded sound, n signed 8-bit samples at HAL_BEEP_PCM_HZ, at level 1..100,
+	// timed by the board's own clock (a short sound's rhythm exact, whatever the task's timing), and after the same
+	// silent lead as beep_tone's when the amplifier is asleep. A later beep_tone call stops it. The samples stay put
+	void (*beep_pcm)(const int8_t *pcm, uint16_t n, uint8_t level);
 	// Optional, with volume_pcm: the gain volume(percent) gives the PCM path at the speaker, in tenths of a dB from
 	// any fixed point (percent 1..100). Without volume, on a radio whose analog knob the MCU reads
 	// (hal_power_t.volume): the gain the knob gives the PCM path at that position. The core plays a beep softer above

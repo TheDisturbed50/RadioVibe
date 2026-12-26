@@ -4,6 +4,7 @@
 #include <string.h>
 #include "radio/beep.h"
 #include "config.h"
+#include "hal_radio.h"
 
 #if CONFIG_BEEP
 
@@ -101,6 +102,10 @@ static bool tone_lead;		// tone_seg's tone runs silent until tone_at, then sound
 static const beep_seg_t *tone_segs;	// the pattern's steps (a custom one's copy stays until the next but one)
 static uint8_t tone_n, tone_seg, tone_level;
 static uint32_t tone_at;	// when the lead or the segment ends
+static void (*pcm_fn)(const int8_t *s, uint16_t n, uint8_t level);
+static bool pcm_on;		// a recorded sound plays (beep_play_pcm) until pcm_until
+static uint32_t pcm_ms;		// its length: pcm_until is set from the radio task's next pass (beep_tone_run)
+static uint32_t pcm_until;
 #else
 #define tone_on	false	// no board in this build plays tones (hal_traits.h)
 #endif
@@ -144,16 +149,15 @@ void beep_init_tone(void (*tone)(uint16_t hz, uint8_t level), uint8_t lead_ms)
 	tone_pending = false;
 }
 
-// Segment tone_seg from tone_at (its start). A gap before a tone, with a lead, runs that tone silent, and a gap
-// shorter than the lead is stretched to it: the tone gets the whole of its settling time
+// Segment tone_seg from tone_at (its start). A gap before a tone, with a lead, runs that tone silent for the gap's own
+// length: the amplifier woke with the pattern's first lead and stays on through its gaps, so a pattern's rhythm (a
+// talk permit tone's pips) plays as written
 static void tone_seg_start(void)
 {
 	const beep_seg_t *s = &tone_segs[tone_seg];
 	tone_at += s->ms;
 	if (s->hz == 0 && tone_lead_ms != 0 && tone_seg + 1u < tone_n &&
 	    tone_segs[tone_seg + 1u].hz != 0) {
-		if (s->ms < tone_lead_ms)
-			tone_at += tone_lead_ms - s->ms;
 		tone_seg++;
 		tone_lead = true;
 		tone_fn(tone_segs[tone_seg].hz, 0);
@@ -163,8 +167,33 @@ static void tone_seg_start(void)
 	tone_fn(s->hz, s->hz != 0 ? tone_level : 0);
 }
 
+void beep_init_pcm(void (*pcm)(const int8_t *s, uint16_t n, uint8_t level))
+{
+	pcm_fn = pcm;
+}
+
+bool beep_play_pcm(const int8_t *s, uint16_t n, uint8_t level)
+{
+	if (pcm_fn == NULL || n == 0 || level == 0) {
+		return false;
+	}
+	tone_on = false;
+	tone_pending = false;
+	pcm_fn(s, n, level);
+	pcm_on = true;
+	// The board's lead (at most tone_lead_ms) and the samples
+	pcm_ms = tone_lead_ms + (uint32_t)n * 1000u / HAL_BEEP_PCM_HZ;
+	return true;
+}
+
 void beep_tone_run(uint32_t now_ms)
 {
+	if (pcm_ms != 0) {
+		pcm_until = now_ms + pcm_ms;
+		pcm_ms = 0;
+	} else if (pcm_on && (int32_t)(now_ms - pcm_until) >= 0) {
+		pcm_on = false;
+	}
 	if (!tone_on) {
 		return;
 	}
@@ -275,6 +304,11 @@ uint8_t beep_pattern(beep_t b, const beep_seg_t **segs)
 
 bool beep_busy(void)
 {
+#if RFOUNDRY_NO_PCM
+	if (pcm_on) {
+		return true;
+	}
+#endif
 	return tone_on || cb_active || LOAD(req_seq) != cb_seq;
 }
 
@@ -303,6 +337,8 @@ void beep_play(beep_t b, uint8_t level, bool shared)
 		tone_seg = 0;
 		tone_level = level > 100 ? 100 : level;
 		tone_on = true;		// replaces a pattern still playing
+		pcm_on = false;		// and a recorded sound (the board's tone hook stops it)
+		pcm_ms = 0;
 		tone_pending = true;	// the radio task's loop starts it (beep_tone_run) at once
 		stats.played++;
 #else

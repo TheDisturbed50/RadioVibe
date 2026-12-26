@@ -334,6 +334,11 @@ static bool sig_local_on(const radio_sm_t *sm, sig_event_t ev)
 static void sig_local(radio_sm_t *sm, sig_event_t ev)
 {
 #if CONFIG_BEEP && CONFIG_SIG_TONES
+	uint16_t pn;
+	const int8_t *pcm = sig_recording(sm->set.sig_hz[ev], sm->set.sig_ms[ev], &pn);
+	if (pcm != NULL && beep_play_pcm(pcm, pn, beep_level_now(sm))) {
+		return;		// the board plays the recording on its own clock
+	}
 	beep_seg_t seg[SIG_STEPS];
 	uint8_t n = sig_chain(sm->set.sig_hz[ev], sm->set.sig_ms[ev], ev, seg);
 	beep_play_custom(seg, n, beep_level_now(sm), beep_shared_now());
@@ -9209,6 +9214,9 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 	beep_init(pcm_audio());
 	beep_init_tone(pcm_audio() == NULL && board.radio != NULL ? board.radio->beep_tone : NULL,
 		       board.radio != NULL ? board.radio->beep_lead_ms : 0);
+#if RFOUNDRY_NO_PCM
+	beep_init_pcm(pcm_audio() == NULL && board.radio != NULL ? board.radio->beep_pcm : NULL);
+#endif
 #endif
 	step_update(sm);
 	sm->view.source = codeplug_source();

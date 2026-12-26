@@ -86,12 +86,18 @@ void beep_init(const hal_audio_t *audio);
 #if RFOUNDRY_NO_PCM
 // Without PCM audio: play the patterns as tones through tone(hz, level) (hal_radio_t.beep_tone; hz 0 = off), each
 // segment for its length to the millisecond (beep_tone_run, beep_tone_wait). lead_ms (hal_radio_t.beep_lead_ms):
-// each tone starts that long ahead silent, tone(hz, 0), and a gap before a tone runs it silent. NULL: none
+// a pattern's first tone starts that long ahead silent, tone(hz, 0), and a gap before a tone runs it silent for the
+// gap's length. NULL: none
 void beep_init_tone(void (*tone)(uint16_t hz, uint8_t level), uint8_t lead_ms);
 // Radio task, each pass of its loop: the tones' changes now due (beep_service runs it too)
 void beep_tone_run(uint32_t now_ms);
 // Milliseconds until beep_tone_run has a change to make, -1 for none: the radio task wakes for it
 int32_t beep_tone_wait(uint32_t now_ms);
+// The board's recorded-sound hook (hal_radio_t.beep_pcm), NULL for none
+void beep_init_pcm(void (*pcm)(const int8_t *s, uint16_t n, uint8_t level));
+// Play a recorded sound (HAL_BEEP_PCM_HZ samples) in place of any beep: false if the board has no hook (the caller
+// plays its steps instead). beep_busy holds until it is over
+bool beep_play_pcm(const int8_t *s, uint16_t n, uint8_t level);
 #else
 // No board in this build plays tones (hal_traits.h)
 static inline void beep_init_tone(void (*tone)(uint16_t hz, uint8_t level), uint8_t lead_ms)
@@ -107,6 +113,13 @@ static inline int32_t beep_tone_wait(uint32_t now_ms)
 {
 	(void)now_ms;
 	return -1;
+}
+static inline bool beep_play_pcm(const int8_t *s, uint16_t n, uint8_t level)
+{
+	(void)s;
+	(void)n;
+	(void)level;
+	return false;
 }
 #endif
 // Start a pattern at level 1..100 (0 or BEEP_NONE: nothing). shared: the DMR voice stream is running and mixes the

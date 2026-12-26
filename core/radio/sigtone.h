@@ -72,6 +72,9 @@ static inline uint8_t sig_out_clean(uint8_t out, sig_event_t ev)
 // within SIG_MAX_MS
 uint8_t sig_chain(const uint16_t hz[SIG_STEPS], const uint8_t ms10[SIG_STEPS], sig_event_t ev,
 		  beep_seg_t out[SIG_STEPS]);
+// The chain is the menu's trunking talk permit preset (two short pips and a longer third at 900 Hz): its recording
+// (*n samples at HAL_BEEP_PCM_HZ), which a board with a recorded-sound hook plays in place of the steps; else NULL
+const int8_t *sig_recording(const uint16_t hz[SIG_STEPS], const uint8_t ms10[SIG_STEPS], uint16_t *n);
 
 // The settings area's record of one event (docs/spec/codeplug-settings.md 3): the outputs and the chain, the fields in
 // this order. A record shorter than SIG_REC_LEN reads with the missing fields zero (Default, no step); a longer one

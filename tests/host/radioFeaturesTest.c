@@ -13,6 +13,8 @@
 #include "radio/radio_sm.h"
 #include "radio/scan.h"
 #include "radio/beep.h"
+#include "radio/sigtone.h"
+#include "hal_radio.h"
 #include "radio/vibe.h"
 #include "usbaudio/audio_mux.h"
 #include "radio/battery.h"
@@ -817,8 +819,8 @@ static void test_beep_tone(void)
 	beep_tone_run(3200);
 	CHECK(tone_calls == 4 && tone_hz[1] == 0 && tone_hz[2] == 900 && tone_hz[3] == 0 && !beep_busy());
 
-	// A lead: each tone runs silent (level 0) that long first; a gap before a tone runs that tone silent, at least the
-	// lead long
+	// A lead: a pattern's first tone runs silent (level 0) that long first; a gap before a tone runs that tone silent
+	// for the gap's own length
 	beep_init_tone(fake_tone, 40);
 	tone_calls = 0;
 	beep_play(BEEP_KEY, 70, false);
@@ -835,15 +837,15 @@ static void test_beep_tone(void)
 	beep_tone_run(5000);			// 1200 Hz silent to 5040, sounding to 5090
 	beep_tone_run(5040);
 	CHECK(tone_calls == 2 && tone_hz[1] == 1200 && tone_lvl[1] == 100);
-	beep_tone_run(5090);			// the 30 ms gap, stretched to the lead: 900 Hz silent to 5130
+	beep_tone_run(5090);			// the 30 ms gap at its length: 900 Hz silent to 5120
 	CHECK(tone_calls == 3 && tone_hz[2] == 900 && tone_lvl[2] == 0);
-	beep_tone_run(5129);
+	beep_tone_run(5119);
 	CHECK(tone_calls == 3);
-	beep_tone_run(5130);
+	beep_tone_run(5120);
 	CHECK(tone_calls == 4 && tone_hz[3] == 900 && tone_lvl[3] == 100);
-	beep_tone_run(5199);
+	beep_tone_run(5189);
 	CHECK(tone_calls == 4 && beep_busy());
-	beep_tone_run(5200);
+	beep_tone_run(5190);
 	CHECK(tone_calls == 5 && tone_hz[4] == 0 && !beep_busy());
 
 	// A new pattern replaces one still sounding
@@ -874,6 +876,56 @@ static void test_beep_tone(void)
 	beep_tone_run(7000);
 	beep_get_stats(&bs);
 	CHECK(tone_calls == 0 && !beep_busy() && bs.no_stream == 2);
+}
+
+// A recorded sound (beep_init_pcm): the trunking talk permit preset's recording goes to the board's hook, a tone hook
+// replaces it, and beep_busy holds for the lead and the samples from the radio task's next pass
+static const int8_t *pcm_got;
+static uint16_t pcm_n;
+static uint8_t pcm_lvl;
+static void fake_pcm(const int8_t *s, uint16_t n, uint8_t level)
+{
+	pcm_got = s;
+	pcm_n = n;
+	pcm_lvl = level;
+}
+
+static void test_beep_pcm(void)
+{
+	const uint16_t hz[SIG_STEPS] = { 900, 0, 900, 0, 900 };
+	const uint8_t ms10[SIG_STEPS] = { 2, 2, 3, 2, 5 };
+	uint16_t n = 0;
+	const int8_t *rec = sig_recording(hz, ms10, &n);
+	CHECK(rec != NULL && n > 1000u && n < 2000u);
+	uint8_t other[SIG_STEPS] = { 2, 2, 3, 2, 6 };
+	CHECK(sig_recording(hz, other, &n) == NULL);
+	uint16_t single_hz[SIG_STEPS] = { 750 };
+	uint8_t single_ms[SIG_STEPS] = { 6 };
+	CHECK(sig_recording(single_hz, single_ms, &n) == NULL);
+	rec = sig_recording(hz, ms10, &n);
+
+	beep_init(NULL);
+	beep_init_tone(fake_tone, 100);
+	beep_init_pcm(NULL);
+	CHECK(!beep_play_pcm(rec, n, 80));
+	beep_init_pcm(fake_pcm);
+	CHECK(beep_play_pcm(rec, n, 80) && pcm_got == rec && pcm_n == n && pcm_lvl == 80 && beep_busy());
+	uint32_t len = 100u + (uint32_t)n * 1000u / HAL_BEEP_PCM_HZ;
+	beep_tone_run(5000);
+	beep_tone_run(5000 + len - 1u);
+	CHECK(beep_busy());
+	beep_tone_run(5000 + len);
+	CHECK(!beep_busy());
+	// A key beep after it plays as a tone and isn't held up
+	CHECK(beep_play_pcm(rec, n, 80));
+	tone_calls = 0;
+	beep_play(BEEP_KEY, 70, false);
+	beep_tone_run(6000);
+	CHECK(tone_calls == 1);
+	beep_tone_run(6200);
+	CHECK(!beep_busy());
+	beep_init_pcm(NULL);
+	beep_init_tone(NULL, 0);
 }
 
 // The speaker test's sweep (BEEP_SWEEP): silence with the route up, then a rising tone with no jump between samples, from
@@ -6020,6 +6072,7 @@ int main(void)
 	test_battery_module();
 	test_beep_module();
 	test_beep_tone();
+	test_beep_pcm();
 	test_beep_sweep();
 	test_beep_custom();
 	test_vibe_module();

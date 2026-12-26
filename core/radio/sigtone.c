@@ -63,6 +63,24 @@ void sig_rec_encode(const sig_rec_t *r, uint8_t out[SIG_REC_LEN])
 	}
 }
 
+#include "radio/sigtone_tpt.h"
+
+// The trunking preset as the menu writes it (ui_menus.c tpt_*): the recording's timing, step for step
+static const uint16_t trunk_hz[] = { 900, 0, 900, 0, 900 };
+static const uint8_t trunk_ms10[] = { 2, 2, 3, 2, 5 };
+
+const int8_t *sig_recording(const uint16_t hz[SIG_STEPS], const uint8_t ms10[SIG_STEPS], uint16_t *n)
+{
+	for (uint8_t i = 0; i < SIG_STEPS; i++) {
+		bool in = i < sizeof trunk_ms10;
+		if (ms10[i] != (in ? trunk_ms10[i] : 0u) || (in && trunk_ms10[i] != 0u && hz[i] != trunk_hz[i])) {
+			return NULL;
+		}
+	}
+	*n = (uint16_t)sizeof tpt_trunk_pcm;
+	return tpt_trunk_pcm;
+}
+
 uint8_t sig_chain(const uint16_t hz[SIG_STEPS], const uint8_t ms10[SIG_STEPS], sig_event_t ev,
 		  beep_seg_t out[SIG_STEPS])
 {

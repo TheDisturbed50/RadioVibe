@@ -65,6 +65,9 @@
 #define BEEP_COUNT_HZ		2000000u
 #define BEEP_CARRIER_HZ		20000u		// the PWM's own rate: period 100 counts, as stock
 #define BEEP_PERIOD		(BEEP_COUNT_HZ / BEEP_CARRIER_HZ)
+#define PCM_PERIODS		(BEEP_CARRIER_HZ / HAL_BEEP_PCM_HZ)	// carrier periods per recorded sample
+#define PCM_LEAD_PERIODS	(BEEP_LEAD_MS * (BEEP_CARRIER_HZ / 1000u))
+#define BEEP_LEAD_MS		100u		// the amplifier's wake-up ahead of a beep (hal_radio_t.beep_lead_ms)
 #define AMP_HOLD_MS		5000u		// the amplifier stays on this long after a beep
 
 static rfbus_3w_t bus;
@@ -81,6 +84,8 @@ static bool amp_on;		// the amplifier's state as amp() left it
 static uint32_t amp_off_at;	// after a beep: when the amplifier may go off (amp_settle)
 static volatile uint32_t beep_phase, beep_step;	// the sine's phase and step per carrier period, Q32 of a turn
 static volatile uint8_t beep_amp;	// the sine's amplitude in counts (0 = the silent lead), at most half the period
+static const int8_t *volatile pcm_s;	// a recording plays (beep_pcm): its samples, NULL for the sine
+static volatile uint32_t pcm_i, pcm_end;	// in carrier periods: where it is (the lead first), and where it ends
 static uint16_t last_rssi_raw, last_noise_raw = 0x7Fu;
 static bool transmitting;
 
@@ -482,6 +487,20 @@ static int sine(uint32_t phase)		// phase: a Q32 turn; -127..127
 void TIMER4_IRQHandler(void)
 {
 	TIMER_INTF(BEEP_TMR) = 0;
+	const int8_t *pcm = pcm_s;
+	if (pcm != NULL) {
+		// A recording: each sample for two carrier periods (HAL_BEEP_PCM_HZ), after the lead's silent ones
+		uint32_t i = pcm_i++;
+		int v = 0;
+		if (i >= pcm_end) {
+			pcm_s = NULL;
+			beep_amp = 0;
+		} else if (i >= PCM_LEAD_PERIODS) {
+			v = pcm[(i - PCM_LEAD_PERIODS) / PCM_PERIODS] * (int)beep_amp / 127;
+		}
+		BEEP_C2DT = (uint32_t)((int)(BEEP_PERIOD / 2u) + v);
+		return;
+	}
 	uint32_t ph = beep_phase + beep_step;
 	beep_phase = ph;
 	BEEP_C2DT = (uint32_t)((int)(BEEP_PERIOD / 2u) + sine(ph) * (int)beep_amp / 127);
@@ -499,9 +518,29 @@ static void beep_stop(void)
 // The amplifier off once a beep's hold has run out, with nothing else playing. Radio task (status polls)
 static void amp_settle(void)
 {
-	if (amp_on && !beeping && !audio_open && (int32_t)(hal_millis() - amp_off_at) >= 0) {
+	if (amp_on && !beeping && pcm_s == NULL && !audio_open && (int32_t)(hal_millis() - amp_off_at) >= 0) {
 		amp(false);
 		beep_stop();
+	}
+}
+
+static uint8_t beep_counts(uint8_t level)	// a level 0..100 as the sine's or the recording's amplitude in counts
+{
+	return (uint8_t)((BEEP_PERIOD / 2u - 1u) * (level > 100u ? 100u : level) / 100u);
+}
+
+// The PWM up at half duty before the amplifier, its step unheard, and the amplifier on
+static void beep_up(void)
+{
+	if ((BEEP_CTRL1 & 1u) == 0u) {
+		beep_phase = 0;
+		BEEP_C2DT = BEEP_PERIOD / 2u;
+		BEEP_SWEVT = 1u;
+		BEEP_CTRL1 = (1u << 7) | 1u;	// buffered period, counting
+		mcu_pin_af(PIN_BEEP, 0, false);
+	}
+	if (!amp_on) {
+		amp(true);
 	}
 }
 
@@ -519,21 +558,30 @@ static void beep_tone(uint16_t hz, uint8_t level)
 		amp_off_at = hal_millis() + AMP_HOLD_MS;
 		return;
 	}
+	pcm_s = NULL;		// a recording still playing gives way
 	beep_step = (uint32_t)(((uint64_t)hz << 32) / BEEP_CARRIER_HZ);
-	beep_amp = (uint8_t)((BEEP_PERIOD / 2u - 1u) * (level > 100u ? 100u : level) / 100u);
+	beep_amp = beep_counts(level);
 	if (!beeping) {
 		beeping = true;
-		if ((BEEP_CTRL1 & 1u) == 0u) {		// the PWM up at half duty before the amplifier: its step goes unheard
-			beep_phase = 0;
-			BEEP_C2DT = BEEP_PERIOD / 2u;
-			BEEP_SWEVT = 1u;
-			BEEP_CTRL1 = (1u << 7) | 1u;	// buffered period, counting
-			mcu_pin_af(PIN_BEEP, 0, false);
-		}
-		if (!amp_on) {
-			amp(true);
-		}
+		beep_up();
 	}
+}
+
+// A recording (hal_radio_t.beep_pcm): its samples on PA1 at HAL_BEEP_PCM_HZ, timed by the PWM's own interrupt, so the
+// pips of a talk permit tone keep their rhythm whatever the radio task is doing. The amplifier asleep: it runs the
+// beep's silent lead first (beep_lead_ms)
+static void beep_pcm(const int8_t *pcm, uint16_t n, uint8_t level)
+{
+	pcm_s = NULL;
+	bool asleep = !amp_on;
+	beeping = false;	// the sine's over; the recording keeps the amplifier on (amp_settle)
+	beep_amp = beep_counts(level);
+	beep_up();
+	uint32_t lead = asleep ? PCM_LEAD_PERIODS : 0u;
+	pcm_i = PCM_LEAD_PERIODS - lead;
+	pcm_end = PCM_LEAD_PERIODS + (uint32_t)n * PCM_PERIODS;
+	amp_off_at = hal_millis() + (pcm_end - pcm_i) / (BEEP_CARRIER_HZ / 1000u) + AMP_HOLD_MS;
+	pcm_s = pcm;
 }
 
 uint16_t ha2_rf_chip_id(void)
@@ -672,5 +720,6 @@ const hal_radio_t ha2_radio = {
 	.status = status,
 	.audio = audio,
 	.beep_tone = beep_tone,
-	.beep_lead_ms = 100,	// the amplifier's wake-up ahead of the tone (10 ms lost a 25 ms key beep, 60 clipped some)
+	.beep_pcm = beep_pcm,
+	.beep_lead_ms = BEEP_LEAD_MS,	// the amplifier's wake-up ahead of the tone (10 ms lost a 25 ms key beep, 60 clipped some)
 };
