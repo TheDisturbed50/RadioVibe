@@ -112,11 +112,6 @@ static void accent_apply(void)
 		ui_col.strip_warn = RGB565(85, 85, 85);		// 50 % gray, as the classic dither looks from a distance
 		ui_col.focus_fg = RGB565(255, 255, 255);	// inverse-video selection
 		ui_col.chnum = RGB565(0, 0, 0);
-	} else if (ui_theme == UI_THEME_DESKTOP84_DARK) {
-		ui_col.strip_bg = RGB565(255, 255, 255);	// a white menu bar; its text is black (ui_theme_set)
-		ui_col.strip_warn = RGB565(170, 170, 170);
-		ui_col.focus_fg = RGB565(0, 0, 0);		// inverse-video selection
-		ui_col.chnum = RGB565(255, 255, 255);
 	}
 }
 
@@ -222,21 +217,6 @@ void ui_theme_set(uint8_t theme)
 		ui_col.focus = RGB565(0, 0, 0);
 		ui_col.hint_bg = RGB565(221, 221, 221);
 		ui_col.priv = RGB565(0, 0, 0);
-	} else if (theme == UI_THEME_DESKTOP84_DARK) {
-		// RadioVibe Desktop 84 Dark: Desktop 84 inverted, white ink on black. TX, warnings and privacy are white,
-		// RX a light gray; every pill and the white menu bar take black words (pill_fg and pill_dark_fg)
-		ui_col.bg = RGB565(0, 0, 0);
-		ui_col.fg = RGB565(255, 255, 255);
-		ui_col.dim = RGB565(170, 170, 170);
-		ui_col.line = RGB565(255, 255, 255);
-		ui_col.tx = RGB565(255, 255, 255);
-		ui_col.rx = RGB565(192, 192, 192);
-		ui_col.warn = RGB565(255, 255, 255);
-		ui_col.pill_fg = RGB565(0, 0, 0);
-		ui_col.idle = RGB565(144, 144, 144);
-		ui_col.focus = RGB565(255, 255, 255);
-		ui_col.hint_bg = RGB565(34, 34, 34);
-		ui_col.priv = RGB565(255, 255, 255);
 	} else if (theme == UI_THEME_HIGH_CONTRAST) {
 		// High contrast: pure black and white, saturated meaning colors, nothing gray
 		ui_col.bg = RGB565(0, 0, 0);
