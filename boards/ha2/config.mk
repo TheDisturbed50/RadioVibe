@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioVibe Authors
 # HA2 feature defaults (config/features.mk lists them all). Bring-up state: display, keys, knob, backlight, battery and
-# the host link on the programming cable, FM receive on the BK4819 (radio_ha2.c; nothing transmits). Settings and the
+# the host link on the programming cable, FM receive and low-drive transmit on the BK4819 (radio_ha2.c). Settings and the
 # codeplug are stored in the MCU's own flash (flash_ha2.c), so the open-firmware CPS works on the cable.
 # The host link on the programming cable (debug link: screenshots, key injection, logs). The core ties it to USB by
 # default; this radio's link is its UART (host_ha2.c)

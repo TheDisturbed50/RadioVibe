@@ -10,7 +10,7 @@
 // a nearly full battery).
 // Backlight: PWM on PA2, the part's TMR2 channel 3, 20 kHz, active high (stock 0x0803EBB0 / 0x0803FB18).
 // The volume knob is the power switch and acts on the audio path itself: the MCU never reads it (PROBE6 saw no pin or
-// ADC change while it turned), so volume() is -1. The status light's pins are not known yet: led() does nothing.
+// ADC change while it turned), so volume() is -1. The status light: led() (PB7 green, PB6 red).
 #include "ha2.h"
 #include "pins.h"
 #include "mcu_io.h"
@@ -111,10 +111,15 @@ static bool switch_on(void)
 	return true;
 }
 
+// The status light: green PB7, red PB6, high = lit (stock's light control 0x08029AFC: index 0 PB7, index 2 PB6; which
+// colour each is comes from the usual 0 = green, 2 = red order, not from a stock string)
 static void led(uint8_t which, bool on)
 {
-	(void)which;
-	(void)on;
+	if (which == LED_GREEN) {
+		mcu_pin_write(PIN_LED_GREEN, on);
+	} else if (which == LED_RED) {
+		mcu_pin_write(PIN_LED_RED, on);
+	}
 }
 
 const hal_power_t ha2_power = {

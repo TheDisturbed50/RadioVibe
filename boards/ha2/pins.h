@@ -34,6 +34,9 @@
 // Speaker amplifiers (stock SPK_Control, 0x0803E018): the radio's own, a speaker microphone's. High = on, one at a time
 #define PIN_SPK_INTERNAL	GPIOC, MCU_PIN(10)
 #define PIN_SPK_MIC		GPIOB, MCU_PIN(8)
+#define PIN_LED_GREEN		GPIOB, MCU_PIN(7)	// status light (stock 0x08029AFC index 0), high = lit
+#define PIN_LED_RED		GPIOB, MCU_PIN(6)	// status light (stock 0x08029AFC index 2), high = lit
+#define PIN_TX_POWER		GPIOA, MCU_PIN(4)	// DAC 1: the PA drive ("Drv TxPwr: duty", stock 0x08016EC8)
 #define PIN_BEEP		GPIOA, MCU_PIN(1)	// key beeps: TMR5 channel 2 PWM into the amplifier (stock 0x0803ECAC)
 #define PIN_PSAVE		GPIOC, MCU_PIN(12)	// the stock power save line ("Psave:ON"), low in use
 

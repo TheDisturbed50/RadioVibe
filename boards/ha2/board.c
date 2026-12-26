@@ -3,8 +3,8 @@
 // Ailunce (Retevis) HA2: the board descriptor, its keys and its start-up.
 //
 // Bring-up stage (docs/dev/adding-a-radio.md, bring-up order 1-5): the display, keys, knob, backlight, battery and
-// the host port on the programming cable run, and the BK4819 receives FM with the stock set-ups (radio_ha2.c);
-// nothing transmits yet. Settings and the codeplug are kept in the MCU's own flash above the application (flash_ha2.c); the
+// the host port on the programming cable run, and the BK4819 receives FM with the stock set-ups (radio_ha2.c); it
+// transmits FM at the low drive on the amateur bands. Settings and the codeplug are kept in the MCU's own flash above the application (flash_ha2.c); the
 // 128 KB EEPROM with the stock codeplug is never touched. Every band is receive only.
 #include "board.h"
 #include "config.h"
@@ -14,13 +14,18 @@
 #include "hal_time.h"
 #include <stdio.h>
 
-// The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). Receive only in this image
+// The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). While transmit is brought up it is allowed on
+// the 2 m and 70 cm amateur bands only (radio_ha2.c checks the same); the rest receives only
 static const band_t bands[] = {
-	{ 136000000, 174000000, false },
-	{ 400000000, 520000000, false },
+	{ 136000000, 143999999, false },
+	{ 144000000, 148000000, true },
+	{ 148000001, 174000000, false },
+	{ 400000000, 419999999, false },
+	{ 420000000, 450000000, true },
+	{ 450000001, 520000000, false },
 };
 
-// Ailunce's power levels for the HA2 (low, middle, high); nothing transmits yet, so they only label the setting
+// Ailunce's power levels for the HA2 (low, middle, high). This image drives all three at the lowest (radio_ha2.c)
 static const char *const power_names[] = { "L", "M", "H" };
 
 #if CONFIG_DMR_EMERGENCY

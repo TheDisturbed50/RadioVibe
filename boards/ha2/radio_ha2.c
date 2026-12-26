@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioVibe Authors
-// HA2 radio: one BK4819, direct conversion (no superhet), receive only. Nothing transmits in this image: tx() refuses
-// every request and the transmit path pins (PE0 UHF, PE1 VHF), the PA and the microphone stay where ha2_rf_safe puts
-// them.
+// HA2 radio: one BK4819, direct conversion (no superhet). FM receive, and FM transmit at the low drive only, on the
+// amateur bands only (TX_BANDS below) while transmit is being brought up into a dummy load.
 //
 // Bus: a 3-wire bus, SCK PD0, SDATA PD1, SCN PD2 (stock register writer 0x08064B80; read flag bit 7 of the address,
 // MSB first). All the set-ups below are the stock V1.00.07 firmware's, read from its register writes:
@@ -24,6 +23,14 @@
 //   ends on a step. The BK4819 beep (0x0800AD34) is stock's only
 //   when a mode flag (0x20002A7E bit 1) asks for it.
 //
+// - Transmit (0x0800AE34 with 0x08067800, 0x08033CA4): the receive path off and the transmit path on (PE1 below
+//   270 MHz, PE0 above; 0x08016DC0), 0x7D = 0xE340 | mic gain, 0x43, 0x38/0x39, the transmit equalizer 0x44/0x45/0x74
+//   (0x08066F00 at its middle), 0x37 on, 0x52 = 0x028F, 0x30 = 0 then 0xC1FE, the microphone live (0x50 = 0x3B18),
+//   the deviation 0x40 = 0x3000 | word. 0x36 = 0xBB below 222 MHz at low power, else 0xBF (0x080A6428). The PA's
+//   drive is DAC 1 on PA4, 8 bits, duty % x 255 / 100 ("Drv TxPwr", 0x08016EC8); uncalibrated, stock's duties are
+//   32 / 49 / 65 / 90 % (0x200029F7, from its data image), the calibrated ones are in the EEPROM (never read here).
+//   This image drives every power level at the lowest, 32 %. The speaker is off while transmitting (0x080A6392).
+//
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
 // firmware's (0x0807ACC4) is on RSSI against a table per level with noise and glitch ceilings; the RSSI reading
 // (0x67) goes to the screen's meter as it does there. Sub-audio: the chip's CTCSS / DCS detector (bk4819_set_rx_tone),
@@ -31,6 +38,7 @@
 #include "ha2.h"
 #include "pins.h"
 #include "mcu_io.h"
+#include "platform.h"
 #include "hal_time.h"
 #include "rf/rfbus/rfbus.h"
 #include "rf/bk4819/bk4819.h"
@@ -40,6 +48,10 @@
 #define VHF_UHF_SPLIT_HZ	270000000u	// the receive path's split (stock 0x08016DA2)
 #define BK_AF_FM		0x6142u		// the stock AF word for FM audio (0x6042 | 1 << 8)
 #define BK_AF_GAIN_STOCK	0xB354u		// 0x48 at power-on (0x0800A10C with the AF level 0x35)
+#define BK_STATE_TX		0xC1FEu		// stock's transmit state (0x08033BB4 from the receive state)
+#define BK_MIC_GAIN		0xE35Eu		// 0x7D: 0xE340 | mic gain 0x1E, the power-on value
+#define TX_SPLIT_HZ		270000000u	// the transmit path's split (0x08016DC0): PE1 below, PE0 above
+#define TX_DUTY_LOW_PCT		32u		// stock's uncalibrated lowest drive (0x200029F7[0])
 // The beep's timer: the part's TMR5 (the platform's TIMER4), channel 2 on PA1, counting at 2 MHz as stock
 #define BEEP_TMR		TIMER_BASE(4)
 #define BEEP_CTRL1		(*(volatile uint32_t *)(BEEP_TMR + 0x00u))
@@ -69,6 +81,7 @@ static uint32_t amp_off_at;	// after a beep: when the amplifier may go off (amp_
 static volatile uint32_t beep_phase, beep_step;	// the sine's phase and step per carrier period, Q32 of a turn
 static volatile uint8_t beep_amp;	// the sine's amplitude in counts (0 = the silent lead), at most half the period
 static uint16_t last_rssi_raw, last_noise_raw = 0x7Fu;
+static bool transmitting;
 
 static void bus_cs(bool level)
 {
@@ -180,6 +193,9 @@ static void init(void)
 	mcu_pin_out(PIN_SPK_MIC, false, false);
 	mcu_pin_out(PIN_RX_UHF, false, false);
 	mcu_pin_out(PIN_RX_VHF, false, false);
+	mcu_pin_out(PIN_TX_UHF, false, false);
+	mcu_pin_out(PIN_TX_VHF, false, false);
+	at32a_dac_init(0);			// PA4: the PA's drive, at 0
 	// The beep's timer, stopped; PA1 stays a low output until a beep
 	mcu_pin_out(PIN_BEEP, false, false);
 	mcu_tim_clock_on(5);
@@ -252,29 +268,85 @@ static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
 	rx_hz = hz;
 	rx_bw = bw;
 	rx_tone = tone != NULL ? *tone : (subtone_t){ TONE_NONE, 0 };
-	if (chip_ok) {
+	if (chip_ok && !transmitting) {
 		tune();
 	}
 	return true;
 }
 
-// Nothing transmits in this image
-static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_tone)
+// Transmit only here while transmit is brought up: the 2 m and 70 cm amateur bands
+static bool tx_allowed(uint32_t hz)
 {
-	(void)hz;
-	(void)bw;
-	(void)power;
-	(void)tx_tone;
-	return false;
+	return (hz >= 144000000u && hz <= 148000000u) || (hz >= 420000000u && hz <= 450000000u);
 }
 
-// Back to receive on the last rx() settings (tx() never keys, so this only makes sure of it)
+static void pa_drive(uint32_t pct)
+{
+	at32a_dac_write(0, (uint16_t)((pct * 255u / 100u) << 4));	// 8 bits as stock, on the 12-bit channel
+}
+
+// FM transmit in the stock order (0x0800AE34). Every power level drives at the lowest in this image
+static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_tone)
+{
+	(void)power;
+	if (!chip_ok || !tx_allowed(hz)) {
+		return false;
+	}
+	transmitting = true;
+	amp(false);
+	wr(BK4819_REG_AF, BK4819_AF_MUTE);
+	// Front end: receive paths off, the band's transmit path on
+	mcu_pin_write(PIN_RX_UHF, false);
+	mcu_pin_write(PIN_RX_VHF, false);
+	if (hz < TX_SPLIT_HZ) {
+		mcu_pin_write(PIN_TX_UHF, false);
+		mcu_pin_write(PIN_TX_VHF, true);
+	} else {
+		mcu_pin_write(PIN_TX_VHF, false);
+		mcu_pin_write(PIN_TX_UHF, true);
+	}
+	wr(0x7D, BK_MIC_GAIN);
+	wr(BK4819_REG_BANDWIDTH, bw == RADIO_BW_25K ? BK4819_BW_25K : BK4819_BW_12K5);
+	subtone_t t = tx_tone != NULL ? *tx_tone : (subtone_t){ TONE_NONE, 0 };
+	bk4819_tx_prepare(&bk, bk_tone(t.type), t.value);	// 0x40 deviation and 0x51 sub-audio
+	if (bw != RADIO_BW_25K) {
+		wr(0x40, 0x3430);				// narrower deviation at 12.5 kHz
+	}
+	bk4819_set_freq(&bk, hz);
+	wr(0x44, 0x9009);					// transmit equalizer at its middle
+	wr(0x45, 0x31A9);
+	wr(0x74, 0xF50B);
+	wr(0x37, BK4819_POWER_ON);
+	wr(0x52, 0x028F);
+	wr(BK4819_REG_ENABLES, 0x0000);
+	wr(BK4819_REG_ENABLES, BK_STATE_TX);
+	wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_LIVE);	// the microphone live
+	wr(BK4819_REG_PA, hz < 222000000u ? 0x00BBu : BK4819_PA_MAX);
+	pa_drive(TX_DUTY_LOW_PCT);
+	return true;
+}
+
+// Back to receive on the last rx() settings: the PA's drive off first, then the chip, then the paths
 static void tx_off(void)
 {
+	pa_drive(0);
+	if (transmitting) {
+		transmitting = false;
+		if (chip_ok) {
+			wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_TONE);	// the microphone off
+			wr(BK4819_REG_SUBAUDIO, 0x0000);
+			wr(BK4819_REG_ENABLES, bk.idle);
+			wr(BK4819_REG_PA, BK4819_PA_MAX);
+		}
+	}
 	mcu_pin_write(PIN_TX_UHF, false);
 	mcu_pin_write(PIN_TX_VHF, false);
 	if (chip_ok && rx_hz != 0u) {
 		tune();
+		wr(BK4819_REG_AF, audio_open ? BK_AF_FM : BK4819_AF_MUTE);
+		if (audio_open) {
+			amp(true);
+		}
 	}
 }
 
@@ -306,6 +378,9 @@ static void audio(bool on)
 		return;
 	}
 	if (on) {
+		if (transmitting) {
+			return;			// tx_off puts the speaker back as asked
+		}
 		wr(BK4819_REG_AF, BK_AF_FM);
 		amp(true);
 	} else {
