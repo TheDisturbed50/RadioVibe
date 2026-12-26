@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioVibe Authors
 # HA2 feature defaults (config/features.mk lists them all). Bring-up state: display, keys, knob, backlight, battery and
-# the host link on the programming cable; the BK4819 is read only and nothing transmits (radio_ha2.c); nothing is
-# stored yet (no flash interface: board.c).
+# the host link on the programming cable; the BK4819 is read only and nothing transmits (radio_ha2.c). Settings and the
+# codeplug are stored in the MCU's own flash (flash_ha2.c), so the open-firmware CPS works on the cable.
 # The host link on the programming cable (debug link: screenshots, key injection, logs). The core ties it to USB by
 # default; this radio's link is its UART (host_ha2.c)
 CONFIG_HOSTLINK ?= y
@@ -36,12 +36,7 @@ CONFIG_APRS ?= n
 BOARD_NOT_WRITTEN += APRS	# the receive audio on PA6 and the transmit audio on PA5 (DAC) have no glue yet
 BOARD_NOT_WRITTEN += APRS_RX	# needs the receive audio on PA6 (above)
 BOARD_NOT_WRITTEN += GPS_SKY	# needs a GPS receiver's glue (above)
-CONFIG_CPS_OPENFW ?= n
-BOARD_NOT_WRITTEN += CPS_OPENFW	# needs the storage (the EEPROM driver and layout)
-CONFIG_CPS_FAST ?= n
-BOARD_NOT_WRITTEN += CPS_FAST	# needs the storage
-CONFIG_TFTP ?= n
-BOARD_NOT_WRITTEN += TFTP	# needs the storage
+CONFIG_CPS_OPENFW ?= y
 CONFIG_SATELLITE_TLE ?= n
-BOARD_NOT_WRITTEN += SATELLITE_TLE	# needs the storage
+BOARD_NOT_WRITTEN += SATELLITE_TLE	# the data area has no room left for a TLE store (flash_ha2.c)
 BOARD_REQUIRED := FM

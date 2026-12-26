@@ -121,9 +121,7 @@ static const uint8_t init_seq[] = {
 	0x3A, 1, 0x05,			// 16 bits a pixel
 };
 
-#if HA2_BOOT_REPORT
 static void put_px(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px);
-#endif
 
 static void init(void)
 {
@@ -169,7 +167,6 @@ static void init(void)
 	ready = true;
 }
 
-#if HA2_BOOT_REPORT
 static void put_px(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px)
 {
 	uint8_t a[4];
@@ -184,7 +181,12 @@ static void put_px(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_
 	bus_pixels(px, (uint32_t)w * h, false);
 	bus_end();
 }
-#endif
+
+// A line of text before the UI runs (the first start's storage set-up): row 0-15, 32 columns
+void ha2_display_text(unsigned row, const char *s, uint16_t fg)
+{
+	ha2_text(put_px, row, s, fg);
+}
 
 static void flush(const void *fb, const uint16_t *palette, uint16_t y0, uint16_t y1)
 {

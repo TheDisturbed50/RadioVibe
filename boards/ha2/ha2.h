@@ -44,6 +44,15 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len);
 // The bring-up boot report (bootreport_ha2.c, HA2_BOOT_REPORT): the reset flags as start-up found them, and the
 // crash record drawn on the panel through put
 void ha2_boot_report_capture(void);
+// Text on the panel before the UI runs: row 0-15, 32 columns of the 5x8 font (bootreport_ha2.c, display_ha2.c)
+void ha2_text(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px), unsigned row,
+	      const char *s, uint16_t fg);
+void ha2_display_text(unsigned row, const char *s, uint16_t fg);
+// The data flash in the MCU's own flash (flash_ha2.c)
+#include "hal_flash.h"
+extern hal_flash_t ha2_flash;
+bool ha2_flash_formatted(void);
+bool ha2_flash_format(void (*progress)(uint8_t percent));
 void ha2_boot_report(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px));
 
 #endif

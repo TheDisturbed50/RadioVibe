@@ -4,14 +4,15 @@
 //
 // Bring-up stage (docs/dev/adding-a-radio.md, bring-up order 1-3): the display, keys, knob, backlight, battery and
 // the host port on the programming cable run; the BK4819 is only read (radio_ha2.c), so nothing receives or
-// transmits yet, and nothing is stored (no flash interface: settings and channels live in RAM until the 128 KB
-// EEPROM's driver and layout are written, and the stock codeplug in it is never touched). Every band is receive only.
+// transmits yet. Settings and the codeplug are kept in the MCU's own flash above the application (flash_ha2.c); the
+// 128 KB EEPROM with the stock codeplug is never touched. Every band is receive only.
 #include "board.h"
 #include "config.h"
 #include "ha2.h"
 #include "pins.h"
 #include "mcu_io.h"
 #include "hal_time.h"
+#include <stdio.h>
 
 // The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). Receive only in this image
 static const band_t bands[] = {
@@ -77,6 +78,7 @@ const board_t board = {
 	.lock_label = "#",
 	.radio = &ha2_radio,
 	.power = &ha2_power,
+	.flash = &ha2_flash,
 	.host_port = &ha2_host_uart,
 	.system = &mcu_system,
 #if CONFIG_DIAG
@@ -124,7 +126,26 @@ void board_early_init(void)
 	ha2_rf_safe();		// again, now that the JTAG pins are free
 }
 
+static void format_progress(uint8_t percent)
+{
+	char line[33];
+	snprintf(line, sizeof(line), "  %u %%", percent);
+	ha2_display_text(6, line, 0xFFFFu);
+}
+
 void board_init(void)
 {
 	ha2_power.init();	// the backlight's timer before the display turns it on
+	// The first start on this radio: the storage area still holds what the stock firmware left there (flash_ha2.c).
+	// Erasing it takes several seconds, so the panel says so
+	if (!ha2_flash_formatted()) {
+		ha2_display.init();
+		ha2_backlight(100);
+		ha2_display_text(2, "RadioVibe: first start", 0xFFE0u);
+		ha2_display_text(4, "Preparing storage...", 0xFFFFu);
+		bool ok = ha2_flash_format(format_progress);
+		ha2_display_text(8, ok ? "Done" : "Storage set-up failed", ok ? 0x07E0u : 0xF800u);
+		hal_delay_ms(ok ? 500 : 3000);
+	}
+	(void)ha2_flash.init();
 }

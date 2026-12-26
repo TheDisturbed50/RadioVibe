@@ -22,6 +22,9 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 	case 2:
 		snprintf(buf, len, "Speaker mic %s", ha2_mic_plugged() ? "in" : "out");
 		return true;
+	case 3:
+		snprintf(buf, len, "Storage %s", ha2_flash_formatted() ? "ready" : "not set up");
+		return true;
 	default:
 		return false;
 	}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioVibe Authors
-// HA2 bring-up: the boot report. Drawn once after the panel is set up, before the core's splash: why the last run
+// HA2 bring-up: text on the panel before the UI runs (ha2_text, the 5x8 font), and the boot report. Drawn once after the panel is set up, before the core's splash: why the last run
 // ended (the chip's reset flags, as main() found them) and the crash record a reset keeps (hal_crash.h), for a radio
 // with no debug link open yet. HA2_BOOT_REPORT=1 builds it (board.mk); 0 leaves it out
 #include <stdio.h>
@@ -12,18 +12,9 @@
 #include "hal_time.h"
 #include "font5x8.h"
 
-#if HA2_BOOT_REPORT
-
 #define COLS	32u
 
-static uint32_t reset_raw;	// the reset flags as the earliest start-up found them
-
-void ha2_boot_report_capture(void)
-{
-	reset_raw = RCU_RSTSCK;
-}
-
-static void text(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px), unsigned row,
+void ha2_text(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px), unsigned row,
 		 const char *s, uint16_t fg)
 {
 	uint16_t px[5 * 8];
@@ -40,6 +31,17 @@ static void text(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, con
 		}
 		put((uint16_t)(col * 5u), (uint16_t)(row * 8u), 5, 8, px);
 	}
+}
+
+#if HA2_BOOT_REPORT
+
+#define text ha2_text
+
+static uint32_t reset_raw;	// the reset flags as the earliest start-up found them
+
+void ha2_boot_report_capture(void)
+{
+	reset_raw = RCU_RSTSCK;
 }
 
 void ha2_boot_report(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px))
