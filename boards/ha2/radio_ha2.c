@@ -17,8 +17,9 @@
 //   radio's own speaker, PB8 for a speaker microphone's (PB9 low: one is plugged in, ha2_mic_plugged), never both.
 //   Off: the amplifiers first, then the AF output muted.
 // - Beep (0x0800AD34): tone 1 at gain 0x20 (0x70 = 0xA000) into the AF output (0x47 = 0x6342), the microphone ADC
-//   held off (0x50 = 0xBB18), 0x30 = 0 then 0x0302 (AF DAC and DSP only, the receiver off for the tone), the tone
-//   word Hz x 10.3244 in 0x71; the end puts the receive state, the AF select and 0x70 back.
+//   muted (0x50 = 0xBB18), 0x30 = 0 then 0x0302 (AF DAC and DSP only, the receiver off for the tone), the tone word
+//   Hz x 10.3244 in 0x71, then the mute lifted (0x50 = 0x3B18), which is what makes it heard; the end puts the
+//   receive state, the AF select and 0x70 back.
 //
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
 // firmware's (0x0807ACC4) is on RSSI against a table per level with noise and glitch ceilings; the RSSI reading
@@ -204,8 +205,13 @@ static void tune(void)
 	// Front end: one receive path at a time, the transmit paths off
 	mcu_pin_write(PIN_TX_UHF, false);
 	mcu_pin_write(PIN_TX_VHF, false);
-	mcu_pin_write(uhf ? PIN_RX_VHF : PIN_RX_UHF, false);
-	mcu_pin_write(uhf ? PIN_RX_UHF : PIN_RX_VHF, true);
+	if (uhf) {	// the pin macros are "port, pin": no ?: on them
+		mcu_pin_write(PIN_RX_VHF, false);
+		mcu_pin_write(PIN_RX_UHF, true);
+	} else {
+		mcu_pin_write(PIN_RX_UHF, false);
+		mcu_pin_write(PIN_RX_VHF, true);
+	}
 	bk4819_set_rx_tone(&bk, bk_tone(rx_tone.type), rx_tone.value);
 }
 
@@ -277,8 +283,10 @@ static void audio(bool on)
 	}
 }
 
-// A beep through the chip's tone generator (stock 0x0800AD34). Level 0 with hz: the tone set up, the output silent
-// (hal_radio_t.beep_lead_ms); hz 0: the beep over, receive back
+// A beep through the chip's tone generator (stock 0x0800AD34). The tone sounds only once the transmit audio mute
+// (0x50 bit 15) is off: stock sets the tone up muted (0xBB18) and lifts the mute (0x3B18) after the frequency
+// (0x0800ADE6). Level 0 with hz is the silent lead (hal_radio_t.beep_lead_ms): the tone runs, muted, while the
+// generator's level settles; hz 0 ends the beep and puts receive back
 static void beep_tone(uint16_t hz, uint8_t level)
 {
 	if (!chip_ok) {
@@ -289,12 +297,13 @@ static void beep_tone(uint16_t hz, uint8_t level)
 			return;
 		}
 		beeping = false;
+		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_TONE);	// muted before the tone stops: no click
 		wr(BK4819_REG_TONE_CTRL, 0x0000);
-		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_LIVE);
 		if (!audio_open) {
 			amp(false);
 		}
 		wr(BK4819_REG_AF, audio_open ? BK_AF_FM : BK4819_AF_MUTE);
+		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_LIVE);
 		if (rx_hz != 0u) {
 			tune();
 		} else {
@@ -302,20 +311,23 @@ static void beep_tone(uint16_t hz, uint8_t level)
 		}
 		return;
 	}
-	uint32_t gain = level == 0u ? 0u : (uint32_t)BK_TONE_BEEP_GAIN * 2u * level / 100u;
-	if (gain > BK4819_TONE_GAIN_MAX) {
-		gain = BK4819_TONE_GAIN_MAX;
-	}
 	if (!beeping) {
 		beeping = true;
-		wr(BK4819_REG_AF, BK_AF_BEEP);
 		wr(BK4819_REG_TX_AUDIO, BK4819_TX_AUDIO_TONE);
+		wr(BK4819_REG_AF, BK_AF_BEEP);
 		wr(BK4819_REG_ENABLES, 0x0000);
 		wr(BK4819_REG_ENABLES, BK_STATE_BEEP);
 		amp(true);
 	}
-	wr(BK4819_REG_TONE_CTRL, (uint16_t)(gain != 0u ? 0x8000u | gain << 8 : 0x0000u));
+	uint32_t gain = (uint32_t)BK_TONE_BEEP_GAIN * 2u * (level != 0u ? level : 50u) / 100u;
+	if (gain == 0u) {
+		gain = 1u;
+	} else if (gain > BK4819_TONE_GAIN_MAX) {
+		gain = BK4819_TONE_GAIN_MAX;
+	}
+	wr(BK4819_REG_TONE_CTRL, (uint16_t)(0x8000u | gain << 8));
 	wr(BK4819_REG_TONE1_FREQ, (uint16_t)((uint32_t)hz * BK_TONE_WORD_X10000 / 10000u));
+	wr(BK4819_REG_TX_AUDIO, level != 0u ? BK4819_TX_AUDIO_LIVE : BK4819_TX_AUDIO_TONE);
 }
 
 uint16_t ha2_rf_chip_id(void)
@@ -332,5 +344,5 @@ const hal_radio_t ha2_radio = {
 	.status = status,
 	.audio = audio,
 	.beep_tone = beep_tone,
-	.beep_lead_ms = 5,
+	.beep_lead_ms = 30,	// the tone generator's level settles over its first ~30 ms (it runs on the TX DSP)
 };
