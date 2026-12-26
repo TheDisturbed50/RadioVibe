@@ -515,6 +515,10 @@ enum {
 };
 int32_t ui_svc_setting_get(uint8_t id);
 bool ui_svc_setting_set(uint8_t id, int32_t value);
+// A signaling event's FM output and its whole chain (SIG_STEPS frequencies in Hz, lengths in SIG_MS_UNIT), saved as one
+// record in one write (the step settings one at a time would each wait for the last write): false when a write is
+// still running or the event can't take it (CONFIG_SIG_TONES)
+bool ui_svc_sig_fm_set(uint8_t ev, uint8_t out, const uint16_t *hz, const uint8_t *ms10);
 // The RAM table behind the stub (defaults until set): for the settings no package stores
 int32_t ui_svc_ram_get(uint8_t id);
 bool ui_svc_ram_set(uint8_t id, int32_t value);

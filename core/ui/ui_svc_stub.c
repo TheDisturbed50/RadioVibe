@@ -8,6 +8,7 @@
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
 #include "settings/settings.h"
+#include "radio/sigtone.h"
 
 #define WEAK __attribute__((weak))
 
@@ -253,3 +254,16 @@ bool ui_svc_ram_set(uint8_t id, int32_t value)
 
 WEAK int32_t ui_svc_setting_get(uint8_t id) { return ui_svc_ram_get(id); }
 WEAK bool ui_svc_setting_set(uint8_t id, int32_t value) { return ui_svc_ram_set(id, value); }
+#if CONFIG_SIG_TONES
+WEAK bool ui_svc_sig_fm_set(uint8_t ev, uint8_t out, const uint16_t *hz, const uint8_t *ms10)
+{
+	if (ev >= SIG_EV_COUNT)
+		return false;
+	(void)ui_svc_ram_set((uint8_t)(UI_SET_SIG_FM + ev), out);
+	for (uint8_t k = 0; k < SIG_STEPS; k++) {
+		(void)ui_svc_ram_set((uint8_t)(UI_SET_SIG_HZ + SIG_STEPS * ev + k), hz[k]);
+		(void)ui_svc_ram_set((uint8_t)(UI_SET_SIG_MS + SIG_STEPS * ev + k), (int32_t)ms10[k] * (int32_t)SIG_MS_UNIT);
+	}
+	return true;
+}
+#endif

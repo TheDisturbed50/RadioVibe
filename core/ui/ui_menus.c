@@ -7835,19 +7835,19 @@ static const char *tpt_name(uint8_t p)
 	       p == TPT_DEFAULT ? TR(VALUE_DEFAULT, "Default") : TR(TPT_VALUE_CUSTOM, "Custom");
 }
 
-// The next preset: its steps, then where it sounds (the steps first, so the tone never plays a half-written chain)
+// The next preset: its chain and where it sounds, one record in one write
 static void tpt_next(void)
 {
 	uint8_t p = tpt_now();
 	p = p >= TPT_TRIPLE ? TPT_DEFAULT : (uint8_t)(p + 1u);
-	for (uint8_t k = 0; k < SIG_STEPS; k++) {
-		uint32_t ms = k < 5 ? tpt_ms[p][k] : 0, hz = ms != 0 ? tpt_hz[p][k] : 0;
-		if (sc_get(SIG_EV_BEGIN, k, true) == (int32_t)ms && sc_get(SIG_EV_BEGIN, k, false) == (int32_t)hz)
-			continue;	// a step at once (frequency and length: ui_svc.h UI_SET_SIG_STEP)
-		sc_store(UI_SET_SIG_STEP, (int32_t)(hz | (ms / SIG_MS_UNIT) << 12 | (uint32_t)k << 19 |
-						    (uint32_t)SIG_EV_BEGIN << 23));
+	uint16_t hz[SIG_STEPS] = { 0 };
+	uint8_t ms10[SIG_STEPS] = { 0 };
+	for (uint8_t k = 0; k < 5u; k++) {
+		ms10[k] = (uint8_t)(tpt_ms[p][k] / SIG_MS_UNIT);
+		hz[k] = ms10[k] != 0 ? tpt_hz[p][k] : 0;
 	}
-	sc_store(UI_SET_SIG_FM + SIG_EV_BEGIN, p == TPT_DEFAULT ? SIG_OUT_DEFAULT : SIG_OUT_LOCAL);
+	if (!ui_svc_sig_fm_set(SIG_EV_BEGIN, p == TPT_DEFAULT ? SIG_OUT_DEFAULT : SIG_OUT_LOCAL, hz, ms10))
+		ui_toast(TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
 }
 #endif
 #endif

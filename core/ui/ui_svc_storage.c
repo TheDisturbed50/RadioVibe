@@ -1103,11 +1103,16 @@ static void sig_change(sig_rec_t *r, uint8_t id, int32_t value)
 	}
 }
 
+// A whole FM record at once (ui_svc_sig_fm_set): the event and the new outputs-and-chain, for the job
+static bool sig_whole;
+static sig_event_t sig_whole_ev;
+static sig_rec_t sig_whole_rec;
+
 static void sig_job(void *ctx)
 {
 	(void)ctx;
 	radio_settings_t rs;
-	sig_event_t ev = sig_event_of((uint8_t)job.channel, (int32_t)job.id);
+	sig_event_t ev = sig_whole ? sig_whole_ev : sig_event_of((uint8_t)job.channel, (int32_t)job.id);
 	if (ev == SIG_EV_COUNT)
 		return;
 	radio_get_settings(&rs);
@@ -1115,7 +1120,14 @@ static void sig_job(void *ctx)
 	uint8_t a[SIG_REC_LEN], b[SIG_REC_LEN];
 	radio_sig_get(&rs, ev, &was);
 	now = was;
-	sig_change(&now, (uint8_t)job.channel, (int32_t)job.id);
+	if (sig_whole) {
+		sig_whole = false;
+		now.fm = sig_whole_rec.fm;	// the DMR output stays as it is
+		memcpy(now.hz, sig_whole_rec.hz, sizeof now.hz);
+		memcpy(now.ms10, sig_whole_rec.ms10, sizeof now.ms10);
+	} else {
+		sig_change(&now, (uint8_t)job.channel, (int32_t)job.id);
+	}
 	sig_rec_encode(&was, a);
 	sig_rec_encode(&now, b);
 	if (!codeplug_keys_write_record((uint16_t)(CODEPLUG_KEY_SIG_BEGIN + ev), a, b, SIG_REC_LEN)) {
@@ -1145,6 +1157,31 @@ static bool sig_post(uint8_t id, int32_t value)
 	job.channel = id;
 	job.id = (uint32_t)value;
 	return storage_job_post(sig_job, NULL);
+}
+
+bool ui_svc_sig_fm_set(uint8_t ev, uint8_t out, const uint16_t *hz, const uint8_t *ms10)
+{
+	if (ev >= SIG_EV_COUNT || job_busy())
+		return false;
+	radio_settings_t rs;
+	sig_rec_t r;
+	uint8_t b[SIG_REC_LEN];
+	radio_get_settings(&rs);
+	radio_sig_get(&rs, (sig_event_t)ev, &r);
+	r.fm = out;
+	memcpy(r.hz, hz, sizeof r.hz);
+	memcpy(r.ms10, ms10, sizeof r.ms10);
+	sig_rec_encode(&r, b);
+	if (!sig_rec_decode(b, SIG_REC_LEN, (sig_event_t)ev, &r))
+		return false;	// not a record the event can take
+	sig_whole = true;
+	sig_whole_ev = (sig_event_t)ev;
+	sig_whole_rec = r;
+	if (!storage_job_post(sig_job, NULL)) {
+		sig_whole = false;
+		return false;
+	}
+	return true;
 }
 #endif
 
