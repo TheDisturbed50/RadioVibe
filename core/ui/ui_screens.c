@@ -918,8 +918,8 @@ void ui_draw_hint(const char *text, bool toast)
 // --- boot splash ---
 
 // The mark: RadioVibe's sunset. A striped sun sinking behind a neon horizon, over a grid floor running to it, with a
-// handheld's dark silhouette standing in front (a rugged handheld's outline: antenna at the left, the channel and volume knobs
-// beside it, the alert key at the right; a dim screen so it reads as a radio). It is
+// handheld's dark silhouette standing in front (RadioVibe's radio: a tall body, two knobs and the top key, the antenna at
+// the right; a dim screen in the middle of its face so it reads as a radio). It is
 // drawn per pixel from shapes laid out on a 1024 grid (the sun's center 512,452, radius 400; the horizon at 712), so it
 // scales to every display class with no bitmap. Five flat colors fit the 16-entry palette of a 4 bpp panel. On a 1 bpp
 // panel everything is ink and the silhouette is cut out of it, outlined; a small mark has fewer stripes and grid lines,
@@ -937,14 +937,23 @@ static bool in_rrect(int px, int py, int x, int y, int w, int h, int r)
 	return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
 }
 
-// The handheld, grown by g grid units on every side (the 1 bpp outline): body, antenna, knobs, alert key
+// The handheld, grown by g grid units on every side (the 1 bpp outline), drawn after RadioVibe's own radio: a tall,
+// narrow body with gently rounded corners; on its top the ridged channel knob at the left (its wider collar below), the
+// volume knob beside it, the small top key, and the long antenna at the right, its tip rounded
 static bool in_radio(int X, int Y, int g)
 {
-	return in_rrect(X, Y, 358 - g, 330 - g, 308 + 2 * g, 540 + 2 * g, 56 + g) ||	// body
-	       in_rrect(X, Y, 378 - g, 96 - g, 70 + 2 * g, 260 + 2 * g, 32 + g) ||	// antenna
-	       in_rrect(X, Y, 470 - g, 252 - g, 72 + 2 * g, 100 + 2 * g, 16 + g) ||	// channel knob
-	       in_rrect(X, Y, 560 - g, 272 - g, 62 + 2 * g, 80 + 2 * g, 16 + g) ||	// volume knob
-	       in_rrect(X, Y, 650 - g, 360 - g, 36 + 2 * g, 120 + 2 * g, 12 + g);	// alert key at the side
+	return in_rrect(X, Y, 413 - g, 355 - g, 214 + 2 * g, 525 + 2 * g, 22 + g) ||	// body
+	       in_rrect(X, Y, 576 - g, 104 - g, 36 + 2 * g, 262 + 2 * g, 18 + g) ||	// antenna
+	       in_rrect(X, Y, 432 - g, 300 - g, 36 + 2 * g, 32 + 2 * g, 8 + g) ||	// channel knob, ridged top
+	       in_rrect(X, Y, 426 - g, 326 - g, 48 + 2 * g, 34 + 2 * g, 6 + g) ||	// ... its collar
+	       in_rrect(X, Y, 494 - g, 310 - g, 40 + 2 * g, 50 + 2 * g, 8 + g) ||	// volume knob
+	       in_rrect(X, Y, 552 - g, 340 - g, 18 + 2 * g, 18 + 2 * g, 4 + g);	// top key
+}
+
+// The face's screen: in the middle of the body, below the speaker and the name plate, above the keypad
+static bool in_radio_screen(int X, int Y)
+{
+	return in_rrect(X, Y, 446, 572, 148, 118, 8);
 }
 
 #define MARK_HORIZON	712
@@ -957,8 +966,8 @@ static int mark_color(int X, int Y, bool mono, bool small)
 	int dx = X - 512, dy = Y - 452;
 	if (in_radio(X, Y, 0)) {
 		if (mono)
-			return small ? -1 : in_rrect(X, Y, 396, 392, 232, 168, 16) ? ink : -1;	// a cut-out, the screen inked
-		return in_rrect(X, Y, 396, 392, 232, 168, 16) ? DUSK : SHADE;
+			return small ? -1 : in_radio_screen(X, Y) ? ink : -1;	// a cut-out, the screen inked
+		return in_radio_screen(X, Y) ? DUSK : SHADE;
 	}
 	if (mono && in_radio(X, Y, small ? 40 : 26))
 		return ink;	// the outline that keeps the cut-out visible where it stands on paper
