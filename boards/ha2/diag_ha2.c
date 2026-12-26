@@ -4,6 +4,10 @@
 #include <stdio.h>
 #include "ha2.h"
 #include "config.h"
+#if CONFIG_GPS
+#include "mcu_io.h"
+#include "gps_uart/gps_uart.h"
+#endif
 
 
 void ha2_diag_reset(void)
@@ -57,6 +61,16 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 			 (unsigned)ha2_powercal_duty(hz, 1), (unsigned)ha2_powercal_duty(hz, 2));
 		return true;
 	}
+#if CONFIG_GPS
+	case 8: {
+		// The GNSS receiver: heard at start or not, powered now, and its sentences (good / bad)
+		uint32_t good, bad, bytes;
+		mcu_gps_counts(&good, &bad, &bytes);
+		snprintf(buf, len, "GPS %s %s %lu/%lu", mcu_gps_present() ? "found" : "none",
+			 mcu_gps_running() ? "on" : "off", (unsigned long)good, (unsigned long)bad);
+		return true;
+	}
+#endif
 	default:
 		return false;
 	}

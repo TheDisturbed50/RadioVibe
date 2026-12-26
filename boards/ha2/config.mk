@@ -30,14 +30,13 @@ CONFIG_BT_PTT ?= n
 BOARD_NOT_WRITTEN += BT_PTT	# the Bluetooth module (AT commands, "+IM_" events, USART2) has no glue yet
 CONFIG_BCAST_FM ?= n
 BOARD_NOT_WRITTEN += BCAST_FM	# a BK1080-like receiver on PA11 / PA12 (I2C), not confirmed or written
-CONFIG_GPS ?= n
-BOARD_NOT_WRITTEN += GPS	# the stock firmware has GNSS settings; whether a receiver is fitted, and where, isn't known
+# The GNSS receiver on USART1 with its supply on PA8 (gps_ha2.c), found from the stock firmware; detected at start
+CONFIG_GPS ?= y
 CONFIG_VOX ?= n
 BOARD_NOT_WRITTEN += VOX	# no hal_power_t.mic_level yet
 CONFIG_APRS ?= n
 BOARD_NOT_WRITTEN += APRS	# the receive audio on PA6 and the transmit audio on PA5 (DAC) have no glue yet
 BOARD_NOT_WRITTEN += APRS_RX	# needs the receive audio on PA6 (above)
-BOARD_NOT_WRITTEN += GPS_SKY	# needs a GPS receiver's glue (above)
 CONFIG_CPS_OPENFW ?= y
 CONFIG_SATELLITE_TLE ?= n
 BOARD_NOT_WRITTEN += SATELLITE_TLE	# the data area has no room left for a TLE store (flash_ha2.c)

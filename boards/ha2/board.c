@@ -15,6 +15,9 @@
 #include <stdio.h>
 #include "FreeRTOS.h"
 #include "task.h"
+#if CONFIG_GPS
+#include "gps_uart/gps_uart.h"
+#endif
 
 // The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). While transmit is brought up it is allowed on
 // the 2 m and 70 cm amateur bands only (radio_ha2.c checks the same); the rest receives only
@@ -85,6 +88,9 @@ const board_t board = {
 	.lock_label = "#",
 	.radio = &ha2_radio,
 	.power = &ha2_power,
+#if CONFIG_GPS
+	.gps = &mcu_gps,	// the GNSS receiver on USART1 (gps_ha2.c); present once it has been heard
+#endif
 	.flash = &ha2_flash,
 	.host_port = &ha2_host_uart,
 	.system = &mcu_system,
@@ -205,4 +211,7 @@ void board_init(void)
 	}
 	(void)ha2_flash.init();
 	ha2_powercal_load();	// the factory power calibration, before any transmission (no task uses the EEPROM yet)
+#if CONFIG_GPS
+	ha2_gps_init();
+#endif
 }

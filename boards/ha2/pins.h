@@ -71,12 +71,16 @@
 #define PIN_CHARGER_IN		GPIOC, MCU_PIN(1)
 #define ADC_CH_CHARGER		11u
 #define PIN_CHARGE_STATUS	GPIOC, MCU_PIN(2)
-// The Bluetooth module's supply, on with USART2 (stock 0x08046AAC). Held off: no Bluetooth glue yet
-#define PIN_BT_POWER		GPIOA, MCU_PIN(8)
+// The GNSS receiver: its supply on PA8 (stock 0x08023060, high = on, switched with USART1 in 0x08046AA6 / 0x0802DA1E),
+// its NMEA on USART1 (the platform's USART0) RX PA10 / TX PA9 at 115200 (0x0801CDD8 called with 0x1C200; parser
+// 0x0801CE90 on '$' with the *checksum, GGA and RMC 0x080A30A4 / 0x080A3160). Earlier notes took PA8 for Bluetooth
+#define PIN_GPS_POWER		GPIOA, MCU_PIN(8)
+#define PIN_GPS_RX		GPIOA, MCU_PIN(10)
+#define PIN_GPS_TX		GPIOA, MCU_PIN(9)
 // PB4: driven from a user setting in stock (0x0802468C), low after its board set-up (0x08024FC8); held low
 #define PIN_PB4			GPIOB, MCU_PIN(4)
 
-// The programming cable: the part's USART1 on PA9 (TX) / PA10 (RX), 115200 8N1, as the vendor bootloader uses it
+// The programming cable: the part's USART3 on PB10 (TX) / PB11 (RX), 115200 8N1, as the stock CPS uses it
 #define PIN_HOST_TX		GPIOB, MCU_PIN(10)	// USART3 (platform USART2), the programming cable
 #define PIN_HOST_RX		GPIOB, MCU_PIN(11)
 

@@ -67,6 +67,8 @@ bool ha2_stock_cal_present(void);
 // EEPROM (once, at start); ok: it is there and looks like one; point: a calibration point's drive for a level (0 when
 // none); duty: the PA drive in percent for a frequency and power level (0 L, 1 M, 2 H), 32 for every level without one
 void ha2_powercal_load(void);
+// The GNSS receiver (gps_ha2.c, CONFIG_GPS): its supply and USART1 handed to the platform's GPS driver
+void ha2_gps_init(void);
 bool ha2_powercal_ok(void);
 uint8_t ha2_powercal_point(uint8_t point, uint8_t level);
 uint8_t ha2_powercal_duty(uint32_t hz, uint8_t level);
