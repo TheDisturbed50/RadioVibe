@@ -11,7 +11,11 @@
 #include <stdbool.h>
 #include "gps/nmea_line/nmea_line.h"
 
-#define GPS_RX_RING	256u	// 9600 baud is under 1 byte/ms; a 20 ms poll needs 20
+// 9600 baud is under 1 byte/ms; a 20 ms poll needs 20. A board whose module runs faster sets its own (a power of two
+// keeps the index arithmetic cheap): at 115200 a second's burst of sentences outruns 256 bytes when the task is late
+#ifndef GPS_RX_RING
+#define GPS_RX_RING	256u
+#endif
 
 typedef enum {
 	GPS_RX_LISTENING,	// nothing valid heard yet, still within the listen time

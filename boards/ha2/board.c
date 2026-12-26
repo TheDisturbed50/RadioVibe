@@ -70,7 +70,11 @@ static const char *const side_key_names[] = { "SK1", "SK2", "TK" };
 
 const board_t board = {
 	.name = "HA2",
+#if CONFIG_GPS
+	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_GPS,	// the GNSS receiver, said only once it is heard
+#else
 	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT,
+#endif
 	.bands = bands,
 	.band_count = sizeof(bands) / sizeof(bands[0]),
 	.power_count = sizeof(power_names) / sizeof(power_names[0]),

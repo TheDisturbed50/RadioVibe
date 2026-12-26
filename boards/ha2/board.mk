@@ -11,6 +11,8 @@ APP_BASE   := 0x08004000
 BOARD_DIRS := boards/ha2 drivers/display/st7735 drivers/input/quadrature drivers/rf/rfbus drivers/rf/bk4819 drivers/rf/subaudio \
               platform/at32f403a/gps_uart drivers/gps/nmea_line drivers/gps/gps_rx
 # The 160x128 panel in 16 colors: the 4 bpp frame buffer is 10240 B and 128 rows (as the other 160x128 radios)
+# The GNSS receiver talks at 115200: 11.5 bytes/ms, so its receive ring holds 90 ms (drivers/gps/gps_rx/gps_rx.h)
+MCU_DEFS   += -DGPS_RX_RING=1024u
 MCU_DEFS   += -DGFX_INDEXED=1 -DGFX_FB_BYTES=10240u -DGFX_MAX_ROWS=128u
 # Bring-up: the boot report on the panel before the splash (bootreport_ha2.c): the reset flags and the kept crash record
 HA2_BOOT_REPORT ?= 1
