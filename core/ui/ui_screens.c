@@ -31,7 +31,7 @@ _Static_assert(UI_THEME_DESKTOP95 == SETTINGS_THEME_VIBE_BASE && UI_THEME_COUNT 
 // A theme with a light background: accent shades don't read as digits on it
 static bool theme_light(void)
 {
-	return ui_theme == UI_THEME_LIGHT || ui_theme == UI_THEME_DESKTOP95 || ui_theme == UI_THEME_DESKTOP84;
+	return ui_theme == UI_THEME_LIGHT || ui_theme == UI_THEME_DESKTOP95;
 }
 
 static uint8_t ui_accent;	// UI_ACCENT_*
@@ -107,11 +107,6 @@ static void accent_apply(void)
 		ui_col.strip_warn = RGB565(0, 0, 112);
 		ui_col.focus_fg = RGB565(0, 0, 0);
 		ui_col.chnum = RGB565(0, 212, 255);
-	} else if (ui_theme == UI_THEME_DESKTOP84) {
-		ui_col.strip_bg = RGB565(0, 0, 0);		// an inverse menu bar; its text is white (ui_theme_set)
-		ui_col.strip_warn = RGB565(85, 85, 85);		// 50 % gray, as the classic dither looks from a distance
-		ui_col.focus_fg = RGB565(255, 255, 255);	// inverse-video selection
-		ui_col.chnum = RGB565(0, 0, 0);
 	}
 }
 
@@ -201,22 +196,6 @@ void ui_theme_set(uint8_t theme)
 		ui_col.focus = RGB565(0, 212, 255);
 		ui_col.hint_bg = RGB565(43, 10, 71);
 		ui_col.priv = RGB565(176, 160, 255);
-	} else if (theme == UI_THEME_DESKTOP84) {
-		// RadioVibe Desktop 84: the 1-bit desktop look. Black ink on white paper, inverse-video selection and an
-		// inverse menu bar for the status strip (accent_apply). Meaning goes by word and by black or gray fill rather
-		// than hue (P5): TX, warnings and privacy are black, RX a dark gray; pills take white words (pill_dark_fg)
-		ui_col.bg = RGB565(255, 255, 255);
-		ui_col.fg = RGB565(0, 0, 0);
-		ui_col.dim = RGB565(85, 85, 85);
-		ui_col.line = RGB565(0, 0, 0);
-		ui_col.tx = RGB565(0, 0, 0);
-		ui_col.rx = RGB565(64, 64, 64);
-		ui_col.warn = RGB565(0, 0, 0);
-		ui_col.pill_dark_fg = RGB565(255, 255, 255);
-		ui_col.idle = RGB565(112, 112, 112);
-		ui_col.focus = RGB565(0, 0, 0);
-		ui_col.hint_bg = RGB565(221, 221, 221);
-		ui_col.priv = RGB565(0, 0, 0);
 	} else if (theme == UI_THEME_HIGH_CONTRAST) {
 		// High contrast: pure black and white, saturated meaning colors, nothing gray
 		ui_col.bg = RGB565(0, 0, 0);

@@ -212,7 +212,7 @@ extern ui_colors_t ui_col;
 // last three RadioVibe's 90s themes (settings_t.vibe_theme; Desktop 95 the default). Night is shades of pure red on
 // black, for eyes adapted to the dark: it has no highlight color of its own choosing
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_DESKTOP95, UI_THEME_PAGER,
-       UI_THEME_VAPOR, UI_THEME_DESKTOP84, UI_THEME_COUNT };
+       UI_THEME_VAPOR, UI_THEME_COUNT };
 // A settings record without RadioVibe's byte (vibe_theme 0) reads Desktop 95: the default
 // After ui_layout_init; a value out of range is the dark theme
 void ui_theme_set(uint8_t theme);

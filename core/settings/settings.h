@@ -372,10 +372,10 @@ static inline void settings_set_aprs_cp_ssid(settings_t *s, uint8_t ssid_plus_1)
 static inline uint8_t settings_theme_of(uint8_t theme) { return theme & SETTINGS_SMALL_MASK; }
 static inline uint8_t settings_theme(const settings_t *s) { return settings_theme_of(s->theme); }
 // vibe_theme: RadioVibe's own themes come first; SETTINGS_VIBE_CLASSIC hands over to the theme field
-#define SETTINGS_VIBE_THEMES	4u
-#define SETTINGS_VIBE_CLASSIC	4u
+#define SETTINGS_VIBE_THEMES	3u
+#define SETTINGS_VIBE_CLASSIC	3u
 // The UI's value (Settings > Display > Theme) of RadioVibe's first theme: the classic four are 0..3, Desktop 95 is
-// 4, then Pixel Pager, Vapor Chrome and Desktop 84 (UI_THEME_DESKTOP95 in core/ui/ui_screens.h, checked there)
+// 4, then Pixel Pager and Vapor Chrome (UI_THEME_DESKTOP95 in core/ui/ui_screens.h, checked there)
 #define SETTINGS_THEME_VIBE_BASE	4u
 static inline uint8_t settings_updown_home_of(uint8_t updown_home)
 {
