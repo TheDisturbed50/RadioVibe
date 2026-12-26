@@ -25,7 +25,7 @@ static const font_t *font_largest;	// the large text setting's font (large_font)
 // and pills are inverse video
 ui_colors_t ui_col;
 static uint8_t ui_theme;	// dark until the settings are read (the boot splash keeps its own colors); then theirs
-_Static_assert(UI_THEME_DESKTOP95 == SETTINGS_THEME_VIBE_BASE && UI_THEME_COUNT == SETTINGS_THEME_VIBE_BASE +
+_Static_assert(UI_THEME_VAPOR == SETTINGS_THEME_VIBE_BASE && UI_THEME_COUNT == SETTINGS_THEME_VIBE_BASE +
 	       SETTINGS_VIBE_THEMES, "settings_t.vibe_theme's mapping (core/settings/settings.h)");
 
 // A theme with a light background: accent shades don't read as digits on it
@@ -903,67 +903,61 @@ void ui_draw_hint(const char *text, bool toast)
 
 // --- boot splash ---
 
-// The mark: a hexagon with a skyline behind a handheld radio, signal arcs either side of its antenna. It is drawn
-// per pixel from shapes laid out on a 1024 grid (hex radius 482, center 512,512), so it scales to every display class
-// with no bitmap. Six flat colors fit the 16-entry palette of a 4 bpp panel. On a 1 bpp panel the hexagon is solid ink
-// with the radio and arcs cut out of it, and a small mark has one arc a side, so the strokes stay a pixel or more
+// The mark: RadioVibe's sunset. A striped sun sinking behind a neon horizon, over a grid floor running to it. It is
+// drawn per pixel from shapes laid out on a 1024 grid (the sun's center 512,452, radius 400; the horizon at 712), so it
+// scales to every display class with no bitmap. Five flat colors fit the 16-entry palette of a 4 bpp panel. On a 1 bpp
+// panel everything is ink; a small mark has fewer stripes and grid lines, so the strokes stay a pixel or more
 
-static const color_t ORANGE = RGB565(242, 96, 31), SKY = RGB565(203, 74, 24), CREAM = RGB565(255, 243, 220),
-	BROWN = RGB565(59, 23, 9), AMBER = RGB565(255, 179, 71), PEACH = RGB565(255, 217, 168);
+static const color_t SUN_TOP = RGB565(255, 214, 64), SUN_MID = RGB565(255, 128, 64), SUN_LOW = RGB565(255, 61, 154),
+	NEON = RGB565(0, 213, 255), DUSK = RGB565(70, 24, 110);
 
-static bool in_rrect(int px, int py, int x, int y, int w, int h, int r)
-{
-	if (px < x || px >= x + w || py < y || py >= y + h)
-		return false;
-	int cx = px < x + r ? x + r : px >= x + w - r ? x + w - r - 1 : px;
-	int cy = py < y + r ? y + r : py >= y + h - r ? y + h - r - 1 : py;
-	return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
-}
+#define MARK_HORIZON	712
+#define MARK_FLOOR	1000
 
-// The color at one point of the 1024 grid, or -1 outside the hexagon
+// The color at one point of the 1024 grid, or -1 outside the mark
 static int mark_color(int X, int Y, bool mono, bool small)
 {
-	color_t ink = ui_col.fg, paper = ui_col.bg;
-	int ax = X > 512 ? X - 512 : 512 - X, ay = Y > 512 ? Y - 512 : 512 - Y;
-	if (ay * 1000 + ax * 577 > 482000 || ax > 417)
+	color_t ink = ui_col.fg;
+	int dx = X - 512, dy = Y - 452;
+	if (Y < MARK_HORIZON - 12) {
+		if (dx * dx + dy * dy > 400 * 400)
+			return -1;
+		// The stripes cut across the lower half, wider toward the horizon
+		static const int16_t gaps[][2] = { { 520, 548 }, { 590, 626 }, { 652, 700 } };
+		for (unsigned i = small ? 1u : 0u; i < 3u; i++)
+			if (Y >= gaps[i][0] && Y < gaps[i][1])
+				return -1;
+		if (mono)
+			return ink;
+		return Y < 260 ? SUN_TOP : Y < 470 ? SUN_MID : SUN_LOW;
+	}
+	if (Y < MARK_HORIZON + 12)	// the horizon
+		return X >= 32 && X < 992 ? (mono ? ink : NEON) : -1;
+	if (Y >= MARK_FLOOR)
 		return -1;
-	// Radio: antenna and side knob, body, display, speaker slits and the key
-	color_t body = mono ? paper : CREAM, det = mono ? ink : BROWN, scr = mono ? ink : AMBER;
-	if (in_rrect(X, Y, 434, 193, 37, 311, 18) || in_rrect(X, Y, 553, 441, 46, 74, 14) || in_rrect(X, Y, 397, 482, 230, 370, 46)) {
-		if (in_rrect(X, Y, 448, 532, 129, 63, 7))
-			return scr;
-		if (in_rrect(X, Y, 436, 519, 152, 89, 11))
-			return det;
-		for (int i = 0; i < 3; i++)
-			if (in_rrect(X, Y, 436, 652 + 37 * i, 152, 15, 7))
-				return det;
-		if ((X - 512) * (X - 512) + (Y - 800) * (Y - 800) <= 23 * 23)
-			return det;
-		return body;
+	// The floor: a trapezoid widening toward the viewer
+	int depth = Y - MARK_HORIZON;				// 0 at the horizon, 288 at the front
+	int half = 400 + depth * 80 / 288;
+	if (dx < -half || dx >= half)
+		return -1;
+	// Lines across, thicker toward the viewer, and lines running to the vanishing point
+	static const int16_t rows[] = { 760, 830, 930 };
+	int t = small ? 22 : 14 + depth / 24;
+	for (unsigned i = small ? 1u : 0u; i < 3u; i++)
+		if (Y >= rows[i] - t / 2 && Y < rows[i] + t / 2)
+			return mono ? ink : NEON;
+	static const int16_t lanes[] = { 0, 170, 360 };		// offsets at the front edge, either side
+	for (unsigned i = 0; i < 3u; i++) {
+		if (small && i == 1u)
+			continue;
+		int off = lanes[i] * depth / 288, lw = 12 + depth / 16;
+		if ((dx >= off - lw && dx < off + lw) || (dx >= -off - lw && dx < -off + lw))
+			return mono ? ink : NEON;
 	}
-	// Signal arcs, within 42 degrees of horizontal either side of the antenna, centered 452,286
-	static const short ring[2][3][2] = { { { 76, 22 }, { 122, 20 }, { 168, 18 } }, { { 120, 60 }, { 0, 0 }, { 0, 0 } } };
-	int dx = X - 452, dy = Y - 286, d2 = dx * dx + dy * dy, ady = dy < 0 ? -dy : dy, adx = dx < 0 ? -dx : dx;
-	if (ady * 100 <= adx * 90) {
-		for (int i = 0; i < 3; i++) {
-			int r = ring[small][i][0], hw = ring[small][i][1] / 2;
-			if (r && d2 >= (r - hw) * (r - hw) && d2 <= (r + hw) * (r + hw))
-				return mono ? paper : PEACH;
-		}
-	}
-	if (mono)
-		return ink;
-	// Skyline: a sawtooth roof, two chimneys, in a darker orange than the hexagon
-	if (X >= 30 && X < 994) {
-		int roof = 490 - 120 * ((X - 30) % 241) / 241;
-		if (Y >= roof || (X >= 678 && X < 762 && Y >= 230 && Y < 260) || (X >= 690 && X < 750 && Y >= 250) ||
-		    (X >= 223 && X < 267 && Y >= 270))
-			return SKY;
-	}
-	return ORANGE;
+	return mono ? -1 : DUSK;
 }
 
-// r = the hexagon's radius in pixels (the mark is 1.73 r wide and 2 r tall), centered on cx, cy
+// r = half the mark's size in pixels (the mark is 1.9 r wide and 2 r tall), centered on cx, cy
 static void draw_mark(int cx, int cy, int r)
 {
 	bool mono = gfx_bpp() == 1, small = mono && r < 26;
@@ -976,13 +970,19 @@ static void draw_mark(int cx, int cy, int r)
 	}
 }
 
-// The wordmark: "Radio" in the accent color, "Foundry" in the text color, centered; returns its height
+// The wordmark: "Radio" in neon cyan, "Vibe" in sunset pink, at x, y
+static void wordmark_at(const font_t *f, int x, int y)
+{
+	bool mono = gfx_bpp() == 1;
+	gfx_text(f, x, y, "Radio", mono ? ui_col.fg : NEON);
+	gfx_text(f, x + gfx_text_width(f, "Radio") + 1, y, "Vibe", mono ? ui_col.fg : SUN_LOW);
+}
+
+// The wordmark centered; returns its height
 static int draw_wordmark(const font_t *f, int y)
 {
-	int w1 = gfx_text_width(f, "Radio") + 1, w = w1 + gfx_text_width(f, "Foundry");
-	int x = (gfx_width() - w) / 2;
-	gfx_text(f, x, y, "Radio", gfx_bpp() == 1 ? ui_col.fg : AMBER);
-	gfx_text(f, x + w1, y, "Foundry", ui_col.fg);
+	int w = gfx_text_width(f, "Radio") + 1 + gfx_text_width(f, "Vibe");
+	wordmark_at(f, (gfx_width() - w) / 2, y);
 	return f->h;
 }
 
@@ -992,7 +992,7 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 	const ui_layout_t *L = &ui_layout;
 	gfx_clear(ui_col.bg);
 
-	const char *word = "RadioFoundry";
+	const char *word = "Radio Vibe";	// as wide as the wordmark (a pixel between the words)
 	const font_t *wf = gfx_text_width(L->large, word) <= w - 4 ? L->large :
 		gfx_text_width(L->medium, word) <= w - 4 ? L->medium : L->small;
 	// The owner's lines (the CPS boot text): as large as fits, never dropped
@@ -1037,7 +1037,7 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 	if (!mark) {
 		// The largest mark (14 px radius down to 10) whose row, with the name beside it, fits above the footer
 		for (int sr = 14; sr >= 10 && side_r == 0; sr--) {
-			int sw = sr * 173 / 100 + 4;
+			int sw = sr * 190 / 100 + 4;
 			const font_t *sf = gfx_text_width(L->medium, word) <= w - 4 - sw ? L->medium :
 				gfx_text_width(L->small, word) <= w - 4 - sw ? L->small : NULL;
 			int row_h = 2 * sr > (sf != NULL ? sf->h : 0) ? 2 * sr : (sf != NULL ? sf->h : 0);
@@ -1062,12 +1062,11 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 		int sw = side_w, ww = gfx_text_width(wf, word);
 		int x0 = (w - sw - ww) / 2, row_h = 2 * side_r > wf->h ? 2 * side_r : wf->h;
 		draw_mark(x0 + (sw - 4) / 2, y + row_h / 2, side_r);
-		gfx_text(wf, x0 + sw, y + (row_h - wf->h) / 2, "Radio", gfx_bpp() == 1 ? ui_col.fg : AMBER);
-		gfx_text(wf, x0 + sw + gfx_text_width(wf, "Radio") + 1, y + (row_h - wf->h) / 2, "Foundry", ui_col.fg);
+		wordmark_at(wf, x0 + sw, y + (row_h - wf->h) / 2);
 		y += row_h;
 	} else
 		y += draw_wordmark(wf, y);
-	gfx_hline(w / 2 - w / 6, y + gap / 2, w / 3, gfx_bpp() == 1 ? ui_col.fg : ORANGE);
+	gfx_hline(w / 2 - w / 6, y + gap / 2, w / 3, gfx_bpp() == 1 ? ui_col.fg : SUN_MID);
 	y += gap;
 	if (n_lines > 0) {
 		y += gap;

@@ -5744,7 +5744,8 @@ static const char *about_text(void)
 	// wider than the display and the release wrapped without its label. A release: its name, then the commit it was
 	// built from; any other build: the commit alone
 	sb_str(&b, TR(ABOUT_BODY_FIRMWARE, "Firmware: "));
-	sb_str(&b, "RadioFoundry\n");
+	sb_str(&b, "RadioVibe\n");
+	sb_str(&b, "Based on: RadioFoundry\n");
 	if (RFOUNDRY_RELEASE[0] != '\0') {
 		sb_str(&b, TR(ABOUT_BODY_RELEASE, "Release: "));
 		sb_str(&b, RFOUNDRY_RELEASE);
@@ -6827,11 +6828,11 @@ static const tr_id_t n_backlight[] = { TRX(SET_VALUE_BACKLIGHT_5S_20S, "5s/20s")
 	TRN(SET_VALUE_BACKLIGHT_1M_DIM, "1m/dim"), TRN(SET_VALUE_BACKLIGHT_2M_DIM, "2m/dim"), TRN(VALUE_NEVER, "Never")
 };
 #if CONFIG_UI_COLOR
-// RadioVibe's 90s themes first (Desktop 95 the default), then RadioFoundry's
-static const int16_t v_theme[] = { UI_THEME_DESKTOP95, UI_THEME_PAGER, UI_THEME_VAPOR, UI_THEME_DARK, UI_THEME_LIGHT,
+// RadioVibe's 90s themes first (Vapor Chrome the default), then RadioFoundry's
+static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_PAGER, UI_THEME_DARK, UI_THEME_LIGHT,
 				   UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT };
-static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_DESKTOP95, "Desktop 95"),
-	TRN(SET_VALUE_THEME_PAGER, "Pixel Pager"), TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
+static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
+	TRN(SET_VALUE_THEME_DESKTOP95, "Desktop 95"), TRN(SET_VALUE_THEME_PAGER, "Pixel Pager"),
 	TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
 	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)") };
 static const int16_t v_accent[] = { UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL,
