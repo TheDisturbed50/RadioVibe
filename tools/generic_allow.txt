@@ -149,3 +149,5 @@ docs/spec/sfr.md#6-known-issues-by-radio the per-radio known issues of the exper
 tools/ha2_ymodem.py the vendor bootloader's menu names the radio; the tool matches it to refuse other models
 tools/ha2_import.py one radio's vendor CPS export, whose field names and codes are that radio's own
 tools/ha2_stock_cps.py one radio's vendor programming protocol; the handshake sends its model name
+tools/ha2_update.py one radio's update script: installs with that board's stub profile and reads its debug link
+docs/spec/stub-at32f403a.md the one radio on this stub so far: its bootloader size, protected area and recovery keys are that radio's
