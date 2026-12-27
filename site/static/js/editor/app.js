@@ -391,6 +391,9 @@ function openRecord(tab, r) {
 
 function radioTab() {
 	const g = S.model.general;
+	// a radio without DMR (views.js dmrHidden): the DMR ID, hang times, data service and call end tone are left out
+	const noDmr = dmrHidden(S.model, features());
+	const dmrOnly = (el) => (noDmr ? null : el);
 	const field = (key, label, max, help, parse) => {
 		const input = h("input", { type: "text", value: g[key] ?? "", maxlength: max, id: "g-" + key, spellcheck: "false" });
 		const err = h("span", { class: "small ed-err" });
@@ -437,6 +440,7 @@ function radioTab() {
 				button(t("editor.sig.customize"), () => put({ dmr: 0, fm: 0, hz: Array(SIG_STEPS).fill(0), ms: Array(SIG_STEPS).fill(0) }), { quiet: true })));
 		}
 		const outputs = (key, air) => {
+			if (key === "dmr" && noDmr) return null;	// a radio without DMR: its output stays as it is
 			const o = h("select", { id: `${id}-${key}` },
 				...[0, 1, 2, 3, 4].filter((v) => air || (v !== 3 && v !== 4)).map((v) => h("option", { value: String(v) }, t(`editor.sig.out.${v}`))));
 			o.value = String(rec[key]);
@@ -484,15 +488,15 @@ function radioTab() {
 	};
 	const parts = [
 		h("div", { class: "form-grid ed-radio-form" },
-			field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF)),
-			field("radioName", t("editor.general.radio_name"), LIMITS.radioName, t("editor.general.radio_name_help"), text(LIMITS.radioName)),
+			dmrOnly(field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF))),
+			field("radioName", t("editor.general.radio_name"), LIMITS.radioName, noDmr ? null : t("editor.general.radio_name_help"), text(LIMITS.radioName)),
 			field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),
 			field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText)),
-			field("groupHang", t("editor.general.group_hang"), 3, t("editor.general.hang_help"), num(0, 255)),
-			field("privateHang", t("editor.general.private_hang"), 3, t("editor.general.hang_help"), num(0, 255)),
-			field("arsServer", t("editor.general.ars_server"), 8, t("editor.general.ars_server_help"), areaKey("arsServer")),
-			field("ipGateway", t("editor.general.ip_gateway"), 8, t("editor.general.ip_gateway_help"), areaKey("ipGateway")),
-			onOff("callEndTone", t("editor.general.call_end_tone")),
+			dmrOnly(field("groupHang", t("editor.general.group_hang"), 3, t("editor.general.hang_help"), num(0, 255))),
+			dmrOnly(field("privateHang", t("editor.general.private_hang"), 3, t("editor.general.hang_help"), num(0, 255))),
+			dmrOnly(field("arsServer", t("editor.general.ars_server"), 8, t("editor.general.ars_server_help"), areaKey("arsServer"))),
+			dmrOnly(field("ipGateway", t("editor.general.ip_gateway"), 8, t("editor.general.ip_gateway_help"), areaKey("ipGateway"))),
+			dmrOnly(onOff("callEndTone", t("editor.general.call_end_tone"))),
 			onOff("totWarnTone", t("editor.general.tot_warn_tone")),
 			onOff("batteryTone", t("editor.general.battery_tone")),
 			onOff("txDenyTone", t("editor.general.tx_deny_tone")),

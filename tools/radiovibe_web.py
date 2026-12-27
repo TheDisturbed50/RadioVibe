@@ -92,16 +92,18 @@ def build_site(out):
 
 
 def header(mark, current):
-    """RadioVibe's header for the editor page: the mark, the name, the two pages, the theme switch"""
+    """RadioVibe's header for the editor page, as the firmware page's first window: the title bar with the theme switch,
+    then the mark, the name, a line and the two pages"""
     def link(href, text, page):
         return '<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if page == current else "", text)
     themes = "".join('<input type="radio" name="rv-theme" id="rv-th-%s" value="%s"><label for="rv-th-%s">%s</label>' % (v, v, v, t)
                      for v, t in (("vapor", "Vapor"), ("desktop95", "Desktop 95"), ("pager", "Pager")))
-    return ('<header class="rv-header"><div class="wrap">'
-            '<a class="rv-brand" href="../index.html">%s<b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a>'
-            '<nav class="rv-nav" aria-label="Pages">%s%s</nav>'
-            '<fieldset class="rv-theme"><legend>Theme</legend>%s</fieldset>'
-            '</div></header>' % (mark, link("../index.html", "Firmware", "firmware"), link("index.html", "Codeplug", "codeplug"), themes))
+    return ('<div class="win rv-top"><div class="bar"><span>RadioVibe - HA2</span>'
+            '<fieldset class="rv-theme"><legend>Theme</legend>%s</fieldset></div>'
+            '<div class="body"><a class="rv-brand" href="../index.html">%s<b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a>'
+            '<p>Channels, zones, APRS and settings for the Ailunce HA2, read from and written to the radio or a file.</p>'
+            '<nav class="rv-nav" aria-label="Pages">%s%s</nav></div></div>'
+            % (themes, mark, link("../index.html", "Firmware", "firmware"), link("index.html", "Codeplug", "codeplug")))
 
 
 THEME_SCRIPT = ('<script>try{var t=localStorage.getItem("radiovibe-theme");document.documentElement.dataset.theme='
@@ -118,13 +120,17 @@ def editor_page(html, mark):
     """The site's Codeplug Editor page with RadioVibe's header, colors and theme, and nothing that leads elsewhere"""
     html = re.sub(r"<title>.*?</title>", "<title>RadioVibe - Codeplug (HA2)</title>", html, count=1, flags=re.S)
     html = re.sub(r'<script>try\{var t=localStorage\.getItem\("rfoundry-theme"\).*?</script>', THEME_SCRIPT, html, count=1, flags=re.S)
-    html = re.sub(r"<header class=\"site-header\">.*?</header>", header(mark, "codeplug"), html, count=1, flags=re.S)
+    html = re.sub(r"<header class=\"site-header\">.*?</header>", "", html, count=1, flags=re.S)
+    html = html.replace('<main id="main">', '<main id="main">\n' + header(mark, "codeplug"), 1)
+    # the editor in a window, as the firmware page's sections
+    html = re.sub(r'(<div id="editor".*?</div>)', r'<div class="win rv-editor-win"><div class="bar"><span>CODEPLUG EDITOR</span></div>'
+                  r'<div class="body">\1</div></div>', html, count=1, flags=re.S)
     html = re.sub(r"<footer class=\"site-footer\">.*?</footer>",
                   '<footer class="rv-footer wrap small muted"><p>RadioVibe, based on RadioFoundry\'s Codeplug Editor (MIT).</p></footer>',
                   html, count=1, flags=re.S)
     html = re.sub(r'<link rel="alternate"[^>]*>\s*', "", html)
-    fonts = ('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Audiowide'
-             '&display=swap" rel="stylesheet">')
+    fonts = ('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700'
+             '&family=Audiowide&display=swap" rel="stylesheet">')
     html = re.sub(r'(<link rel="stylesheet" href="\.\./static/css/site\.css[^"]*">)',
                   lambda m: m.group(1) + "\n" + fonts + '\n<link rel="stylesheet" href="../radiovibe/editor-skin.css">', html, count=1)
     return html.replace("</body>", THEME_SWITCH + "\n</body>", 1)
