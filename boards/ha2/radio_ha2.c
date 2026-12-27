@@ -35,10 +35,15 @@
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
 // firmware's (0x0807ACC4) is on RSSI against a table per level with noise and glitch ceilings; the RSSI reading
 // (0x67) goes to the screen's meter as it does there. Two of stock's checks are kept, in the noise status() reports:
-// UHF reads SQL_UHF_NOISE_BIAS noisier (stock's ceiling is 60 there, 62 on VHF), and with the squelch shut a weak
-// signal (noise over SQL_GLITCH_WEAK_NOISE) whose glitch count (0x63) is over SQL_GLITCH_OPEN_MAX reads as no
-// carrier, so a dip of the noise floor doesn't open it. An open squelch isn't closed by glitches. Sub-audio: the chip's CTCSS / DCS detector (bk4819_set_rx_tone),
-// its verdict in 0x0C.
+// UHF reads SQL_UHF_NOISE_BIAS noisier (stock's ceiling is 60 there, 62 on VHF), and a weak signal (noise over
+// SQL_GLITCH_WEAK_NOISE) is judged on its glitch count (0x63) too. With the squelch shut it reads as no carrier until
+// SQL_OPEN_POLLS polls in a row have counted at most SQL_GLITCH_OPEN_MAX (stock's loosest opening ceiling); once
+// open, SQL_CLOSE_POLLS polls in a row over SQL_GLITCH_CLOSE_MIN close it. Why (bringup 27's squelch log, 2 minutes
+// on a quiet channel at level 3): the floor's noise sat at 55-62 with glitches mostly 30-50, now and then one read at
+// 23-24; each of the 11 false opens followed one such read, and the floor's noise then held the squelch open for
+// 0.1-1 s.
+//
+// Sub-audio: the chip's CTCSS / DCS detector (bk4819_set_rx_tone), its verdict in 0x0C.
 #include "ha2.h"
 #include "pins.h"
 #include "mcu_io.h"
@@ -93,6 +98,10 @@ static uint16_t last_rssi_raw, last_noise_raw = 0x7Fu;
 static uint8_t last_glitch;
 #define SQL_UHF_NOISE_BIAS	2u	// UHF's noise reads this much higher for the squelch
 #define SQL_GLITCH_OPEN_MAX	0x18u	// stock's loosest glitch ceiling for opening
+#define SQL_OPEN_POLLS		4u	// polls in a row (about 0.1 s) at or under it
+#define SQL_GLITCH_CLOSE_MIN	0x1Cu	// an open squelch: over this
+#define SQL_CLOSE_POLLS		4u	// polls in a row (about 0.1 s) close it
+static uint8_t sql_quiet, sql_rough;	// the polls in a row under the opening ceiling, over the closing one
 #define SQL_GLITCH_WEAK_NOISE	40u	// below this noise a signal opens whatever the glitches
 #define BK4819_REG_GLITCH	0x63u
 static bool transmitting;
@@ -295,6 +304,7 @@ static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
 		return false;
 	}
 	rx_hz = hz;
+	sql_quiet = sql_rough = 0;	// the squelch's glitch runs start over
 	rx_bw = bw;
 	rx_tone = tone != NULL ? *tone : (subtone_t){ TONE_NONE, 0 };
 	if (chip_ok && !transmitting) {
@@ -437,7 +447,10 @@ static uint8_t squelch_noise(uint8_t noise)
 	if (rx_hz >= VHF_UHF_SPLIT_HZ) {
 		noise = (uint8_t)(noise + SQL_UHF_NOISE_BIAS > 0x7Fu ? 0x7Fu : noise + SQL_UHF_NOISE_BIAS);
 	}
-	if (!audio_open && noise > SQL_GLITCH_WEAK_NOISE && last_glitch > SQL_GLITCH_OPEN_MAX) {
+	sql_quiet = last_glitch <= SQL_GLITCH_OPEN_MAX ? (uint8_t)(sql_quiet < 0xFFu ? sql_quiet + 1u : 0xFFu) : 0u;
+	sql_rough = last_glitch > SQL_GLITCH_CLOSE_MIN ? (uint8_t)(sql_rough < 0xFFu ? sql_rough + 1u : 0xFFu) : 0u;
+	if (noise > SQL_GLITCH_WEAK_NOISE &&
+	    (audio_open ? sql_rough >= SQL_CLOSE_POLLS : sql_quiet < SQL_OPEN_POLLS)) {
 		noise = 0x7Fu;
 	}
 	return noise;
