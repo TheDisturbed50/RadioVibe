@@ -7264,6 +7264,8 @@ static const set_item_t s_location[] = {
 	ACTION(TRN(SAVE_GPS_POSITION, "Save GPS position"), "save current GPS fix as fixed fallback", SA_SAVE_GPS_POS),
 #endif
 #endif
+	// local time, in 15 min steps from UTC (the GPS screen's clock): UTC-12:00 .. UTC+14:00
+	NUMBER(TRN(SET_LABEL_TIME_ZONE, "Time zone"), "UTC offset local time clock", UI_SET_TZ, -48, 56, 1, NULL),
 };
 static const set_item_t s_connections[] = {
 	TOGGLE(TRN(SET_LABEL_HOTSPOT_ALLOWED, "Hotspot allowed"), "MMDVM", UI_SET_HOTSPOT_AUTO),
@@ -7931,6 +7933,15 @@ static void set_value_text(const set_item_t *s, int32_t v, char *out, size_t len
 			break;
 		}
 #endif
+		if (s->id == UI_SET_TZ) {	// UTC+05:30
+			int32_t a = v < 0 ? -v : v;
+			sb_str(&b, "UTC");
+			sb_chr(&b, v < 0 ? '-' : '+');
+			sb_u32(&b, (uint32_t)(a / 4), 2);
+			sb_chr(&b, ':');
+			sb_u32(&b, (uint32_t)(a % 4 * 15), 2);
+			break;
+		}
 		sb_i32(&b, v);
 		if (s->unit != NULL)
 			sb_str(&b, s->unit);
@@ -8030,6 +8041,7 @@ static const char *set_why_reason(const set_item_t *s)
 	case UI_SET_GPS:
 	case UI_SET_POS_FORMAT:
 	case UI_SET_POS_SEND_S:
+	case UI_SET_TZ:
 		return board_has_gps() ? NULL : TR(SET_WHY_NO_GPS_ON_RADIO, "No GPS on this radio");
 	case UI_SET_BLUETOOTH:
 		return board_has_bt() ? NULL : TR(SET_WHY_NO_BLUETOOTH_MODULE, "No Bluetooth module found");

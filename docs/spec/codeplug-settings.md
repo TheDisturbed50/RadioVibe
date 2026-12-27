@@ -103,6 +103,20 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x0007 | Start tone | record | The signaling tone of a transmission's start: outputs and chain (3.3) | `sig_dmr[0]`, `sig_fm[0]`, `sig_hz[0]`, `sig_ms[0]` | Signaling tones in the build (`CONFIG_SIG_TONES`) |
 | 0x0008 | End tone | record | The same for a transmission's end | `sig_dmr[1]`, `sig_fm[1]`, `sig_hz[1]`, `sig_ms[1]` | `CONFIG_SIG_TONES` |
 | 0x0009 | Idle tone | record | The same for a reception's end (no on-air output) | `sig_dmr[2]`, `sig_fm[2]`, `sig_hz[2]`, `sig_ms[2]` | `CONFIG_SIG_TONES` |
+| 0x000A | Theme | enum | 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager (Settings > Display > Theme) | `settings_t.vibe_theme`, `theme` | `CONFIG_UI_COLOR` |
+| 0x000B | Brightness | uint | Backlight percent, 10-100 | `settings_t.brightness` | |
+| 0x000C | Backlight | int | Dim after this many s, off after four times as long; negative: dim after, never off; 0 never (the menu's choices: 5, 10, 30, 60, 120, -10, -30, -60, -120, 0) | `radio_settings_t.backlight_dim_s`, `backlight_off_s` | |
+| 0x000D | Key tones | bool | Key beeps | `radio_settings_t.key_beep` | `CONFIG_BEEP` |
+| 0x000E | Tone volume | uint | Beep loudness, 0-10 | `radio_settings_t.beep_level` | `CONFIG_BEEP` |
+| 0x000F | Default squelch | uint | 0-9, for channels that use the radio's | `settings_t.squelch` | |
+| 0x0010 | TX time-out | uint | Seconds, 0 none (the menu's choices: 0, 30, 60, 120, 180, 300, 600) | `radio_settings_t.tot_s` | |
+| 0x0011 | Battery saver | bool | Receiver battery saving | `radio_settings_t.rx_save` | `CONFIG_BATTERY_SAVE` |
+| 0x0012 | GPS | bool | The GPS module powered | `settings_t.gps` | `CONFIG_GPS` |
+| 0x0013 | Time zone | int | Local time's offset from UTC in 15 min steps, -48..+56 | `settings_t.tz_quarters` | |
+| 0x0014 | Auto lock | uint | Lock the keys after this many s, 0 never | `settings_t.auto_lock_s` | |
+| 0x0015 | Auto power off | uint | Minutes without use, 0 never | `settings_t.auto_off_min` | |
+| 0x0016 | Low battery warning | uint | Percent, 0 only the board's low voltage | `settings_t.low_batt_pct` | |
+| 0x0017 | Mic gain | uint | 0-10, 5 as the board sets it | `settings_t.mic_gain` | |
 | 0x0100 | Systems | record list | 0x0100-0x01FF: system n's record ([channel-modes.md](channel-modes.md) 7.1) | none (codeplug data) | the system's type built |
 | 0x0200 | System entries | record list | 0x0200-0x02FF: a system's sites, channels and plan rows ([channel-modes.md](channel-modes.md) 7.2) | none | the system's type built |
 | 0x0300 | System secrets | record list | 0x0300-0x03FF: system n's own secret ([channel-modes.md](channel-modes.md) 7.4) | none | the system's type built |

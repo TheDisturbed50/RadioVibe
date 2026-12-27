@@ -27,6 +27,22 @@
 #define CODEPLUG_KEY_SIG_BEGIN	0x0007u		// record: the signaling tone of a transmission's start (radio/sigtone.h SIG_REC_LEN)
 #define CODEPLUG_KEY_SIG_END	0x0008u		// record: ... of its end
 #define CODEPLUG_KEY_SIG_IDLE	0x0009u		// record: ... of a reception's end
+// The radio's preferences (Settings on the radio; the UI's, core/ui/ui_svc_storage.c ui_keys): each the value the
+// menu row stores (docs/spec/codeplug-settings.md 3)
+#define CODEPLUG_KEY_THEME	0x000Au		// enum: 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager
+#define CODEPLUG_KEY_BRIGHTNESS	0x000Bu		// uint: backlight percent, 10-100
+#define CODEPLUG_KEY_BACKLIGHT	0x000Cu		// int: dim after this many s (off after 4 x), negative: dim only, 0 never
+#define CODEPLUG_KEY_KEY_TONES	0x000Du		// bool: key beeps
+#define CODEPLUG_KEY_TONE_VOLUME	0x000Eu	// uint: beep loudness 0-10
+#define CODEPLUG_KEY_SQUELCH	0x000Fu		// uint: the default squelch 0-9
+#define CODEPLUG_KEY_TOT	0x0010u		// uint: the TX time-out in s, 0 none
+#define CODEPLUG_KEY_BATT_SAVER	0x0011u		// bool: receiver battery saving
+#define CODEPLUG_KEY_GPS	0x0012u		// bool: the GPS module powered
+#define CODEPLUG_KEY_TZ		0x0013u		// int: local time's offset from UTC in 15 min steps, -48..+56
+#define CODEPLUG_KEY_AUTO_LOCK	0x0014u		// uint: lock the keys after this many s, 0 never
+#define CODEPLUG_KEY_AUTO_OFF	0x0015u		// uint: switch off after this many min without use, 0 never
+#define CODEPLUG_KEY_LOW_BATT	0x0016u		// uint: warn at this battery percent, 0 only the board's low voltage
+#define CODEPLUG_KEY_MIC_GAIN	0x0017u		// uint: 0-10, 5 as the board sets it
 
 // Key families (record lists): record n is base + n (docs/spec/channel-modes.md 3). Every range is reserved whole,
 // so a later mode never renumbers

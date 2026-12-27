@@ -502,6 +502,7 @@ typedef enum {
 	// Our position sent in YSF DN calls 0 / 1 (Settings > Location and quick settings, CONFIG_YSF; the position
 	// service's, as UI_SET_POS_DMR_CALLS)
 	UI_SET_POS_YSF_CALLS,
+	UI_SET_TZ,		// local time's offset from UTC in 15 min steps, -48..+56 (Settings > Location; settings_t.tz_quarters)
 	UI_SET_COUNT
 } ui_setting_t;
 
@@ -515,6 +516,15 @@ enum {
 };
 int32_t ui_svc_setting_get(uint8_t id);
 bool ui_svc_setting_set(uint8_t id, int32_t value);
+// The settings the codeplug's settings area holds a key for (docs/spec/codeplug-settings.md 3), taken when the keys may
+// have changed (at start, a codeplug or a key written): each already stored as the radio's own; the caller applies
+// them as a menu row does (ui_apply_setting, ui_svc_apply). The count, 0 when nothing changed
+#define UI_SVC_PREFS_MAX	16
+typedef struct {
+	uint8_t id;
+	int32_t value;
+} ui_svc_pref_change_t;
+uint8_t ui_svc_prefs_take(ui_svc_pref_change_t *out);
 // A signaling event's FM output and its whole chain (SIG_STEPS frequencies in Hz, lengths in SIG_MS_UNIT), saved as one
 // record in one write (the step settings one at a time would each wait for the last write): false when a write is
 // still running or the event can't take it (CONFIG_SIG_TONES)

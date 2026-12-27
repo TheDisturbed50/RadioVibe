@@ -242,10 +242,15 @@ static int32_t settings[UI_SET_RAM_COUNT] = {
 // (ui_svc_storage.c keeps the ones settings_t has fields for: these are the defaults of the rest, and the UI's
 // stand-ins in a build without the store)
 
-int32_t ui_svc_ram_get(uint8_t id) { return id < UI_SET_RAM_COUNT ? settings[id] : 0; }
+static int32_t tz_quarters;	// UI_SET_TZ, past the table: the simulator keeps it here
+int32_t ui_svc_ram_get(uint8_t id) { return id < UI_SET_RAM_COUNT ? settings[id] : id == UI_SET_TZ ? tz_quarters : 0; }
 
 bool ui_svc_ram_set(uint8_t id, int32_t value)
 {
+	if (id == UI_SET_TZ) {
+		tz_quarters = value < -48 ? -48 : value > 56 ? 56 : value;
+		return true;
+	}
 	if (id >= UI_SET_RAM_COUNT)
 		return false;	// past the table (RAM is short): the codeplug's, set through ui_svc_storage.c
 	settings[id] = value;
@@ -254,6 +259,7 @@ bool ui_svc_ram_set(uint8_t id, int32_t value)
 
 WEAK int32_t ui_svc_setting_get(uint8_t id) { return ui_svc_ram_get(id); }
 WEAK bool ui_svc_setting_set(uint8_t id, int32_t value) { return ui_svc_ram_set(id, value); }
+WEAK uint8_t ui_svc_prefs_take(ui_svc_pref_change_t *out) { (void)out; return 0; }
 #if CONFIG_SIG_TONES
 WEAK bool ui_svc_sig_fm_set(uint8_t ev, uint8_t out, const uint16_t *hz, const uint8_t *ms10)
 {

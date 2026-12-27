@@ -764,6 +764,9 @@ static bool kv_set(uint16_t key, const uint8_t *v, uint16_t len)
 	}
 	if (kv_is_tone(key) && len == 1) {
 		kv_tone[key - CODEPLUG_KEY_CALL_END_TONE] = v[0];
+	} else if (key >= CODEPLUG_KEY_THEME && key <= CODEPLUG_KEY_MIC_GAIN && len >= 1 && len <= 8) {
+		kv_t3_set(key, v, (uint8_t)len);	// the radio's preferences: kept with the record keys (it moves the serial)
+		return true;
 	} else if (key == CODEPLUG_KEY_ARS_SERVER && len == 4) {
 		kv_ars_present = true;
 		kv_ars = v[0] | (uint32_t)v[1] << 8 | (uint32_t)v[2] << 16 | (uint32_t)v[3] << 24;
@@ -6055,6 +6058,33 @@ static void test_ui_glue(void)
 	CHECK(!sm.set.tx_inhibit && sm.set.tot_s == 180 && sm.set.key_beep);
 	fake_power.mic_level = NULL;
 
+	// The radio's preferences as keys (docs/spec/codeplug-settings.md 3, ui_svc_prefs_take): a key the editor wrote is
+	// taken as the menu would set it, an int sign-extended; taken once; a menu change writes a key that is present,
+	// and leaves an absent one absent
+	{
+		ui_svc_pref_change_t ch[UI_SVC_PREFS_MAX];
+		ui_svc_prefs_take(ch);	// whatever the earlier steps left
+		kv_t3_set(CODEPLUG_KEY_BRIGHTNESS, (const uint8_t[]){ 40 }, 1);
+		kv_t3_set(CODEPLUG_KEY_TZ, (const uint8_t[]){ 0xDC }, 1);		// -36: UTC-09:00
+		kv_t3_set(CODEPLUG_KEY_SQUELCH, (const uint8_t[]){ 12 }, 1);	// out of range: as if absent
+		uint8_t sq = (uint8_t)ui_svc_setting_get(UI_SET_SQUELCH);
+		uint8_t n = ui_svc_prefs_take(ch);
+		CHECK(n == 2 && ch[0].id == UI_SET_BRIGHTNESS && ch[0].value == 40 && ch[1].id == UI_SET_TZ && ch[1].value == -36);
+		CHECK(ui_svc_setting_get(UI_SET_BRIGHTNESS) == 40 && ui_svc_setting_get(UI_SET_TZ) == -36);
+		CHECK(ui_svc_setting_get(UI_SET_SQUELCH) == sq && ui_svc_prefs_take(ch) == 0);
+		CHECK(ui_svc_setting_set(UI_SET_BRIGHTNESS, 70) && storage_job_busy());
+		storage_job_poll();
+		uint8_t v[8];
+		CHECK(codeplug_kv_get(CODEPLUG_KEY_BRIGHTNESS, v, sizeof v) == 1 && v[0] == 70 && ui_svc_prefs_take(ch) == 0);
+		CHECK(ui_svc_setting_set(UI_SET_TZ, 22) && storage_job_busy());	// UTC+05:30
+		storage_job_poll();
+		CHECK(codeplug_kv_get(CODEPLUG_KEY_TZ, v, sizeof v) == 1 && v[0] == 22);
+		CHECK(ui_svc_setting_set(UI_SET_MIC_GAIN, 6) && !storage_job_busy());	// no key: the radio's own only
+		CHECK(codeplug_kv_get(CODEPLUG_KEY_MIC_GAIN, v, sizeof v) < 0 && ui_svc_setting_get(UI_SET_MIC_GAIN) == 6);
+		kv_t3_clear();
+		CHECK(ui_svc_prefs_take(ch) == 0 && ui_svc_setting_get(UI_SET_TZ) == 22);	// gone: the radio keeps the last
+	}
+
 	// Messages: delete through the data service
 	CHECK(!ui_svc_msg_delete(0));
 
@@ -7280,7 +7310,7 @@ static void test_factory_reset(void)
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
-	sim_flash_cut_after(452);	// the settings records (page 1: 192 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
+	sim_flash_cut_after(456);	// the settings records (page 1: 196 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
 	storage_job_poll();
 	sim_flash_power_on();
 	CHECK(n_ev == 1 && strstr(tr_en(last_ev.why), "native") != NULL);

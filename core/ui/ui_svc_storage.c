@@ -304,6 +304,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 	}
 	case UI_SET_GPS:
 		return SETTINGS_FIELD(gps) != 0;
+	case UI_SET_TZ:
+		return SETTINGS_FIELD(tz_quarters);
 	case UI_SET_BLUETOOTH:
 		return SETTINGS_FIELD(bt_off) == 0;
 	case UI_SET_POS_FORMAT: {
@@ -440,7 +442,9 @@ int32_t ui_svc_setting_get(uint8_t id)
 	return val != INT32_MIN ? val : setting_get_flash(id);
 }
 
-bool ui_svc_setting_set(uint8_t id, int32_t value)
+static bool key_follow(uint8_t id, int32_t value);
+
+static bool setting_set(uint8_t id, int32_t value)
 {
 	settings_t *st;
 #if CONFIG_KEY_ASSIGN
@@ -561,6 +565,11 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	case UI_SET_REF_TRIM:
 		st = settings_begin();
 		st->ref_trim_ppb = ref_trim_clamp(value);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_TZ:
+		st = settings_begin();
+		st->tz_quarters = (int8_t)(value < -48 ? -48 : value > 56 ? 56 : value);
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_MIC_GAIN:
@@ -792,6 +801,18 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		return ui_svc_ram_set(id, value);
 	}
 }
+
+// Every setting set, from any menu or quick setting: stored as the radio's own, and where the codeplug's settings area
+// holds its key (ui_keys below), the key follows, so a reload of the keys doesn't put the old value back
+bool ui_svc_setting_set(uint8_t id, int32_t value)
+{
+	if (!setting_set(id, value))
+		return false;
+	key_follow(id, value);
+	return true;
+}
+
+
 
 // --- Codeplug writes, on the housekeeping task (storage_job_post) ---
 
@@ -1827,3 +1848,138 @@ static bool key_set(uint8_t id, int32_t value)
 	return true;
 }
 #endif
+
+// --- The radio's preferences as keys of the codeplug's settings area (docs/spec/codeplug-settings.md 3) ---
+// A key the codeplug editor wrote holds its setting: taken at start and whenever codeplug_kv_serial() moves on (a
+// codeplug written, a key written), through the same path a menu row takes (ui_svc_prefs_take, then the UI applies it).
+// An absent key leaves the radio's own setting. A change on the radio writes the key only when the codeplug has it.
+// Each row is the key, the setting's id and its range; the value is the one the menu row stores
+typedef struct {
+	uint8_t theme, brightness, key_tones, tone_volume, squelch, batt_saver, gps, low_batt, mic_gain;
+	int8_t tz;
+	int16_t backlight;
+	uint16_t tot, auto_lock, auto_off;
+} ui_keyed_t;
+
+static const codeplug_key_row_t ui_keys[] = {
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 6),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BRIGHTNESS, CODEPLUG_T_UINT, 1, ui_keyed_t, brightness, 10, 100),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BACKLIGHT, CODEPLUG_T_INT, 1, ui_keyed_t, backlight, -600, 600),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_KEY_TONES, CODEPLUG_T_BOOL, CONFIG_BEEP, ui_keyed_t, key_tones, 0, 1),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_TONE_VOLUME, CODEPLUG_T_UINT, CONFIG_BEEP, ui_keyed_t, tone_volume, 0, 10),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_SQUELCH, CODEPLUG_T_UINT, 1, ui_keyed_t, squelch, 0, 9),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_TOT, CODEPLUG_T_UINT, 1, ui_keyed_t, tot, 0, 3600),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BATT_SAVER, CODEPLUG_T_BOOL, CONFIG_BATTERY_SAVE, ui_keyed_t, batt_saver, 0, 1),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_GPS, CODEPLUG_T_BOOL, CONFIG_GPS, ui_keyed_t, gps, 0, 1),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_TZ, CODEPLUG_T_INT, 1, ui_keyed_t, tz, -48, 56),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_AUTO_LOCK, CODEPLUG_T_UINT, 1, ui_keyed_t, auto_lock, 0, 3600),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_AUTO_OFF, CODEPLUG_T_UINT, 1, ui_keyed_t, auto_off, 0, 1440),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_LOW_BATT, CODEPLUG_T_UINT, 1, ui_keyed_t, low_batt, 0, 50),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_MIC_GAIN, CODEPLUG_T_UINT, 1, ui_keyed_t, mic_gain, 0, 10),
+};
+#define UI_KEYS_N	((uint8_t)(sizeof(ui_keys) / sizeof(ui_keys[0])))
+// The setting of each row, in the same order
+static const uint8_t ui_key_ids[] = {
+	UI_SET_THEME, UI_SET_BRIGHTNESS, UI_SET_BACKLIGHT_S, UI_SET_KEY_TONES, UI_SET_TONE_VOLUME, UI_SET_SQUELCH,
+	UI_SET_TOT_S, UI_SET_BATTERY_SAVER, UI_SET_GPS, UI_SET_TZ, UI_SET_AUTO_LOCK_S, UI_SET_AUTO_OFF_MIN,
+	UI_SET_LOW_BATTERY, UI_SET_MIC_GAIN,
+};
+_Static_assert(sizeof(ui_key_ids) == UI_KEYS_N, "a setting per key row");
+_Static_assert(UI_KEYS_N <= CODEPLUG_KEYS_MAX, "codeplug_keys_store's batch");
+_Static_assert(UI_KEYS_N <= UI_SVC_PREFS_MAX, "ui_svc_prefs_take's output");
+
+static int key_row_of(uint8_t id)
+{
+	for (uint8_t i = 0; i < UI_KEYS_N; i++) {
+		if (ui_key_ids[i] == id && ui_keys[i].built)
+			return i;
+	}
+	return -1;
+}
+
+// The radio's settings as the rows hold them
+static void keyed_now(ui_keyed_t *k)
+{
+	memset(k, 0, sizeof *k);
+	for (uint8_t i = 0; i < UI_KEYS_N; i++) {
+		if (ui_keys[i].built)
+			codeplug_keys_set_field(&ui_keys[i], k, (uint32_t)ui_svc_setting_get(ui_key_ids[i]));
+	}
+}
+
+static uint8_t keys_seen;
+static bool keys_loaded;
+
+uint8_t ui_svc_prefs_take(ui_svc_pref_change_t *out)
+{
+	uint8_t serial = codeplug_kv_serial();
+	if (keys_loaded && serial == keys_seen)
+		return 0;
+	keys_loaded = true;
+	keys_seen = serial;
+	ui_keyed_t was, now;
+	keyed_now(&was);
+	now = was;
+	if (!codeplug_keys_apply(ui_keys, UI_KEYS_N, &now))
+		return 0;
+	uint8_t n = 0;
+	for (uint8_t i = 0; i < UI_KEYS_N; i++) {
+		if (!ui_keys[i].built)
+			continue;
+		uint32_t v = codeplug_keys_field(&ui_keys[i], &now);
+		if (v == codeplug_keys_field(&ui_keys[i], &was))
+			continue;
+		int32_t value = (int32_t)v;	// an int row's field comes back sign-extended
+		if (setting_set(ui_key_ids[i], value)) {	// not ui_svc_setting_set: the key has the value already
+			out[n].id = ui_key_ids[i];
+			out[n].value = value;
+			n++;
+		}
+	}
+	return n;
+}
+
+// A key's write, on the housekeeping task: only when the codeplug holds it (the setting is the radio's own
+// otherwise). job.channel the key, job.id the value
+static void key_follow_job(void *ctx)
+{
+	(void)ctx;
+	int r = key_row_of((uint8_t)job.temp);
+	if (r < 0)
+		return;
+	uint8_t v[CODEPLUG_KV_SCALAR];
+	if (codeplug_kv_get(ui_keys[r].key, v, sizeof v) < 0)
+		return;
+	ui_keyed_t was, now;
+	keyed_now(&was);
+	now = was;
+	codeplug_keys_set_field(&ui_keys[r], &was, ~codeplug_keys_field(&ui_keys[r], &now));	// differs: written
+	codeplug_keys_set_field(&ui_keys[r], &now, job.id);
+	if (!codeplug_keys_store(&ui_keys[r], 1, &was, &now))
+		save_failed(TRN(STORE_ERR_CODEPLUG_WRITE, "Couldn't write the codeplug: not saved"));
+	keys_seen = codeplug_kv_serial();	// our own write: nothing to take back
+}
+
+static bool key_follow(uint8_t id, int32_t value)
+{
+	int r = key_row_of(id);
+	if (r < 0)
+		return false;
+	uint8_t v[CODEPLUG_KV_SCALAR];
+	int len = codeplug_kv_get(ui_keys[r].key, v, sizeof v);
+	if (len < 0)
+		return false;	// no key: the setting is the radio's own
+	ui_keyed_t k;
+	memset(&k, 0, sizeof k);
+	codeplug_keys_set_field(&ui_keys[r], &k, (uint32_t)value);
+	uint32_t want = codeplug_keys_field(&ui_keys[r], &k), have = 0;
+	for (int i = 0; i < len && i < 4; i++)
+		have |= (uint32_t)v[i] << (8 * i);
+	if (ui_keys[r].type == CODEPLUG_T_INT && len < 4 && (v[len - 1] & 0x80u) != 0)
+		have |= 0xFFFFFFFFu << (8 * len);
+	if (have == want || job_busy())
+		return false;
+	job.temp = id;
+	job.id = (uint32_t)value;
+	return storage_job_post(key_follow_job, NULL);
+}

@@ -2715,6 +2715,18 @@ void ui_app_set_view(const radio_view_t *v)
 
 // noinline: LTO inlines it into ui_task or not by how the build's partitions fall, and inlined, its frame (the
 // events' banner text and buffers) sits under every key path as well
+// The radio's preferences a codeplug's settings area holds (ui_svc_prefs_take): stored already, applied here as a menu
+// row applies a change. Its own frame, off ui_app_tick's
+static __attribute__((noinline)) void prefs_poll(void)
+{
+	ui_svc_pref_change_t ch[UI_SVC_PREFS_MAX];
+	uint8_t n = ui_svc_prefs_take(ch);
+	for (uint8_t i = 0; i < n; i++) {
+		ui_apply_setting(ch[i].id, ch[i].value);
+		ui_svc_apply(ch[i].id, ch[i].value);
+	}
+}
+
 __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 {
 	static uint32_t serial_seen;
@@ -2725,6 +2737,7 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	knob_tick(v);
 	ui_svc_poll();
 	ui_svc_keys_poll();
+	prefs_poll();
 #if CONFIG_ZONE_EDIT
 	ui_svc_zone_poll();
 #endif

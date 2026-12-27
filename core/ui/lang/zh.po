@@ -1525,6 +1525,11 @@ msgid "Lon"
 msgstr "经度"
 
 #: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LOCAL"
+msgid "Local"
+msgstr "本地"
+
+#: core/ui/ui_gps.c
 msgctxt "GPS_LABEL_ALT"
 msgid "Alt"
 msgstr "海拔"
@@ -4198,6 +4203,11 @@ msgstr "YSF 通话带位置"
 msgctxt "SAVE_GPS_POSITION"
 msgid "Save GPS position"
 msgstr "保存 GPS 位置"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TIME_ZONE"
+msgid "Time zone"
+msgstr "时区"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HOTSPOT_ALLOWED"

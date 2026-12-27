@@ -1523,6 +1523,11 @@ msgid "Lon"
 msgstr "Lon"
 
 #: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LOCAL"
+msgid "Local"
+msgstr "Local"
+
+#: core/ui/ui_gps.c
 msgctxt "GPS_LABEL_ALT"
 msgid "Alt"
 msgstr "Alt"
@@ -4196,6 +4201,11 @@ msgstr "Pos. dans appels YSF"
 msgctxt "SAVE_GPS_POSITION"
 msgid "Save GPS position"
 msgstr "Enregistrer la position GPS"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TIME_ZONE"
+msgid "Time zone"
+msgstr "Fuseau horaire"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HOTSPOT_ALLOWED"

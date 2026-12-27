@@ -213,6 +213,19 @@ static void draw_status(const ui_position_t *p, int y)
 		}
 		if (p->utc_hms != 0xFFFFFFFFu) {	// the time of the last fix, ahead of altitude, speed and dilution so a
 							// short panel (160x128) shows it too; stale once the fix is lost
+			int32_t tz = ui_svc_setting_get(UI_SET_TZ);	// local time first when a time zone is set
+			if (tz != 0) {
+				int32_t m = (int32_t)(p->utc_hms / 10000u) * 60 + (int32_t)(p->utc_hms / 100u % 100u) + tz * 15;
+				m = ((m % 1440) + 1440) % 1440;
+				sb_init(&b, buf, sizeof buf);
+				sb_u32(&b, (uint32_t)(m / 60), 2);
+				sb_chr(&b, ':');
+				sb_u32(&b, (uint32_t)(m % 60), 2);
+				sb_chr(&b, ':');
+				sb_u32(&b, p->utc_hms % 100u, 2);
+				if (!row(&y, TR(GPS_LABEL_LOCAL, "Local"), buf, ui_col.fg))
+					return;
+			}
 			sb_init(&b, buf, sizeof buf);
 			sb_u32(&b, p->utc_hms / 10000u, 2);
 			sb_chr(&b, ':');
