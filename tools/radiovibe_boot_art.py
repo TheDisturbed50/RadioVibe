@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioVibe Authors
+"""radiovibe_boot_art: draw the Desktop 95 and Pixel Pager boot pictures the codeplug editor offers (160 x 128).
+
+Vapor Chrome's is the radio's own splash (tests/host/uiSim --geom 160x128 --script "theme:vapor splash:art"). The
+other two are drawn here in their themes' own manner: Desktop 95 as a beveled window on the teal desktop with a
+chunky pixel wordmark and a start-up bar, Pixel Pager as an amber dot-matrix screen. Both use the RadioVibe mark
+(the sun, the grid floor and the HA2's traced outline, as core/ui/ui_screens.c draws it), restyled. Fonts: Press
+Start 2P and Silkscreen (SIL OFL), from the Google Fonts repository, drawn without smoothing.
+
+    python3 tools/radiovibe_boot_art.py --fonts DIR --out site/radiovibe/boot
+"""
+import argparse
+import os
+
+from PIL import Image, ImageDraw, ImageFont
+
+W, H = 160, 128
+# The handheld's outline on the mark's 1024 grid (core/ui/ui_screens.c radio_outline) and its screen
+RADIO = [(611, 104), (572, 104), (572, 267), (565, 380), (560, 381), (558, 389), (554, 388), (551, 382), (542, 380),
+         (548, 375), (546, 326), (521, 321), (496, 323), (491, 327), (490, 377), (475, 376), (475, 348), (469, 343),
+         (424, 343), (417, 348), (416, 375), (407, 376), (405, 390), (398, 398), (393, 399), (393, 477), (399, 486),
+         (399, 496), (407, 511), (405, 640), (410, 647), (406, 663), (410, 689), (406, 706), (412, 730), (407, 762),
+         (407, 838), (409, 855), (414, 865), (425, 875), (436, 879), (601, 879), (614, 874), (623, 866), (630, 847),
+         (630, 749), (626, 737), (626, 711), (629, 692), (636, 685), (645, 683), (646, 662), (645, 655), (637, 655),
+         (640, 535), (629, 525), (627, 506), (645, 475), (645, 400), (638, 398), (634, 391), (627, 391), (625, 382),
+         (619, 380), (611, 257)]
+SCREEN = (449, 601, 589, 716)
+
+
+def mark(img, x0, y0, size, pal, stripes=True):
+    """The mark in a size x size box at x0, y0. pal: sun bands (top, middle, low), floor, grid, radio, radio screen"""
+    s = size / 1024.0
+    big = Image.new("RGBA", (size * 4, size * 4), (0, 0, 0, 0))	# drawn at 4x, then reduced without smoothing
+    d = ImageDraw.Draw(big)
+    k = 4 * s
+    P = lambda x, y: (x * k, y * k)
+    cx, cy, r = 512, 452, 400
+    sun = Image.new("L", big.size, 0)
+    ImageDraw.Draw(sun).ellipse([P(cx - r, cy - r), P(cx + r, cy + r)], fill=255)
+    bands = Image.new("RGBA", big.size, (0, 0, 0, 0))
+    bd = ImageDraw.Draw(bands)
+    bd.rectangle([P(0, 0), P(1024, 260)], fill=pal["sun"][0])
+    bd.rectangle([P(0, 260), P(1024, 470)], fill=pal["sun"][1])
+    for a, b in ((470, 520), (548, 590), (626, 652)) if stripes else ((470, 652),):
+        bd.rectangle([P(0, a), P(1024, b)], fill=pal["sun"][2])
+    big.paste(bands, (0, 0), sun)
+    d.polygon([P(112, 724), P(912, 724), P(992, 1000), P(32, 1000)], fill=pal["floor"])
+    d.rectangle([P(32, 700), P(992, 724)], fill=pal["grid"])
+    w = max(1, int(24 * k))
+    for x in (512, 682, 342, 872, 152):
+        d.line([P(512, 712), P(x, 1000)], fill=pal["grid"], width=w)
+    for y, a, b in ((760, 80, 944), (830, 60, 964), (930, 40, 984)):
+        d.line([P(a, y), P(b, y)], fill=pal["grid"], width=w)
+    d.polygon([P(x, y) for x, y in RADIO], fill=pal["radio"])
+    d.rectangle([P(SCREEN[0], SCREEN[1]), P(SCREEN[2], SCREEN[3])], fill=pal["screen"])
+    small = big.resize((size, size), Image.NEAREST)
+    img.paste(small, (x0, y0), small)
+
+
+def text(d, xy, s, font, fill, anchor="la"):
+    d.fontmode = "1"
+    d.text(xy, s, font=font, fill=fill, anchor=anchor)
+
+
+def bevel(d, box, light, dark, face=None):
+    x0, y0, x1, y1 = box
+    if face is not None:
+        d.rectangle(box, fill=face)
+    d.line([(x0, y1), (x0, y0), (x1, y0)], fill=light)
+    d.line([(x0, y1), (x1, y1), (x1, y0)], fill=dark)
+
+
+def desktop95(fonts):
+    img = Image.new("RGB", (W, H), (0, 128, 128))
+    d = ImageDraw.Draw(img)
+    big = ImageFont.truetype(os.path.join(fonts, "PressStart2P-Regular.ttf"), 8)
+    small = ImageFont.truetype(os.path.join(fonts, "Silkscreen-Regular.ttf"), 8)
+    # the window: a raised gray frame, a navy title bar with its close box
+    win = (10, 8, 149, 119)
+    d.rectangle(win, fill=(192, 192, 192))
+    bevel(d, win, (255, 255, 255), (0, 0, 0))
+    bevel(d, (win[0] + 1, win[1] + 1, win[2] - 1, win[3] - 1), (223, 223, 223), (128, 128, 128))
+    d.rectangle((13, 11, 146, 21), fill=(0, 0, 128))
+    text(d, (16, 12), "RadioVibe 95", small, (255, 255, 255))
+    bevel(d, (137, 12, 145, 20), (255, 255, 255), (0, 0, 0), (192, 192, 192))
+    d.line([(139, 14), (143, 18)], fill=(0, 0, 0))
+    d.line([(143, 14), (139, 18)], fill=(0, 0, 0))
+    # the mark in a sunken well: flat colors, the 16-color desktop's
+    well = (54, 26, 105, 77)
+    bevel(d, well, (128, 128, 128), (255, 255, 255), (0, 128, 128))
+    mark(img, 55, 27, 50, {"sun": [(255, 255, 0), (255, 128, 0), (255, 0, 255)], "floor": (0, 0, 128),
+                           "grid": (0, 255, 255), "radio": (0, 0, 0), "screen": (128, 128, 128)})
+    # the wordmark, chunky and black, the "Vibe" in navy
+    text(d, (80, 84), "RadioVibe", big, (0, 0, 0), "ma")
+    text(d, (81, 84), "RadioVibe", big, (0, 0, 0), "ma")	# a pixel wider: bold, as the title fonts were
+    # a start-up bar, sunken, half filled with navy blocks
+    bar = (24, 100, 135, 110)
+    bevel(d, bar, (128, 128, 128), (255, 255, 255), (255, 255, 255))
+    for i in range(8):
+        d.rectangle((26 + i * 9, 102, 32 + i * 9, 108), fill=(0, 0, 128))
+    return img
+
+
+def pager(fonts):
+    amber, dim, dark, bg = (255, 176, 0), (122, 84, 0), (42, 29, 0), (10, 7, 0)
+    img = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(img)
+    big = ImageFont.truetype(os.path.join(fonts, "PressStart2P-Regular.ttf"), 8)
+    small = ImageFont.truetype(os.path.join(fonts, "Silkscreen-Regular.ttf"), 8)
+    # the mark in amber alone: the sun's bands in amber and its shadow tone, the radio cut out of it
+    mark(img, 52, 6, 56, {"sun": [amber, amber, amber], "floor": dark, "grid": amber, "radio": bg, "screen": dim})
+    # the wordmark, a glow under it
+    text(d, (81, 71), "RADIOVIBE", big, dim, "ma")
+    text(d, (80, 70), "RADIOVIBE", big, amber, "ma")
+    d.line([(44, 82), (116, 82)], fill=dim)
+    # a status line and a cursor, as the pager's own screens
+    text(d, (30, 92), "1 NEW PAGE", small, amber)
+    text(d, (30, 104), "READY", small, amber)
+    d.rectangle((62, 105, 66, 111), fill=amber)
+    # the dot-matrix look: every other row of pixels a shade darker
+    px = img.load()
+    for y in range(1, H, 2):
+        for x in range(W):
+            r, g, b = px[x, y]
+            px[x, y] = (r * 3 // 4, g * 3 // 4, b * 3 // 4)
+    return img
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--fonts", required=True, help="a folder with PressStart2P-Regular.ttf and Silkscreen-Regular.ttf")
+    ap.add_argument("--out", default="site/radiovibe/boot")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    desktop95(a.fonts).save(os.path.join(a.out, "desktop95.png"))
+    pager(a.fonts).save(os.path.join(a.out, "pager.png"))
+    print("radiovibe_boot_art: %s" % a.out)
+
+
+if __name__ == "__main__":
+    main()
