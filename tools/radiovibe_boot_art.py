@@ -6,7 +6,7 @@
 Vapor Chrome's is the radio's own splash (tests/host/uiSim --geom 160x128 --script "theme:vapor splash:art"). The
 other two are drawn here in their themes' own manner: Desktop 95 as a beveled window on the teal desktop with a
 chunky pixel wordmark and a start-up bar, Pixel Pager as an amber dot-matrix screen. Both use the RadioVibe mark
-(the sun, the grid floor and the HA2's traced outline, as core/ui/ui_screens.c draws it), restyled. Fonts: Press
+(the sun, the grid floor and the radio's traced outline, as core/ui/ui_screens.c draws it), restyled. Fonts: Press
 Start 2P and Silkscreen (SIL OFL), from the Google Fonts repository, drawn without smoothing.
 
     python3 tools/radiovibe_boot_art.py --fonts DIR --out site/radiovibe/boot
