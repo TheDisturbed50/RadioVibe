@@ -96,6 +96,15 @@ bool ha2_mic_plugged(void)
 	return !mcu_pin_read(PIN_MIC_DETECT);
 }
 
+// The charger for the core (hal_power_t.charge): plugged in and its status pin low, charging; plugged in and the pin
+// high, charged (PROBE7 saw it high on a nearly full battery)
+static uint8_t charge(void)
+{
+	if (!ha2_charger_in())
+		return HAL_CHARGE_NONE;
+	return mcu_pin_read(PIN_CHARGE_STATUS) ? HAL_CHARGE_FULL : HAL_CHARGE_CHARGING;
+}
+
 static void latch(bool on)
 {
 	(void)on;	// no latch: the volume knob's switch cuts the supply
@@ -130,4 +139,5 @@ const hal_power_t ha2_power = {
 	.volume = volume,
 	.switch_on = switch_on,
 	.led = led,
+	.charge = charge,
 };

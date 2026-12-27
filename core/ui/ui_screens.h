@@ -100,6 +100,7 @@ typedef struct {
 typedef struct {
 	uint32_t now_ms;
 	uint8_t battery_pct;
+	uint8_t charge;			// HAL_CHARGE_* (radio_view_t.charge): the battery icon's bolt, or its full green
 	bool no_battery;		// the radio has no battery: no icon, percentage or battery pages (board_has_battery)
 	bool dmr_off;			// the DMR channel's modem has been off a while (ui_app.c), not just a moment
 	bool entry;			// VFO frequency entry in progress

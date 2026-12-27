@@ -594,21 +594,31 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 	if (!merged) {
 		color_t bc = sfg;
 		if (!s->no_battery) {
-			char pct[6];
+			char pct[12];	// "100%", or "Full" in the language
 			sb_init(&b, pct, sizeof pct);
-			sb_u32(&b, s->battery_pct, 1);
-			sb_chr(&b, '%');
+			if (s->charge == HAL_CHARGE_FULL) {
+				sb_str(&b, TR(STATUS_CHARGED, "Full"));	// charged, the charger still in
+			} else {
+				sb_u32(&b, s->battery_pct, 1);
+				sb_chr(&b, '%');
+			}
 			rx -= gfx_text_width(f, pct);
 			// Settings > Power saving > Low battery warning
 			uint8_t low = s->low_batt_pct ? s->low_batt_pct : 15;
-			bc = s->battery_pct <= low ? swarn : sfg;
+			bc = s->battery_pct <= low && s->charge == HAL_CHARGE_NONE ? swarn : sfg;
 			gfx_text(f, rx, ty, pct, bc);
 		}
 		int bh = f->ascent - 2 < 5 ? 5 : f->ascent - 2;
 		int bw = bh * 2;
 		if (!s->no_battery) {
 			rx -= bw + 2;
-			gfx_icon_battery(rx, ty + f->ascent - bh, bw, bh, s->battery_pct, sfg, bc);
+			// Charged: the fill in the receive green where it reads (the plain strip)
+			color_t fc = s->charge == HAL_CHARGE_FULL && !filled && gfx_bpp() > 1 ? ui_col.rx : bc;
+			gfx_icon_battery(rx, ty + f->ascent - bh, bw, bh, s->battery_pct, sfg, fc);
+			// Charging: a green bolt over the icon, a little taller than it, edged in the strip's color
+			if (s->charge == HAL_CHARGE_CHARGING)
+				gfx_icon_bolt(rx, ty + f->ascent - bh, bw, bh, gfx_bpp() > 1 ? RGB565(64, 224, 64) : sfg,
+					      filled ? ui_col.strip_bg : ui_col.bg);
 		}
 		int sw = bh + 4;
 		rx -= sw + f->w / 2;

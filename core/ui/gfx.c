@@ -926,6 +926,31 @@ void gfx_icon_battery(int x, int y, int w, int h, uint8_t pct, color_t outline, 
 	gfx_fill(x + 2, y + 2, lit, h - 4, fill);
 }
 
+void gfx_icon_bolt(int x, int y, int w, int h, color_t bolt, color_t edge)
+{
+	// The bolt, 6 wide by 9 rows, one bit a pixel, the left pixel the high bit; doubled on an icon 16 or more tall
+	static const uint8_t rows[9] = { 0x03, 0x06, 0x0C, 0x1F, 0x3E, 0x0C, 0x18, 0x30, 0x20 };
+	int k = h >= 16 ? 2 : 1, bw = 6 * k, bh = 9 * k;
+	int nub = h >= 8 ? 2 : 1;
+	int bx = x + (w - nub - bw) / 2, by = y + (h - bh) / 2;	// centered on the body, a pixel or so over its top and bottom
+	// first the edge round it, then the bolt over that
+	for (int pass = 0; pass < 2; pass++) {
+		for (int r = 0; r < bh; r++) {
+			for (int c = 0; c < bw; c++) {
+				if (!(rows[r / k] >> (5 - c / k) & 1u))
+					continue;
+				if (pass == 1) {
+					gfx_pixel(bx + c, by + r, bolt);
+					continue;
+				}
+				for (int dy = -1; dy <= 1; dy++)
+					for (int dx = -1; dx <= 1; dx++)
+						gfx_pixel(bx + c + dx, by + r + dy, edge);
+			}
+		}
+	}
+}
+
 void gfx_icon_bars(int x, int y, int w, int h, uint8_t count, uint8_t lit, color_t on, color_t off)
 {
 	if (count == 0)

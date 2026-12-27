@@ -789,6 +789,13 @@ static void led_signals(radio_sm_t *sm, bool *red, bool *green)
 		timed = true;
 	}
 #endif
+	// The charger, when nothing else lights the LED: red slowly flashing while charging, green once charged
+	if (!*red && !*green && sm->view.charge == HAL_CHARGE_CHARGING) {
+		*red = now % RADIO_LED_CHARGE_MS < RADIO_LED_CHARGE_ON_MS;
+		timed = true;
+	} else if (!*red && !*green && sm->view.charge == HAL_CHARGE_FULL) {
+		*green = true;
+	}
 	sm->led_timed = timed;
 }
 
@@ -10434,6 +10441,17 @@ static void follow_volume(radio_sm_t *sm)
 // instead gets the reading a second for display, and nothing acts on it: no thresholds are defined for a supply
 static void battery_poll(radio_sm_t *sm, uint32_t now_ms)
 {
+	// The charger, a reading a second, transmitting or not: taken when two readings running agree, so a status pin
+	// that wavers as charging ends doesn't flicker the LED and the icon
+	if (board.power != NULL && board.power->charge != NULL && now_ms - sm->charge_ms >= RADIO_BATT_PERIOD_MS) {
+		sm->charge_ms = now_ms;
+		uint8_t c = board.power->charge();
+		if (c == sm->charge_raw && c != sm->view.charge && c <= HAL_CHARGE_FULL) {
+			sm->view.charge = c;
+			changed(sm);
+		}
+		sm->charge_raw = c;
+	}
 	bool tx = sm->view.state == RS_TX;
 #if CONFIG_DMR
 	tx = tx || sm->dmr_keyed;

@@ -10,6 +10,8 @@
 
 // LED_BLUE is sent only to a board with CAP_LED_RGB
 enum { LED_GREEN, LED_RED, LED_BLUE };
+// hal_power_t.charge: no charger on the jack, charging, or charged (the charger still in)
+enum { HAL_CHARGE_NONE, HAL_CHARGE_CHARGING, HAL_CHARGE_FULL };
 
 typedef struct {
 	void (*init)(void);
@@ -39,6 +41,10 @@ typedef struct {
 	// supply, such as a mobile; NULL otherwise. Shown only: the battery warnings, charge level and
 	// power-off never act on it (board_volts)
 	uint16_t (*supply_mv)(void);
+	// Optional: the charger's state, HAL_CHARGE_*, read once a second from the radio task; NULL on a radio that can't
+	// tell. The core shows it on the status LED when nothing else lights it (red slowly flashing while charging, green
+	// once charged) and on the battery icon (radio_view_t.charge)
+	uint8_t (*charge)(void);
 } hal_power_t;
 
 #endif

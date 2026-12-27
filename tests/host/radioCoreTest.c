@@ -279,6 +279,8 @@ static const hal_vocoder_t fake_vocoder = { v_present, v_reset, v_encode, v_deco
 static const char *codec_profile;
 static const char *v_profile(void) { return codec_profile; }
 static uint8_t p_mic(void) { return 0; }
+static uint8_t charge_state;	// HAL_CHARGE_*, the charger check's
+static uint8_t p_charge(void) { return charge_state; }
 static hal_power_t fake_power = { .led = p_led };	// mic_level set by the VOX check, vibrate by the vibrate check
 static int vibrations;
 static void p_vibrate(uint16_t ms) { (void)ms; vibrations++; }
@@ -1559,6 +1561,45 @@ static void test_squelch_voice_peak(void)
 	poll_for(RADIO_POLL_MS);
 	CHECK(sm.view.state == RS_IDLE && sm.view.sql_close == 2);
 	req(RREQ_CLEAR_TEMP, 0);
+}
+
+// The charger on the LED and the view (hal_power_t.charge): taken after two readings agree, red slowly flashing while
+// charging and nothing else lights the LED, green once charged, the receive green over it, then back to dark
+static void test_charge(void)
+{
+	setup_codeplug();
+	fake_power.charge = p_charge;
+	charge_state = HAL_CHARGE_NONE;
+	start();
+	poll_for(3000);
+	CHECK(sm.view.charge == HAL_CHARGE_NONE && !hw.led[LED_RED] && !hw.led[LED_GREEN]);
+	charge_state = HAL_CHARGE_CHARGING;
+	poll_for(1000);
+	CHECK(sm.view.charge == HAL_CHARGE_NONE);	// one reading isn't enough
+	poll_for(1100);
+	CHECK(sm.view.charge == HAL_CHARGE_CHARGING);
+	int on = 0, flips = 0, steps = 0;
+	bool last = hw.led[LED_RED];
+	for (uint32_t t = 0; t < 4000; t += RADIO_POLL_MS, steps++) {	// 4 s: two flashes of 0.7 s in every 2 s
+		poll_for(RADIO_POLL_MS);
+		on += hw.led[LED_RED];
+		flips += hw.led[LED_RED] != last;
+		last = hw.led[LED_RED];
+		CHECK(!hw.led[LED_GREEN]);
+	}
+	CHECK(on * 100 / steps >= 30 && on * 100 / steps <= 40 && flips >= 3 && flips <= 5);
+	rx_signal(10, true);				// a call: green, the flash waits
+	poll_for(100);
+	CHECK(sm.view.state == RS_RX && hw.led[LED_GREEN] && !hw.led[LED_RED]);
+	rx_signal(127, false);
+	poll_for(1500);
+	charge_state = HAL_CHARGE_FULL;
+	poll_for(2200);
+	CHECK(sm.view.charge == HAL_CHARGE_FULL && hw.led[LED_GREEN] && !hw.led[LED_RED]);
+	charge_state = HAL_CHARGE_NONE;
+	poll_for(2200);
+	CHECK(sm.view.charge == HAL_CHARGE_NONE && !hw.led[LED_GREEN] && !hw.led[LED_RED]);
+	fake_power.charge = NULL;
 }
 
 static void test_tx(void)
@@ -14638,6 +14679,7 @@ int main(void)
 	test_squelch_step();
 	test_squelch_voice_peak();
 	test_parked_kind();
+	test_charge();
 	test_tx();
 	test_deny_flash_then_tx();
 	test_timeout();

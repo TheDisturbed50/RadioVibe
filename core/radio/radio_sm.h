@@ -39,6 +39,8 @@
 #define RADIO_LED_DENY_STEP_MS	100
 #define RADIO_LED_DENY_STEPS	6
 #define RADIO_LED_SCAN_STEP_MS	250	// CAP_LED_SCAN_FLASH: green on, then off, this long each
+#define RADIO_LED_CHARGE_MS	2000	// charging: red lit for RADIO_LED_CHARGE_ON_MS of every this long
+#define RADIO_LED_CHARGE_ON_MS	700
 #define RADIO_TOT_DEFAULT_S	180	// TX time-out
 #define RADIO_VFO_STEP_HZ	12500
 
@@ -453,6 +455,8 @@ typedef struct {
 #endif
 	batt_t batt;
 	uint32_t batt_ms;		// last battery reading
+	uint32_t charge_ms;		// last charger reading (hal_power_t.charge)
+	uint8_t charge_raw;		// ... and what it said: view.charge takes it when the next reading agrees
 	uint32_t tx_end_ms;		// end of the last transmission (battery readings wait)
 #if CONFIG_BEEP
 	uint8_t beep_due;		// a beep asked for later (RREQ_BEEP arg2), BEEP_NONE = none

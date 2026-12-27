@@ -4081,6 +4081,13 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(1100);
 		return true;
 	}
+	// charge:0|1|2: no charger, charging, charged (radio_view_t.charge, HAL_CHARGE_*)
+	if (strcmp(t, "charge") == 0 && arg != NULL) {
+		view.charge = (uint8_t)atoi(arg);
+		serial++;
+		advance(1100);
+		return true;
+	}
 	if (strcmp(t, "shot") == 0 && arg != NULL) {
 		if (shot_dir != NULL) {
 			char path[512];

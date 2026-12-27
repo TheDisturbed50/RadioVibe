@@ -120,6 +120,9 @@ void gfx_draw_trace(gfx_trace_kind_t kind, int x, int y, int w, int h, const int
 // Battery outline w x h with a fill proportional to pct (0..100)
 void gfx_icon_battery(int x, int y, int w, int h, uint8_t pct, color_t outline, color_t fill);
 // Signal bars: count bars of rising height in a w x h box, lit = how many are on
+// A charging bolt over a battery icon drawn by gfx_icon_battery in the same box: a little taller than the icon,
+// centered on its body, in bolt with a one pixel edge round it so it stands out on any strip
+void gfx_icon_bolt(int x, int y, int w, int h, color_t bolt, color_t edge);
 void gfx_icon_bars(int x, int y, int w, int h, uint8_t count, uint8_t lit, color_t on, color_t off);
 // A filled pill with text, padded; returns its width
 int gfx_pill(const font_t *f, int x, int y, int h, const char *s, color_t fg, color_t bg);

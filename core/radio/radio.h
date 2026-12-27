@@ -547,6 +547,7 @@ typedef struct {
 	// Battery
 	uint8_t battery;	// radio_batt_t
 	uint8_t battery_pct;	// board.power->battery_pct(), 0 if unknown
+	uint8_t charge;		// HAL_CHARGE_* (hal_power_t.charge), the same reading twice running; NONE on a radio that can't tell
 	uint16_t battery_mv;
 	uint16_t supply_mv;	// board.power->supply_mv() where the radio measures its supply (board_volts), else 0
 	bool power_off;		// the radio core asks to be switched off (critical battery, battery_off_s)
