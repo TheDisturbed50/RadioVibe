@@ -97,3 +97,5 @@ html:root[data-theme="pager"] .ed-toolbar .btn-primary { background: #c0281a; bo
 .ed-tabs button[aria-selected="true"] .ed-count { background: var(--rv-title-ink); color: var(--rv-title); }
 html:root[data-theme="vapor"] .ed-count { background: #ff3d9a; color: #14052a; }
 html:root[data-theme="vapor"] .ed-tabs button[aria-selected="true"] .ed-count { background: #14052a; color: #7ff7ff; }
+/* the Radio tab's preference groups */
+.pref-title { margin: 14px 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }

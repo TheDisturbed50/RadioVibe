@@ -416,7 +416,7 @@ function radioTab() {
 	// a number kept as a key of the settings area (kv.js KEYS): the row gives its range, empty is an absent key
 	const areaKey = (name) => (v) => parseAreaKey(KEYS.find((row) => row.name === name), v, t);
 	// a bool kept as a key of the settings area: Not set (an absent key, the radio keeps its own), On or Off
-	const onOff = (key, label) => {
+	const onOff = (key, label, help = t("editor.general.tone_help")) => {
 		const sel = h("select", { id: "g-" + key },
 			h("option", { value: "" }, t("editor.general.not_set")),
 			h("option", { value: "1" }, t("editor.general.on")),
@@ -425,8 +425,48 @@ function radioTab() {
 		sel.addEventListener("change", () => change(t("editor.undo.edit"),
 			() => (S.model.general = { ...S.model.general, [key]: sel.value === "" ? null : sel.value === "1" })));
 		return h("div", { class: "form-row" }, h("label", { for: "g-" + key }, label), sel,
-			h("span", { class: "small muted" }, t("editor.general.tone_help")));
+			help ? h("span", { class: "small muted" }, help) : null);
 	};
+	// a number kept as a key of the settings area, picked from the values the radio's menu offers: Not set (an absent
+	// key, the radio keeps its own) or one of them; a value the menu doesn't list (set some other way) is kept as it is
+	const choice = (key, label, options) => {
+		const now = g[key];
+		const opts = now == null || options.some(([v]) => v === now) ? options : [[now, String(now)], ...options];
+		const sel = h("select", { id: "g-" + key }, h("option", { value: "" }, t("editor.general.not_set")),
+			...opts.map(([v, text]) => h("option", { value: String(v) }, text)));
+		sel.value = now == null ? "" : String(now);
+		sel.addEventListener("change", () => change(t("editor.undo.edit"),
+			() => (S.model.general = { ...S.model.general, [key]: sel.value === "" ? null : Number(sel.value) })));
+		return h("div", { class: "form-row" }, h("label", { for: "g-" + key }, label), sel);
+	};
+	const range = (lo, hi, step = 1, unit = "") => Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => [lo + i * step, `${lo + i * step}${unit}`]);
+	const dur = (sec) => (sec === 0 ? t("editor.pref.off") : sec % 60 ? `${sec} s` : `${sec / 60} min`);
+	const tz = (q) => `UTC${q < 0 ? "-" : "+"}${String(Math.floor(Math.abs(q) / 4)).padStart(2, "0")}:${String(Math.abs(q) % 4 * 15).padStart(2, "0")}`;
+	const prefGroup = (title, ...rows) => [h("h4", { class: "pref-title" }, t(title)), h("div", { class: "form-grid ed-radio-form" }, ...rows)];
+	const prefs = [
+		h("h3", {}, t("editor.pref.title")),
+		h("p", { class: "small muted" }, t("editor.pref.help")),
+		...prefGroup("editor.pref.g.display",
+			choice("theme", t("editor.pref.theme"), [4, 5, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)])),
+			choice("brightness", t("editor.pref.brightness"), range(10, 100, 10, " %")),
+			choice("backlight", t("editor.pref.backlight"), [5, 10, 30, 60, 120, -10, -30, -60, -120, 0].map((v) =>
+				[v, v === 0 ? t("editor.pref.never") : v > 0 ? `${dur(v)} / ${dur(4 * v)}` : `${dur(-v)} / ${t("editor.pref.dim")}`]))),
+		...prefGroup("editor.pref.g.sound",
+			onOff("keyTones", t("editor.pref.keyTones"), null),
+			choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10))),
+		...prefGroup("editor.pref.g.talk",
+			choice("squelch", t("editor.pref.squelch"), range(0, 9)),
+			choice("tot", t("editor.pref.tot"), [0, 30, 60, 120, 180, 300, 600].map((v) => [v, dur(v)])),
+			choice("micGain", t("editor.pref.micGain"), range(0, 10)),
+			onOff("batterySaver", t("editor.pref.batterySaver"), null)),
+		...prefGroup("editor.pref.g.power",
+			choice("autoLock", t("editor.pref.autoLock"), [0, 30, 60, 300].map((v) => [v, dur(v)])),
+			choice("autoOff", t("editor.pref.autoOff"), [0, 30, 60, 120].map((v) => [v, v ? `${v} min` : t("editor.pref.off")])),
+			choice("lowBattery", t("editor.pref.lowBattery"), [[0, t("editor.pref.off")], ...range(5, 30, 5, " %")])),
+		...prefGroup("editor.pref.g.location",
+			onOff("gps", t("editor.pref.gps"), null),
+			choice("timeZone", t("editor.pref.timeZone"), range(-48, 56).map(([q]) => [q, tz(q)]))),
+	];
 	// a signaling tone record of the settings area (kv.js RECORD_KEYS, codeplug-settings.md 3.3): Not set, or Set with the
 	// outputs and the ten steps. A value out of range is the Problems tab's to say
 	const sigBlock = (row) => {
@@ -501,6 +541,7 @@ function radioTab() {
 			onOff("batteryTone", t("editor.general.battery_tone")),
 			onOff("txDenyTone", t("editor.general.tx_deny_tone")),
 			...modeSettingsPart(api(), features())),
+		...prefs,
 		h("h3", {}, t("editor.sig.title")),
 		h("p", { class: "small muted" }, t("editor.sig.help")),
 		h("div", { class: "sig-grid" }, ...RECORD_KEYS.map(sigBlock)),

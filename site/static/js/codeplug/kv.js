@@ -26,6 +26,21 @@ export const KEYS = [
 	{ name: "totWarnTone", key: 0x0004, type: "bool", size: 1, min: 0, max: 1 },
 	{ name: "batteryTone", key: 0x0005, type: "bool", size: 1, min: 0, max: 1 },
 	{ name: "txDenyTone", key: 0x0006, type: "bool", size: 1, min: 0, max: 1 },
+	// The radio's preferences (RadioVibe; the Radio tab's Preferences): each the value its menu row stores
+	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 6 },
+	{ name: "brightness", key: 0x000B, type: "uint", size: 1, min: 10, max: 100 },
+	{ name: "backlight", key: 0x000C, type: "int", size: 2, min: -600, max: 600 },
+	{ name: "keyTones", key: 0x000D, type: "bool", size: 1, min: 0, max: 1 },
+	{ name: "toneVolume", key: 0x000E, type: "uint", size: 1, min: 0, max: 10 },
+	{ name: "squelch", key: 0x000F, type: "uint", size: 1, min: 0, max: 9 },
+	{ name: "tot", key: 0x0010, type: "uint", size: 2, min: 0, max: 3600 },
+	{ name: "batterySaver", key: 0x0011, type: "bool", size: 1, min: 0, max: 1 },
+	{ name: "gps", key: 0x0012, type: "bool", size: 1, min: 0, max: 1 },
+	{ name: "timeZone", key: 0x0013, type: "int", size: 1, min: -48, max: 56 },
+	{ name: "autoLock", key: 0x0014, type: "uint", size: 2, min: 0, max: 3600 },
+	{ name: "autoOff", key: 0x0015, type: "uint", size: 2, min: 0, max: 1440 },
+	{ name: "lowBattery", key: 0x0016, type: "uint", size: 1, min: 0, max: 50 },
+	{ name: "micGain", key: 0x0017, type: "uint", size: 1, min: 0, max: 10 },
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 
