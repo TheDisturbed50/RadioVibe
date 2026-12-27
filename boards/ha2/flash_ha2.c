@@ -161,10 +161,31 @@ static bool erase_sector(uint32_t a)
 	return ok && sector_blank(a);
 }
 
-// Programs halfwords, the unit every AT32F403A takes (as the F103 it is compatible with). A byte that shares its
-// halfword with one already written is merged with it: that halfword is programmed again with only bits going from
-// 1 to 0, and the result read back; the core writes records at aligned starts, so it rarely happens
-static bool program(uint32_t a, const uint8_t *d, uint32_t n)
+// Programs halfwords, the unit every AT32F403A takes (as the F103 it is compatible with). Like the F103, it programs
+// only a blank halfword (0xFFFF): one already written can't be programmed again, even to clear bits (the controller
+// says PRGMERR and leaves it). Most writes land on blank flash. One that changes a halfword already written, with only
+// bits going from 1 to 0 (a byte merged into a halfword whose other byte is written, or a record's marker cleared
+// from "pending" to "committed", as the satellite store does), goes through its 2 KB sector instead: read into RAM,
+// the change made there, the sector erased and written back (rewrite_sector). A power cut during that loses the
+// sector; the stores that do this keep their previous copy elsewhere until the new one is complete
+static uint16_t rewrite_buf[SECTOR / 2u];
+
+static bool program_halfwords(uint32_t a, const uint8_t *d, uint32_t n);
+
+// The sector holding a, with the bytes [a, a + n) of d written into it, erased and programmed again
+static bool rewrite_sector(uint32_t a, const uint8_t *d, uint32_t n)
+{
+	uint32_t base = a & ~(SECTOR - 1u);
+	memcpy(rewrite_buf, (const void *)base, SECTOR);
+	memcpy((uint8_t *)rewrite_buf + (a - base), d, n);
+	if (!erase_sector(base))
+		return false;
+	return program_halfwords(base, (const uint8_t *)rewrite_buf, SECTOR) &&
+	       memcmp((const void *)base, rewrite_buf, SECTOR) == 0;
+}
+
+// Bytes [a, a + n) of d onto halfwords that are blank or already hold them: true when all are written and read back
+static bool program_halfwords(uint32_t a, const uint8_t *d, uint32_t n)
 {
 	bool ok = true;
 	uint32_t r = 0;
@@ -178,11 +199,11 @@ static bool program(uint32_t a, const uint8_t *d, uint32_t n)
 				want = (uint16_t)((want & ~(0xFFu << (8u * b))) | ((uint16_t)d[at - a] << (8u * b)));
 			}
 		}
-		if (want == cur) {
-			continue;
+		if (want == cur || want == 0xFFFFu) {
+			continue;	// nothing to do: a blank halfword left blank stays so
 		}
-		if ((cur & want) != want) {
-			ok = false;	// a bit would have to go from 0 to 1: the caller didn't erase first
+		if (cur != 0xFFFFu) {
+			ok = false;	// written already: rewrite_sector's
 			break;
 		}
 		uint32_t rh = regs_for(h);
@@ -196,6 +217,9 @@ static bool program(uint32_t a, const uint8_t *d, uint32_t n)
 			F_STS(r) = STS_PRGMERR | STS_EPPERR | STS_ODF;
 			F_CTRL(r) |= CTRL_FPRGM;
 		}
+#ifdef HA2_FLASH_TEST
+		ha2_flash_test_program(h);	// the simulated chip refuses a halfword that isn't blank, as the real one does
+#endif
 		*p = want;
 		ok = wait_done(r) && *p == want;
 	}
@@ -204,6 +228,31 @@ static bool program(uint32_t a, const uint8_t *d, uint32_t n)
 		F_CTRL(r) |= CTRL_OPLK;
 	}
 	return ok;
+}
+
+// A write, sector by sector: straight onto blank halfwords, or through rewrite_sector where it changes written ones.
+// A bit that would have to go from 0 to 1 fails it (the caller didn't erase first), before anything is changed
+static bool program(uint32_t a, const uint8_t *d, uint32_t n)
+{
+	while (n > 0u) {
+		uint32_t base = a & ~(SECTOR - 1u), k = base + SECTOR - a;
+		k = k < n ? k : n;
+		bool rewrite = false;
+		for (uint32_t i = 0; i < k; i++) {
+			uint8_t cur = *(const volatile uint8_t *)(a + i);
+			if ((cur & d[i]) != d[i])
+				return false;
+			uint32_t h = (a + i) & ~1u;
+			if (cur != d[i] && *(const volatile uint16_t *)h != 0xFFFFu)
+				rewrite = true;
+		}
+		if (!(rewrite ? rewrite_sector(a, d, k) : program_halfwords(a, d, k)))
+			return false;
+		a += k;
+		d += k;
+		n -= k;
+	}
+	return true;
 }
 
 static bool in_area(uint32_t addr, uint32_t len)

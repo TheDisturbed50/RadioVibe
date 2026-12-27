@@ -12,6 +12,7 @@
 #include "hal_watchdog.h"
 void hal_watchdog_feed(void) {}
 void ha2_flash_test_erase(uint32_t addr);
+void ha2_flash_test_program(uint32_t addr);
 // The controller's status register: the flags written to it clear (a write of 1 clears one), so it reads done, no error
 static uint32_t sts_scratch;
 static volatile uint32_t *sts(void) { sts_scratch = 0; return &sts_scratch; }
@@ -34,6 +35,14 @@ void ha2_flash_test_erase(uint32_t a)
 	if (erase_budget > 0)
 		erase_budget--;
 	memset((void *)a, 0xFF, SECTOR);
+}
+
+// The chip programs only blank halfwords: programming one that isn't is counted (the real one sets PRGMERR)
+static int not_blank;
+void ha2_flash_test_program(uint32_t a)
+{
+	if (*(volatile uint16_t *)a != 0xFFFFu)
+		not_blank++;
 }
 
 static uint8_t pat(uint32_t off) { return (uint8_t)((off * 2654435761u) >> 24) | 1u; }	// never 0xFF... mostly
@@ -111,6 +120,30 @@ int main(void)
 	CHECK(wr(map.satellite_addr + 0x2000u, b, 1) && FL[0xCB000 + map.satellite_addr + 0x2000u] == 0x5C,
 	      "a TLE bank in the first part's flash, which the move carries");
 
+	// Writes that touch halfwords already written (the satellite store: 59-byte pieces, odd starts; a marker cleared
+	// from pending to committed). The chip programs only blank halfwords, so these go through their sector
+	{
+		uint32_t base = map.satellite_addr;
+		CHECK(er(base), "a bank erased");
+		uint8_t piece[59], want[59 * 4];
+		for (int i = 0; i < (int)sizeof want; i++)
+			want[i] = (uint8_t)(i * 7 + 3);
+		bool all = true;
+		for (int i = 0; i < 4; i++) {
+			memcpy(piece, want + 59 * i, 59);
+			all = all && wr(base + 172u + 59u * (uint32_t)i, piece, 59);
+		}
+		uint8_t back[sizeof want];
+		CHECK(all && rd(base + 172u, back, sizeof back) && memcmp(back, want, sizeof want) == 0,
+		      "four 59-byte pieces in a row, each after an odd end, read back whole");
+		uint8_t pending[4] = { 0x43, 0x4D, 0x49, 0xD4 }, committed[4] = { 0x43, 0x4D, 0x49, 0x54 };
+		CHECK(wr(base + 20u, pending, 4) && wr(base + 20u, committed, 4) && rd(base + 20u, b, 4) &&
+		      memcmp(b, committed, 4) == 0, "a marker cleared from pending to committed");
+		CHECK(rd(base + 172u, back, sizeof back) && memcmp(back, want, sizeof want) == 0, "the rest of the sector kept");
+		uint8_t up = 0xFF;
+		CHECK(!wr(base + 23u, &up, 1), "a bit from 0 back to 1: refused");
+	}
+
 	// The move from bringup 32: everything carried over, the old copy kept until something is written over it
 	old_layout();
 	memset(FL + 0xBE000, 0xA5, 0x2D000);	// where the parts go: whatever bringup 32 left up there	// whatever bringup 32 left up there
@@ -132,6 +165,7 @@ int main(void)
 		erase_budget = -1;
 		CHECK(ha2_flash_migrate(NULL) && ha2_flash_formatted() && area_matches_old(), "moved at the next start (cut at %d)", at);
 	}
+	CHECK(not_blank == 0, "no halfword programmed that wasn't blank (%d)", not_blank);
 	printf("ha2FlashTest: %d checks, %d failures\n", checks, fails);
 	return fails != 0;
 }
