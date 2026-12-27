@@ -62,6 +62,7 @@ function setMode(m) {
 // that has moved them to the top of the flash (bringup 33's first start). Running RadioVibe says so (features
 // STORE_TOP); in update mode nothing answers, so the person says it
 const big = () => S.img != null && S.img.length > OLD_MAX;
+const OLD_END = 0x08050000;
 const STORE_WHY = "this file is larger than 304 KB, and on a radio still running bringup 32 or older it would overwrite the settings and codeplug. Install bringup 33 first (it moves them up on its first start), then this file";
 function bigRow() { $("moved-row").hidden = !(S.mode === "boot" && big()); }
 $("tab-live").addEventListener("click", () => setMode("live"));
@@ -133,15 +134,21 @@ async function liveUpdate() {
 		showRadio(p);
 		log(`radio: ${p.board}, firmware ${p.git || "?"}`);
 		if (!HA2_NAMES.includes(p.board)) throw new Error(`this radio says it is a ${p.board}, not an HA2: nothing was written`);
-		if (big() && !String(p.features || "").split(",").includes("STORE_TOP"))
-			throw new Error(`${STORE_WHY}. Nothing was written`);
-		stub = new F4Stub(s, { log, reopen: async () => (s = await SerialStream.open(S.port, 115200)), board });
+		// A radio on bringup 32 or older keeps its settings and codeplug from 0x08050000, in what this layout gives the
+		// application, and an install blanks the owned flash where the image has nothing: so on such a radio the
+		// firmware owns only what is below 0x08050000 this time, and that flash is protected as well
+		const moved = String(p.features || "").split(",").includes("STORE_TOP");
+		if (big() && !moved) throw new Error(`${STORE_WHY}. Nothing was written`);
+		const owned = moved ? board.owned : board.owned.map(([lo, hi]) => [lo, Math.min(hi, OLD_END)]);
+		const guarded = moved ? board : { ...board, protect: [...(board.protect || []), { mem: "progmem", start: OLD_END - 0x08000000, end: 0x100000, what: "the settings and codeplug of bringup 32 and older" }] };
+		log(moved ? "storage at the top of the flash (bringup 33 or later)" : "storage below the top (bringup 32 or older): writing below 0x08050000 only");
+		stub = new F4Stub(s, { log, reopen: async () => (s = await SerialStream.open(S.port, 115200)), board: guarded });
 		progress(0, 1, "handing over to the loader ...");
 		await stub.enterFromRFoundry(f4Image(stubJson, stub.t.key), (d, n) => progress(d, n, `sending the loader: ${d} / ${n} bytes`), { entry: f4StubEntry(stubJson, stub.t.key).run });
 		await stub.configure();
 		progress(0, 1, "comparing the radio's flash with the image ...");
 		const t0 = Date.now();
-		const r = await keepWriting(stub, () => stub.writeImage(board.owned, [[board.app_base, S.img]], {
+		const r = await keepWriting(stub, () => stub.writeImage(owned, [[board.app_base, S.img]], {
 			progress: (done, todo) => progress(done, todo, `writing: sector step ${done} of ${todo}`),
 		}), { log });
 		const secs = ((Date.now() - t0) / 1000).toFixed(0);

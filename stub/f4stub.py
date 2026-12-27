@@ -1710,6 +1710,12 @@ def run(a, port, reopen, log=print):
     if a.write_app:
         if board is None:
             raise F4Error("which radio? pass --board (%s)" % ", ".join(sorted(BOARDS)))
+        if getattr(a, "owned_end", None):
+            # The firmware owns less than the board's record says for now (--owned-end): a radio whose data still sits
+            # in what a later layout gives the application. The owned flash is blanked where the image has nothing,
+            # so without this the install would erase that data
+            BOARDS[board] = dict(BOARDS[board], owned=[(lo, min(hi, a.owned_end)) for lo, hi in BOARDS[board]["owned"]
+                                                       if lo < a.owned_end])
         segs = load_segments(a.write_app, board)
         t0 = time.monotonic()
         try:

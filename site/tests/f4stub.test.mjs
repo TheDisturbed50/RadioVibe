@@ -997,6 +997,22 @@ for (const st of SHORT) {
 		}
 	});
 
+	if (st.key === "at32f403a") test("HA2 on bringup 32's layout: owned only below 0x08050000 (site/radiovibe/firmware.js), so its storage there is never erased", async () => {
+		const b = fb.f4stub.boards.ha2;
+		const flash = randomBytes(rng(4), 0x100000);
+		const before = flash.slice();
+		const sim = new ShortSim(flash, st);
+		const s = new F4Stub(sim, { log: quiet, board: b });
+		await s.hello();
+		await s.configure();
+		const owned = b.owned.map(([lo, hi]) => [lo, Math.min(hi, 0x08050000)]);
+		const img = app(6, 0x40000);
+		const r = await s.writeImage(owned, [[b.app_base, img]]);
+		assert.equal(r.written, (0x08050000 - b.app_base) / 0x1000, "every sector below 0x08050000, none above");
+		assert.ok(equal(flash.subarray(0x50000), before.subarray(0x50000)), "the old storage, 0x08050000 up, untouched");
+		await assert.rejects(s.writeImage(owned, [[b.app_base, app(7, 0x4D000)]]), /outside the flash the firmware owns/, "an image past it refused");
+	});
+
 	test(`${label}: a loader left running is taken without a board, its application base from its record`, async () => {
 		for (const gb of tBoards) {
 			const b = fb.f4stub.boards[gb];

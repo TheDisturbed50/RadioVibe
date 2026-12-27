@@ -118,6 +118,9 @@ def main():
     ap.add_argument("image", nargs="?", help="the RadioVibe build (.bin) to install")
     ap.add_argument("--port", required=True, help="the programming cable's serial port (COM5, /dev/ttyUSB0)")
     ap.add_argument("--report-only", action="store_true", help="install nothing; only write the report")
+    ap.add_argument("--storage-moved", action="store_true",
+                    help="the radio runs bringup 33 or later even if it doesn't answer now (an install over 304 KB that "
+                         "stopped part way, run again)")
     ap.add_argument("--squelch-log", type=int, metavar="SECONDS",
                     help="after the report, log the receiver's noise and squelch this long (a quiet channel)")
     ap.add_argument("--out", help="the report folder (default: reports/RadioVibe report DATE TIME in the tools folder)")
@@ -136,11 +139,20 @@ def main():
     ok = True
     with open(os.path.join(out, "report.txt"), "w", encoding="utf-8") as log:
         log.write("RadioVibe HA2 report %s\nport %s\n" % (stamp, a.port))
-        if not a.report_only and os.path.getsize(a.image) > OLD_MAX:
-            # Past 0x08050000: where bringup 32 and older keep the settings and codeplug. Only a radio that moved them
-            # to the top of the flash (bringup 33's first start) says STORE_TOP in its features
-            r = subprocess.run(debug + ["version"], capture_output=True, text=True, timeout=30)
-            if "STORE_TOP" not in r.stdout:
+        moved = False
+        if not a.report_only:
+            # Bringup 32 and older keep the settings and codeplug from 0x08050000, in what bringup 33 gives the
+            # application. Only a radio that moved them to the top of the flash (bringup 33's first start) says
+            # STORE_TOP in its features; any other (or one that doesn't answer) is installed to below 0x08050000 alone,
+            # so nothing above is erased, and an image that doesn't fit there is refused
+            try:
+                r = subprocess.run(debug + ["version"], capture_output=True, text=True, timeout=30)
+                moved = "STORE_TOP" in r.stdout
+            except (OSError, subprocess.SubprocessError):
+                moved = False
+            moved = moved or a.storage_moved
+            log.write("storage at the top of the flash: %s\n" % ("yes" if moved else "no (bringup 32 or older)"))
+            if not moved and os.path.getsize(a.image) > OLD_MAX:
                 print("Refused: %s is larger than 304 KB, and this radio hasn't moved its storage out of the way (it "
                       "runs bringup 32 or older, or didn't answer). Install bringup 33 first, then this file. Nothing "
                       "was written." % os.path.basename(a.image))
@@ -149,7 +161,8 @@ def main():
             log.write("image %s (%d bytes)\n" % (os.path.basename(a.image), os.path.getsize(a.image)))
             print("Installing %s over %s (the radio stays on; about a minute)..." % (os.path.basename(a.image), a.port))
             rc = run([sys.executable, find("stubtool.py"), a.port, "--rfoundry-enter", "--board", "ha2",
-                      "--write-app", a.image, "--boot", "reset", "--backup-dir", os.path.join(out, "backup")],
+                      "--write-app", a.image, "--boot", "reset", "--backup-dir", os.path.join(out, "backup")]
+                     + ([] if moved else ["--owned-end", "0x%08X" % (0x08004000 + OLD_MAX)]),
                      log, 900)
             if rc != 0:
                 ok = False

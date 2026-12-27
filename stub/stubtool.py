@@ -4967,6 +4967,10 @@ def main(argv=None, raise_errors=False):
                     "program flash at 0xC000: only changed 4 KB sectors are written, then verified; the bootloader is never touched. "
                     "Use with --rfoundry-enter (radio running RadioFoundry) or the boot-ROM load; finish with --boot reset. On a radio with "
                     "RadioFoundry's first stage at 0xC000 (DB25-D, GD-88) give the _install.bin, which starts with it")
+    ap.add_argument("--owned-end", metavar="ADDR", type=lambda s: int(s, 0),
+                    help="Cortex-M --write-app: the firmware owns the flash only up to ADDR this time (absolute address): "
+                         "flash from there on is neither erased nor written, for a radio whose data still sits where a "
+                         "later layout lets the application run")
     ap.add_argument("--replace-stage", action="store_true", help="let --write-app put an image that does not start with "
                     "RadioFoundry's first stage over one (the radio then starts only what the image holds at 0xC000)")
     ap.add_argument("--attach", action="store_true", help="the radio is ON with the stub from an earlier run: skip the boot. "
