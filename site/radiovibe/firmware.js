@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioVibe Authors
+// The RadioVibe firmware page: an image written to an HA2 over its programming cable, one of two ways.
+//   Running RadioVibe: the firmware hands over to the AT32F403A flash stub (stub/at32f403a) over the debug link, the
+//     stub writes only the 4 KB sectors that changed, each checked by CRC, the first word last, and restarts the radio
+//     (RadioFoundry's loader route: static/js/flasher/f4stub.js, as tools/ha2_update.py does it from a terminal).
+//   Update mode: the vendor bootloader (PTT + PF1 at power-on) takes the image over YMODEM (ymodem.js), for the
+//     stock firmware or a radio that doesn't start.
+// The vendor bootloader at 0x08000000-0x08003FFF is never written either way.
+
+import { SerialStream, Link, probe } from "../static/js/flasher/link.js";
+import { F4Stub, f4Image, f4StubEntry } from "../static/js/flasher/f4stub.js";
+import { keepWriting } from "../static/js/flasher/stub.js";
+import { checkImage, flashHA2, BLOCK } from "./ymodem.js";
+
+const $ = (id) => document.getElementById(id);
+const THEMES = ["vapor", "desktop95", "pager"];
+// the names the HA2 gives on the debug link (radios.json codeplug.names)
+const HA2_NAMES = ["HA2", "ha2"];
+
+function setTheme(t) {
+	if (!THEMES.includes(t)) t = "vapor";
+	document.documentElement.dataset.theme = t;
+	$("th-" + t).checked = true;
+	try { localStorage.setItem("radiovibe-theme", t); } catch (e) { /* storage refused */ }
+}
+let saved = null;
+try { saved = localStorage.getItem("radiovibe-theme"); } catch (e) { /* storage refused */ }
+setTheme(saved || "vapor");
+for (const r of document.querySelectorAll('input[name="theme"]')) r.addEventListener("change", () => setTheme(r.value));
+
+const S = { img: null, name: "", port: null, busy: false, mode: "live", logText: "" };
+const log = (s, cls) => {
+	S.logText += s + "\n";
+	const e = document.createElement("div");
+	if (cls) e.className = cls;
+	e.textContent = s;
+	$("log").appendChild(e);
+	$("log").scrollTop = 1e9;
+};
+const status = (s, cls = "muted") => { $("status").className = cls; $("status").textContent = s; };
+const progress = (done, todo, text) => { $("prog").max = todo || 1; $("prog").value = done; if (text) status(text); };
+const refresh = () => {
+	$("flash").disabled = S.busy || !S.img || !S.port;
+	$("pick").disabled = S.busy || !("serial" in navigator);
+	$("file").disabled = S.busy;
+	for (const b of [$("tab-live"), $("tab-boot")]) b.disabled = S.busy;
+};
+if (!("serial" in navigator)) $("nosupport").hidden = false;
+
+function setMode(m) {
+	S.mode = m;
+	$("tab-live").setAttribute("aria-selected", String(m === "live"));
+	$("tab-boot").setAttribute("aria-selected", String(m === "boot"));
+	$("how-live").hidden = m !== "live";
+	$("how-boot").hidden = m !== "boot";
+	$("reboot-row").hidden = m !== "boot";
+	$("radio").hidden = true;
+}
+$("tab-live").addEventListener("click", () => setMode("live"));
+$("tab-boot").addEventListener("click", () => setMode("boot"));
+
+$("file").addEventListener("change", async (e) => {
+	const f = e.target.files[0];
+	S.img = null;
+	if (!f) return refresh();
+	const data = new Uint8Array(await f.arrayBuffer());
+	try {
+		const v = checkImage(data);
+		S.img = data;
+		S.name = f.name;
+		const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), (b) => b.toString(16).padStart(2, "0")).join("");
+		$("info").className = "ok";
+		$("info").textContent = `${f.name}: ${data.length} bytes, SP 0x${v.sp.toString(16)}, reset 0x${v.reset.toString(16)}`;
+		log(`file ${f.name}, sha256 ${sha}`);
+	} catch (err) {
+		$("info").className = "err";
+		$("info").textContent = "Refused: " + err.message;
+	}
+	refresh();
+});
+
+$("pick").addEventListener("click", async () => {
+	try {
+		S.port = await navigator.serial.requestPort();
+		const i = S.port.getInfo();
+		$("portinfo").textContent = i.usbVendorId ? `USB ${i.usbVendorId.toString(16).padStart(4, "0")}:${(i.usbProductId || 0).toString(16).padStart(4, "0")}` : "port chosen";
+	} catch (e) { /* the chooser was closed */ }
+	refresh();
+});
+
+let dataCache = null;
+async function siteData() {
+	if (!dataCache) {
+		const get = async (n) => (await fetch(`data/${n}`)).json();
+		const [stubJson, boards] = await Promise.all([get("f4-stub.json"), get("flash-boards.json")]);
+		dataCache = { stubJson, board: boards.f4stub.boards.ha2 };
+	}
+	return dataCache;
+}
+
+function showRadio(p) {
+	const dl = $("radio");
+	dl.replaceChildren();
+	const row = (k, v) => {
+		const dt = document.createElement("dt"), dd = document.createElement("dd");
+		dt.textContent = k;
+		dd.textContent = v;
+		dl.append(dt, dd);
+	};
+	row("Radio", p.board || "?");
+	row("Firmware", [p.version?.version, p.git].filter(Boolean).join(" ") || "?");
+	dl.hidden = false;
+}
+
+// Running RadioVibe: probe, hand over to the stub, write what changed, restart
+async function liveUpdate() {
+	const { stubJson, board } = await siteData();
+	let s = await SerialStream.open(S.port, 115200);
+	let stub = null;
+	try {
+		const link = new Link(s);
+		const p = await probe(link);
+		if (!p) throw new Error("the radio doesn't answer on this port. Is it on and running RadioVibe (bringup 14 or later), and is this the programming cable's port? A radio in update mode or on the stock firmware: use the Update mode tab");
+		showRadio(p);
+		log(`radio: ${p.board}, firmware ${p.git || "?"}`);
+		if (!HA2_NAMES.includes(p.board)) throw new Error(`this radio says it is a ${p.board}, not an HA2: nothing was written`);
+		stub = new F4Stub(s, { log, reopen: async () => (s = await SerialStream.open(S.port, 115200)), board });
+		progress(0, 1, "handing over to the loader ...");
+		await stub.enterFromRFoundry(f4Image(stubJson, stub.t.key), (d, n) => progress(d, n, `sending the loader: ${d} / ${n} bytes`), { entry: f4StubEntry(stubJson, stub.t.key).run });
+		await stub.configure();
+		progress(0, 1, "comparing the radio's flash with the image ...");
+		const t0 = Date.now();
+		const r = await keepWriting(stub, () => stub.writeImage(board.owned, [[board.app_base, S.img]], {
+			progress: (done, todo) => progress(done, todo, `writing: sector step ${done} of ${todo}`),
+		}), { log });
+		const secs = ((Date.now() - t0) / 1000).toFixed(0);
+		log(r.written ? `${r.written} sectors written, ${r.same} already the same, ${secs} s` : "the radio already holds this image: nothing written", "ok");
+		try {
+			await stub.restartFirmware();
+			log("the radio restarts into the new firmware");
+		} catch (e) {
+			log(`the radio was not restarted (${e.message}): switch it off and on`);
+		}
+		return r;
+	} catch (e) {
+		// The loader still runs once it was entered: an install that stopped part way carries on with Write again
+		if (stub?.jumped && stub.mayBeIncomplete?.()) e.message += ". The loader still runs: leave the radio on and click Write again";
+		throw e;
+	} finally {
+		try { await (stub?.s || s).close?.(); } catch (e) { /* gone */ }
+	}
+}
+
+// Update mode: the vendor bootloader's YMODEM download
+async function bootUpdate() {
+	await S.port.open({ baudRate: 115200, dataBits: 8, parity: "none", stopBits: 1, flowControl: "none", bufferSize: 4096 });
+	try {
+		try { await S.port.setSignals({ dataTerminalReady: false, requestToSend: true }); } catch (e) { log("note: could not set RTS/DTR"); }
+		const n = await flashHA2(S.port, S.img, S.name, { log, reboot: $("reboot").checked,
+			progress: (d, t, s) => progress(d, t, `${d} / ${t} blocks, ${s.toFixed(0)} s`) });
+		log(`${n} blocks of ${BLOCK} bytes written`, "ok");
+	} finally {
+		try { await S.port.close(); } catch (e) { /* gone */ }
+	}
+}
+
+$("flash").addEventListener("click", async () => {
+	S.busy = true;
+	refresh();
+	$("prog").value = 0;
+	status("writing ...");
+	try {
+		if (S.mode === "live") await liveUpdate();
+		else await bootUpdate();
+		status("Done.", "ok");
+		log("done", "ok");
+	} catch (e) {
+		status("Failed: " + e.message, "err");
+		log("failed: " + e.message, "err");
+	} finally {
+		S.busy = false;
+		refresh();
+	}
+});
+
+$("save").addEventListener("click", () => {
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(new Blob([S.logText], { type: "text/plain" }));
+	a.download = "radiovibe_flash_" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".log";
+	a.click();
+});
+
+setMode("live");
+refresh();

@@ -52,7 +52,7 @@ globalThis.Node = El;
 globalThis.document = { createElement: (t) => new El(t), createElementNS: (ns, t) => new El(t), body: new El("body"),
 	hasFocus: () => false, getElementById: () => null };
 
-const { channelForm, formDialog } = await import("../static/js/editor/views.js");
+const { channelForm, formDialog, columns, dmrHidden } = await import("../static/js/editor/views.js");
 const { decode, encode, empty, newChannel, numberAll } = await import("../static/js/codeplug/model.js");
 const { newSystem, syncModes } = await import("../static/js/codeplug/channelmodes.js");
 const { kindName } = await import("../static/js/codeplug/modes.js");
@@ -251,4 +251,19 @@ test("system form: a blocked system saves as listen only, its transmit values ke
 	assert.equal(back.ownId, 1234567);
 	assert.equal(back.entries.find((e) => e.cls === 0).txHz, 806012500, "the stored TX frequency, not the text that didn't parse");
 	assert.equal(back.entries.find((e) => e.cls === 2).txOffsetHz, -45000000);
+});
+
+test("a radio without DMR: no DMR columns or mode, unless the codeplug has a DMR channel; no radio: everything", () => {
+	const m = empty();
+	m.channels.push({ ...newChannel(m), name: "FM 1", mode: "fm" });
+	numberAll(m);
+	const t = (k) => k;
+	const keys = (features) => columns("channels", m, t, { features }).map((c) => c.key);
+	const modes = (features) => columns("channels", m, t, { features }).find((c) => c.key === "mode").options(m.channels[0]).map(([k]) => k);
+	assert.ok(dmrHidden(m, "FM,APRS,GPS") && !dmrHidden(m, "FM,DMR") && !dmrHidden(m, null));
+	assert.ok(!keys("FM,APRS").includes("colorCode") && !keys("FM,APRS").includes("contact") && !modes("FM,APRS").includes("dmr"));
+	assert.ok(keys("FM,DMR").includes("colorCode") && modes("FM,DMR").includes("dmr"));
+	assert.ok(keys(null).includes("timeslot"), "a file with no radio connected shows them all");
+	m.channels.push({ ...newChannel(m), name: "DMR 1", mode: "dmr" });
+	assert.ok(!dmrHidden(m, "FM,APRS") && keys("FM,APRS").includes("colorCode"), "a DMR channel already there keeps its columns");
 });

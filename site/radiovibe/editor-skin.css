@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: MIT
+   Copyright (c) 2026 The RadioVibe Authors
+   RadioFoundry's Codeplug Editor in RadioVibe's colors: the site's tokens (static/css/tokens.css) set for each of the
+   three themes, the header as on the firmware page. Tables and forms keep the site's own fonts, for reading. */
+
+html[data-theme="vapor"] {
+	color-scheme: dark;
+	--bg: #1a0633; --surface: #2b0a47; --surface-2: #3b0a57; --text: #f3e8ff; --muted: #d4b8f0; --faint: #8a6aa8;
+	--border: #5a2a7a; --accent: #ff3d9a; --accent-text: #14052a; --accent-soft: #4a1250; --link: #7ff7ff;
+	--focus: #00d5ff; --code-bg: #14052a; --ok: #3dffb0; --ok-soft: #12352c; --warn: #ffd640; --warn-soft: #3a2f14;
+	--bad: #ff8095; --bad-soft: #3d1a27; --info-soft: #1a2a4a; --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 14px rgb(0 0 0 / 30%);
+	--rv-logo-font: "Audiowide";
+}
+html[data-theme="vapor"] body { background: linear-gradient(180deg, #1a0633 0%, #3b0a57 70%, #6a1466 100%) fixed; }
+html[data-theme="desktop95"] {
+	color-scheme: light;
+	--bg: #008080; --surface: #c0c0c0; --surface-2: #d4d0c8; --text: #000; --muted: #303030; --faint: #606060;
+	--border: #808080; --accent: #000080; --accent-text: #fff; --accent-soft: #c8d0f0; --link: #000080; --focus: #000080;
+	--code-bg: #fff; --ok: #006400; --ok-soft: #d6f0d6; --warn: #7a5200; --warn-soft: #f7ecd0; --bad: #a00000;
+	--bad-soft: #f4d6d6; --info-soft: #dde4f4; --radius: 0; --radius-sm: 0; --shadow: none;
+	--rv-logo-font: "Press Start 2P";
+}
+html[data-theme="pager"] {
+	color-scheme: dark;
+	--bg: #000; --surface: #1c1300; --surface-2: #2a1d00; --text: #ffb000; --muted: #d99600; --faint: #7a5600;
+	--border: #5a4100; --accent: #ffb000; --accent-text: #000; --accent-soft: #3a2a00; --link: #ffd060; --focus: #ffd060;
+	--code-bg: #0a0700; --ok: #33ff66; --ok-soft: #0e2a14; --warn: #ffd060; --warn-soft: #2a2000; --bad: #ff6a4d;
+	--bad-soft: #3a1408; --info-soft: #1a1608; --shadow: none;
+	--rv-logo-font: "Press Start 2P";
+}
+
+/* the header: the mark, the name, the two pages, the theme switch */
+.rv-header { background: var(--surface); border-bottom: 3px solid var(--accent); }
+.rv-header .wrap { display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+.rv-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.rv-brand .mark { width: 44px; height: 43px; }
+.rv-brand b { font: 22px var(--rv-logo-font), ui-monospace, monospace; color: var(--link); font-weight: normal; }
+html[data-theme="vapor"] .rv-brand b { font-style: italic; }
+html[data-theme="vapor"] .rv-brand .w1 { color: #00d5ff; }
+html[data-theme="vapor"] .rv-brand .w2 { color: #ff3d9a; }
+.mark .s1 { fill: #ffd640; } .mark .s2 { fill: #ff8040; } .mark .s3 { fill: #ff3d9a; } .mark .floor { fill: #46186e; }
+.mark .grid-lines rect { fill: #00d5ff; } .mark .radio rect, .mark .radio polygon { fill: #10061c; }
+.mark .radio .scr { fill: #46186e; } .mark .grid-lines path { stroke: #00d5ff; stroke-width: 24; fill: none; }
+.rv-nav { display: flex; gap: 6px; flex: 1 1 auto; }
+.rv-nav a { font: 14px "Silkscreen", ui-monospace, monospace; color: var(--text); text-decoration: none; padding: 6px 12px;
+	border: 2px solid var(--border); background: var(--surface-2); }
+.rv-nav a[aria-current="page"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.rv-theme { display: flex; gap: 4px; border: 0; margin: 0; padding: 0; }
+.rv-theme legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.rv-theme input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rv-theme label { font: 13px "Silkscreen", ui-monospace, monospace; padding: 4px 8px; cursor: pointer; border: 2px solid var(--border);
+	background: var(--surface-2); color: var(--text); }
+.rv-theme input:checked + label { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.rv-theme input:focus-visible + label, .rv-nav a:focus-visible { outline: 2px dotted var(--focus); outline-offset: 2px; }
+.page-head h1 { font-family: var(--rv-logo-font), ui-monospace, monospace; font-weight: normal; }

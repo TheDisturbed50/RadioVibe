@@ -19,7 +19,7 @@ import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/ou
 import { FakeCpsRadio } from "../codeplug/fakecps.js";
 import { Grid } from "./grid.js";
 import { History } from "./undo.js";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey } from "./views.js";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js";
 import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js";
 import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js";
 import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js";
@@ -29,6 +29,8 @@ import * as diag from "../diag.js";
 import { initReporting, reportedLine } from "../report.js";
 import { updateFor } from "../flasher/version.js";
 
+// the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
+const DMR_TABS = ["contacts", "rxLists", "iddb"];
 const TABS = ["radio", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
 const TABLE_MAX = { channels: LIMITS.channels, zones: LIMITS.zones, contacts: LIMITS.contacts, rxLists: LIMITS.rxLists, dtmfContacts: LIMITS.dtmfContacts, aprs: LIMITS.aprs };
 
@@ -133,8 +135,14 @@ function refresh() {
 		rxLists: S.model.rxLists.length, dtmfContacts: S.model.dtmfContacts.length, aprs: S.model.aprs.length,
 		systems: S.model.systems?.length || 0, iddb: S.model.iddb?.count || 0, problems: p.length,
 	};
-	// the Systems tab only where a mode that has systems is offered, or the codeplug has systems
-	tabs.replaceChildren(...TABS.filter((k) => k !== "systems" || systemsShown(S.model, features())).map((k) => {
+	// the Systems tab only where a mode that has systems is offered, or the codeplug has systems; DMR's tables only
+	// where the radio runs DMR, or with no radio connected
+	const shown = TABS.filter((k) => (k !== "systems" || systemsShown(S.model, features())) && !(DMR_TABS.includes(k) && dmrHidden(S.model, features())));
+	if (!shown.includes(S.tab)) {
+		S.tab = "channels";
+		S.grid = null;
+	}
+	tabs.replaceChildren(...shown.map((k) => {
 		const b = h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === k), class: k === "problems" && errors ? "has-errors" : "",
 			onclick: () => show(k) }, t(`editor.tab.${k}`), k in counts && k !== "radio" ? h("span", { class: "ed-count" }, String(counts[k])) : null);
 		return b;
@@ -184,8 +192,10 @@ function renderView(p) {
 	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
 	if (tab === "systems") return view.replaceChildren(systemsTab(api(), features()));
 	if (tab === "problems") return view.replaceChildren(problemsTab(p));
-	// a table: keep the grid (focus, sort, selection) when only its rows changed
-	if (S.grid && S.grid.table === tab) {
+	// a table: keep the grid (focus, sort, selection) when only its rows changed, not when its columns did (a radio
+	// without DMR connected, or a DMR channel added)
+	const shape = columns(tab, S.model, t, { features: features() }).map((c) => c.key).join(",");
+	if (S.grid && S.grid.table === tab && S.grid.shape === shape) {
 		S.grid.g.setRows(S.model[tab]);
 		S.grid.update();
 		return;
@@ -212,7 +222,7 @@ function renderView(p) {
 		} });
 	const actions = h("div", { class: "ed-actions" });
 	const update = () => actions.replaceChildren(...tableActions(tab, g));
-	S.grid = { table: tab, g, update };
+	S.grid = { table: tab, shape, g, update };
 	update();
 	view.replaceChildren(h("div", { class: "ed-bar" }, actions, filter), g.el);
 }
@@ -654,9 +664,11 @@ async function connect() {
 		// #sim-compact: firmware that reads a format C ID database; &release=vYY.M: a radio that runs that release;
 		// &git_time=N: a build of a commit from that time (Unix seconds)
 		const hash = location.hash;
-		S.fake = S.fake || new FakeCpsRadio({ board: "DM-1701", image: CodeplugImage.blank().bytes, foreign: hash === "#sim-foreign",
+		// &board=NAME&features=A,B: another radio, by its debug link name, running those features (#sim&board=HA2&features=FM)
+		const param = (k) => hash.match(new RegExp(`[#&]${k}=([\\w.,-]+)`))?.[1];
+		S.fake = S.fake || new FakeCpsRadio({ board: param("board") || "DM-1701", image: CodeplugImage.blank().bytes, foreign: hash === "#sim-foreign",
 			// #sim-modes: firmware that runs every channel mode the editor knows (modes.js)
-			features: hash.startsWith("#sim-compact") ? "FM,DMR,IDDB_COMPACT" : hash.startsWith("#sim-modes") ? "FM,DMR,DMR_TRUNK,P25,P25_TRUNK,NXDN" : "FM,DMR", release: hash.match(/[#&]release=([\w.]+)/)?.[1],
+			features: param("features") || (hash.startsWith("#sim-compact") ? "FM,DMR,IDDB_COMPACT" : hash.startsWith("#sim-modes") ? "FM,DMR,DMR_TRUNK,P25,P25_TRUNK,NXDN" : "FM,DMR"), release: hash.match(/[#&]release=([\w.]+)/)?.[1],
 			gitTime: Number(hash.match(/[#&]git_time=(\d+)/)?.[1]) || 0 });
 		stream = S.fake.stream();
 	} else {

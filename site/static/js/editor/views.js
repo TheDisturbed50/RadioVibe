@@ -65,11 +65,20 @@ const modeText = (r, t) => (r.kind ? kindText(r.kind, t) : r.mode === "dmr" ? "D
 
 // A channel's Mode, in its form and in the table: FM, DMR and the kinds offered (modes.js), the channel's own kind too.
 // The value is "fm", "dmr" or "k<kind>"
+// The connected radio runs no DMR (its features lack it) and no channel of the codeplug is DMR: the editor leaves DMR's
+// columns, its mode and its tables out (a codeplug from a file, or with no radio connected, shows them all)
+export function dmrHidden(m, features) {
+	if (features === null || features === undefined) return false;
+	if (String(features).split(",").includes("DMR")) return false;
+	return !(m?.channels || []).some((r) => r.mode === "dmr");
+}
+
 function modeColumn(m, t, features) {
 	const kinds = offeredKinds(m, features);
+	const noDmr = dmrHidden(m, features);
 	return {
 		options: (r) => {
-			const out = [["fm", "FM"], ["dmr", "DMR"], ...kinds.map((k) => [`k${k.id}`, kindText(k.id, t)])];
+			const out = [["fm", "FM"], ...(noDmr && r?.mode !== "dmr" ? [] : [["dmr", "DMR"]]), ...kinds.map((k) => [`k${k.id}`, kindText(k.id, t)])];
 			if (r?.kind && !kinds.some((k) => k.id === r.kind)) out.push([`k${r.kind}`, kindText(r.kind, t)]);
 			return out;
 		},
@@ -163,6 +172,8 @@ const refLabel = (v, t) => (v == null ? "" : typeof v === "number" ? t("editor.m
 // table whose members are edited in its own dialog (zones, RX lists): Bulk Edit isn't offered there
 export const bulkColumns = (table, m, t, opts) => columns(table, m, t, opts).filter((c) => c.readOnly !== true && c.key !== "name" && c.key !== "number");
 
+const DMR_COLUMNS = ["colorCode", "timeslot", "contact", "rxList"];
+
 export function columns(table, m, t, { features = null } = {}) {
 	const col = (key, label, type, parse, extra = {}) => ({
 		key, label: t(label), type,
@@ -215,7 +226,7 @@ export function columns(table, m, t, { features = null } = {}) {
 			only("dmr", col("rxList", "editor.col.rx_list", "select", pick, { options: () => refOptions(m.rxLists, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.rxList, t) })),
 			{ ...col("rxOnly", "editor.col.rx_only", "bool", bool), get: rxOnlyGet, set: (r, v) => rxOnlySet(r, v) },
 			col("zoneSkip", "editor.col.zone_skip", "bool", bool),
-		];
+		].filter((c) => !(dmrHidden(m, features) && DMR_COLUMNS.includes(c.key)));
 	case "zones":
 		return [
 			col("name", "editor.col.name", "text", name(LIMITS.name)(t)),
