@@ -3988,6 +3988,10 @@ static bool run_token(char *t, char *err, size_t len)
 			ui_draw_splash(board.name, "a1b2c3d4", tr(STUB_ENTRY_LINE1), tr(STUB_ENTRY_LINE2));
 			return true;
 		}
+		if (arg != NULL && strcmp(arg, "art") == 0) {	// the mark and the name alone: a boot picture to start from
+			ui_draw_splash("", "", "", "");
+			return true;
+		}
 		char l1[17], l2[17];
 		ui_svc_boot_text(l1, l2);
 		ui_draw_splash(board.name, "a1b2c3d4", l1, l2);
