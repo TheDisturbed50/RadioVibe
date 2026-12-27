@@ -3,7 +3,7 @@
    RadioFoundry's Codeplug Editor in RadioVibe's colors: the site's tokens (static/css/tokens.css) set for each of the
    three themes, the header as on the firmware page. Tables and forms keep the site's own fonts, for reading. */
 
-html[data-theme="vapor"] {
+html:root[data-theme="vapor"] {
 	color-scheme: dark;
 	--bg: #1a0633; --surface: #2b0a47; --surface-2: #3b0a57; --text: #f3e8ff; --muted: #d4b8f0; --faint: #8a6aa8;
 	--border: #5a2a7a; --accent: #ff3d9a; --accent-text: #14052a; --accent-soft: #4a1250; --link: #7ff7ff;
@@ -13,7 +13,7 @@ html[data-theme="vapor"] {
 }
 html[data-theme="vapor"] { background: #6a1466; }
 html[data-theme="vapor"] body { background: linear-gradient(180deg, #1a0633 0%, #3b0a57 70%, #6a1466 100%) fixed; min-height: 100vh; }
-html[data-theme="desktop95"] {
+html:root[data-theme="desktop95"] {
 	color-scheme: light;
 	--bg: #008080; --surface: #c0c0c0; --surface-2: #d4d0c8; --text: #000; --muted: #303030; --faint: #606060;
 	--border: #808080; --accent: #000080; --accent-text: #fff; --accent-soft: #c8d0f0; --link: #000080; --focus: #000080;
@@ -21,7 +21,7 @@ html[data-theme="desktop95"] {
 	--bad-soft: #f4d6d6; --info-soft: #dde4f4; --radius: 0; --radius-sm: 0; --shadow: none;
 	--rv-logo-font: "Press Start 2P"; --rv-hi: #fff; --rv-lo: #404040; --rv-title: #000080; --rv-title-ink: #fff; --rv-logo: #000080;
 }
-html[data-theme="pager"] {
+html:root[data-theme="pager"] {
 	color-scheme: dark;
 	--bg: #000; --surface: #1c1300; --surface-2: #2a1d00; --text: #ffb000; --muted: #d99600; --faint: #7a5600;
 	--border: #5a4100; --accent: #ffb000; --accent-text: #000; --accent-soft: #3a2a00; --link: #ffd060; --focus: #ffd060;
@@ -32,7 +32,7 @@ html[data-theme="pager"] {
 }
 
 /* The firmware page's look (radiovibe.css): VT323 text, beveled windows and buttons, Silkscreen headings and title bars */
-body { font: 20px/1.3 "VT323", ui-monospace, monospace; }
+body { font: 15px/1.45 "IBM Plex Mono", ui-monospace, Consolas, monospace; }
 main#main { max-width: 1240px; margin: 0 auto; padding: 0 16px 28px; }
 .wrap { max-width: none; }
 .win { background: var(--surface); border-top: 3px solid var(--rv-hi); border-left: 3px solid var(--rv-hi);
@@ -64,7 +64,7 @@ html[data-theme="pager"] .rv-brand b { text-shadow: 0 0 8px rgba(255, 176, 0, .5
 .rv-theme { display: flex; gap: 4px; border: 0; margin: 0; padding: 0; }
 .rv-theme legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .rv-theme input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.rv-theme label { font: 17px "VT323", ui-monospace, monospace; padding: 2px 10px; color: var(--rv-title-ink); background: transparent; }
+.rv-theme label { font: 500 14px "IBM Plex Mono", ui-monospace, Consolas, monospace; padding: 2px 10px; color: var(--rv-title-ink); background: transparent; }
 .rv-theme input:checked + label { background: var(--surface); color: var(--text); }
 .rv-theme input:focus-visible + label, .rv-nav a:focus-visible { outline: 2px dotted var(--text); outline-offset: 2px; }
 
@@ -74,7 +74,7 @@ html[data-theme="pager"] .rv-brand b { text-shadow: 0 0 8px rgba(255, 176, 0, .5
 h2, h3, h4, .ed-tabs button { font-family: "Silkscreen", ui-monospace, monospace; font-weight: normal; }
 h3 { color: var(--rv-logo); font-size: 15px; }
 .btn, .ed-tabs button, select, input, textarea { border-radius: 0; }
-.btn { font: 20px "VT323", ui-monospace, monospace; background: var(--surface); color: var(--text);
+.btn { font: 500 15px "IBM Plex Mono", ui-monospace, Consolas, monospace; background: var(--surface); color: var(--text);
 	border-top: 2px solid var(--rv-hi); border-left: 2px solid var(--rv-hi); border-right: 2px solid var(--rv-lo); border-bottom: 2px solid var(--rv-lo); }
 .btn:active { border-top-color: var(--rv-lo); border-left-color: var(--rv-lo); border-right-color: var(--rv-hi); border-bottom-color: var(--rv-hi); }
 .btn-primary { background: var(--rv-title); color: var(--rv-title-ink); font: 15px "Silkscreen", ui-monospace, monospace; }
@@ -85,5 +85,15 @@ h3 { color: var(--rv-logo); font-size: 15px; }
 .grid-wrap { border-radius: 0; border-top: 2px solid var(--rv-lo); border-left: 2px solid var(--rv-lo); border-right: 2px solid var(--rv-hi);
 	border-bottom: 2px solid var(--rv-hi); background: var(--code-bg); }
 .notice, .sig-card, .sig-roll svg rect.sig-r-bg, dialog, .form-grid input { border-radius: 0; }
-input, select, textarea { font: 19px "VT323", ui-monospace, monospace; background: var(--code-bg); color: var(--text); }
+input, select, textarea { font: 15px "IBM Plex Mono", ui-monospace, Consolas, monospace; background: var(--code-bg); color: var(--text); }
 .rv-footer { text-align: center; margin-top: 18px; color: var(--muted); }
+
+/* Write to Radio in red: it changes the radio */
+.ed-toolbar .btn-primary { background: #d01f2f; border-color: #ff6b75 #6a0a12 #6a0a12 #ff6b75; color: #fff; }
+.ed-toolbar .btn-primary:hover { background: #e52a3a; filter: none; }
+html:root[data-theme="pager"] .ed-toolbar .btn-primary { background: #c0281a; border-color: #ff6a4d #3a0a04 #3a0a04 #ff6a4d; }
+/* a tab's count: a bright chip in the theme's colors, readable on the selected tab too */
+.ed-count { background: var(--accent); color: var(--accent-text); font-weight: 600; border-radius: 0; }
+.ed-tabs button[aria-selected="true"] .ed-count { background: var(--rv-title-ink); color: var(--rv-title); }
+html:root[data-theme="vapor"] .ed-count { background: #ff3d9a; color: #14052a; }
+html:root[data-theme="vapor"] .ed-tabs button[aria-selected="true"] .ed-count { background: #14052a; color: #7ff7ff; }

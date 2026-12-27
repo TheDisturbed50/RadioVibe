@@ -129,7 +129,7 @@ def editor_page(html, mark):
                   '<footer class="rv-footer wrap small muted"><p>RadioVibe, based on RadioFoundry\'s Codeplug Editor (MIT).</p></footer>',
                   html, count=1, flags=re.S)
     html = re.sub(r'<link rel="alternate"[^>]*>\s*', "", html)
-    fonts = ('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700'
+    fonts = ('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700'
              '&family=Audiowide&display=swap" rel="stylesheet">')
     html = re.sub(r'(<link rel="stylesheet" href="\.\./static/css/site\.css[^"]*">)',
                   lambda m: m.group(1) + "\n" + fonts + '\n<link rel="stylesheet" href="../radiovibe/editor-skin.css">', html, count=1)
