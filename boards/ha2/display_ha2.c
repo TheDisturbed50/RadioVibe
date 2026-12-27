@@ -200,6 +200,13 @@ static void set_backlight(uint8_t percent)
 	ha2_backlight(percent);
 }
 
+static void draw_rgb565(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px)
+{
+	if (ready) {
+		st7735_write_rect(&panel, x, y, w, h, px);
+	}
+}
+
 const hal_display_t ha2_display = {
 	.width = LCD_W,
 	.height = LCD_H,
@@ -207,4 +214,5 @@ const hal_display_t ha2_display = {
 	.init = init,
 	.flush_indexed = flush,
 	.set_backlight = set_backlight,
+	.draw_rgb565 = draw_rgb565,	// the boot picture's own colors (the frame buffer has 16)
 };

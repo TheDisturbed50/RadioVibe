@@ -41,6 +41,8 @@ void st7735_write_rows(const st7735_t *p, const uint16_t *fb, uint16_t y0, uint1
 // The same from a 16-color frame buffer (4 bits a pixel, two to a byte, high nibble left, rows of (width + 1) / 2
 // bytes): palette holds the 16 RGB565 colors the indexes stand for. The rows are expanded a few pixels at a time, so
 // the driver needs no line buffer
+// A w x h rectangle at x, y of RGB565 pixels (native order, row by row), straight to the panel: no frame buffer
+void st7735_write_rect(const st7735_t *p, uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px);
 void st7735_write_rows_indexed(const st7735_t *p, const uint8_t *fb, const uint16_t *palette, uint16_t y0, uint16_t y1);
 
 // Fill a rectangle of panel addresses (offsets not applied: for clearing hidden rows); x1, y1 exclusive

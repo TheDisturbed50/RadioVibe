@@ -629,6 +629,8 @@ static uint32_t cp_serial;
 codeplug_source_t codeplug_source(void) { return source; }
 static uint16_t cp_quick[CODEPLUG_QUICK_KEYS];	// the quick-key slots: the side key assignment
 static bool cp_quick_fail;
+bool codeplug_boot_image(uint16_t *w, uint16_t *h) { (void)w; (void)h; return false; }	// no picture in these tests
+bool codeplug_boot_image_row(uint16_t y, uint16_t w, uint16_t *px) { (void)y; (void)w; (void)px; return false; }
 bool codeplug_quick_keys(uint16_t out[CODEPLUG_QUICK_KEYS]) { memcpy(out, cp_quick, sizeof(cp_quick)); return true; }
 bool codeplug_set_quick_keys(const uint16_t in[CODEPLUG_QUICK_KEYS])
 {

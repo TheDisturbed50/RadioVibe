@@ -4,10 +4,10 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, num as fmtNum, date as fmtDate } from "../flasher/dom.js";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js";
 import { equal } from "../flasher/bytes.js";
 import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS } from "../codeplug/image.js";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js";
 import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
 import { LIMITS, decodeGeneral } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js";
@@ -443,6 +443,83 @@ function radioTab() {
 	const dur = (sec) => (sec === 0 ? t("editor.pref.off") : sec % 60 ? `${sec} s` : `${sec / 60} min`);
 	const tz = (q) => `UTC${q < 0 ? "-" : "+"}${String(Math.floor(Math.abs(q) / 4)).padStart(2, "0")}:${String(Math.abs(q) % 4 * 15).padStart(2, "0")}`;
 	const prefGroup = (title, ...rows) => [h("h4", { class: "pref-title" }, t(title)), h("div", { class: "form-grid ed-radio-form" }, ...rows)];
+	// The side keys (records.js decodeSideKeys): what each reassignable key does on a press and a long press, as Settings
+	// > Keys on the radio. The keys are the connected radio's, or the one radio this page knows
+	const radio = S.conn?.radio || (S.radios.length === 1 ? S.radios[0] : null);
+	const has = (f) => features() === null || String(features()).split(",").includes(f);
+	// keyfn_t (core/input/keyassign.h) in the radio menu's order: a press may not raise an emergency, a long press not hold
+	// the monitor or a tone burst
+	const FN_PRESS = [0, 1, 2, 3, 4, 5, 6, 7, 20, 21, 22, 11, 13, 18, 14, 17, 12, 19, 16, 15, 23];
+	const FN_HOLD = [0, 1, 3, 4, 5, 6, 7, 20, 21, 22, 8, 11, 13, 14, 17, 12, 19, 16, 15, 23];
+	// Call back, TG name / number and Emergency only where the radio runs DMR; Rooms only with YSF
+	const fnShown = (f) => ([8, 12, 19].includes(f) ? has("DMR") : f === 23 ? has("YSF") : true);
+	const keysPart = () => {
+		const names = radio?.side_keys?.length ? radio.side_keys : null;
+		if (!names) return [];
+		const keys = g.sideKeys || [];
+		const pick = (k, slot, list) => {
+			const now = keys[k]?.[slot] ?? 0;
+			const opts = list.filter(fnShown);
+			if (!opts.includes(now)) opts.push(now);
+			const sel = h("select", { id: `g-key-${k}-${slot}` }, ...opts.map((f) => h("option", { value: String(f) }, t(`editor.keyfn.${f}`))));
+			sel.value = String(now);
+			sel.addEventListener("change", () => change(t("editor.undo.edit"), () => {
+				const next = Array.from({ length: 9 }, (_, i) => ({ press: keys[i]?.press ?? 0, hold: keys[i]?.hold ?? 0 }));
+				next[k] = { ...next[k], [slot]: Number(sel.value) };
+				S.model.general = { ...S.model.general, sideKeys: next };
+			}));
+			return h("div", { class: "form-row" }, h("label", { for: sel.id }, `${names[k]} · ${t(`editor.keys.${slot}`)}`), sel);
+		};
+		return [h("h3", {}, t("editor.keys.title")), h("p", { class: "small muted" }, t("editor.keys.help")),
+			h("div", { class: "form-grid ed-radio-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)]))];
+	};
+	// The boot picture (records.js decodeBootImage): the radio shows it in place of its logo at power-on. A picture
+	// picked is cropped to fill the panel and kept as RGB565
+	const bootPart = () => {
+		if (!radio?.boot_image) return [];
+		const [W, H] = String(radio.gallery || "160x128").split("x").map(Number);
+		const img = g.bootImage;
+		const canvas = h("canvas", { width: String(W), height: String(H), class: "boot-preview", "aria-label": t("editor.boot.title") });
+		const ctx = canvas.getContext("2d");
+		if (img) {
+			const data = ctx.createImageData(img.w, img.h);
+			for (let i = 0; i < img.w * img.h; i++) {
+				const v = img.px[2 * i] | (img.px[2 * i + 1] << 8);
+				data.data.set([(v >> 11) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31, 255], 4 * i);
+			}
+			ctx.putImageData(data, (W - img.w) >> 1, (H - img.h) >> 1);
+		} else {
+			ctx.fillStyle = "#000";
+			ctx.fillRect(0, 0, W, H);
+		}
+		const use = async (f) => {
+			try {
+				const bmp = await createImageBitmap(new Blob([f.data]));
+				const c = document.createElement("canvas");
+				c.width = W;
+				c.height = H;
+				const x = c.getContext("2d");
+				const scale = Math.max(W / bmp.width, H / bmp.height);	// cover: the panel filled, the rest cropped evenly
+				const dw = bmp.width * scale, dh = bmp.height * scale;
+				x.drawImage(bmp, (W - dw) / 2, (H - dh) / 2, dw, dh);
+				const rgba = x.getImageData(0, 0, W, H).data;
+				const px = new Uint8Array(W * H * 2);
+				for (let i = 0; i < W * H; i++) {
+					const v = ((rgba[4 * i] >> 3) << 11) | ((rgba[4 * i + 1] >> 2) << 5) | (rgba[4 * i + 2] >> 3);
+					px[2 * i] = v & 0xFF;
+					px[2 * i + 1] = v >> 8;
+				}
+				change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, bootImage: { w: W, h: H, px } }));
+			} catch (e) {
+				say(t("editor.boot.bad"), "warn");
+			}
+		};
+		return [h("h3", {}, t("editor.boot.title")), h("p", { class: "small muted" }, t("editor.boot.help", { w: W, h: H })),
+			h("div", { class: "boot-row" }, canvas, h("div", { class: "boot-actions" },
+				filePicker(t("editor.boot.pick"), "image/*", use),
+				img ? button(t("editor.boot.remove"), () => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, bootImage: null })), { quiet: true })
+					: h("span", { class: "small muted" }, t("editor.boot.none"))))];
+	};
 	const prefs = [
 		h("h3", {}, t("editor.pref.title")),
 		h("p", { class: "small muted" }, t("editor.pref.help")),
@@ -542,6 +619,8 @@ function radioTab() {
 			onOff("txDenyTone", t("editor.general.tx_deny_tone")),
 			...modeSettingsPart(api(), features())),
 		...prefs,
+		...keysPart(),
+		...bootPart(),
 		h("h3", {}, t("editor.sig.title")),
 		h("p", { class: "small muted" }, t("editor.sig.help")),
 		h("div", { class: "sig-grid" }, ...RECORD_KEYS.map(sigBlock)),
@@ -934,7 +1013,7 @@ async function sameCodeplug(c, img) {
 	const now = await withProgress(t("editor.reading", { radio: c.radio.name }), (bar, signal) =>
 		c.transport.read({ iddb: false, signal, cache: img, progress: (n, total) => bar.set(n, total) }));
 	const at = (x, a, b) => x.bytes.subarray(a, Math.min(b, x.bytes.length));
-	return EDITOR_REGIONS.every(([a, b]) => equal(at(now, a, b), at(img, a, b)));
+	return regionsFor(c.radio).every(([a, b]) => equal(at(now, a, b), at(img, a, b)));
 }
 
 function readSkippedIddb() {

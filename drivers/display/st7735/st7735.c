@@ -170,6 +170,19 @@ void st7735_write_rows(const st7735_t *p, const uint16_t *fb, uint16_t y0, uint1
 	b->end();
 }
 
+void st7735_write_rect(const st7735_t *p, uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px)
+{
+	const st7735_bus_t *b = p->bus;
+
+	if (x >= p->width || y >= p->height || w == 0 || h == 0 || x + w > p->width || y + h > p->height) {
+		return;
+	}
+	b->begin();
+	set_window(b, p->col_offset + x, p->row_offset + y, p->col_offset + x + w, p->row_offset + y + h);
+	b->pixels(px, (uint32_t)w * h, is_bgr(p));
+	b->end();
+}
+
 void st7735_write_rows_indexed(const st7735_t *p, const uint8_t *fb, const uint16_t *palette, uint16_t y0, uint16_t y1)
 {
 	const st7735_bus_t *b = p->bus;

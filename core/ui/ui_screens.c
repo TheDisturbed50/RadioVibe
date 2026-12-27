@@ -1071,6 +1071,41 @@ static int draw_wordmark(const font_t *f, int y)
 	return f->h;
 }
 
+bool ui_draw_boot_image(void)
+{
+	const hal_display_t *d = board.display;
+	uint16_t w, h, row[160];
+	if (d == NULL || (d->bpp != 16 && d->draw_rgb565 == NULL) || !ui_svc_boot_image(&w, &h) || w > d->width ||
+	    h > d->height || w > sizeof row / sizeof row[0])
+		return false;
+	int x0 = (d->width - w) / 2, y0 = (d->height - h) / 2;
+	bool direct = d->bpp != 16;	// past 16 colors: straight to the panel, row by row
+	if (!direct)
+		gfx_clear(0);
+	else {
+		memset(row, 0, sizeof row);	// the panel black around a smaller picture, 160 pixels at a time
+		for (int y = 0; y < d->height; y++)
+			for (int x = 0; x < d->width; x += 160) {
+				int n = d->width - x < 160 ? d->width - x : 160;
+				if (y < y0 || y >= y0 + h || x + n <= x0 || x >= x0 + w)
+					d->draw_rgb565((uint16_t)x, (uint16_t)y, (uint16_t)n, 1, row);
+			}
+	}
+	for (uint16_t y = 0; y < h; y++) {
+		if (!ui_svc_boot_image_row(y, w, row))
+			return false;
+		if (direct) {
+			d->draw_rgb565((uint16_t)x0, (uint16_t)(y0 + y), w, 1, row);
+			continue;
+		}
+		for (uint16_t x = 0; x < w; x++)
+			gfx_pixel(x0 + x, y0 + y, row[x]);
+	}
+	if (direct)
+		gfx_invalidate();	// the frame buffer doesn't hold it: the next flush sends every row
+	return true;
+}
+
 void ui_draw_splash(const char *board_name, const char *version, const char *line1, const char *line2)
 {
 	int w = gfx_width(), h = gfx_height();

@@ -167,8 +167,12 @@ static void ui_task(void *arg)
 		ui_svc_boot_text(line1, line2);
 		// the release name when this is one (v26.11), else the commit
 		gfx_frame_begin();
-		ui_draw_splash(board.name, RFOUNDRY_RELEASE[0] != '\0' ? RFOUNDRY_RELEASE : RFOUNDRY_GIT, line1, line2);
-		gfx_flush();
+		// the owner's picture (on a panel of few colors, drawn on the panel itself: no flush), else the logo and boot text
+		bool picture = ui_draw_boot_image();
+		if (!picture)
+			ui_draw_splash(board.name, RFOUNDRY_RELEASE[0] != '\0' ? RFOUNDRY_RELEASE : RFOUNDRY_GIT, line1, line2);
+		if (!picture || board.display->bpp == 16)
+			gfx_flush();
 	}
 	ui_app_init();
 	rested = hal_millis();

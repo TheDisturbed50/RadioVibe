@@ -176,6 +176,16 @@ bool codeplug_set_boot_text(const char *line1, const char *line2);
 // (core/input/keyassign.h). Read: all 0 and false without an open-firmware codeplug. Write: the first edit stores the
 // built-in set, as other edits do
 #define CODEPLUG_QUICK_KEYS	10
+// The boot picture (docs/spec/open-firmware-cps.md 7.1, flash image 0x2000): a 16 byte header, then the picture's rows
+// top to bottom, each pixel RGB565 little endian. Header: "BIMG", width and height (u16 LE), format 1 (RGB565), version
+// 1, two bytes 0, the CRC-32 of the pixels (u32 LE). The size of a panel up to 160 x 128 fits (CODEPLUG_BOOT_IMAGE_MAX)
+#define CODEPLUG_BOOT_IMAGE	0x2000u
+#define CODEPLUG_BOOT_IMAGE_HDR	16u
+#define CODEPLUG_BOOT_IMAGE_MAX	(160u * 128u * 2u)
+// A valid picture's size (its CRC checked): false with none, or another firmware's codeplug
+bool codeplug_boot_image(uint16_t *w, uint16_t *h);
+// Row y of it (w pixels, as codeplug_boot_image gave): false when it can't be read
+bool codeplug_boot_image_row(uint16_t y, uint16_t w, uint16_t *px);
 bool codeplug_quick_keys(uint16_t out[CODEPLUG_QUICK_KEYS]);
 bool codeplug_set_quick_keys(const uint16_t in[CODEPLUG_QUICK_KEYS]);
 

@@ -99,3 +99,8 @@ html:root[data-theme="vapor"] .ed-count { background: #ff3d9a; color: #14052a; }
 html:root[data-theme="vapor"] .ed-tabs button[aria-selected="true"] .ed-count { background: #14052a; color: #7ff7ff; }
 /* the Radio tab's preference groups */
 .pref-title { margin: 14px 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+/* the boot picture: shown at twice the panel's size, pixels kept sharp */
+.boot-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.boot-preview { width: 320px; height: 256px; image-rendering: pixelated; border-top: 2px solid var(--rv-lo); border-left: 2px solid var(--rv-lo);
+	border-right: 2px solid var(--rv-hi); border-bottom: 2px solid var(--rv-hi); background: #000; }
+.boot-actions { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }

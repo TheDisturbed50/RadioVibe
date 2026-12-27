@@ -13,6 +13,9 @@ kind = "handheld"
 order = 30
 # the sixth character of the APRS tocall (docs/spec/aprs.md 4.2): one per radio, never reused
 aprs_tocall = "H"
+# The codeplug editor's Side keys (board.c side_key_names) and boot picture (160 x 128, the panel)
+side_keys = ["SK1", "SK2", "TK"]
+boot_image = true
 
 # One-line summaries for the site and the generated tables
 [hardware]

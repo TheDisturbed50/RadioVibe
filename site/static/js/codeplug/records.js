@@ -6,6 +6,7 @@
 // contact, a zone's channels) are 1-based numbers here; model.js turns them into objects.
 
 import { EE, FL } from "./image.js";
+import { crc32 } from "../flasher/bytes.js";
 import {
 	getFreq, putFreq, getBcdId, putBcdId, getTone, putTone, getName, putName, getCoord, coordBytes, u16, put16,
 } from "./fields.js";
@@ -33,6 +34,16 @@ export const DTMF_CONTACTS = EE + 0x2F88;
 export const APRS_BASE = EE + 0x1588;
 export const LUCZ = EE + 0x6000;
 export const BOOT_TEXT = EE + 0x7540;
+// The quick-key slots (open-firmware-cps.md 7.2): RadioFoundry's side key assignment (core/input/keyassign.h): slot 0
+// the marker, slot 1 + k role k, its press in the low byte and its long press in the high byte (layout 2). Layout 1
+// (marker 0x4B01: slot 1 + 2k the press, 2 + 2k the long press, three roles) reads as layout 2
+export const QUICK_KEYS = EE + 0x7524;
+export const KEY_ROLES = 9;
+const KEYS_MARKER = 0x4B02, KEYS_MARKER_V1 = 0x4B01;
+// The boot picture (codeplug.h CODEPLUG_BOOT_IMAGE): "BIMG", width, height, format 1 (RGB565 LE), version 1, 2 bytes,
+// the pixels' CRC-32; then the pixels
+export const BOOT_IMG = FL + 0x2000;
+export const BOOT_IMG_MAX = 160 * 128;
 export const VFO = [EE + 0x7590, EE + 0x75C8];
 export const ZONE_BITMAP = EE + 0x8010;
 export const ZONE_DATA = EE + 0x8030;
@@ -314,6 +325,51 @@ export function encodeAprs(a, r) {
 
 // The settings area's keys (kv.js KEYS; arsServer, ipGateway: DMR IDs, 0 = off; the Settings > Sound tones: true on,
 // false off) are fields too: null when the key is absent (the radio keeps its own setting)
+// The side keys: [{press, hold}] a role each (keyfn_t, 0 Default), all Default without a marker (another firmware's)
+export function decodeSideKeys(b) {
+	const slot = (i) => (QUICK_KEYS + 2 * i + 1 < b.length ? b[QUICK_KEYS + 2 * i] | (b[QUICK_KEYS + 2 * i + 1] << 8) : 0);
+	const m = slot(0);
+	return Array.from({ length: KEY_ROLES }, (_, k) => {
+		if (m === KEYS_MARKER) return { press: slot(1 + k) & 0xFF, hold: slot(1 + k) >> 8 };
+		if (m === KEYS_MARKER_V1 && k < 3) return { press: slot(1 + 2 * k) & 0xFF, hold: slot(2 + 2 * k) & 0xFF };
+		return { press: 0, hold: 0 };
+	});
+}
+
+function encodeSideKeys(keys, b) {
+	const put = (i, v) => {
+		b[QUICK_KEYS + 2 * i] = v & 0xFF;
+		b[QUICK_KEYS + 2 * i + 1] = (v >> 8) & 0xFF;
+	};
+	put(0, KEYS_MARKER);
+	for (let k = 0; k < KEY_ROLES; k++) put(1 + k, (keys[k]?.press ?? 0) | ((keys[k]?.hold ?? 0) << 8));
+}
+
+// The boot picture: {w, h, px} (px: the RGB565 pixels' bytes, little endian), null without a valid one
+export function decodeBootImage(b) {
+	const at = BOOT_IMG;
+	if (b.length < at + 16 || String.fromCharCode(...b.subarray(at, at + 4)) !== "BIMG" || b[at + 8] !== 1) return null;
+	const w = b[at + 4] | (b[at + 5] << 8), h = b[at + 6] | (b[at + 7] << 8);
+	if (!w || !h || w * h > BOOT_IMG_MAX || b.length < at + 16 + w * h * 2) return null;
+	const px = b.slice(at + 16, at + 16 + w * h * 2);
+	const want = (b[at + 12] | (b[at + 13] << 8) | (b[at + 14] << 16) | (b[at + 15] << 24)) >>> 0;
+	return crc32(px) >>> 0 === want ? { w, h, px } : null;
+}
+
+function encodeBootImage(img, b) {
+	const at = BOOT_IMG;
+	if (!img) {
+		b.fill(0xFF, at, at + 16);	// the header gone: no picture
+		return;
+	}
+	const crc = crc32(img.px) >>> 0;
+	b.set([0x42, 0x49, 0x4D, 0x47, img.w & 0xFF, img.w >> 8, img.h & 0xFF, img.h >> 8, 1, 1, 0, 0,
+		crc & 0xFF, (crc >>> 8) & 0xFF, (crc >>> 16) & 0xFF, crc >>> 24], at);
+	b.set(img.px, at + 16);
+}
+
+const samePixels = (x, y) => (x === y) || (!!x && !!y && x.w === y.w && x.h === y.h && x.px.length === y.px.length && x.px.every((v, i) => v === y.px[i]));
+
 export function decodeGeneral(b) {
 	const g = b.subarray(GENERAL, GENERAL + GENERAL_SIZE);
 	const kv = decodeArea(b).entries;
@@ -326,6 +382,8 @@ export function decodeGeneral(b) {
 		bootLine2: getName(b, BOOT_TEXT + 16, 16),
 		...Object.fromEntries(KEYS.map((row) => [row.name, getKey(kv, row)])),
 		...Object.fromEntries(RECORD_KEYS.map((row) => [row.name, getRecord(kv, row)])),
+		sideKeys: decodeSideKeys(b),
+		bootImage: decodeBootImage(b),
 	};
 }
 
@@ -341,6 +399,8 @@ export function encodeGeneral(s, b) {
 	if (was.privateHang !== s.privateHang) g[0x19] = s.privateHang & 0xFF;
 	if (was.bootLine1 !== s.bootLine1) putName(b, BOOT_TEXT, 16, s.bootLine1);
 	if (was.bootLine2 !== s.bootLine2) putName(b, BOOT_TEXT + 16, 16, s.bootLine2);
+	if (s.sideKeys && JSON.stringify(was.sideKeys) !== JSON.stringify(s.sideKeys)) encodeSideKeys(s.sideKeys, b);
+	if (s.bootImage !== undefined && !samePixels(was.bootImage, s.bootImage)) encodeBootImage(s.bootImage, b);
 	// the settings area only when one of its keys changed; an area of a newer version is never written (model.js
 	// validate() warns), nor is a value out of range (validate()'s error)
 	const vals = {};

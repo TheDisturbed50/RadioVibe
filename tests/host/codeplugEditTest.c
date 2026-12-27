@@ -737,6 +737,39 @@ static void test_quick_keys(void)
 	CHECK(sim_flash_data[EE + 0x7523] == 0xFF && sim_flash_data[EE + 0x7538] == 0xFF);	// nothing around them
 }
 
+// The boot picture (codeplug.h CODEPLUG_BOOT_IMAGE): valid only with its header, a size that fits and the pixels' CRC,
+// in an open-firmware codeplug; rows read back as written
+static void test_boot_image(void)
+{
+	uint16_t w = 0, h = 0, row[4];
+	fresh();
+	CHECK(!codeplug_boot_image(&w, &h));
+	uint16_t k[CODEPLUG_QUICK_KEYS] = { 0 };
+	CHECK(codeplug_set_quick_keys(k));	// an open-firmware codeplug from here
+	CHECK(!codeplug_boot_image(&w, &h));	// erased: none
+	uint8_t *p = &sim_flash_data[FL + CODEPLUG_BOOT_IMAGE];
+	uint8_t px[4 * 3 * 2];
+	for (unsigned i = 0; i < sizeof px; i++)
+		px[i] = (uint8_t)(i * 7u + 1u);
+	uint32_t crc = storage_crc32(0, px, sizeof px);
+	const uint8_t hdr[16] = { 'B', 'I', 'M', 'G', 4, 0, 3, 0, 1, 1, 0, 0, (uint8_t)crc, (uint8_t)(crc >> 8),
+				  (uint8_t)(crc >> 16), (uint8_t)(crc >> 24) };
+	memcpy(p, hdr, sizeof hdr);
+	memcpy(p + 16, px, sizeof px);
+	CHECK(codeplug_boot_image(&w, &h) && w == 4 && h == 3);
+	CHECK(codeplug_boot_image_row(2, 4, row) && memcmp(row, px + 16, 8) == 0);
+	p[16 + 5] ^= 1u;	// a pixel changed: the CRC refuses it
+	CHECK(!codeplug_boot_image(&w, &h));
+	p[16 + 5] ^= 1u;
+	p[8] = 2;		// a format this reader doesn't know
+	CHECK(!codeplug_boot_image(&w, &h));
+	p[8] = 1;
+	p[4] = 0xFF;		// 65535 x 3: past the room the picture has
+	p[5] = 0xFF;
+	CHECK(!codeplug_boot_image(&w, &h));
+	memset(p, 0xFF, 16 + sizeof px);
+}
+
 // Another firmware's codeplug where the open-firmware images go (codeplug-stock-tyt.md 2): pseudo-random bytes over
 // both images, clear of the settings, the journal and the calibration. Its first 16 channels are stock-style: in use,
 // valid BCD frequencies (438.5 MHz), UTF-16 names, which the radio reads as channels once the owner accepts them
@@ -877,6 +910,7 @@ int main(void)
 	test_aprs_path();
 #endif
 	test_quick_keys();
+	test_boot_image();
 #if CONFIG_DMR
 	test_first_contact();
 #endif

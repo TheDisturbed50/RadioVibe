@@ -482,6 +482,12 @@ SFR bytes (ours; the CPS doesn't know them and leaves them as read). The SFR fie
 
 The repeater's timeout is the channel TOT, or 180 s when the TOT is 0.
 
+The boot picture (RadioFoundry's; radios whose registry entry says `boot_image`, the codeplug editor's Radio tab):
+flash image 0x2000, a 16 byte header (`BIMG`, width and height as u16 LE, format 1 = RGB565, version 1, two bytes 0,
+the CRC-32 of the pixels as u32 LE), then the pixels row by row, RGB565 little endian, up to 160 x 128. A valid one is
+shown at power-on in place of the logo and boot text (`codeplug_boot_image`, `ui_draw_boot_image`); an erased header
+means none. Past the region qdmr transfers at flash image 0x0000-0x11A0, which stays as read.
+
 Channel banks in the flash image: banks 1-7 (channels 129-1024) start at flash image 0x7B1B0. Each bank is a 16 byte
 in-use bitmap followed by 128 channels of 56 bytes (0x1C10 bytes per bank), so channel n (n >= 129) is at
 0x7B1C0 + 16 x ((n-129) / 128) + 56 x (n-129). Bitmaps: bit (k % 8) of byte k / 8 marks the bank's channel k (0-based)

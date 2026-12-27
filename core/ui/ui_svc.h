@@ -575,6 +575,9 @@ typedef struct {
 } ui_event_t;
 // The owner's two boot screen lines from the codeplug (storage-cps); empty strings when there are none
 void ui_svc_boot_text(char line1[17], char line2[17]);
+// The codeplug's boot picture (codeplug_boot_image): its size, false with none; then its rows, w pixels each, RGB565
+bool ui_svc_boot_image(uint16_t *w, uint16_t *h);
+bool ui_svc_boot_image_row(uint16_t y, uint16_t w, uint16_t *px);
 // The codeplug's name fields (Settings > My radio): the radio name (8 characters; APRS takes its first word as the
 // callsign) and the two boot screen lines (16 each). Set is a storage job: false while another one is pending
 enum { UI_NAME_RADIO, UI_NAME_BOOT1, UI_NAME_BOOT2, UI_NAME_YSF_CALL, UI_NAME_COUNT };	// YSF_CALL: CONFIG_YSF

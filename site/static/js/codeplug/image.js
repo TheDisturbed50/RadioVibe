@@ -21,6 +21,11 @@ export const REGIONS = [
 export const SETTINGS_AREA = [EE + 0x0E000, EE + 0x0F000];
 // What the Codeplug Editor reads from and writes to a radio: qdmr's ranges and the settings area, in address order
 export const EDITOR_REGIONS = [...REGIONS, SETTINGS_AREA].sort((x, y) => x[0] - y[0]);
+// The boot picture (open-firmware-cps.md 7.1, flash image 0x2000): a 16 byte header and up to 160 x 128 RGB565 pixels.
+// Read and written only for a radio that shows one (radios.json boot_image)
+export const BOOT_IMAGE = [FL + 0x02000, FL + 0x02000 + 16 + 160 * 128 * 2];
+// The regions for a radio (null: the editor's own)
+export const regionsFor = (radio) => (radio?.boot_image ? [...EDITOR_REGIONS, BOOT_IMAGE].sort((x, y) => x[0] - y[0]) : EDITOR_REGIONS);
 // The DMR ID database header (7.5; format C's is 32 bytes, iddb-compact.md 3.1): enough to tell whether one is there,
 // its format and how big it is
 export const IDDB_HEADER = [FL + 0x30000, FL + 0x30020];

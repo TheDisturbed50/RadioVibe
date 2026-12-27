@@ -40,6 +40,9 @@ typedef struct {
 	// bpp 4 instead of flush: the same with the palette, 16 RGB565 colors the indexes stand for
 	void (*flush_indexed)(const void *fb, const uint16_t *palette, uint16_t y0, uint16_t y1);
 	void (*set_backlight)(uint8_t percent);
+	// Optional, for a picture past the frame buffer's colors (a bpp 4 board's boot picture): a w x h rectangle of RGB565
+	// pixels (native order, row by row) at panel x, y, straight to the panel. The next flush covers it again
+	void (*draw_rgb565)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px);
 	// Optional: the keypad's backlight, switched with the display's (on only while it is at the set brightness)
 	void (*set_key_light)(bool on);
 	// Optional, for the backlight tests (Settings > Advanced > Backlight tests, CONFIG_BACKLIGHT_TEST): the board's

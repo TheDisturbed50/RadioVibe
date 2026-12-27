@@ -15,6 +15,8 @@
 // What each package provides, ORed; a package defines its own ui_svc_feat_* when it connects its calls
 WEAK uint32_t ui_svc_feat_voice(void) { return 0; }
 WEAK void ui_svc_boot_text(char line1[17], char line2[17]) { line1[0] = line2[0] = '\0'; }
+WEAK bool ui_svc_boot_image(uint16_t *w, uint16_t *h) { (void)w; (void)h; return false; }
+WEAK bool ui_svc_boot_image_row(uint16_t y, uint16_t w, uint16_t *px) { (void)y; (void)w; (void)px; return false; }
 WEAK void ui_svc_name_get(uint8_t which, char out[17]) { (void)which; out[0] = '\0'; }
 WEAK bool ui_svc_name_set(uint8_t which, const char *text) { (void)which; (void)text; return false; }
 WEAK uint32_t ui_svc_feat_data(void) { return 0; }
