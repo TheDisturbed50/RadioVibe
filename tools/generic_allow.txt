@@ -155,3 +155,6 @@ site/radiovibe/firmware.js RadioVibe's web tools are the HA2's own (its update m
 site/radiovibe/index.html RadioVibe's web tools are the HA2's own
 site/radiovibe/ymodem.js the HA2 vendor bootloader's update mode
 tools/radiovibe_web.py builds RadioVibe's web tools, which are the HA2's own
+tests/host/ha2FlashTest.c the HA2 board's storage test: it runs boards/ha2/flash_ha2.c itself
+tests/host/ha2flash/FreeRTOS.h the HA2 storage test's stand-in header
+tests/host/ha2flash/task.h the HA2 storage test's stand-in header
