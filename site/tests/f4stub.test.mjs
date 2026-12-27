@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 import { crc32, equal, fromHex, toHex } from "../static/js/flasher/bytes.js";
 import { FakeRadio, simulation, randomBytes, rng } from "../static/js/flasher/fake.js";
-import { F4Stub, f4Image, f4StubHeader, gd32Sectors, at32Sectors, HDR, APP_BASE, GD32_MAGIC, AT32_MAGIC, MEM_SPI, OP, TARGETS, registerShort, withCodec } from "../static/js/flasher/f4stub.js";
+import { F4Stub, f4Image, f4StubHeader, gd32Sectors, at32Sectors, a4Sectors, HDR, APP_BASE, GD32_MAGIC, AT32_MAGIC, A4_MAGIC, sramStackOk, MEM_SPI, OP, TARGETS, registerShort, withCodec } from "../static/js/flasher/f4stub.js";
 import { codecSegments, describedCodec, readCodec } from "../static/js/flasher/codecsave.js";
 import { OK, Stub, StubError, UncommittedError, keepWriting } from "../static/js/flasher/stub.js";
 import { CableError, Link, probe } from "../static/js/flasher/link.js";
@@ -850,11 +850,12 @@ test("protected regions: an SPI restore keeps the radio's bytes there, erases an
 });
 
 
-// ---- the GD32F30x and AT32F43x stubs (docs/spec/stub-gd32f30x.md, stub-at32f43x.md): the same driver with each
+// ---- the GD32F30x, AT32F43x and AT32F403A stubs (docs/spec/stub-gd32f30x.md, stub-at32f43x.md, stub-at32f403a.md): the same driver with each
 // target's name, magic, sectors and 8 byte record. pfx: their headers' prefix; other: the other such target
 const SHORT = [
 	{ key: "gd32f30x", pfx: "GD32", header: "stub/gd32f30x/gd32stub_header.h", defs: "stub/gd32f30x/gd32stub.h", sectors: gd32Sectors, magic: GD32_MAGIC, other: "at32f43x" },
 	{ key: "at32f43x", pfx: "AT32", header: "stub/at32f43x/at32stub_header.h", defs: "stub/at32f43x/at32stub.h", sectors: at32Sectors, magic: AT32_MAGIC, other: "gd32f30x" },
+	{ key: "at32f403a", pfx: "A4", header: "stub/at32f403a/a4stub_header.h", defs: "stub/at32f403a/a4stub.h", sectors: a4Sectors, magic: A4_MAGIC, other: "at32f43x" },
 ];
 const boardsOf = (key) => Object.keys(fb.f4stub.boards).filter((id) => fb.f4stub.boards[id].target === key);
 
@@ -1076,4 +1077,20 @@ test("a rerun that finds every sector in place ends the install: the commit chec
 	assert.equal(s.planned, null, "the next install plans afresh");
 	assert.equal(s.mayBeIncomplete(), false);
 	assert.ok(logs.some((m) => /already holds this build/.test(m)), logs.join("\n"));
+});
+
+test("AT32F403A: the HA2's stack top above the first 128 KB of SRAM is a RAM stack pointer there, not elsewhere", async () => {
+	assert.ok(sramStackOk("at32f403a", 0x2002AE88));
+	assert.ok(!sramStackOk("at32f403a", 0x20038004) && !sramStackOk("at32f403a", 0x2002AE8A) && !sramStackOk("at32f403a", 0x08004000));
+	assert.ok(!sramStackOk("stm32f4", 0x2002AE88) && sramStackOk("stm32f4", 0x2001FFFC));
+	const b = fb.f4stub.boards.ha2;
+	const flash = randomBytes(rng(9), 0x100000);
+	const sim = new ShortSim(flash, SHORT.find((x) => x.key === "at32f403a"));
+	const s = new F4Stub(sim, { log: quiet, board: b });
+	await s.hello();
+	await s.configure();
+	const img = app(6, 0x20000);
+	img.set([0x88, 0xAE, 0x02, 0x20], 0);
+	const r = await s.writeImage(b.owned, [[b.app_base, img]]);
+	assert.ok(r.written > 0 && equal(flash.subarray(b.app_base - 0x08000000, b.app_base - 0x08000000 + img.length), img));
 });

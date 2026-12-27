@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // The Cortex-M flash stubs over WebSerial (the STM32F4 stub, docs/spec/stub-stm32f4.md, the GD32F30x stub,
-// stub-gd32f30x.md, and the AT32F43x stub, stub-at32f43x.md; one protocol engine, stub/common): updating a radio that already runs RadioFoundry without its
+// stub-gd32f30x.md, the AT32F43x stub, stub-at32f43x.md, and the AT32F403A stub, stub-at32f403a.md; one protocol engine, stub/common): updating a radio that already runs RadioFoundry without its
 // bootloader, ported from stub/f4stub.py (its protocol, its write order, its checks). A running RadioFoundry built with
 // CONFIG_STUB_ENTRY=y takes the stub over its debug link and jumps to it; the stub then reads and writes the internal
 // flash from the application base up (and on the STM32F4 the SPI flash). The bootloader's sectors are never written, so
@@ -27,6 +27,15 @@ export const BLOCK = 4096, FLASH_BASE = 0x08000000, APP_BASE = 0x0800C000, STUB_
 export const F4_MAGIC = 0x46345342;	// 'F4SB': ERASE, XERASE and RESET carry it (the STM32F4 stub)
 export const GD32_MAGIC = 0x47445342, GD32_SECTOR = 0x1000, GD32_SECTORS = 768;	// 'GDSB'; the GD32F30x stub's 4 KB sectors, up to 3 MB
 export const AT32_MAGIC = 0x41545342, AT32_SECTOR = 0x1000, AT32_SECTORS = 1008;	// 'ATSB'; the AT32F43x stub's 4 KB sectors, up to 4032 KB
+export const A4_MAGIC = 0x41345342, A4_SECTOR = 0x1000, A4_SECTORS = 256;	// 'A4SB'; the AT32F403A stub's 4 KB logical sectors (two 2 KB each), up to 1 MB
+// The SRAM end of a target whose parts run with more than the first 128 KB (stub/f4stub.py SRAM_END): the AT32F403A
+// has 224 KB once its option byte says so, as the HA2's vendor bootloader sets it up (stack top 0x2002AE88)
+export const SRAM_END = { at32f403a: 0x20038000 };
+// An initial stack pointer the target's bootloader would start (stub/f4stub.py sram_stack_ok)
+export function sramStackOk(target, sp) {
+	if (target in SRAM_END) return sp > 0x20000000 && sp <= SRAM_END[target] && sp % 4 === 0;
+	return ((sp & 0x2FFE0000) >>> 0) === 0x20000000;
+}
 export const MEM_INTERNAL = 0, MEM_SPI = 1;
 export const OP = { HELLO: 0x01, PEEK: 0x02, SUMS: 0x07, READ: 0x09, RESET: 0x0D, ERASE: 0x10, PROGRAM: 0x11, XERASE: 0x12, XPROGRAM: 0x13, CONFIG: 0x14, SREAD: 0x15 };
 export const BADARG = 0x0D, REFUSED = 0x0F, NOCONFIG = 0x11;
@@ -98,6 +107,14 @@ export function at32Sectors(flashKb = 1024) {
 	return out;
 }
 
+// [{index, addr, size}] the AT32F403A stub's engine sees: 4 KB sectors (two 2 KB sectors each) over the flash it reports
+// (docs/spec/stub-at32f403a.md 2)
+export function a4Sectors(flashKb = 1024) {
+	const out = [];
+	for (let i = 0; i < Math.min(flashKb * 1024 / A4_SECTOR, A4_SECTORS); i++) out.push({ index: i, addr: FLASH_BASE + i * A4_SECTOR, size: A4_SECTOR });
+	return out;
+}
+
 // The targets (stub/f4stub.py TARGETS): HELLO's name, the ERASE / RESET magic, the header's magic and the first header
 // version that may feed the watchdog, the first protocol with CONFIG, the flash map, the watchdog the stub feeds, the
 // program unit (PROGRAM's alignment and length in bytes, and what the install's commit writes)
@@ -105,6 +122,8 @@ export const TARGETS = {
 	stm32f4: { key: "stm32f4", label: "STM32F4", hello: "F4STUB", magic: F4_MAGIC, hdrMagic: 0x48533446, hdrMinVersion: 3, configVersion: CONFIG_VERSION, sectors: f405Sectors, watchdog: "IWDG", unit: 4 },
 	gd32f30x: { key: "gd32f30x", label: "GD32F30x", hello: "GDSTUB", magic: GD32_MAGIC, hdrMagic: 0x48534447, hdrMinVersion: 1, configVersion: 1, sectors: gd32Sectors, watchdog: "FWDGT", unit: 4 },
 	at32f43x: { key: "at32f43x", label: "AT32F43x", hello: "ATSTUB", magic: AT32_MAGIC, hdrMagic: 0x48535441, hdrMinVersion: 1, configVersion: 1, sectors: at32Sectors, watchdog: "WDT", unit: 4 },
+	// talks on the firmware's host link USART (the HA2's programming cable), not USB
+	at32f403a: { key: "at32f403a", label: "AT32F403A", hello: "A4STUB", magic: A4_MAGIC, hdrMagic: 0x48533441, hdrMinVersion: 1, configVersion: 1, sectors: a4Sectors, watchdog: "WDT", unit: 4 },
 };
 
 // Whether the chip's flash size register (the loader's HELLO, the debug link's INFO_CHIP: the same register) reads less
@@ -519,7 +538,7 @@ export class F4Stub extends Stub {
 		}
 		if (!segs.length || segs[0][0] !== this.appBase || segs[0][1].length < 8) throw refusal(`the image must start at ${hex8(this.appBase)} with the vector table`);
 		const sp = (segs[0][1][0] | (segs[0][1][1] << 8) | (segs[0][1][2] << 16) | (segs[0][1][3] << 24)) >>> 0;
-		if ((sp & 0x2FFE0000) >>> 0 !== 0x20000000) throw refusal(`the image's first word ${hex8(sp)} is not a RAM stack pointer: the bootloader would not start it`);
+		if (!sramStackOk(this.t.key, sp)) throw refusal(`the image's first word ${hex8(sp)} is not a RAM stack pointer: the bootloader would not start it`);
 		const sectors = [], changed = [];
 		for (const sec of this.sectors()) {
 			const end = sec.addr + sec.size;
