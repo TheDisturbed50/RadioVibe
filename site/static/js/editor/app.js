@@ -471,7 +471,7 @@ function radioTab() {
 			return h("div", { class: "form-row" }, h("label", { for: sel.id }, `${names[k]} · ${t(`editor.keys.${slot}`)}`), sel);
 		};
 		return [h("h3", {}, t("editor.keys.title")), h("p", { class: "small muted" }, t("editor.keys.help")),
-			h("div", { class: "form-grid ed-radio-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)]))];
+			h("div", { class: "form-grid ed-radio-form keys-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)]))];
 	};
 	// The boot picture (records.js decodeBootImage): the radio shows it in place of its logo at power-on. A picture
 	// picked is cropped to fill the panel and kept as RGB565

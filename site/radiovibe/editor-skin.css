@@ -104,3 +104,5 @@ html:root[data-theme="vapor"] .ed-tabs button[aria-selected="true"] .ed-count { 
 .boot-preview { width: 320px; height: 256px; image-rendering: pixelated; border-top: 2px solid var(--rv-lo); border-left: 2px solid var(--rv-lo);
 	border-right: 2px solid var(--rv-hi); border-bottom: 2px solid var(--rv-hi); background: #000; }
 .boot-actions { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+/* the side keys: a key a row, its press and its long press side by side */
+.keys-form { grid-template-columns: repeat(2, minmax(0, 320px)); }
