@@ -12,6 +12,7 @@
 #include "pins.h"
 #include "mcu_io.h"
 #include "hal_time.h"
+#include "hal_watchdog.h"
 #include <stdio.h>
 #include "FreeRTOS.h"
 #include "task.h"
@@ -209,14 +210,23 @@ void board_init(void)
 	ha2_power.init();	// the backlight's timer before the display turns it on
 	// The first start on this radio: the storage area still holds what the stock firmware left there (flash_ha2.c).
 	// Erasing it takes several seconds, so the panel says so
+	// An update from bringup 32 or older: the storage moves to the top of the flash first (flash_ha2.c), the settings
+	// and codeplug with it; if that fails the old copy is still whole, and the next start tries again
 	if (!ha2_flash_formatted()) {
+		bool move = ha2_flash_old_layout();
 		ha2_display.init();
 		ha2_backlight(100);
-		ha2_display_text(2, "RadioVibe: first start", 0xFFE0u);
-		ha2_display_text(4, "Preparing storage...", 0xFFFFu);
-		bool ok = ha2_flash_format(format_progress);
-		ha2_display_text(8, ok ? "Done" : "Storage set-up failed", ok ? 0x07E0u : 0xF800u);
+		ha2_display_text(2, move ? "RadioVibe: update" : "RadioVibe: first start", 0xFFE0u);
+		ha2_display_text(4, move ? "Moving storage..." : "Preparing storage...", 0xFFFFu);
+		bool ok = move ? ha2_flash_migrate(format_progress) : ha2_flash_format(format_progress);
+		ha2_display_text(8, ok ? "Done" : move ? "Move failed: restart" : "Storage set-up failed", ok ? 0x07E0u : 0xF800u);
 		hal_delay_ms(ok ? 500 : 3000);
+		if (!ok && move) {
+			for (;;) {	// the core must not start on half-moved storage: the old copy waits for the next start
+				hal_watchdog_feed();
+				hal_delay_ms(100);
+			}
+		}
 	}
 	(void)ha2_flash.init();
 	ha2_powercal_load();	// the factory power calibration, before any transmission (no task uses the EEPROM yet)

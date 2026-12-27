@@ -222,6 +222,9 @@ static const char features[] =
 #if CONFIG_DEBUGLINK
 	"DEBUGLINK,"
 #endif
+#ifdef BOARD_FEATURES
+	BOARD_FEATURES		// the board's own words (its board.mk), each with its comma
+#endif
 	"HOSTLINK";	// both listeners run on the host link (USB CDC or a UART)
 
 // P25, NXDN and YSF run where the board's air interface carries them: the Codeplug Editor offers their channels only

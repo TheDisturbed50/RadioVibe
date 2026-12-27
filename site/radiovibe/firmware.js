@@ -11,7 +11,7 @@
 import { SerialStream, Link, probe } from "../static/js/flasher/link.js";
 import { F4Stub, f4Image, f4StubEntry } from "../static/js/flasher/f4stub.js";
 import { keepWriting } from "../static/js/flasher/stub.js";
-import { checkImage, flashHA2, BLOCK } from "./ymodem.js";
+import { checkImage, flashHA2, BLOCK, OLD_MAX } from "./ymodem.js";
 
 const $ = (id) => document.getElementById(id);
 const THEMES = ["vapor", "desktop95", "xp", "pager"];
@@ -55,8 +55,15 @@ function setMode(m) {
 	$("how-live").hidden = m !== "live";
 	$("how-boot").hidden = m !== "boot";
 	$("reboot-row").hidden = m !== "boot";
+	bigRow();
 	$("radio").hidden = true;
 }
+// An image past 0x08050000 runs into where bringup 32 and older keep the settings and codeplug: it goes only to a radio
+// that has moved them to the top of the flash (bringup 33's first start). Running RadioVibe says so (features
+// STORE_TOP); in update mode nothing answers, so the person says it
+const big = () => S.img != null && S.img.length > OLD_MAX;
+const STORE_WHY = "this file is larger than 304 KB, and on a radio still running bringup 32 or older it would overwrite the settings and codeplug. Install bringup 33 first (it moves them up on its first start), then this file";
+function bigRow() { $("moved-row").hidden = !(S.mode === "boot" && big()); }
 $("tab-live").addEventListener("click", () => setMode("live"));
 $("tab-boot").addEventListener("click", () => setMode("boot"));
 
@@ -72,6 +79,7 @@ $("file").addEventListener("change", async (e) => {
 		const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), (b) => b.toString(16).padStart(2, "0")).join("");
 		$("info").className = "ok";
 		$("info").textContent = `${f.name}: ${data.length} bytes, SP 0x${v.sp.toString(16)}, reset 0x${v.reset.toString(16)}`;
+		bigRow();
 		log(`file ${f.name}, sha256 ${sha}`);
 	} catch (err) {
 		$("info").className = "err";
@@ -125,6 +133,8 @@ async function liveUpdate() {
 		showRadio(p);
 		log(`radio: ${p.board}, firmware ${p.git || "?"}`);
 		if (!HA2_NAMES.includes(p.board)) throw new Error(`this radio says it is a ${p.board}, not an HA2: nothing was written`);
+		if (big() && !String(p.features || "").split(",").includes("STORE_TOP"))
+			throw new Error(`${STORE_WHY}. Nothing was written`);
 		stub = new F4Stub(s, { log, reopen: async () => (s = await SerialStream.open(S.port, 115200)), board });
 		progress(0, 1, "handing over to the loader ...");
 		await stub.enterFromRFoundry(f4Image(stubJson, stub.t.key), (d, n) => progress(d, n, `sending the loader: ${d} / ${n} bytes`), { entry: f4StubEntry(stubJson, stub.t.key).run });
@@ -154,6 +164,7 @@ async function liveUpdate() {
 
 // Update mode: the vendor bootloader's YMODEM download
 async function bootUpdate() {
+	if (big() && !$("moved").checked) throw new Error(`${STORE_WHY}. If it already runs bringup 33 or later, tick the box above. Nothing was written`);
 	await S.port.open({ baudRate: 115200, dataBits: 8, parity: "none", stopBits: 1, flowControl: "none", bufferSize: 4096 });
 	try {
 		try { await S.port.setSignals({ dataTerminalReady: false, requestToSend: true }); } catch (e) { log("note: could not set RTS/DTR"); }

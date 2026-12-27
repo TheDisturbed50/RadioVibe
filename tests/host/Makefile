@@ -661,6 +661,15 @@ TESTS   += boardBandTest
 boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
 
+# The HA2's storage (boards/ha2/flash_ha2.c) on a simulated chip mapped where the MCU has its flash: the parts kept,
+# the format, and the move from bringup 32's layout, power cuts included (x86-64 Linux; it skips where it can't map)
+run: run-ha2-flash
+run-ha2-flash: ha2FlashTest
+	./ha2FlashTest
+.PHONY: run-ha2-flash
+ha2FlashTest: ha2FlashTest.c $(ROOT)/boards/ha2/flash_ha2.c $(wildcard ha2flash/*.h)
+	$(CC) $(CFLAGS) -Wno-int-to-pointer-cast -no-pie -Iha2flash -I$(ROOT)/hal -I$(ROOT)/boards/ha2 -o $@ ha2FlashTest.c
+
 run: run-core
 run-core: radioCoreTest radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAir radioCoreTestAirModemVoice radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest miclevelTest resampleTest \
           adcPcmTest sampleTapTest lineTapTest rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest radioCoreTestYsfAprs

@@ -28,7 +28,9 @@ SOH, STX, EOT, ACK, NAK, CAN, CRC_REQ = 0x01, 0x02, 0x04, 0x06, 0x15, 0x18, 0x43
 BAUD = 115200
 APP_BASE = 0x08004000
 FLASH_END = 0x08100000		# AT32F403AVG: 1 MB
-APP_MAX = FLASH_END - APP_BASE
+APP_END = 0x080B5000		# RadioVibe's storage is the top 300 KB (boards/ha2/flash_ha2.c, since bringup 33)
+APP_MAX = APP_END - APP_BASE
+OLD_MAX = 0x08050000 - APP_BASE	# below bringup 32's storage: larger goes only to a radio that moved it (--storage-moved)
 SRAM_LO, SRAM_HI = 0x20000000, 0x20038000	# up to the 224 KB SRAM option
 SELECT, LEAVE = b"1111", b"4444"
 BLOCK = 1024
@@ -419,6 +421,8 @@ def main():
     ap.add_argument("--port", help="the programming cable's serial port (COM5, /dev/ttyUSB0)")
     ap.add_argument("--no-reboot", action="store_true", help="stay in the bootloader after writing")
     ap.add_argument("--dry-run", action="store_true", help="check the image and stop")
+    ap.add_argument("--storage-moved", action="store_true",
+                    help="the radio already runs bringup 33 or later: an image over 304 KB may be written")
     ap.add_argument("--selftest", action="store_true", help="run against a simulated bootloader")
     a = ap.parse_args()
     if a.selftest:
@@ -433,6 +437,10 @@ def main():
         print("refused:", e, file=sys.stderr)
         return 2
     print("%s: %d bytes, %d blocks, SP 0x%08X, reset 0x%08X" % (a.image, len(img), (len(img) + BLOCK - 1) // BLOCK, sp, reset))
+    if len(img) > OLD_MAX and not a.storage_moved:
+        print("refused: the image is over 304 KB and would overwrite the settings and codeplug of a radio on bringup 32 "
+              "or older. Install bringup 33 first; if the radio already runs it, add --storage-moved", file=sys.stderr)
+        return 2
     if a.dry_run:
         return 0
     if not a.port:

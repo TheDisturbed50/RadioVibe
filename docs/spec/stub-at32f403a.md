@@ -40,6 +40,6 @@ request and reply, so nothing arrives while the stub erases or programs.
 
 The engine never erases or programs below the record's application base (the HA2's 16 KB vendor bootloader) and holds
 the application's first word back until everything else verifies. The host refuses the board's `[[flash.protect]]`
-regions before sending: on the HA2 the bootloader and the settings and codeplug area from 0x08050000. The vendor
+regions before sending: on the HA2 the bootloader and the settings and codeplug storage from 0x080B5000 (the top 300 KB, since bringup 33; 0x08050000 before). The vendor
 bootloader's update mode (PTT + side key 1 at power-on, `tools/ha2_ymodem.py`) stays the way back after an install cut
 short with the radio switched off; while the radio is on, the same command again attaches to the stub and carries on.

@@ -14,6 +14,9 @@ BOARD_DIRS := boards/ha2 drivers/display/st7735 drivers/input/quadrature drivers
 # The GNSS receiver talks at 115200: 11.5 bytes/ms, so its receive ring holds 90 ms (drivers/gps/gps_rx/gps_rx.h)
 MCU_DEFS   += -DGPS_RX_RING=1024u
 MCU_DEFS   += -DGFX_INDEXED=1 -DGFX_FB_BYTES=10240u -DGFX_MAX_ROWS=128u
+# The storage at the top of the flash (flash_ha2.c, since bringup 33): said in the features on the debug link, so the
+# web tool writes an image past 0x08050000 only to a radio that has moved its storage out of the way
+MCU_DEFS   += -DBOARD_FEATURES='"STORE_TOP,"'
 # Bring-up: the boot report on the panel before the splash (bootreport_ha2.c): the reset flags and the kept crash record
 HA2_BOOT_REPORT ?= 1
 MCU_DEFS   += -DHA2_BOOT_REPORT=$(HA2_BOOT_REPORT)

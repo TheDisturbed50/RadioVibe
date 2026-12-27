@@ -29,6 +29,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+OLD_MAX = 0x08050000 - 0x08004000	# the most that fits below bringup 32's storage (boards/ha2/memory.ld)
 
 
 def find(name):
@@ -135,6 +136,15 @@ def main():
     ok = True
     with open(os.path.join(out, "report.txt"), "w", encoding="utf-8") as log:
         log.write("RadioVibe HA2 report %s\nport %s\n" % (stamp, a.port))
+        if not a.report_only and os.path.getsize(a.image) > OLD_MAX:
+            # Past 0x08050000: where bringup 32 and older keep the settings and codeplug. Only a radio that moved them
+            # to the top of the flash (bringup 33's first start) says STORE_TOP in its features
+            r = subprocess.run(debug + ["version"], capture_output=True, text=True, timeout=30)
+            if "STORE_TOP" not in r.stdout:
+                print("Refused: %s is larger than 304 KB, and this radio hasn't moved its storage out of the way (it "
+                      "runs bringup 32 or older, or didn't answer). Install bringup 33 first, then this file. Nothing "
+                      "was written." % os.path.basename(a.image))
+                return 2
         if not a.report_only:
             log.write("image %s (%d bytes)\n" % (os.path.basename(a.image), os.path.getsize(a.image)))
             print("Installing %s over %s (the radio stays on; about a minute)..." % (os.path.basename(a.image), a.port))

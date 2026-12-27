@@ -2,7 +2,7 @@
 /* Copyright (c) 2026 The RadioVibe Authors */
 /* Ailunce (Retevis) HA2, AT32F403AVGT7: 1 MB flash, SRAM 224 KB (the EOPB0 option the stock firmware runs with: its
  * initial stack pointer is 0x2002AE88). The vendor bootloader holds 0x08000000..0x08003FFF and starts the image at
- * 0x08004000 (board.mk APP_BASE). The image may run to 0x08050000; the data area follows (flash_ha2.c).
+ * 0x08004000 (board.mk APP_BASE). The image may run to 0x080B5000 (708 KB); the storage is the top 300 KB (flash_ha2.c).
  * The initial stack pointer in the vector table is the stock image's own, 0x2002AE88: the bootloader's update mode
  * writes and starts images whose first word is that, and whether it checks the word isn't known, so this image keeps
  * it. RAM ends there; the 20 KB above KEPT stay unused until the bootloader is known not to care.
@@ -10,8 +10,10 @@
 
 MEMORY
 {
-	/* The application ends at 0x08050000 (320 KB): the flash above it is RadioVibe's data area (flash_ha2.c) */
-	FLASH  (rx)  : ORIGIN = __app_start, LENGTH = 0x08050000 - __app_start
+	/* The application ends at 0x080B5000: the flash above it is RadioVibe's storage (flash_ha2.c). Bringup 32 and
+	 * older kept it from 0x08050000: an image past that is installed only once a radio has moved it (bringup 33's
+	 * first start), which the radio says on the debug link (features STORE_TOP) */
+	FLASH  (rx)  : ORIGIN = __app_start, LENGTH = 0x080B5000 - __app_start
 	RAM    (xrw) : ORIGIN = 0x20000000, LENGTH = 0x2AE88
 	/* The crash record and the restart cause's words, kept across a reset (platform/at32f403a/common.ld) */
 	KEPT   (rw)  : ORIGIN = 0x20000000 + 0x2AE88, LENGTH = 272

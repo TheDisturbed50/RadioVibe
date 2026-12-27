@@ -55,6 +55,9 @@ void ha2_display_text(unsigned row, const char *s, uint16_t fg);
 extern hal_flash_t ha2_flash;
 bool ha2_flash_formatted(void);
 bool ha2_flash_format(void (*progress)(uint8_t percent));
+// Bringup 32 and older's storage (the whole area at 0x08050000) is there to move up (flash_ha2.c)
+bool ha2_flash_old_layout(void);
+bool ha2_flash_migrate(void (*progress)(uint8_t percent));
 void ha2_boot_report(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px));
 // The stock EEPROM, read only (eeprom_ha2.c); the device address that answered, 0 before the first read, 0xFF none
 bool ha2_eeprom_read(uint32_t addr, void *buf, uint32_t len);
