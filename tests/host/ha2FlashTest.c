@@ -103,6 +103,13 @@ int main(void)
 	CHECK(er(0x9B000) && FL[0xEB000] == 0xFF, "erased there");
 	CHECK(!er(0x9B800), "an erase off a 4 KB unit: refused");
 	CHECK(!rd(0xAFFF0, b, 32), "past the area: refused");
+	// Satellite tracking's TLE store (map.satellite_addr): three 4 KB banks inside the first part, clear of the mark
+	CHECK(map.satellite_addr >= 0x1A000u && map.satellite_addr + map.satellite_size <= MARK_OFF &&
+	      map.satellite_size >= 3u * ERASE_UNIT, "the TLE store between the journal and the mark");
+	CHECK(er(map.satellite_addr + 0x2000u), "a TLE bank erased");
+	b[0] = 0x5C;
+	CHECK(wr(map.satellite_addr + 0x2000u, b, 1) && FL[0xCB000 + map.satellite_addr + 0x2000u] == 0x5C,
+	      "a TLE bank in the first part's flash, which the move carries");
 
 	// The move from bringup 32: everything carried over, the old copy kept until something is written over it
 	old_layout();

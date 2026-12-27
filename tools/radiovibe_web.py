@@ -3,11 +3,13 @@
 # Copyright (c) 2026 The RadioVibe Authors
 """radiovibe_web: build RadioVibe's web tools for the HA2, a folder to run on the user's own computer.
 
-Two pages over the programming cable (Web Serial, Chrome or Edge):
+Three pages over the programming cable (Web Serial, Chrome or Edge):
   index.html           Firmware: a live update of a radio running RadioVibe (the AT32F403A loader, no key
                        combination), or the vendor bootloader's update mode (PTT + PF1 at power-on)
   codeplug/index.html  Codeplug: RadioFoundry's Codeplug Editor (channels, zones, contacts, APRS, settings), read from
                        and written to the radio, or to a file
+  tools/satellite/index.html  Satellites: RadioFoundry's TLE loader: today's AMSAT bulletin (fetched by the launcher,
+                       /api/amsat-tle) or a file, the satellites picked, their orbits and frequencies sent to the radio
 
 Both come from RadioFoundry's web site (site/), built here and cut down to the HA2: its scripts, its data and the
 editor's page, with RadioVibe's header and colors (site/radiovibe/). Web Serial needs a page served from localhost or
@@ -40,6 +42,7 @@ import http.server
 import os
 import socket
 import sys
+import urllib.request
 import webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,6 +56,25 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")       # a new bundle is used as soon as it is unpacked
         super().end_headers()
+
+    def do_GET(self):
+        # The Satellites page's AMSAT button: today's TLE bulletin, fetched here (the page can't reach amsat.org itself)
+        if self.path.partition("?")[0] != "/api/amsat-tle":
+            return super().do_GET()
+        try:
+            request = urllib.request.Request("https://www.amsat.org/tle/daily-bulletin.txt",
+                                             headers={"Accept": "text/plain", "User-Agent": "RadioVibe Web TLE loader"})
+            with urllib.request.urlopen(request, timeout=20) as response:
+                body = response.read(1000001)
+            if len(body) > 1000000:
+                return self.send_error(502, "AMSAT bulletin exceeds the size limit")
+        except Exception:
+            return self.send_error(502, "AMSAT bulletin is unavailable (no internet connection?)")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def log_message(self, *a):
         pass
@@ -91,19 +113,25 @@ def build_site(out):
     Site(out, "https://github.com/radiofoundry/radiofoundry", "main").build()
 
 
+PAGES = {"codeplug": ("../", "Channels, zones, APRS and settings for the Ailunce HA2, read from and written to the radio or a file."),
+         "satellite": ("../../", "Satellite tracking for the Ailunce HA2: pick the FM satellites to follow and send their orbits "
+                                 "(TLEs) and frequencies to the radio. Then on the radio: Tools > Satellite.")}
+
+
 def header(mark, current):
-    """RadioVibe's header for the editor page, as the firmware page's first window: the title bar with the theme switch,
-    then the mark, the name, a line and the two pages"""
+    """RadioVibe's header for a page from the site, as the firmware page's first window: the title bar with the theme
+    switch, then the mark, the name, a line and the pages"""
+    up, line = PAGES[current]
     def link(href, text, page):
-        return '<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if page == current else "", text)
+        return '<a href="%s"%s>%s</a>' % (up + href, ' aria-current="page"' if page == current else "", text)
     themes = "".join('<input type="radio" name="rv-theme" id="rv-th-%s" value="%s"><label for="rv-th-%s">%s</label>' % (v, v, v, t)
                      for v, t in (("vapor", "Vapor"), ("desktop95", "Desktop 95"), ("xp", "Desktop XP"), ("pager", "Pager")))
     return ('<div class="win rv-top"><div class="bar"><span>RadioVibe - HA2</span>'
             '<fieldset class="rv-theme"><legend>Theme</legend>%s</fieldset></div>'
-            '<div class="body"><a class="rv-brand" href="../index.html">%s<b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a>'
-            '<p>Channels, zones, APRS and settings for the Ailunce HA2, read from and written to the radio or a file.</p>'
-            '<nav class="rv-nav" aria-label="Pages">%s%s</nav></div></div>'
-            % (themes, mark, link("../index.html", "Firmware", "firmware"), link("index.html", "Codeplug", "codeplug")))
+            '<div class="body"><a class="rv-brand" href="%sindex.html">%s<b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a>'
+            '<p>%s</p><nav class="rv-nav" aria-label="Pages">%s%s%s</nav></div></div>'
+            % (themes, up, mark, line, link("index.html", "Firmware", "firmware"), link("codeplug/index.html", "Codeplug", "codeplug"),
+               link("tools/satellite/index.html", "Satellites", "satellite")))
 
 
 THEME_SCRIPT = ('<script>try{var t=localStorage.getItem("radiovibe-theme");document.documentElement.dataset.theme='
@@ -116,23 +144,31 @@ try{localStorage.setItem("radiovibe-theme",e.target.value)}catch(x){}});}})();
 </script>'''
 
 
-def editor_page(html, mark):
-    """The site's Codeplug Editor page with RadioVibe's header, colors and theme, and nothing that leads elsewhere"""
-    html = re.sub(r"<title>.*?</title>", "<title>RadioVibe - Codeplug (HA2)</title>", html, count=1, flags=re.S)
+def skin_page(html, mark, current, title, credit):
+    """A page of the site with RadioVibe's header, colors and theme, and nothing that leads elsewhere"""
+    html = re.sub(r"<title>.*?</title>", "<title>RadioVibe - %s (HA2)</title>" % title, html, count=1, flags=re.S)
     html = re.sub(r'<script>try\{var t=localStorage\.getItem\("rfoundry-theme"\).*?</script>', THEME_SCRIPT, html, count=1, flags=re.S)
     html = re.sub(r"<header class=\"site-header\">.*?</header>", "", html, count=1, flags=re.S)
-    html = html.replace('<main id="main">', '<main id="main">\n' + header(mark, "codeplug"), 1)
-    # the editor in a window, as the firmware page's sections
-    html = re.sub(r'(<div id="editor".*?</div>)', r'<div class="win rv-editor-win"><div class="bar"><span>CODEPLUG EDITOR</span></div>'
-                  r'<div class="body">\1</div></div>', html, count=1, flags=re.S)
+    html = html.replace('<main id="main">', '<main id="main">\n' + header(mark, current), 1)
+    if current == "codeplug":
+        # the editor in a window, as the firmware page's sections
+        html = re.sub(r'(<div id="editor".*?</div>)', r'<div class="win rv-editor-win"><div class="bar"><span>CODEPLUG EDITOR</span></div>'
+                      r'<div class="body">\1</div></div>', html, count=1, flags=re.S)
+    else:
+        # the site's page heading (and its link to the site's Tools page) is the header's line here; the loader in a window
+        html = re.sub(r'<section class="wrap section page-head">.*?</section>\s*', "", html, count=1, flags=re.S)
+        html = re.sub(r'(<section class="wrap section satellite-tle".*?</section>)',
+                      r'<div class="win rv-editor-win"><div class="bar"><span>SATELLITE TLES</span></div><div class="body">\1</div></div>',
+                      html, count=1, flags=re.S)
     html = re.sub(r"<footer class=\"site-footer\">.*?</footer>",
-                  '<footer class="rv-footer wrap small muted"><p>RadioVibe, based on RadioFoundry\'s Codeplug Editor (MIT).</p></footer>',
+                  '<footer class="rv-footer wrap small muted"><p>RadioVibe, based on RadioFoundry\'s %s (MIT).</p></footer>' % credit,
                   html, count=1, flags=re.S)
     html = re.sub(r'<link rel="alternate"[^>]*>\s*', "", html)
     fonts = ('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700'
              '&family=Audiowide&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">')
-    html = re.sub(r'(<link rel="stylesheet" href="\.\./static/css/site\.css[^"]*">)',
-                  lambda m: m.group(1) + "\n" + fonts + '\n<link rel="stylesheet" href="../radiovibe/editor-skin.css">', html, count=1)
+    up = PAGES[current][0]
+    html = re.sub(r'(<link rel="stylesheet" href="(?:\.\./)+static/css/site\.css[^"]*">)',
+                  lambda m: m.group(1) + "\n" + fonts + '\n<link rel="stylesheet" href="%sradiovibe/editor-skin.css">' % up, html, count=1)
     return html.replace("</body>", THEME_SWITCH + "\n</body>", 1)
 
 
@@ -178,7 +214,11 @@ def bundle(site, out):
     mark = re.search(r'<svg class="mark".*?</svg>', index, re.S).group(0)
     os.makedirs(os.path.join(out, "codeplug"))
     html = open(os.path.join(site, "codeplug", "index.html"), encoding="utf-8").read()
-    open(os.path.join(out, "codeplug", "index.html"), "w", encoding="utf-8").write(editor_page(html, mark))
+    open(os.path.join(out, "codeplug", "index.html"), "w", encoding="utf-8").write(skin_page(html, mark, "codeplug", "Codeplug", "Codeplug Editor"))
+    os.makedirs(os.path.join(out, "tools", "satellite"))
+    html = open(os.path.join(site, "tools", "satellite", "index.html"), encoding="utf-8").read()
+    open(os.path.join(out, "tools", "satellite", "index.html"), "w", encoding="utf-8").write(
+        skin_page(html, mark, "satellite", "Satellites", "Satellite TLE page"))
     open(os.path.join(out, "Start RadioVibe Web.py"), "w", encoding="utf-8", newline="\n").write(LAUNCHER)
     open(os.path.join(out, "README.txt"), "w", encoding="utf-8").write(
         "RadioVibe Web for the Ailunce HA2\n\n"
@@ -186,7 +226,9 @@ def bundle(site, out):
         "http://127.0.0.1:8137/index.html in your browser; use Chrome or Edge (Web Serial). Keep its window open\n"
         "while you use the pages.\n\n"
         "  Firmware  write a RadioVibe image: live over the programming cable, or through update mode\n"
-        "  Codeplug  read, edit and write the radio's channels, zones, contacts, APRS and settings, or a file\n")
+        "  Codeplug  read, edit and write the radio's channels, zones, contacts, APRS and settings, or a file\n"
+        "  Satellites  send the orbits (TLEs) and frequencies of the FM satellites you pick to the radio; the AMSAT\n"
+        "              button needs an internet connection\n")
 
 
 def main(argv=None):

@@ -39,8 +39,8 @@ CONFIG_APRS ?= y
 # English menus only: the Spanish catalog took 23.6 KB of the application's flash
 CONFIG_LANG_ES ?= n
 CONFIG_CPS_OPENFW ?= y
-CONFIG_SATELLITE_TLE ?= n
-BOARD_NOT_WRITTEN += SATELLITE_TLE	# the storage keeps 36 KB free for a TLE store (flash_ha2.c), not yet in its map
+# Satellite tracking: its TLE store is the 12 KB at area 0x1A000, between the journal and the format mark (flash_ha2.c)
+CONFIG_SATELLITE_TLE ?= y
 BOARD_REQUIRED := FM
 # No PCM path from the MCU to the speaker: beeps are the BK4819's tone generator (radio_ha2.c beep_tone)
 BOARD_NO_PCM := y
