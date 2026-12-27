@@ -5,7 +5,7 @@
 
 Vapor Chrome's is the radio's own splash (tests/host/uiSim --geom 160x128 --script "theme:vapor splash:art"). The
 other two are drawn here in their themes' own manner: Desktop 95 as a beveled window on the teal desktop with a
-chunky pixel wordmark and a start-up bar, Pixel Pager as an amber dot-matrix screen. Both use the RadioVibe mark
+chunky pixel wordmark, Pixel Pager as an amber dot-matrix screen; each the mark and the name alone, as Vapor's. Both use the RadioVibe mark
 (the sun, the grid floor and the radio's traced outline, as core/ui/ui_screens.c draws it), restyled. Fonts: Press
 Start 2P and Silkscreen (SIL OFL), from the Google Fonts repository, drawn without smoothing.
 
@@ -88,18 +88,13 @@ def desktop95(fonts):
     d.line([(139, 14), (143, 18)], fill=(0, 0, 0))
     d.line([(143, 14), (139, 18)], fill=(0, 0, 0))
     # the mark in a sunken well: flat colors, the 16-color desktop's
-    well = (54, 26, 105, 77)
+    well = (54, 30, 105, 81)
     bevel(d, well, (128, 128, 128), (255, 255, 255), (0, 128, 128))
-    mark(img, 55, 27, 50, {"sun": [(255, 255, 0), (255, 128, 0), (255, 0, 255)], "floor": (0, 0, 128),
+    mark(img, 55, 31, 50, {"sun": [(255, 255, 0), (255, 128, 0), (255, 0, 255)], "floor": (0, 0, 128),
                            "grid": (0, 255, 255), "radio": (0, 0, 0), "screen": (128, 128, 128)})
-    # the wordmark, chunky and black, the "Vibe" in navy
-    text(d, (80, 84), "RadioVibe", big, (0, 0, 0), "ma")
-    text(d, (81, 84), "RadioVibe", big, (0, 0, 0), "ma")	# a pixel wider: bold, as the title fonts were
-    # a start-up bar, sunken, half filled with navy blocks
-    bar = (24, 100, 135, 110)
-    bevel(d, bar, (128, 128, 128), (255, 255, 255), (255, 255, 255))
-    for i in range(8):
-        d.rectangle((26 + i * 9, 102, 32 + i * 9, 108), fill=(0, 0, 128))
+    # the wordmark, chunky and black
+    text(d, (80, 94), "RadioVibe", big, (0, 0, 0), "ma")
+    text(d, (81, 94), "RadioVibe", big, (0, 0, 0), "ma")	# a pixel wider: bold, as the title fonts were
     return img
 
 
@@ -109,16 +104,12 @@ def pager(fonts):
     d = ImageDraw.Draw(img)
     big = ImageFont.truetype(os.path.join(fonts, "PressStart2P-Regular.ttf"), 8)
     small = ImageFont.truetype(os.path.join(fonts, "Silkscreen-Regular.ttf"), 8)
-    # the mark in amber alone: the sun's bands in amber and its shadow tone, the radio cut out of it
-    mark(img, 52, 6, 56, {"sun": [amber, amber, amber], "floor": dark, "grid": amber, "radio": bg, "screen": dim})
-    # the wordmark, a glow under it
-    text(d, (81, 71), "RADIOVIBE", big, dim, "ma")
-    text(d, (80, 70), "RADIOVIBE", big, amber, "ma")
-    d.line([(44, 82), (116, 82)], fill=dim)
-    # a status line and a cursor, as the pager's own screens
-    text(d, (30, 92), "1 NEW PAGE", small, amber)
-    text(d, (30, 104), "READY", small, amber)
-    d.rectangle((62, 105, 66, 111), fill=amber)
+    # the mark in amber alone: the sun's bands in amber, the radio cut out of it, as large as Vapor's
+    mark(img, 40, 4, 80, {"sun": [amber, amber, amber], "floor": dark, "grid": amber, "radio": bg, "screen": dim})
+    # the wordmark, a glow under it, and a rule
+    text(d, (81, 95), "RADIOVIBE", big, dim, "ma")
+    text(d, (80, 94), "RADIOVIBE", big, amber, "ma")
+    d.line([(44, 107), (116, 107)], fill=dim)
     # the dot-matrix look: every other row of pixels a shade darker
     px = img.load()
     for y in range(1, H, 2):
