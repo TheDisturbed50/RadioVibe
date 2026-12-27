@@ -106,3 +106,15 @@ html:root[data-theme="vapor"] .ed-tabs button[aria-selected="true"] .ed-count { 
 .boot-actions { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 /* the side keys: a key a row, its press and its long press side by side */
 .keys-form { grid-template-columns: repeat(2, minmax(0, 320px)); }
+/* the boot picture's choices: cards with a thumbnail, the chosen one pressed */
+.boot-cards { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.boot-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; cursor: pointer;
+	font: 500 13px "IBM Plex Mono", ui-monospace, monospace; color: var(--text); background: var(--surface);
+	border-top: 2px solid var(--rv-hi); border-left: 2px solid var(--rv-hi); border-right: 2px solid var(--rv-lo); border-bottom: 2px solid var(--rv-lo); }
+.boot-card[aria-pressed="true"] { background: var(--rv-title); color: var(--rv-title-ink);
+	border-top-color: var(--rv-lo); border-left-color: var(--rv-lo); border-right-color: var(--rv-hi); border-bottom-color: var(--rv-hi); }
+.boot-card:focus-visible { outline: 2px dotted var(--focus); outline-offset: 2px; }
+.boot-thumb { width: 160px; height: 128px; image-rendering: pixelated; background: #000; display: flex; align-items: center;
+	justify-content: center; color: #aaa; font-size: 13px; text-align: center; }
+.boot-logo-thumb { border: 1px dashed var(--border); background: var(--code-bg); color: var(--muted); }
+.boot-row { margin-bottom: 18px; }

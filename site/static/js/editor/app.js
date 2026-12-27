@@ -387,6 +387,58 @@ function openRecord(tab, r) {
 	}
 }
 
+// --- Boot pictures: RGB565 little endian, as the radio keeps them (records.js) ---
+
+function rgb565Image(ctx, px, w, h) {
+	const data = ctx.createImageData(w, h);
+	for (let i = 0; i < w * h; i++) {
+		const v = px[2 * i] | (px[2 * i + 1] << 8);
+		data.data.set([(v >> 11) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31, 255], 4 * i);
+	}
+	return data;
+}
+
+// A picture file's bytes as w x h RGB565: scaled to cover the panel, the rest cropped evenly
+async function pictureToRgb565(bytes, w, h) {
+	const bmp = await createImageBitmap(new Blob([bytes]));
+	const c = document.createElement("canvas");
+	c.width = w;
+	c.height = h;
+	const x = c.getContext("2d");
+	const scale = Math.max(w / bmp.width, h / bmp.height);
+	const dw = bmp.width * scale, dh = bmp.height * scale;
+	x.drawImage(bmp, (w - dw) / 2, (h - dh) / 2, dw, dh);
+	const rgba = x.getImageData(0, 0, w, h).data;
+	const px = new Uint8Array(w * h * 2);
+	for (let i = 0; i < w * h; i++) {
+		const v = ((rgba[4 * i] >> 3) << 11) | ((rgba[4 * i + 1] >> 2) << 5) | (rgba[4 * i + 2] >> 3);
+		px[2 * i] = v & 0xFF;
+		px[2 * i + 1] = v >> 8;
+	}
+	return px;
+}
+
+// The ready-made boot pictures (data/boot-presets.json: [{id, name, src}], src from the site's root), each as the
+// panel's RGB565; none when the file isn't there. Loaded once, the Radio tab drawn again after
+function loadBootPresets(w, h) {
+	S.bootPresets = null;	// loading
+	(async () => {
+		const out = [];
+		try {
+			const r = await fetch(`${ROOT}data/boot-presets.json`);
+			const list = r.ok ? await r.json() : [];
+			for (const p of list) {
+				const bytes = new Uint8Array(await (await fetch(`${ROOT}${p.src}`)).arrayBuffer());
+				out.push({ id: p.id, name: p.name, w, h, px: await pictureToRgb565(bytes, w, h) });
+			}
+		} catch (e) {
+			diag.note("boot presets not loaded", String(e?.message || e));
+		}
+		S.bootPresets = out;
+		if (S.tab === "radio") refresh();
+	})();
+}
+
 // --- Radio tab: the radio-wide settings ---
 
 function radioTab() {
@@ -473,52 +525,52 @@ function radioTab() {
 		return [h("h3", {}, t("editor.keys.title")), h("p", { class: "small muted" }, t("editor.keys.help")),
 			h("div", { class: "form-grid ed-radio-form keys-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)]))];
 	};
-	// The boot picture (records.js decodeBootImage): the radio shows it in place of its logo at power-on. A picture
-	// picked is cropped to fill the panel and kept as RGB565
+	// The boot picture (records.js decodeBootImage): the radio shows it in place of its logo at power-on. Ready-made
+	// pictures (data/boot-presets.json, a distribution's own: none in RadioFoundry's) live here in the editor, not on the
+	// radio; a custom picture is cropped to fill the panel. Either is kept as RGB565
 	const bootPart = () => {
 		if (!radio?.boot_image) return [];
 		const [W, H] = String(radio.gallery || "160x128").split("x").map(Number);
 		const img = g.bootImage;
-		const canvas = h("canvas", { width: String(W), height: String(H), class: "boot-preview", "aria-label": t("editor.boot.title") });
-		const ctx = canvas.getContext("2d");
-		if (img) {
-			const data = ctx.createImageData(img.w, img.h);
-			for (let i = 0; i < img.w * img.h; i++) {
-				const v = img.px[2 * i] | (img.px[2 * i + 1] << 8);
-				data.data.set([(v >> 11) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31, 255], 4 * i);
-			}
-			ctx.putImageData(data, (W - img.w) >> 1, (H - img.h) >> 1);
-		} else {
-			ctx.fillStyle = "#000";
-			ctx.fillRect(0, 0, W, H);
-		}
-		const use = async (f) => {
+		const presets = (S.bootPresets || []).filter((p) => p.w === W && p.h === H);
+		if (S.bootPresets === undefined) loadBootPresets(W, H);
+		const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+		const chosen = !img ? "none" : presets.find((p) => same(p.px, img.px))?.id || "custom";
+		const put = (next) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, bootImage: next }));
+		const thumb = (px, tw, th) => {
+			const c = h("canvas", { width: String(tw), height: String(th), class: "boot-thumb" });
+			if (px) c.getContext("2d").putImageData(rgb565Image(c.getContext("2d"), px, tw, th), 0, 0);
+			return c;
+		};
+		const card = (id, label, picture, onPick) => {
+			const b = h("button", { type: "button", class: "boot-card", "aria-pressed": String(chosen === id), onclick: onPick },
+				picture, h("span", {}, label));
+			return b;
+		};
+		const custom = async (f) => {
 			try {
-				const bmp = await createImageBitmap(new Blob([f.data]));
-				const c = document.createElement("canvas");
-				c.width = W;
-				c.height = H;
-				const x = c.getContext("2d");
-				const scale = Math.max(W / bmp.width, H / bmp.height);	// cover: the panel filled, the rest cropped evenly
-				const dw = bmp.width * scale, dh = bmp.height * scale;
-				x.drawImage(bmp, (W - dw) / 2, (H - dh) / 2, dw, dh);
-				const rgba = x.getImageData(0, 0, W, H).data;
-				const px = new Uint8Array(W * H * 2);
-				for (let i = 0; i < W * H; i++) {
-					const v = ((rgba[4 * i] >> 3) << 11) | ((rgba[4 * i + 1] >> 2) << 5) | (rgba[4 * i + 2] >> 3);
-					px[2 * i] = v & 0xFF;
-					px[2 * i + 1] = v >> 8;
-				}
-				change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, bootImage: { w: W, h: H, px } }));
+				put({ w: W, h: H, px: await pictureToRgb565(f.data, W, H) });
 			} catch (e) {
 				say(t("editor.boot.bad"), "warn");
 			}
 		};
+		const picker = filePicker(t("editor.boot.pick"), "image/*", custom);
+		const cards = [
+			card("none", t("editor.boot.logo"), h("span", { class: "boot-thumb boot-logo-thumb" }, t("editor.boot.logo_thumb")), () => put(null)),
+			...presets.map((p) => card(p.id, p.name, thumb(p.px, W, H), () => put({ w: W, h: H, px: p.px.slice() }))),
+			card("custom", t("editor.boot.custom"), chosen === "custom" ? thumb(img.px, img.w, img.h) : h("span", { class: "boot-thumb boot-logo-thumb" }, "+"),
+				() => picker.querySelector("input").click()),
+		];
+		const big = h("canvas", { width: String(W), height: String(H), class: "boot-preview", "aria-label": t("editor.boot.title") });
+		const ctx = big.getContext("2d");
+		ctx.fillStyle = "#000";
+		ctx.fillRect(0, 0, W, H);
+		if (img) ctx.putImageData(rgb565Image(ctx, img.px, img.w, img.h), (W - img.w) >> 1, (H - img.h) >> 1);
 		return [h("h3", {}, t("editor.boot.title")), h("p", { class: "small muted" }, t("editor.boot.help", { w: W, h: H })),
-			h("div", { class: "boot-row" }, canvas, h("div", { class: "boot-actions" },
-				filePicker(t("editor.boot.pick"), "image/*", use),
-				img ? button(t("editor.boot.remove"), () => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, bootImage: null })), { quiet: true })
-					: h("span", { class: "small muted" }, t("editor.boot.none"))))];
+			h("div", { class: "boot-cards", role: "group", "aria-label": t("editor.boot.title") }, ...cards),
+			h("div", { class: "boot-row" }, big, h("div", { class: "boot-actions" }, picker,
+				h("span", { class: "small muted" }, chosen === "none" ? t("editor.boot.none") : chosen === "custom" ? t("editor.boot.custom_now")
+					: t("editor.boot.preset_now", { name: presets.find((p) => p.id === chosen)?.name || "" }))))];
 	};
 	const prefs = [
 		h("h3", {}, t("editor.pref.title")),

@@ -166,6 +166,12 @@ def bundle(site, out):
     os.makedirs(os.path.join(out, "radiovibe"))
     for f in ("radiovibe.css", "editor-skin.css", "firmware.js", "ymodem.js"):
         shutil.copy(os.path.join(SKIN, f), os.path.join(out, "radiovibe", f))
+    # the ready-made boot pictures, the splash in each RadioVibe theme (tests/host/uiSim --geom 160x128 --script
+    # "theme:<theme> splash:art"): kept in the editor, offered on the Radio tab, written to the radio when chosen
+    shutil.copytree(os.path.join(SKIN, "boot"), os.path.join(out, "radiovibe", "boot"))
+    presets = [{"id": i, "name": n, "src": "radiovibe/boot/%s.png" % i}
+               for i, n in (("vapor", "Vapor Chrome"), ("desktop95", "Desktop 95"), ("pager", "Pixel Pager"))]
+    json.dump(presets, open(os.path.join(out, "data", "boot-presets.json"), "w", encoding="utf-8"))
     index = open(os.path.join(SKIN, "index.html"), encoding="utf-8").read()
     shutil.copy(os.path.join(SKIN, "index.html"), os.path.join(out, "index.html"))
     mark = re.search(r'<svg class="mark".*?</svg>', index, re.S).group(0)

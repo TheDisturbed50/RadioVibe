@@ -2716,6 +2716,11 @@
  "editor.boot.help": "Mostrata al posto del logo all'accensione della radio, {w} × {h} pixel. Un'immagine di altre proporzioni viene ritagliata per riempire lo schermo.",
  "editor.boot.pick": "Scegli immagine",
  "editor.boot.remove": "Rimuovi immagine",
- "editor.boot.none": "Nessuna immagine: la radio mostra il suo logo",
- "editor.boot.bad": "Questo browser non riesce ad aprire quel file come immagine"
+ "editor.boot.none": "Nessuna immagine: la radio mostra il logo e il testo di avvio",
+ "editor.boot.bad": "Questo browser non riesce ad aprire quel file come immagine",
+ "editor.boot.logo": "Logo RadioVibe",
+ "editor.boot.logo_thumb": "Logo + testo",
+ "editor.boot.custom": "Personalizzata",
+ "editor.boot.custom_now": "La tua immagine",
+ "editor.boot.preset_now": "{name}, un'immagine di questo editor"
 }

@@ -2716,6 +2716,11 @@
  "editor.boot.help": "Shown in place of the logo when the radio starts, {w} × {h} pixels. A picture of another shape is cropped to fill the screen.",
  "editor.boot.pick": "Choose picture",
  "editor.boot.remove": "Remove picture",
- "editor.boot.none": "No picture: the radio shows its logo",
- "editor.boot.bad": "That file isn't a picture this browser can open"
+ "editor.boot.none": "No picture: the radio shows its logo and boot text",
+ "editor.boot.bad": "That file isn't a picture this browser can open",
+ "editor.boot.logo": "RadioVibe logo",
+ "editor.boot.logo_thumb": "Logo + boot text",
+ "editor.boot.custom": "Custom",
+ "editor.boot.custom_now": "Your own picture",
+ "editor.boot.preset_now": "{name}, a picture kept in this editor"
 }

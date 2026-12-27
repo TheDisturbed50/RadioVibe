@@ -2716,6 +2716,11 @@
  "editor.boot.help": "电台开机时代替徽标显示，{w} × {h} 像素。其他比例的图片会被裁剪以填满屏幕。",
  "editor.boot.pick": "选择图片",
  "editor.boot.remove": "移除图片",
- "editor.boot.none": "无图片：电台显示其徽标",
- "editor.boot.bad": "此浏览器无法将该文件作为图片打开"
+ "editor.boot.none": "无图片：电台显示徽标和开机文字",
+ "editor.boot.bad": "此浏览器无法将该文件作为图片打开",
+ "editor.boot.logo": "RadioVibe 徽标",
+ "editor.boot.logo_thumb": "徽标 + 开机文字",
+ "editor.boot.custom": "自定义",
+ "editor.boot.custom_now": "你自己的图片",
+ "editor.boot.preset_now": "{name}，此编辑器自带的图片"
 }
