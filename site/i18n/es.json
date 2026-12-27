@@ -2723,5 +2723,7 @@
  "editor.boot.custom": "Personalizada",
  "editor.boot.custom_now": "Tu propia imagen",
  "editor.boot.preset_now": "{name}, una imagen de este editor",
- "editor.pref.theme.7": "Desktop XP"
+ "editor.pref.theme.7": "Desktop XP",
+ "editor.pref.theme.page": "Tema visual actual ({name})",
+ "editor.pref.theme.page_help": "Tema visual actual: la radio toma el tema de esta página (el selector de arriba) y lo sigue si lo cambias antes de escribir."
 }

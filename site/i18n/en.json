@@ -2723,5 +2723,7 @@
  "editor.boot.custom": "Custom",
  "editor.boot.custom_now": "Your own picture",
  "editor.boot.preset_now": "{name}, a picture kept in this editor",
- "editor.pref.theme.7": "Desktop XP"
+ "editor.pref.theme.7": "Desktop XP",
+ "editor.pref.theme.page": "Current visual theme ({name})",
+ "editor.pref.theme.page_help": "Current visual theme: the radio takes this page's theme (the switch at the top), and follows it if you change it before writing."
 }

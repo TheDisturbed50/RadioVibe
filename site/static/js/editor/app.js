@@ -387,6 +387,32 @@ function openRecord(tab, r) {
 	}
 }
 
+// --- The radio's theme from the page's (a skin such as RadioVibe's sets <html data-theme>): the radio's own theme of
+// the same look, the Theme setting's value (codeplug-settings.md, key 0x000A). "Current visual theme" keeps following
+// the page while it is chosen: switching the page's theme changes the setting, as one undoable edit ---
+
+const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7 };
+const FOLLOW_KEY = "editor-theme-follow";
+function pageTheme() {
+	const v = PAGE_THEMES[document.documentElement.dataset.theme];
+	return v === undefined ? null : v;
+}
+function followingPage() {
+	try { return localStorage.getItem(FOLLOW_KEY) === "1"; } catch { return false; }
+}
+function setFollowing(on) {
+	try { localStorage.setItem(FOLLOW_KEY, on ? "1" : "0"); } catch { /* storage refused: for this visit only */ }
+}
+if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") {
+	new MutationObserver(() => {
+		const v = pageTheme();
+		if (!S.model || v === null) return;
+		if (followingPage() && S.model.general?.theme != null && S.model.general.theme !== v)
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, theme: v }));
+		else refresh();	// the option's name says the page's theme
+	}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}
+
 // --- Boot pictures: RGB565 little endian, as the radio keeps them (records.js) ---
 
 function rgb565Image(ctx, px, w, h) {
@@ -491,6 +517,24 @@ function radioTab() {
 			() => (S.model.general = { ...S.model.general, [key]: sel.value === "" ? null : Number(sel.value) })));
 		return h("div", { class: "form-row" }, h("label", { for: "g-" + key }, label), sel);
 	};
+	// Theme: the radio's themes, and, on a page with a theme of its own, the one of the same look
+	const themeRow = () => {
+		const opts = [4, 5, 7, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
+		const pv = pageTheme(), now = g.theme;
+		const page = pv !== null && followingPage() && now === pv;
+		const sel = h("select", { id: "g-theme" }, h("option", { value: "" }, t("editor.general.not_set")),
+			pv !== null ? h("option", { value: "page" }, t("editor.pref.theme.page", { name: t(`editor.pref.theme.${pv}`) })) : null,
+			...(now == null || opts.some(([v]) => v === now) ? opts : [[now, String(now)], ...opts])
+				.map(([v, text]) => h("option", { value: String(v) }, text)));
+		sel.value = page ? "page" : now == null ? "" : String(now);
+		sel.addEventListener("change", () => {
+			setFollowing(sel.value === "page");
+			const v = sel.value === "page" ? pageTheme() : sel.value === "" ? null : Number(sel.value);
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, theme: v }));
+		});
+		return h("div", { class: "form-row" }, h("label", { for: "g-theme" }, t("editor.pref.theme")), sel,
+			pv !== null ? h("span", { class: "small muted" }, t("editor.pref.theme.page_help")) : null);
+	};
 	const range = (lo, hi, step = 1, unit = "") => Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => [lo + i * step, `${lo + i * step}${unit}`]);
 	const dur = (sec) => (sec === 0 ? t("editor.pref.off") : sec % 60 ? `${sec} s` : `${sec / 60} min`);
 	const tz = (q) => `UTC${q < 0 ? "-" : "+"}${String(Math.floor(Math.abs(q) / 4)).padStart(2, "0")}:${String(Math.abs(q) % 4 * 15).padStart(2, "0")}`;
@@ -576,7 +620,7 @@ function radioTab() {
 		h("h3", {}, t("editor.pref.title")),
 		h("p", { class: "small muted" }, t("editor.pref.help")),
 		...prefGroup("editor.pref.g.display",
-			choice("theme", t("editor.pref.theme"), [4, 5, 7, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)])),
+			themeRow(),
 			choice("brightness", t("editor.pref.brightness"), range(10, 100, 10, " %")),
 			choice("backlight", t("editor.pref.backlight"), [5, 10, 30, 60, 120, -10, -30, -60, -120, 0].map((v) =>
 				[v, v === 0 ? t("editor.pref.never") : v > 0 ? `${dur(v)} / ${dur(4 * v)}` : `${dur(-v)} / ${t("editor.pref.dim")}`]))),
