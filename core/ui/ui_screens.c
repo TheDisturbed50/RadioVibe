@@ -3129,6 +3129,45 @@ static void dual_arrow(int x, int y, int ah, int aw, color_t c)
 	}
 }
 
+// RadioVibe's chrome on a box of the dual watch view (the pane's tag, the PTT / TX pill): Desktop 95 a button, raised or
+// pressed in (in), Desktop XP a rounded key, glossy where it is the title bar's blue (deco_box_blue). Other themes: the
+// plain rounded fill
+static void deco_box(int x, int y, int w, int h, color_t face, bool in)
+{
+	if (ui_deco == DECO_BEVEL) {
+		color_t lit = in ? deco_lo : deco_hi, shade = in ? deco_hi : deco_lo;
+		gfx_fill(x, y, w, h, face);
+		gfx_hline(x, y, w, lit);
+		gfx_vline(x, y, h, lit);
+		gfx_hline(x, y + h - 1, w, shade);
+		gfx_vline(x + w - 1, y, h, shade);
+		return;
+	}
+	gfx_round_fill(x, y, w, h, face);
+	if (ui_deco == DECO_GLOSS && face == ui_col.strip_bg)
+		gfx_fill(x + 1, y, w - 2, h / 3, deco_shine);
+}
+
+// The selected pane's tag and PTT pill: the theme's own selected look where it has one (Desktop 95's navy pressed in,
+// Desktop XP's glossy blue), else the text color filled
+static color_t dual_sel_bg(void)
+{
+	return ui_deco == DECO_BEVEL ? ui_col.focus : ui_deco == DECO_GLOSS ? ui_col.strip_bg : ui_col.fg;
+}
+
+static int dual_pill(const font_t *f, int x, int y, int h, const char *word, bool tx)
+{
+	if (ui_deco == DECO_NONE)
+		return gfx_pill(f, x, y, h, word, tx ? ui_col.pill_fg : ui_col.bg, tx ? ui_col.tx : ui_col.fg);
+	int pad = f->w >= 8 ? 4 : 3, w = gfx_text_width(f, word) + 2 * pad;
+	// PTT: Desktop 95 a raised gray button with black words, Desktop XP the glossy blue key with white ones; TX red
+	color_t face = tx ? ui_col.tx : ui_deco == DECO_BEVEL ? ui_col.bg : ui_col.strip_bg;
+	color_t ink = tx || ui_deco == DECO_GLOSS ? ui_col.pill_fg : ui_col.fg;
+	deco_box(x, y, w, h, face, false);
+	gfx_text(f, x + pad, y + (h - f->h + 1) / 2, word, ink);
+	return w;
+}
+
 static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, int h, int pad, const dual_fit_t *ft)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3156,12 +3195,14 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		tbg = ui_col.rx;
 		tfg = ui_col.pill_dark_fg;
 	} else if (sel) {
-		tbg = ui_col.fg;
-		tfg = ui_col.bg;
+		tbg = dual_sel_bg();
+		tfg = ui_deco != DECO_NONE ? ui_col.pill_fg : ui_col.bg;
 	}
 	bool busy = p->busy && !rx && !tx;
 	if (tbg != ui_col.bg)
-		gfx_round_fill(0, ty, tw, th, tbg);
+		deco_box(0, ty, tw, th, tbg, sel && !tx && !rx);	// Desktop 95: the selected tag pressed in
+	else if (ui_deco == DECO_BEVEL && !busy)
+		deco_box(0, ty, tw, th, ui_col.bg, false);		// Desktop 95: the other pane's a raised button
 	else
 		gfx_rect(0, ty, tw, th, busy ? ui_col.rx : ui_col.line);
 	// The letter, and under it on the selected pane an arrow pointing at its channel (none on the other). Both
@@ -3207,8 +3248,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	}
 	if ((tx || sel) && !pill3) {
 		rx_end -= dual_pill_w(word);
-		gfx_pill(sm, rx_end, y1 + (nf->h - pill_h + 1) / 2, pill_h, word, tx ? ui_col.pill_fg : ui_col.bg,
-			 tx ? ui_col.tx : ui_col.fg);
+		dual_pill(sm, rx_end, y1 + (nf->h - pill_h + 1) / 2, pill_h, word, tx);
 		rx_end -= sm->w / 2 + 1;
 	}
 
@@ -3319,8 +3359,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		int r3 = w;
 		if (pill3) {
 			r3 -= dual_pill_w(word);
-			gfx_pill(sm, r3, y3 + (df->h - pill_h + 1) / 2, pill_h, word, tx ? ui_col.pill_fg : ui_col.bg,
-				 tx ? ui_col.tx : ui_col.fg);
+			dual_pill(sm, r3, y3 + (df->h - pill_h + 1) / 2, pill_h, word, tx);
 			r3 -= sm->w / 2 + 1;
 		}
 		dual_row3(p, dual_r3, sizeof dual_r3);
