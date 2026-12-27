@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioVibe Authors
-"""radiovibe_boot_art: draw the Desktop 95 and Pixel Pager boot pictures the codeplug editor offers (160 x 128).
+"""radiovibe_boot_art: draw the Desktop 95, Desktop XP and Pixel Pager boot pictures the codeplug editor offers (160 x 128).
 
 Vapor Chrome's is the radio's own splash (tests/host/uiSim --geom 160x128 --script "theme:vapor splash:art"). The
 other two are drawn here in their themes' own manner: Desktop 95 as a beveled window on the teal desktop with a
-chunky pixel wordmark, Pixel Pager as an amber dot-matrix screen; each the mark and the name alone, as Vapor's. Both use the RadioVibe mark
+chunky pixel wordmark, Desktop XP as the mark in a sun over a blue sky and a green hill with a glossy wordmark, Pixel
+Pager as an amber dot-matrix screen; each the mark and the name alone, as Vapor's. Both use the RadioVibe mark
 (the sun, the grid floor and the radio's traced outline, as core/ui/ui_screens.c draws it), restyled. Fonts: Press
-Start 2P and Silkscreen (SIL OFL), from the Google Fonts repository, drawn without smoothing.
+Start 2P and Silkscreen (SIL OFL), drawn without smoothing, and PT Sans Bold (SIL OFL) for Desktop XP, smoothed; from
+the Google Fonts repository (ofl/ptsans/PT_Sans-Web-Bold.ttf saved as PTSans-Bold.ttf).
 
     python3 tools/radiovibe_boot_art.py --fonts DIR --out site/radiovibe/boot
 """
@@ -98,6 +100,35 @@ def desktop95(fonts):
     return img
 
 
+def xp(fonts):
+    img = Image.new("RGB", (W, H))
+    d = ImageDraw.Draw(img)
+    # the sky, lighter at the top, and a rolling green hill with a lit crest
+    for y in range(H):
+        t = y / (H - 1)
+        d.line([(0, y), (W, y)], fill=(int(98 - 40 * t), int(160 - 44 * t), int(244 - 14 * t)))
+    d.ellipse((-70, 92, 230, 260), fill=(122, 184, 72))
+    d.ellipse((-70, 96, 230, 264), fill=(78, 154, 44))
+    # the mark in a white-ringed disc
+    d.ellipse((47, 5, 112, 70), fill=(255, 255, 255))
+    d.ellipse((49, 7, 110, 68), fill=(36, 90, 200))
+    disc = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(disc).ellipse((50, 8, 109, 67), fill=255)
+    m = Image.new("RGB", (W, H), (36, 90, 200))
+    mark(m, 47, 7, 66, {"sun": [(255, 214, 64), (255, 128, 64), (255, 61, 154)], "floor": (20, 60, 150),
+                        "grid": (120, 200, 255), "radio": (16, 6, 28), "screen": (70, 24, 110)})
+    img.paste(m, (0, 0), disc)
+    # the wordmark: bold white with a blue drop shadow, "Vibe" in the green of the era's start key
+    f = ImageFont.truetype(os.path.join(fonts, "PTSans-Bold.ttf"), 25)
+    for dx, dy in ((2, 2), (1, 1)):
+        d.text((80 + dx, 74 + dy), "RadioVibe", font=f, fill=(10, 44, 128), anchor="ma")
+    wr = d.textlength("Radio", font=f)
+    x0 = 80 - d.textlength("RadioVibe", font=f) / 2
+    d.text((x0, 74), "Radio", font=f, fill=(255, 255, 255))
+    d.text((x0 + wr, 74), "Vibe", font=f, fill=(170, 240, 130))
+    return img
+
+
 def pager(fonts):
     amber, dim, dark, bg = (255, 176, 0), (122, 84, 0), (42, 29, 0), (10, 7, 0)
     img = Image.new("RGB", (W, H), bg)
@@ -126,6 +157,7 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     desktop95(a.fonts).save(os.path.join(a.out, "desktop95.png"))
+    xp(a.fonts).save(os.path.join(a.out, "xp.png"))
     pager(a.fonts).save(os.path.join(a.out, "pager.png"))
     print("radiovibe_boot_art: %s" % a.out)
 

@@ -2722,5 +2722,6 @@
  "editor.boot.logo_thumb": "Logotipo + texto",
  "editor.boot.custom": "Personalizada",
  "editor.boot.custom_now": "Tu propia imagen",
- "editor.boot.preset_now": "{name}, una imagen de este editor"
+ "editor.boot.preset_now": "{name}, una imagen de este editor",
+ "editor.pref.theme.7": "Desktop XP"
 }

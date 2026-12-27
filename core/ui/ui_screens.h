@@ -211,10 +211,11 @@ typedef struct {
 } ui_colors_t;
 extern ui_colors_t ui_col;
 // Color theme on color displays (Settings > Display). The first four are RadioFoundry's (settings_t.theme), the
-// last three RadioVibe's 90s themes (settings_t.vibe_theme; Vapor Chrome the default). Night is shades of pure red on
+// rest RadioVibe's retro themes (settings_t.vibe_theme; Vapor Chrome the default; Desktop XP stored after the classic
+// hand-over value, SETTINGS_VIBE_XP). Night is shades of pure red on
 // black, for eyes adapted to the dark: it has no highlight color of its own choosing
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_VAPOR, UI_THEME_DESKTOP95,
-       UI_THEME_PAGER, UI_THEME_COUNT };
+       UI_THEME_PAGER, UI_THEME_XP, UI_THEME_COUNT };
 // A settings record without RadioVibe's byte (vibe_theme 0) reads Vapor Chrome: the default
 // After ui_layout_init; a value out of range is the dark theme
 void ui_theme_set(uint8_t theme);

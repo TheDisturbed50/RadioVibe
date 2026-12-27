@@ -576,7 +576,7 @@ function radioTab() {
 		h("h3", {}, t("editor.pref.title")),
 		h("p", { class: "small muted" }, t("editor.pref.help")),
 		...prefGroup("editor.pref.g.display",
-			choice("theme", t("editor.pref.theme"), [4, 5, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)])),
+			choice("theme", t("editor.pref.theme"), [4, 5, 7, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)])),
 			choice("brightness", t("editor.pref.brightness"), range(10, 100, 10, " %")),
 			choice("backlight", t("editor.pref.backlight"), [5, 10, 30, 60, 120, -10, -30, -60, -120, 0].map((v) =>
 				[v, v === 0 ? t("editor.pref.never") : v > 0 ? `${dur(v)} / ${dur(4 * v)}` : `${dur(-v)} / ${t("editor.pref.dim")}`]))),

@@ -25,17 +25,27 @@ static const font_t *font_largest;	// the large text setting's font (large_font)
 // and pills are inverse video
 ui_colors_t ui_col;
 static uint8_t ui_theme;	// dark until the settings are read (the boot splash keeps its own colors); then theirs
-_Static_assert(UI_THEME_VAPOR == SETTINGS_THEME_VIBE_BASE && UI_THEME_COUNT == SETTINGS_THEME_VIBE_BASE +
-	       SETTINGS_VIBE_THEMES, "settings_t.vibe_theme's mapping (core/settings/settings.h)");
+_Static_assert(UI_THEME_VAPOR == SETTINGS_THEME_VIBE_BASE && UI_THEME_XP == SETTINGS_THEME_VIBE_BASE +
+	       SETTINGS_VIBE_THEMES && UI_THEME_XP == SETTINGS_THEME_XP && UI_THEME_COUNT == UI_THEME_XP + 1,
+	       "settings_t.vibe_theme's mapping (core/settings/settings.h)");
 
 // A theme with a light background: accent shades don't read as digits on it
 static bool theme_light(void)
 {
-	return ui_theme == UI_THEME_LIGHT || ui_theme == UI_THEME_DESKTOP95;
+	return ui_theme == UI_THEME_LIGHT || ui_theme == UI_THEME_DESKTOP95 || ui_theme == UI_THEME_XP;
 }
 
 static uint8_t ui_accent;	// UI_ACCENT_*
 static bool ui_strip_fill;
+
+// RadioVibe's chrome, drawn over the flat fills on color panels: Desktop 95's bevels (a white edge where light falls,
+// dark gray where it doesn't: the hint row's keys raised like buttons, Quick's tiles raised, the focused one pressed
+// in, Home's separator an etched groove) and Desktop XP's gloss (a lighter band across the top of the title strip and
+// the hint row, the first hint a green rounded key, the focus a pale pill with a blue edge). A few flat colors each,
+// so a 4 bpp panel's 16-entry palette holds them
+enum { DECO_NONE, DECO_BEVEL, DECO_GLOSS };
+static uint8_t ui_deco;
+static color_t deco_hi, deco_lo, deco_shine, deco_key, deco_key_shine, deco_edge;
 
 // The highlight color over the theme's own (Settings > Display), one shade per color for both the filled status strip
 // (reverse video: the color as background, text and icons black) and the focus highlight (black text), so the two
@@ -97,6 +107,11 @@ static void accent_apply(void)
 		ui_col.strip_warn = RGB565(255, 255, 0);
 		ui_col.focus_fg = RGB565(255, 255, 255);	// white on the navy selection
 		ui_col.chnum = RGB565(0, 0, 128);
+	} else if (ui_theme == UI_THEME_XP) {
+		ui_col.strip_bg = RGB565(0, 84, 227);		// the glossy blue title bar; white text (ui_theme_set)
+		ui_col.strip_warn = RGB565(255, 232, 0);
+		ui_col.focus_fg = RGB565(0, 0, 0);		// black on the pale blue selection
+		ui_col.chnum = RGB565(0, 84, 227);
 	} else if (ui_theme == UI_THEME_PAGER) {
 		ui_col.strip_bg = RGB565(255, 176, 0);		// amber
 		ui_col.strip_warn = RGB565(0, 40, 152);
@@ -123,6 +138,7 @@ void ui_theme_set(uint8_t theme)
 	if (!CONFIG_UI_COLOR || theme >= UI_THEME_COUNT)
 		theme = UI_THEME_DARK;	// without color settings: the dark theme only
 	ui_theme = theme;
+	ui_deco = DECO_NONE;
 	if (gfx_bpp() == 1)
 		return;		// ink on paper whatever the theme
 	ui_col.pill_fg = RGB565(255, 255, 255);
@@ -170,6 +186,33 @@ void ui_theme_set(uint8_t theme)
 		ui_col.focus = RGB565(0, 0, 128);
 		ui_col.hint_bg = RGB565(224, 224, 224);
 		ui_col.priv = RGB565(0, 0, 176);
+		ui_col.hint_bg = RGB565(192, 192, 192);	// the hint row a gray bar whose keys are raised buttons
+		ui_deco = DECO_BEVEL;
+		deco_hi = RGB565(255, 255, 255);
+		deco_lo = RGB565(128, 128, 128);
+		deco_edge = RGB565(0, 0, 0);
+	} else if (theme == UI_THEME_XP) {
+		// RadioVibe Desktop XP: black text on a soft beige window, a glossy blue title bar and hint row with white
+		// words, the first hint a green key, a pale blue selection with a blue edge. The meaning colors read as text
+		// on the beige (4.5:1 or more); RX and NO TX take white words, as the strip does
+		ui_col.bg = RGB565(236, 233, 216);
+		ui_col.fg = RGB565(0, 0, 0);
+		ui_col.dim = RGB565(72, 72, 72);
+		ui_col.line = RGB565(160, 156, 140);
+		ui_col.tx = RGB565(184, 0, 0);
+		ui_col.rx = RGB565(0, 112, 24);
+		ui_col.warn = RGB565(136, 72, 0);
+		ui_col.pill_dark_fg = RGB565(255, 255, 255);
+		ui_col.idle = RGB565(96, 96, 96);
+		ui_col.focus = RGB565(200, 220, 250);
+		ui_col.hint_bg = RGB565(0, 84, 227);
+		ui_col.priv = RGB565(0, 64, 192);
+		ui_deco = DECO_GLOSS;
+		deco_hi = RGB565(255, 255, 255);	// the hint row's words
+		deco_shine = RGB565(48, 128, 248);	// the band across the top of the blue bars
+		deco_key = RGB565(36, 124, 24);		// the first hint's green key, white words 5:1
+		deco_key_shine = RGB565(96, 176, 64);
+		deco_edge = RGB565(49, 106, 197);	// the selection's edge
 	} else if (theme == UI_THEME_PAGER) {
 		// RadioVibe Pixel Pager: amber phosphor on black. TX keeps a red and RX a phosphor green, each with its word
 		ui_col.bg = RGB565(0, 0, 0);
@@ -516,6 +559,8 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		pfg = sbg;
 	}
 	gfx_fill(0, 0, w, L->strip_h, sbg);
+	if (filled && ui_deco == DECO_GLOSS)
+		gfx_fill(0, 0, w, L->strip_h / 3, deco_shine);	// Desktop XP: the title bar's gloss
 	int x = 0;
 	if (!merged || st != RS_IDLE) {
 		if (filled) {
@@ -822,6 +867,45 @@ static const char *key_names(const char *text, char *out, size_t cap, bool hint)
 	return out;
 }
 
+// A key behind a hint group whose text starts at x and is tw wide: raised like a button (Desktop 95: white top and left,
+// dark gray right and bottom), or Desktop XP's green rounded key with its gloss (green)
+static void hint_key(int x, int tw, bool green)
+{
+	int y = ui_layout.hint_y, h = gfx_height() - y;
+	int x0 = x > 1 ? x - 2 : 0, x1 = x + tw + 1 < gfx_width() ? x + tw + 1 : gfx_width() - 1;
+	if (green) {
+		x1 = x + tw + 3 < gfx_width() ? x + tw + 3 : gfx_width() - 1;
+		gfx_fill(x0, y + 1, x1 - x0 + 1, h - 1, deco_key);
+		gfx_fill(x0, y + 1, x1 - x0 + 1, (h - 1) / 3, deco_key_shine);
+		// Rounded ends, two pixels: the bar shows through the corners (none at the left against the bezel)
+		int band = y + h / 3, ys[3] = { y + 1, y + 2, y + h - 1 };
+		for (int k = 0; k < 2; k++) {
+			int ex = k == 0 ? x1 : x0, in = k == 0 ? -1 : 1;
+			if (k == 1 && x0 == 0)
+				break;
+			for (int i = 0; i < 3; i++)
+				gfx_pixel(ex, ys[i], ys[i] < band ? deco_shine : ui_col.hint_bg);
+			gfx_pixel(ex + in, y + 1, deco_shine);
+			gfx_pixel(ex, y + h - 2, ui_col.hint_bg);
+			gfx_pixel(ex + in, y + h - 1, ui_col.hint_bg);
+		}
+		return;
+	}
+	gfx_vline(x0, y, h, deco_hi);
+	gfx_vline(x1, y + 1, h - 1, deco_lo);
+	gfx_hline(x0 + 1, y + h - 1, x1 - x0, deco_lo);
+}
+
+// Desktop XP's selection: a blue edge round the pale fill, its corners cut so it reads as a rounded pill
+static void focus_pill(int x, int y, int w, int h)
+{
+	gfx_rect(x, y, w, h, deco_edge);
+	gfx_pixel(x, y, ui_col.bg);
+	gfx_pixel(x + w - 1, y, ui_col.bg);
+	gfx_pixel(x, y + h - 1, ui_col.bg);
+	gfx_pixel(x + w - 1, y + h - 1, ui_col.bg);
+}
+
 // The hint row. Hints are groups separated by two spaces ("OK open  # more  Back"); the group for the Back key
 // ("Back", "Back keeps", ...) is pinned to the right edge, under the key, and the others run from the left. A hint may
 // hold text alternates (font.h): the longest form that fits is used. A toast is centered; one too long for the row
@@ -880,6 +964,13 @@ void ui_draw_hint(const char *text, bool toast)
 	gfx_fill(0, L->hint_y, w, gfx_height() - L->hint_y, bg);
 	if (gfx_bpp() == 1)
 		gfx_hline(0, L->hint_y, w, ui_col.line);
+	if (ui_deco == DECO_BEVEL) {
+		fg = ui_col.fg;
+		gfx_hline(0, L->hint_y, w, deco_hi);	// Desktop 95: the bar's lit top edge
+	} else if (ui_deco == DECO_GLOSS) {
+		fg = deco_hi;
+		gfx_fill(0, L->hint_y, w, (gfx_height() - L->hint_y) / 3, deco_shine);
+	}
 	// The longest alternate whose groups fit side by side (or the shortest there is)
 	char form[64], left[64], right[24];
 	bool more = true;
@@ -907,10 +998,30 @@ void ui_draw_hint(const char *text, bool toast)
 		rw = w - 2 * margin;
 	if (right[0]) {
 		gfx_text_fit(f, right, rw, fit, sizeof fit);
-		gfx_text(f, w - margin - gfx_text_width(f, fit), L->hint_y, fit, fg);
+		int rx = w - margin - gfx_text_width(f, fit);
+		if (ui_deco == DECO_BEVEL)
+			hint_key(rx, gfx_text_width(f, fit), false);
+		gfx_text(f, rx, L->hint_y, fit, fg);
 	}
 	if (left[0]) {
 		gfx_text_fit(f, left, w - 2 * margin - (right[0] ? rw + f->w : 0), fit, sizeof fit);
+		if (ui_deco != DECO_NONE) {
+			// A key behind each group of the left side (Desktop 95), or the first only (Desktop XP's green one)
+			int gx = margin;
+			for (const char *g = fit; *g && gx < w; ) {
+				const char *e = strstr(g, "  ");
+				size_t n = e != NULL ? (size_t)(e - g) : strlen(g);
+				n = n < sizeof form - 1 ? n : sizeof form - 1;
+				memcpy(form, g, n);
+				form[n] = 0;
+				int gw = gfx_text_width(f, form);
+				hint_key(gx, gw, ui_deco == DECO_GLOSS);
+				if (e == NULL || ui_deco == DECO_GLOSS)
+					break;
+				gx += gw + 2 * f->w;
+				g = e + 2;
+			}
+		}
 		gfx_text(f, margin, L->hint_y, fit, fg);
 	}
 }
@@ -2875,8 +2986,11 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 		draw_place(v, s);
 		draw_talk(v, s->label_first);
 		draw_chips(v, s);
-		if (ui_layout.sep_y >= 0)
-			gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_col.line);
+		if (ui_layout.sep_y >= 0) {
+			gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_deco == DECO_BEVEL ? deco_lo : ui_col.line);
+			if (ui_deco == DECO_BEVEL)	// Desktop 95: an etched groove, dark over white
+				gfx_hline(0, ui_layout.sep_y + 1, gfx_width(), deco_hi);
+		}
 		draw_activity(v, s);
 	}
 	ui_draw_banner(s);
@@ -3862,6 +3976,8 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 		if (focus) {
 			color_t bg = (it.flags & UI_ITEM_EDIT) ? ui_col.warn : ui_col.focus;
 			gfx_fill(0, ry, w, L->row_h, bg);
+			if (ui_deco == DECO_GLOSS && !(it.flags & UI_ITEM_EDIT))
+				focus_pill(0, ry, w, L->row_h);
 			fg = gfx_bpp() == 1 ? ui_col.bg : (it.flags & UI_ITEM_EDIT) ? ui_col.pill_dark_fg : ui_col.focus_fg;
 			vfg = fg;
 		}
@@ -4377,6 +4493,16 @@ static void __attribute__((noinline)) draw_quick_tiles(const radio_view_t *v, co
 			gfx_fill(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, bg);
 		}
 		gfx_rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1, ui_col.line);
+		if (ui_deco == DECO_BEVEL) {
+			// Desktop 95: each tile a raised button, the focused one pressed in
+			color_t lit = focus ? deco_lo : deco_hi, shade = focus ? deco_hi : deco_lo;
+			gfx_hline(x0, y0, x1 - x0 + 1, lit);
+			gfx_vline(x0, y0, y1 - y0 + 1, lit);
+			gfx_hline(x0, y1, x1 - x0 + 1, shade);
+			gfx_vline(x1, y0, y1 - y0 + 1, shade);
+		} else if (ui_deco == DECO_GLOSS && focus && !s->quick_edit) {
+			gfx_rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1, deco_edge);
+		}
 		gfx_clip(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1);
 		// The key's digit, half a character, then the name (it ends before the next tile's digit)
 		char key[2] = { label[0], 0 };

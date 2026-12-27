@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  Copyright (c) 2026 The RadioVibe Authors
- RadioVibe's web tools: the three themes the radio has (Vapor Chrome, the default; Desktop 95; Pixel Pager), the
+ RadioVibe's web tools: the four themes the radio has (Vapor Chrome, the default; Desktop 95; Desktop XP; Pixel Pager), the
  windows, buttons and log of the firmware page, and the header both pages share. Fonts from Google Fonts (SIL OFL);
  without a connection the page falls back to the system's monospace font. */
 :root, [data-theme="vapor"] {
@@ -12,6 +12,11 @@
   --page:#008080; --win:#c0c0c0; --ink:#000; --muted:#303030; --hi:#fff; --lo:#404040;
   --title:#000080; --title-ink:#fff; --logo:#000080; --field:#fff; --field-ink:#000;
   --ok:#006400; --err:#a00000; --log:#000; --log-ink:#33ff66; --logo-font:"Press Start 2P";
+}
+[data-theme="xp"] {
+  --page:linear-gradient(180deg,#5a9df0 0%,#3a7ee6 62%,#79b646 62.2%,#4e9a2c 100%); --win:#ece9d8; --ink:#0d1b3e;
+  --muted:#46546e; --hi:#fff; --lo:#a9a595; --title:#0a52d8; --title-ink:#fff; --logo:#0a3fa6; --field:#fff;
+  --field-ink:#0d1b3e; --ok:#1d6b12; --err:#b00000; --log:#fff; --log-ink:#0d1b3e; --logo-font:"PT Sans";
 }
 [data-theme="pager"] {
   --page:#000; --win:#1c1300; --ink:#ffb000; --muted:#d99600; --hi:#5a4100; --lo:#0a0700;
@@ -74,3 +79,32 @@ ol { margin:0; padding-left:24px; }
 .warn { border:2px dashed var(--hi); padding:8px 10px; }
 dl.kv { display:grid; grid-template-columns:max-content 1fr; gap:2px 14px; margin:0; }
 dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
+/* Desktop XP: rounded windows with a glossy blue title bar, soft beige bodies, rounded buttons with a light sheen, the
+   main action a glossy green key, tabs with the orange edge of the era's selected tab */
+[data-theme="xp"] body { font:17px/1.45 "PT Sans", Tahoma, Verdana, sans-serif; background-attachment:fixed; }
+[data-theme="xp"] .win { border:1px solid #0a3fa6; border-radius:10px 10px 4px 4px; overflow:hidden;
+       box-shadow:0 8px 24px rgba(0,20,80,.35); }
+[data-theme="xp"] .bar { background:linear-gradient(180deg,#3d8bf5 0%,#1c63e0 8%,#0a52d8 45%,#0848c4 55%,#0d5ee8 90%,#2a73ee 100%);
+       font:700 16px "PT Sans", Tahoma, sans-serif; text-shadow:1px 1px 0 #0a2c80; padding:6px 10px 6px 14px; }
+[data-theme="xp"] h1 { font:700 30px "PT Sans", Tahoma, Verdana, sans-serif; letter-spacing:-.01em; }
+[data-theme="xp"] h1 .w2 { color:#3c9a2a; }
+[data-theme="xp"] h2 { font:700 17px "PT Sans", Tahoma, sans-serif; }
+[data-theme="xp"] button, [data-theme="xp"] .theme label { font:16px "PT Sans", Tahoma, sans-serif; color:#0d1b3e;
+       border:1px solid #003c74; border-radius:4px; background:linear-gradient(180deg,#fff 0%,#f1efe6 60%,#dcd8c8 100%); }
+[data-theme="xp"] button:hover:not(:disabled) { box-shadow:inset 0 -2px 0 #f6b93b, inset 0 2px 0 #fde3a7; }
+[data-theme="xp"] button:active { background:linear-gradient(180deg,#dcd8c8 0%,#ebe8dc 100%); }
+[data-theme="xp"] button.primary { border-color:#2d6b1d; border-radius:10px; color:#fff; font:700 16px "PT Sans", Tahoma, sans-serif;
+       text-shadow:1px 1px 0 #24561a; box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
+       background:linear-gradient(180deg,#8fd170 0%,#49a52f 48%,#3c9a2a 52%,#5cb83f 100%); }
+[data-theme="xp"] button.primary:hover:not(:disabled) { filter:brightness(1.06); }
+[data-theme="xp"] .theme label { font-size:14px; min-height:28px; border-color:#fff; color:#fff; text-shadow:none;
+       background:linear-gradient(180deg,#5c9cf7,#1f5fd6); }
+[data-theme="xp"] .theme input:checked + label { background:#fff; color:#0a3fa6; font-weight:700; }
+[data-theme="xp"] input[type=file] { font:16px "PT Sans", Tahoma, sans-serif; }
+[data-theme="xp"] progress { accent-color:#3c9a2a; }
+[data-theme="xp"] #log { font:15px/1.4 "IBM Plex Mono", Consolas, monospace; border:1px solid #7f9db9; border-radius:3px; }
+[data-theme="xp"] .rv-nav a, [data-theme="xp"] .tabs button { font:16px "PT Sans", Tahoma, sans-serif; color:#0d1b3e;
+       border:1px solid #919b9c; border-bottom:0; border-radius:6px 6px 0 0; background:linear-gradient(180deg,#fefefe,#e3e0d0); }
+[data-theme="xp"] .rv-nav a[aria-current="page"], [data-theme="xp"] .tabs button[aria-selected="true"] { background:#fff;
+       color:#0d1b3e; font-weight:700; box-shadow:inset 0 3px 0 #f6b93b; }
+[data-theme="xp"] .warn { border:1px solid #f6b93b; border-radius:4px; background:#fff8e1; }

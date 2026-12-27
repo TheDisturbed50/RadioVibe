@@ -3690,6 +3690,11 @@ msgid "Desktop 95"
 msgstr "Desktop 95"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_XP"
+msgid "Desktop XP"
+msgstr "Desktop XP"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_PAGER"
 msgid "Pixel Pager"
 msgstr "Pixel Pager"

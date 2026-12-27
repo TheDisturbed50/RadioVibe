@@ -2722,5 +2722,6 @@
  "editor.boot.logo_thumb": "徽标 + 开机文字",
  "editor.boot.custom": "自定义",
  "editor.boot.custom_now": "你自己的图片",
- "editor.boot.preset_now": "{name}，此编辑器自带的图片"
+ "editor.boot.preset_now": "{name}，此编辑器自带的图片",
+ "editor.pref.theme.7": "Desktop XP"
 }

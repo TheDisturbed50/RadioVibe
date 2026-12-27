@@ -330,6 +330,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
 	case UI_SET_THEME: {
 		uint8_t vibe = SETTINGS_FIELD(vibe_theme);
+		if (vibe == SETTINGS_VIBE_XP)
+			return SETTINGS_THEME_XP;
 		return vibe < SETTINGS_VIBE_THEMES ? SETTINGS_THEME_VIBE_BASE + vibe : settings_theme_of(SETTINGS_FIELD(theme));
 	}
 	case UI_SET_ACCENT:
@@ -524,6 +526,8 @@ static bool setting_set(uint8_t id, int32_t value)
 			if (value >= (int)SETTINGS_THEME_VIBE_BASE &&
 			    value < (int)(SETTINGS_THEME_VIBE_BASE + SETTINGS_VIBE_THEMES)) {
 				st->vibe_theme = (uint8_t)(value - SETTINGS_THEME_VIBE_BASE);
+			} else if (value == (int)SETTINGS_THEME_XP) {
+				st->vibe_theme = SETTINGS_VIBE_XP;
 			} else {
 				st->vibe_theme = SETTINGS_VIBE_CLASSIC;
 				st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
@@ -1872,7 +1876,7 @@ typedef struct {
 } ui_keyed_t;
 
 static const codeplug_key_row_t ui_keys[] = {
-	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 6),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 7),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BRIGHTNESS, CODEPLUG_T_UINT, 1, ui_keyed_t, brightness, 10, 100),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BACKLIGHT, CODEPLUG_T_INT, 1, ui_keyed_t, backlight, -600, 600),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_KEY_TONES, CODEPLUG_T_BOOL, CONFIG_BEEP, ui_keyed_t, key_tones, 0, 1),

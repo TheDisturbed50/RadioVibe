@@ -103,7 +103,7 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x0007 | Start tone | record | The signaling tone of a transmission's start: outputs and chain (3.3) | `sig_dmr[0]`, `sig_fm[0]`, `sig_hz[0]`, `sig_ms[0]` | Signaling tones in the build (`CONFIG_SIG_TONES`) |
 | 0x0008 | End tone | record | The same for a transmission's end | `sig_dmr[1]`, `sig_fm[1]`, `sig_hz[1]`, `sig_ms[1]` | `CONFIG_SIG_TONES` |
 | 0x0009 | Idle tone | record | The same for a reception's end (no on-air output) | `sig_dmr[2]`, `sig_fm[2]`, `sig_hz[2]`, `sig_ms[2]` | `CONFIG_SIG_TONES` |
-| 0x000A | Theme | enum | 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager (Settings > Display > Theme) | `settings_t.vibe_theme`, `theme` | `CONFIG_UI_COLOR` |
+| 0x000A | Theme | enum | 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager, 7 Desktop XP (Settings > Display > Theme) | `settings_t.vibe_theme`, `theme` | `CONFIG_UI_COLOR` |
 | 0x000B | Brightness | uint | Backlight percent, 10-100 | `settings_t.brightness` | |
 | 0x000C | Backlight | int | Dim after this many s, off after four times as long; negative: dim after, never off; 0 never (the menu's choices: 5, 10, 30, 60, 120, -10, -30, -60, -120, 0) | `radio_settings_t.backlight_dim_s`, `backlight_off_s` | |
 | 0x000D | Key tones | bool | Key beeps | `radio_settings_t.key_beep` | `CONFIG_BEEP` |
