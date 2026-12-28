@@ -23,14 +23,27 @@
 // The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). Transmit on the 2 m and 70 cm amateur bands
 // only (radio_ha2.c checks the same); the rest receives only. The wide-transmit build (HA2_WIDE_TX) uses the stock
 // firmware's wide table instead: 136-174 and 400-480 MHz
+#if CONFIG_AM_RX
+#define HA2_CAP_AM	CAP_AM_RX
+#else
+#define HA2_CAP_AM	0
+#endif
+// The air band, 108-136 MHz, receive only and in AM (radio_ha2.c rx_am), as stock: first in both tables
+#if CONFIG_AM_RX
+#define HA2_AIR_BAND	{ 108000000, 135999999, false },
+#else
+#define HA2_AIR_BAND
+#endif
 #if HA2_WIDE_TX
 static const band_t bands[] = {
+	HA2_AIR_BAND
 	{ 136000000, 174000000, true },
 	{ 400000000, 480000000, true },
 	{ 480000001, 520000000, false },
 };
 #else
 static const band_t bands[] = {
+	HA2_AIR_BAND
 	{ 136000000, 143999999, false },
 	{ 144000000, 148000000, true },
 	{ 148000001, 174000000, false },
@@ -81,9 +94,9 @@ static const char *const side_key_names[] = { "SK1", "SK2", "TK" };
 const board_t board = {
 	.name = "HA2",
 #if CONFIG_GPS
-	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_GPS | CAP_BEEP_NOT_IN_FM_TX,	// the GNSS receiver, said only once it is heard
+	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_GPS | CAP_BEEP_NOT_IN_FM_TX | HA2_CAP_AM,	// the GNSS receiver, said only once it is heard
 #else
-	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_BEEP_NOT_IN_FM_TX,
+	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_BEEP_NOT_IN_FM_TX | HA2_CAP_AM,
 #endif
 	.bands = bands,
 	.band_count = sizeof(bands) / sizeof(bands[0]),

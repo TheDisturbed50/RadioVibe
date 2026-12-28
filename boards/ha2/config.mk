@@ -23,7 +23,6 @@ BOARD_UNSUPPORTED += DMR	# no DMR modem: the BK4819 is an analog transceiver
 BOARD_UNSUPPORTED += NAND_STORAGE	# no NAND: the data memory is a 128 KB I2C EEPROM
 BOARD_UNSUPPORTED += USB	# the radio has no USB data port (its USB-C is charge only)
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor
-BOARD_UNSUPPORTED += AM_RX	# no air band receive path found in the stock firmware
 BOARD_UNSUPPORTED += SPEAKER_SELECT	# the speaker mic's speaker is switched by its jack, not by the firmware
 # What the hardware can do but this board's glue doesn't yet: off by default and in ci's maximal configuration
 CONFIG_BT_PTT ?= n
@@ -41,6 +40,8 @@ CONFIG_LANG_ES ?= n
 CONFIG_CPS_OPENFW ?= y
 # Satellite tracking: its TLE store is the 12 KB at area 0x1A000, between the journal and the format mark (flash_ha2.c)
 CONFIG_SATELLITE_TLE ?= y
+# The air band in AM (radio_ha2.c rx_am): stock receives 108-136 MHz in AM (0x08031156, 0x0800A4BE)
+CONFIG_AM_RX ?= y
 BOARD_REQUIRED := FM
 # No PCM path from the MCU to the speaker: beeps are the BK4819's tone generator (radio_ha2.c beep_tone)
 BOARD_NO_PCM := y

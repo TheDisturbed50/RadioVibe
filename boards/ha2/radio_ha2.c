@@ -191,13 +191,16 @@ static void amp(bool on)
 // Muted while the amplifier plays a beep with the squelch shut: the channel's noise would come out under it
 static bool afsk_listen;		// APRS receive is listening (afsk_rx_start)
 static uint16_t af_written = 0xFFFFu;
+static bool am_on;			// the air band set-up is on (rx_am)
+#define BK_AF_AM	0x6740u		// 0x47 for AM audio, type 7 (stock 0x0803317A, mode 15)
 
 static void af_update(void)
 {
 	if (!chip_ok || transmitting) {
 		return;			// tx() mutes it; tx_off() comes back here
 	}
-	uint16_t v = audio_open || (afsk_listen && !amp_on) ? BK_AF_FM : BK4819_AF_MUTE;
+	uint16_t on = am_on ? BK_AF_AM : BK_AF_FM;
+	uint16_t v = audio_open || (afsk_listen && !amp_on) ? on : BK4819_AF_MUTE;
 	if (v != af_written) {
 		wr(BK4819_REG_AF, v);
 		af_written = v;
@@ -279,9 +282,12 @@ static void init(void)
 	}
 }
 
+static void am_off(void);
+
 static void set_mode(radio_mode_t mode)
 {
 	(void)mode;	// FM only
+	am_off();
 }
 
 static bk4819_tone_t bk_tone(uint8_t type)
@@ -301,9 +307,12 @@ static bool in_band(uint32_t hz)
 }
 
 // The channel set-up in the stock order (0x0800A3C8); the AF output stays as audio() left it
+static bool rx_asleep;
+
 static void tune(void)
 {
 	bool uhf = rx_hz >= VHF_UHF_SPLIT_HZ;
+	rx_asleep = false;	// tune() powers the chip (0x37) and the front end
 	wr(BK4819_REG_BANDWIDTH, rx_bw == RADIO_BW_25K ? BK4819_BW_25K : BK4819_BW_12K5);
 	bk4819_set_freq(&bk, rx_hz);			// idle, then 0x38 / 0x39
 	wr(0x37, BK4819_POWER_ON);
@@ -321,11 +330,129 @@ static void tune(void)
 	bk4819_set_rx_tone(&bk, bk_tone(rx_tone.type), rx_tone.value);
 }
 
+// --- The air band in AM (CONFIG_AM_RX, docs/spec/airband-and-broadcast.md 3) ---
+// Stock tunes 108-136 MHz in AM (0x08031156: mode 15 there, 1 elsewhere) and at each tune there (0x0800A4BE) narrows
+// the receive filter (0x43 &= 0x81FF), runs 0x13 at full gain and writes 0x4A = 0x5448; 0x47 = 0x6740 is the AM audio
+// output (0x0803317A). The gain loop and squelch value are the FD6818's (a BK4819-class chip, drivers/rf/fd6818): 0x13
+// stepped through a 42-entry table to hold a signal's 0x67 just under 142, the squelch from 0x65's noise indicator
+// with an offset that puts level 1 at the chip's own threshold (0x4F). Leaving AM writes back 0x13 and 0x4A
+#if CONFIG_AM_RX
+#define AM_LO_HZ	108000000u
+#define AM_HI_HZ	136000000u
+#define AM_GAIN_FULL	0x03FFu
+#define AM_4A		0x5448u
+#define AM_BW_MASK	0x81FFu
+#define AGC_TARGET	142u
+#define AGC_HOLD	30u
+#define SQL_OPEN_L1	64u		// the core's level 1 (radio_sm.h RADIO_SQL_OPEN_L1)
+static const struct {
+	uint16_t word;
+	int8_t db;
+} agc_table[] = {
+	{ 0x000, -93 }, { 0x008, -91 }, { 0x010, -88 }, { 0x001, -87 }, { 0x009, -85 }, { 0x011, -82 }, { 0x002, -81 },
+	{ 0x00A, -79 }, { 0x012, -76 }, { 0x003, -75 }, { 0x00B, -73 }, { 0x013, -70 }, { 0x004, -69 }, { 0x00C, -67 },
+	{ 0x00D, -64 }, { 0x01C, -61 }, { 0x01D, -58 }, { 0x01E, -55 }, { 0x01F, -52 }, { 0x03E, -50 }, { 0x03F, -47 },
+	{ 0x05E, -45 }, { 0x05F, -42 }, { 0x07E, -40 }, { 0x07F, -37 }, { 0x09F, -34 }, { 0x0BF, -32 }, { 0x0DF, -30 },
+	{ 0x0FF, -28 }, { 0x1DF, -26 }, { 0x1FF, -24 }, { 0x2BF, -23 }, { 0x2DF, -21 }, { 0x2FF, -19 }, { 0x35E, -17 },
+	{ 0x35F, -14 }, { 0x37E, -12 }, { 0x37F, -9 }, { 0x38F, -6 }, { 0x3BF, -4 }, { 0x3DF, -2 }, { 0x3FF, 0 },
+};
+#define AGC_TOP		(uint8_t)(sizeof(agc_table) / sizeof(agc_table[0]) - 1u)
+static uint16_t am_r13, am_r4a;		// 0x13 and 0x4A before AM, written back when it ends
+static uint8_t am_noise_off, agc_idx, agc_hold;
+static uint16_t agc_prev = 0xFFFFu;
+
+// The AM set-up over a tune (tune() wrote the FM filter and left 0x13 and 0x4A as FM has them)
+static void am_setup(void)
+{
+	wr(BK4819_REG_BANDWIDTH, (uint16_t)(bk4819_read(&bk, BK4819_REG_BANDWIDTH) & AM_BW_MASK));
+	wr(0x13, AM_GAIN_FULL);
+	wr(0x4A, AM_4A);
+	agc_idx = AGC_TOP;
+	agc_hold = 0;
+	agc_prev = 0xFFFFu;
+	af_written = 0xFFFFu;
+	af_update();
+}
+
+static void am_off(void)
+{
+	if (!am_on) {
+		return;
+	}
+	am_on = false;
+	if (chip_ok) {
+		wr(0x13, am_r13);
+		wr(0x4A, am_r4a);
+		af_written = 0xFFFFu;
+		af_update();
+	}
+}
+
+// One step of the gain loop on a 0x67 reading: true when 0x13 changes (fd6818_agc_step)
+static bool agc_step(uint16_t r67)
+{
+	uint16_t raw = r67 & 0x1FFu;
+	uint16_t avg = agc_prev == 0xFFFFu ? raw : (uint16_t)((raw + agc_prev) / 2u);
+	agc_prev = raw;
+	int32_t db = ((int32_t)avg - (int32_t)AGC_TARGET) / 2;	// 0.5 dB steps
+	uint8_t idx = agc_idx;
+	if (agc_hold > 0) {
+		agc_hold--;
+	}
+	if (db >= 10) {
+		int32_t want = agc_table[idx].db - (db - 8);
+		while (idx > 0 && agc_table[idx].db > want) {
+			idx--;
+		}
+	} else if (db >= 1) {
+		if (idx > 0) {
+			idx--;
+		}
+	} else if (db < -6 && agc_hold == 0 && idx < AGC_TOP) {
+		idx++;
+	}
+	bool changed = idx != agc_idx;
+	if (idx < agc_idx || db >= -6) {
+		agc_hold = AGC_HOLD;
+	}
+	agc_idx = idx;
+	return changed;
+}
+
+static bool rx_am(uint32_t hz, radio_bw_t bw)
+{
+	if (hz < AM_LO_HZ || hz >= AM_HI_HZ) {
+		return false;
+	}
+	rx_hz = hz;
+	rx_bw = bw;
+	rx_tone = (subtone_t){ TONE_NONE, 0 };
+	sql_quiet = sql_rough = 0;
+	if (chip_ok && !am_on) {
+		am_r13 = bk4819_read(&bk, 0x13);
+		am_r4a = bk4819_read(&bk, 0x4A);
+		uint8_t th = (uint8_t)(bk4819_read(&bk, 0x4F) & 0x7Fu);
+		am_noise_off = th < SQL_OPEN_L1 ? (uint8_t)(SQL_OPEN_L1 - th) : 0u;
+	}
+	am_on = true;
+	if (chip_ok && !transmitting) {
+		tune();
+		am_setup();
+	}
+	return true;
+}
+#else
+static void am_off(void)
+{
+}
+#endif
+
 static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
 {
 	if (!in_band(hz)) {
 		return false;
 	}
+	am_off();
 	rx_hz = hz;
 	sql_quiet = sql_rough = 0;	// the squelch's glitch runs start over
 	rx_bw = bw;
@@ -396,6 +523,10 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 		power = 2u;
 	if (!chip_ok || !tx_allowed(hz)) {
 		return false;
+	}
+	if (rx_asleep) {
+		wr(0x37, BK4819_POWER_ON);	// awake first (bk4819_tx powers and tunes the chip again)
+		rx_asleep = false;
 	}
 	transmitting = true;
 	amp(false);
@@ -514,10 +645,51 @@ static void status(radio_status_t *st)
 	}
 	last_rssi_raw = bk4819_read(&bk, BK4819_REG_RSSI);
 	last_noise_raw = bk4819_read(&bk, BK4819_REG_NOISE);
+#if CONFIG_AM_RX
+	if (am_on) {
+		// The reading and the gain it was taken at, before the loop's step changes the gain; the squelch from the
+		// noise indicator alone (the loop holds 0x67 near its target with or without a signal)
+		st->rssi_dbm = (int16_t)(bk4819_rssi_dbm(last_rssi_raw) - agc_table[agc_idx].db);
+		uint32_t n = (last_noise_raw & 0x7Fu) + am_noise_off;
+		st->noise = (uint8_t)(n > 0x7Fu ? 0x7Fu : n);
+		st->tone_ok = true;
+		if (agc_step(last_rssi_raw)) {
+			wr(0x13, agc_table[agc_idx].word);
+		}
+		return;
+	}
+#endif
 	last_glitch = (uint8_t)(bk4819_read(&bk, BK4819_REG_GLITCH) & 0xFFu);
 	st->rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
 	st->noise = squelch_noise((uint8_t)(last_noise_raw & 0x7Fu));
 	st->tone_ok = bk4819_rx_tone_ok(&bk, bk_tone(rx_tone.type));
+}
+
+// Battery saving (hal_radio_t.rx_sleep, the core's duty cycle while idle on an FM channel): asleep, the chip idles
+// with 0x37 at its low-power word and both receive front ends are off; awake, the same tune as a channel change
+// (0x37 on, idle, the frequency, RX, the front end), the air band's set-up again over it. The core skips the squelch
+// readings while asleep and for the first ones after waking (radio_sm.h RADIO_SAVE_SETTLE_MS)
+#define BK4819_POWER_SLEEP	0x1D00u
+
+static void rx_sleep(bool sleep)
+{
+	if (!chip_ok || transmitting || sleep == rx_asleep) {
+		return;
+	}
+	rx_asleep = sleep;
+	if (sleep) {
+		bk4819_set_state(&bk, BK4819_STATE_IDLE);
+		wr(0x37, BK4819_POWER_SLEEP);
+		mcu_pin_write(PIN_RX_VHF, false);
+		mcu_pin_write(PIN_RX_UHF, false);
+	} else if (rx_hz != 0u) {
+		tune();
+#if CONFIG_AM_RX
+		if (am_on) {
+			am_setup();
+		}
+#endif
+	}
 }
 
 static void audio(bool on)
@@ -882,6 +1054,10 @@ const hal_radio_t ha2_radio = {
 	.tx_drive_top = tx_drive_top,
 	.tx_drive_now = tx_drive_now,
 	.status = status,
+	.rx_sleep = rx_sleep,
+#if CONFIG_AM_RX
+	.rx_am = rx_am,
+#endif
 	.audio = audio,
 	.beep_tone = beep_tone,
 	.beep_pcm = beep_pcm,
