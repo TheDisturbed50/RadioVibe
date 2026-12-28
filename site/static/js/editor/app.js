@@ -637,10 +637,12 @@ function radioTab(section = "radio") {
 		h("p", { class: "small muted" }, t("editor.pref.help")),
 		...prefGroup("editor.pref.g.sound",
 			onOff("keyTones", t("editor.pref.keyTones"), null),
-			choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10)),
+			choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10))),
+		// the radio's Tools > APRS > Monitor Mode, and its mute list
+		...(has("APRS_RX") ? prefGroup("editor.pref.g.aprs",
 			onOff("aprsHeardAlert", t("editor.pref.aprsHeardAlert"), t("editor.pref.aprsHeardAlert_help")),
 			field("aprsMute", t("editor.pref.aprsMute"), 200, t("editor.pref.aprsMute_help"), (v) => muteListValid(v) ?
-				{ value: muteCalls(v).join(", ") } : { error: t("editor.pref.aprsMute_bad", { max: MUTE_MAX }) })),
+				{ value: muteCalls(v).join(", ") } : { error: t("editor.pref.aprsMute_bad", { max: MUTE_MAX }) })) : []),
 		...prefGroup("editor.pref.g.talk",
 			choice("squelch", t("editor.pref.squelch"), range(0, 9)),
 			features() !== null && has("UHF_SQL") ? (() => {

@@ -85,6 +85,8 @@ typedef enum { RADIO_VOX_OFF, RADIO_VOX_CHANNEL, RADIO_VOX_ALL } radio_vox_t;
 
 // The radio core's settings (docs/spec/radio-features.md). The radio core loads them from the settings store at
 // start-up (docs/spec/settings-store.md 3) and saves every change made with radio_set_settings
+#define RADIO_TPT_AS_TONES	0xFFu	// radio_settings_t.tpt_level: as the other tones (beep_level)
+
 typedef struct {
 	uint16_t tot_s;		// the radio's TX time-out, for channels whose own is 0; 0 = none
 	uint8_t tot_warn_s;	// warning beep this long before the time-out, 0 = none
@@ -103,6 +105,7 @@ typedef struct {
 	// Beeps (CONFIG_BEEP)
 	uint8_t beep_level;	// 0 = silent .. 100: the loudest a beep gets (it follows the volume up to this)
 	bool key_beep;		// radio_req_beep(BEEP_KEY) sounds
+	uint8_t tpt_level;	// the FM talk permit tone's own loudest level, 0..100; RADIO_TPT_AS_TONES: beep_level's
 	bool talk_permit;	// DMR: the talk permit tone when the voice goes on air (channels without no_beep)
 	uint8_t tones_off;	// Settings > Sound tones off, bit n for radio_tone_rows[n] (radio_keys.h); a key of the
 				// codeplug's settings area holds over it (docs/spec/codeplug-settings.md 5.2)

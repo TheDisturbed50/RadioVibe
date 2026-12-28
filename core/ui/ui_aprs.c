@@ -40,7 +40,7 @@ WEAK bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out) { (voi
 WEAK bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg) { (void)s; (void)m; (void)deg; return false; }
 
 enum { AP_SEND, AP_AUTO, AP_FREQ, AP_POWER, AP_PATH, AP_SSID, AP_INTERVAL, AP_SMART, AP_VIA, AP_KISS, AP_HEARD, AP_MUTE,
-       AP_COUNT };
+       AP_MONITOR, AP_COUNT };
 
 // The rows this build shows, in order: the packet rows (SSID too) only with the AX.25 backend (CONFIG_APRS_AFSK),
 // "Send via" only when there is a choice (both backends built)
@@ -59,6 +59,7 @@ static const uint8_t rows[] = {
 #endif
 #if CONFIG_APRS_RX
 	AP_MUTE,	// after Stations heard: the rows above keep their digits
+	AP_MONITOR,	// Monitor Mode: a tick and the caller for each station heard (UI_SET_APRS_HEARD_ALERT)
 #endif
 #if CONFIG_APRS_AFSK
 	AP_SSID,	// set once: last
@@ -243,7 +244,7 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 		TRN(APRS_LABEL_INTERVAL, "Interval"),
 		TRN(APRS_LABEL_SMARTBEACONING, "SmartBeaconing"), TRN(APRS_LABEL_SEND_VIA, "Send via"),
 		TRN(APRS_LABEL_KISS_ON_USB, "KISS on USB"), TRN(APRS_ROW_STATIONS_HEARD, "Stations heard"),
-		TRN(APRS_LABEL_MUTE, "Mute APRS audio") };
+		TRN(APRS_LABEL_MUTE, "Mute APRS audio"), TRN(APRS_LABEL_MONITOR_MODE, "Monitor Mode") };
 	aprs_view_t v;
 	aprs_cfg_t c;
 	bool built = ui_svc_aprs_view(&v);
@@ -314,6 +315,9 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 	case AP_VIA: sb_str(&b, tr(via_names[c.via < APRS_VIA_COUNT ? c.via : 0])); break;
 	case AP_KISS: sb_str(&b, c.kiss ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
 	case AP_MUTE: sb_str(&b, c.mute ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
+	case AP_MONITOR:
+		sb_str(&b, ui_svc_setting_get(UI_SET_APRS_HEARD_ALERT) ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		break;
 	case AP_HEARD:
 		if (!CONFIG_APRS_RX) {
 			it->flags |= UI_ITEM_DIM;
@@ -382,6 +386,19 @@ static void aprs_select(uint16_t i, bool hold)
 	case AP_VIA: c.via = (uint8_t)((c.via + 1u) % APRS_VIA_COUNT); break;
 	case AP_KISS: c.kiss = !c.kiss; break;
 	case AP_MUTE: c.mute = !c.mute; break;
+	case AP_MONITOR: {
+		// kept as a setting (the codeplug's key 0x001D), not in the APRS record: set as a Settings row would
+		int32_t on = ui_svc_setting_get(UI_SET_APRS_HEARD_ALERT) ? 0 : 1;
+		if (!ui_svc_setting_set(UI_SET_APRS_HEARD_ALERT, on)) {
+			ui_toast(TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
+			return;
+		}
+		ui_apply_setting(UI_SET_APRS_HEARD_ALERT, on);
+		ui_svc_apply(UI_SET_APRS_HEARD_ALERT, on);
+		ui_toast(on ? TR(APRS_TOAST_MONITOR_ON, "Monitor Mode on") : TR(APRS_TOAST_MONITOR_OFF, "Monitor Mode off"));
+		ui_dirty();
+		return;
+	}
 	case AP_HEARD:
 		if (!CONFIG_APRS_RX) {
 			ui_toast(TR(APRS_WHY_CANT_RECEIVE, "This radio can't receive APRS"));
@@ -512,7 +529,7 @@ static void station_item(uint16_t i, ui_item_t *it)
 	uint8_t n = station_rows(&s, shown, &m, &deg);
 	switch (i < n ? shown[i] : ST_COUNT) {
 	case ST_MUTE:
-		label = TR(APRS_LABEL_BEACON_ALERT, "Beacon alert");
+		label = TR(APRS_LABEL_MONITOR, "Monitor");
 		sb_str(&b, ui_svc_aprs_muted(s.call) ? TR(APRS_VALUE_MUTED, "Muted") : TR(VALUE_ON, "On"));
 		break;
 	case ST_RANGE:
@@ -578,7 +595,7 @@ static void station_select(uint16_t i, bool hold)
 	if (!ui_svc_aprs_mute_set(s.call, mute))
 		ui_toast(TR(APRS_TOAST_MUTE_FULL, "Couldn't save: mute list full?"));
 	else
-		ui_toast(mute ? TR(APRS_TOAST_MUTED, "Beacon alerts muted") : TR(APRS_TOAST_UNMUTED, "Beacon alerts on"));
+		ui_toast(mute ? TR(APRS_TOAST_MUTED, "Muted in Monitor Mode") : TR(APRS_TOAST_UNMUTED, "Unmuted in Monitor Mode"));
 	ui_dirty();
 }
 #else

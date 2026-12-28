@@ -795,7 +795,7 @@ static void handle_event(const ui_event_t *ev)
 		vibrate(UI_VIBE_MESSAGE);
 		break;
 	case UI_EV_APRS_HEARD:
-		// Settings > Sound > Beacon alert: a short tick and the caller, no banner to clear
+		// Tools > APRS > Monitor Mode: a short tick and the caller, no banner to clear
 		if (!ui_st.aprs_heard)
 			break;
 		{

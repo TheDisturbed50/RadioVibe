@@ -222,7 +222,7 @@ msgctxt "APRS_TOAST_HEARD"
 msgid "APRS: "
 msgstr "APRS : "
 
-#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
 msgstr "Erreur sauv.: réess."
@@ -998,6 +998,11 @@ msgid "Mute APRS audio"
 msgstr "Couper son APRS"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_MONITOR_MODE"
+msgid "Monitor Mode"
+msgstr "Mode veille"
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "NMEA sur USB"
@@ -1038,6 +1043,16 @@ msgid "Beacons off"
 msgstr "Balises désactivées"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_MONITOR_ON"
+msgid "Monitor Mode on"
+msgstr "Mode veille activé"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_MONITOR_OFF"
+msgid "Monitor Mode off"
+msgstr "Mode veille désactivé"
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_WHY_CANT_RECEIVE"
 msgid "This radio can't receive APRS"
 msgstr "Pas de RX APRS"
@@ -1068,9 +1083,9 @@ msgid "No longer in list"
 msgstr "Plus dans la liste"
 
 #: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_BEACON_ALERT"
-msgid "Beacon alert"
-msgstr "Alerte balise"
+msgctxt "APRS_LABEL_MONITOR"
+msgid "Monitor"
+msgstr "Veille"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_MUTED"
@@ -1124,13 +1139,13 @@ msgstr "Non enregistré : liste pleine ?"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_MUTED"
-msgid "Beacon alerts muted"
-msgstr "Alertes coupées"
+msgid "Muted in Monitor Mode"
+msgstr "Muet en mode veille"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_UNMUTED"
-msgid "Beacon alerts on"
-msgstr "Alertes actives"
+msgid "Unmuted in Monitor Mode"
+msgstr "Audible en mode veille"
 
 #: core/ui/ui_aprs.c
 msgctxt "HINT_OK_CHOOSE_BACK"
@@ -3830,7 +3845,7 @@ msgstr "Rien"
 #: core/ui/ui_menus.c
 msgctxt "KEYFN_VALUE_MONITOR"
 msgid "Monitor"
-msgstr "Moniteur"
+msgstr "Veille"
 
 #: core/ui/ui_menus.c
 msgctxt "KEYFN_VALUE_TALK_TARGET"
@@ -3948,6 +3963,11 @@ msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16-bit (0-65535)|16-bit}"
 
 #: core/ui/ui_menus.c
+msgctxt "TPT_VALUE_AS_TONES"
+msgid "Same as tones"
+msgstr "Comme les tonalités"
+
+#: core/ui/ui_menus.c
 msgctxt "SIG_VALUE_SPEAKER"
 msgid "Speaker"
 msgstr "Haut-parleur"
@@ -4023,6 +4043,11 @@ msgid "Message tone"
 msgstr "Bip de message"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TPT_VOLUME"
+msgid "TPT volume"
+msgstr "Volume TPT"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_VIBRATE"
 msgid "Vibrate"
 msgstr "Vibration"
@@ -4031,11 +4056,6 @@ msgstr "Vibration"
 msgctxt "SET_LABEL_HANDSET_SPK"
 msgid "Hand mic speaker"
 msgstr "Haut-parleur micro"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_BEACON_ALERT"
-msgid "Beacon alert"
-msgstr "Alerte balise"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_DMR_START_TONE"

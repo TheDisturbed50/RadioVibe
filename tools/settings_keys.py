@@ -322,7 +322,7 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--fix", action="store_true")
     ap.add_argument("--manifest", metavar="OUT", help="write the rows the board shows, as JSON, for the editor")
-    ap.add_argument("--board", default="ha2")
+    ap.add_argument("--board", required="--manifest" in sys.argv)
     a = ap.parse_args(argv)
     if a.manifest:
         import json

@@ -272,7 +272,9 @@ typedef struct {
 	uint8_t knob_home;
 	// APRS alerts (appended: an older record reads 0): bit 0, a beacon alert for every station heard that isn't muted
 	uint8_t aprs_alerts;
-	uint8_t reserved12[1];
+	// The FM talk permit tone's own volume (was reserved12: an older record reads 0, as Tone volume): 0 as the other
+	// tones, n the level n - 1 (0-10) of Tone volume's scale
+	uint8_t tpt_volume;
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

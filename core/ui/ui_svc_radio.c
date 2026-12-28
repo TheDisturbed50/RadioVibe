@@ -557,6 +557,9 @@ void ui_svc_apply(uint8_t id, int32_t value)
 	case UI_SET_TONE_VOLUME:		// 0..10
 		rs.beep_level = (uint8_t)(v16 > 10 ? 100 : v16 * 10u);
 		break;
+	case UI_SET_TPT_VOLUME:			// -1 as the tones, 0..10
+		rs.tpt_level = value < 0 ? RADIO_TPT_AS_TONES : (uint8_t)(v16 > 10 ? 100 : v16 * 10u);
+		break;
 	case UI_SET_TOT_S:
 		rs.tot_s = v16;
 		break;

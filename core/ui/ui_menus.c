@@ -7119,6 +7119,14 @@ static const tr_id_t n_ptype[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_KEY_TYPE
 	TRN(SET_VALUE_KEY_TYPE_16_BIT, TEXT_ALT_OPEN "16-bit (0-65535)" TEXT_ALT_NEXT "16-bit" TEXT_ALT_CLOSE) };
 #endif
 
+#if CONFIG_SIG_TONES && !CONFIG_DMR
+// The talk permit tone's own volume: as Tone volume, or a level of its scale
+static const int16_t v_tptvol[] = { -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+static const tr_id_t n_tptvol[] = { TRN(TPT_VALUE_AS_TONES, "Same as tones"), TRX(NUM_0, "0"), TRX(NUM_1, "1"),
+	TRX(NUM_2, "2"), TRX(NUM_3, "3"), TRX(NUM_4, "4"), TRX(NUM_5, "5"), TRX(NUM_6, "6"), TRX(NUM_7, "7"),
+	TRX(NUM_8, "8"), TRX(NUM_9, "9"), TRX(NUM_10, "10") };
+#endif
+
 #if CONFIG_SIG_TONES
 // Signaling tones (core/radio/sigtone.h): where each sounds (sig_out_t). The reception's end and FM's start have no on
 // air copy: nothing is sent then
@@ -7150,6 +7158,7 @@ static const set_item_t s_sound[] = {
 	// An FM only radio's talk permit tone: presets of the FM start tone on the speaker (tpt_*), OK steps through them
 	ACTION(TRN(SET_LABEL_TALK_PERMIT_TONE, "Talk permit tone"), "tpt transmit start beep ptt motorola trunking",
 	       SA_TPT),
+	LIST(TRN(SET_LABEL_TPT_VOLUME, "TPT volume"), "talk permit tone loudness", UI_SET_TPT_VOLUME, v_tptvol, n_tptvol),
 #endif
 #if CONFIG_VIBRATE
 	TOGGLE(TRN(SET_LABEL_VIBRATE, "Vibrate"), "vibration motor silent", UI_SET_VIBRATE),
@@ -7157,9 +7166,6 @@ static const set_item_t s_sound[] = {
 #if CONFIG_SPEAKER_SELECT
 	TOGGLE(TRN(SET_LABEL_HANDSET_SPK, "Hand mic speaker"), "speaker mic handset hand microphone external",
 	       UI_SET_HANDSET_SPK),
-#endif
-#if CONFIG_APRS_RX
-	TOGGLE(TRN(SET_LABEL_BEACON_ALERT, "Beacon alert"), "aprs heard station packet", UI_SET_APRS_HEARD_ALERT),
 #endif
 };
 #if CONFIG_SIG_TONES

@@ -207,6 +207,7 @@ void radio_settings_default(radio_settings_t *s)
 	s->scan_dwell_ms = RADIO_SCAN_DWELL_MS;
 	s->dual_delay_ms = RADIO_DUAL_DELAY_MS;
 	s->beep_level = 50;
+	s->tpt_level = RADIO_TPT_AS_TONES;
 	s->key_beep = true;
 	s->talk_permit = true;
 	s->vox = RADIO_VOX_OFF;
@@ -261,9 +262,16 @@ static inline bool voice_streaming(void)
 
 #if CONFIG_BEEP
 // The level a beep plays at, and whether it is mixed into the voice stream (running) or has its own stream
+static uint8_t beep_level_cap(const radio_sm_t *sm, uint8_t level);
+
 static uint8_t beep_level_now(const radio_sm_t *sm)
 {
-	uint8_t level = sm->set.beep_level;
+	return beep_level_cap(sm, sm->set.beep_level);
+}
+
+// A beep whose loudest level is cap (the volume follows up to it, as for every beep)
+static uint8_t beep_level_cap(const radio_sm_t *sm, uint8_t level)
+{
 	const hal_radio_t *r = board.radio;
 	if (r == NULL) {
 		return level;
@@ -335,13 +343,16 @@ static void sig_local(radio_sm_t *sm, sig_event_t ev)
 {
 #if CONFIG_BEEP && CONFIG_SIG_TONES
 	uint16_t pn;
+	// the talk permit tone (FM's start) at its own volume when one is set
+	uint8_t level = ev == SIG_EV_BEGIN && sm->set.tpt_level <= 100 ? beep_level_cap(sm, sm->set.tpt_level) :
+			beep_level_now(sm);
 	const int8_t *pcm = sig_recording(sm->set.sig_hz[ev], sm->set.sig_ms[ev], &pn);
-	if (pcm != NULL && beep_play_pcm(pcm, pn, beep_level_now(sm))) {
+	if (pcm != NULL && beep_play_pcm(pcm, pn, level)) {
 		return;		// the board plays the recording on its own clock
 	}
 	beep_seg_t seg[SIG_STEPS];
 	uint8_t n = sig_chain(sm->set.sig_hz[ev], sm->set.sig_ms[ev], ev, seg);
-	beep_play_custom(seg, n, beep_level_now(sm), beep_shared_now());
+	beep_play_custom(seg, n, level, beep_shared_now());
 #else
 	(void)sm;
 	(void)ev;
@@ -8672,6 +8683,7 @@ static void settings_to_radio(const settings_t *st, radio_settings_t *s)
 	s->scan_delay_ms = st->rs_scan_delay_ms;
 	s->scan_dwell_ms = st->rs_scan_dwell_ms;
 	s->beep_level = st->rs_beep_level;
+	s->tpt_level = st->tpt_volume == 0 || st->tpt_volume > 11 ? RADIO_TPT_AS_TONES : (uint8_t)((st->tpt_volume - 1u) * 10u);
 	s->vox = st->rs_vox;
 	s->vox_level = st->rs_vox_level;
 	s->vox_tail_ms = st->rs_vox_tail_ms;
@@ -8699,6 +8711,7 @@ static void radio_to_settings(const radio_settings_t *s, uint32_t now_ms)
 	st->rs_scan_delay_ms = s->scan_delay_ms;
 	st->rs_scan_dwell_ms = s->scan_dwell_ms;
 	st->rs_beep_level = s->beep_level;
+	st->tpt_volume = s->tpt_level > 100 ? 0u : (uint8_t)(s->tpt_level / 10u + 1u);
 	st->rs_vox = s->vox;
 	st->rs_vox_level = s->vox_level;
 	st->rs_vox_tail_ms = s->vox_tail_ms;

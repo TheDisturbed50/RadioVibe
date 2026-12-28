@@ -53,5 +53,6 @@ const ui_setkey_t ui_setkeys[] = {
 	{ UI_SET_REPEAT_MS, 0x006Cu },
 	{ UI_SET_UPDOWN_HOME, 0x006Du },
 	{ UI_SET_RX_EXT, 0x006Eu },
+	{ UI_SET_TPT_VOLUME, 0x006Fu },
 };
 const uint8_t ui_setkeys_n = (uint8_t)(sizeof ui_setkeys / sizeof ui_setkeys[0]);

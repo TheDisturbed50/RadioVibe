@@ -222,7 +222,7 @@ msgctxt "APRS_TOAST_HEARD"
 msgid "APRS: "
 msgstr "APRS: "
 
-#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
 msgstr "No se guardó: reintenta"
@@ -998,6 +998,11 @@ msgid "Mute APRS audio"
 msgstr "Silenciar APRS"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_MONITOR_MODE"
+msgid "Monitor Mode"
+msgstr "Modo monitor"
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "NMEA por USB"
@@ -1038,6 +1043,16 @@ msgid "Beacons off"
 msgstr "Balizas off"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_MONITOR_ON"
+msgid "Monitor Mode on"
+msgstr "Modo monitor activado"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_MONITOR_OFF"
+msgid "Monitor Mode off"
+msgstr "Modo monitor desactivado"
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_WHY_CANT_RECEIVE"
 msgid "This radio can't receive APRS"
 msgstr "Esta radio no recibe APRS"
@@ -1068,9 +1083,9 @@ msgid "No longer in list"
 msgstr "Ya no está en lista"
 
 #: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_BEACON_ALERT"
-msgid "Beacon alert"
-msgstr "Aviso de baliza"
+msgctxt "APRS_LABEL_MONITOR"
+msgid "Monitor"
+msgstr "Monitor"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_MUTED"
@@ -1124,13 +1139,13 @@ msgstr "No se guardó: ¿lista llena?"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_MUTED"
-msgid "Beacon alerts muted"
-msgstr "Avisos silenciados"
+msgid "Muted in Monitor Mode"
+msgstr "Silenciado en monitor"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_UNMUTED"
-msgid "Beacon alerts on"
-msgstr "Avisos activados"
+msgid "Unmuted in Monitor Mode"
+msgstr "Activado en monitor"
 
 #: core/ui/ui_aprs.c
 msgctxt "HINT_OK_CHOOSE_BACK"
@@ -3948,6 +3963,11 @@ msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16-bit (0-65535)|16-bit}"
 
 #: core/ui/ui_menus.c
+msgctxt "TPT_VALUE_AS_TONES"
+msgid "Same as tones"
+msgstr "Igual que tonos"
+
+#: core/ui/ui_menus.c
 msgctxt "SIG_VALUE_SPEAKER"
 msgid "Speaker"
 msgstr "Altavoz"
@@ -4023,6 +4043,11 @@ msgid "Message tone"
 msgstr "Tono de mensaje"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TPT_VOLUME"
+msgid "TPT volume"
+msgstr "Volumen TPT"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_VIBRATE"
 msgid "Vibrate"
 msgstr "Vibrar"
@@ -4031,11 +4056,6 @@ msgstr "Vibrar"
 msgctxt "SET_LABEL_HANDSET_SPK"
 msgid "Hand mic speaker"
 msgstr "Altavoz del micro"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_BEACON_ALERT"
-msgid "Beacon alert"
-msgstr "Aviso de baliza"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_DMR_START_TONE"
