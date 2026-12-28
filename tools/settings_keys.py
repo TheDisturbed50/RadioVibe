@@ -218,6 +218,31 @@ def split_top(body):
     return out
 
 
+def enum_values(text):
+    """Every enumerator of the preprocessed source and its value: a list's values may name them (v_accent's
+    UI_ACCENT_*), which c_int alone can't read."""
+    vals = {}
+    for m in re.finditer(r"\benum\b[^{;]*\{([^}]*)\}", text):
+        n = -1
+        for part in split_top(m.group(1)):
+            part = part.strip()
+            if not part:
+                continue
+            name, _, expr = part.partition("=")
+            name = name.strip()
+            if not re.fullmatch(r"[A-Za-z_]\w*", name):
+                break
+            if expr.strip():
+                v = c_int(re.sub(r"\b[A-Za-z_]\w*\b", lambda k: str(vals.get(k.group(0), k.group(0))), expr))
+                if v is None:
+                    break
+                n = v
+            else:
+                n += 1
+            vals[name] = n
+    return vals
+
+
 def array(text, name):
     m = re.search(r"\b%s\s*\[\s*\]\s*=\s*\{" % re.escape(name), text)
     if not m:
@@ -264,7 +289,7 @@ DEFAULTS = {
     "UI_SET_ALIAS_SHOW": 1, "UI_SET_DUAL_TALK_BACK": 0, "UI_SET_DUAL_DELAY_MS": 1000, "UI_SET_PTT_LOCKED": 1,
     "UI_SET_KNOB_WHEN_LOCKED": 1, "UI_SET_POS_FORMAT": 0, "UI_SET_POS_SEND_S": 0, "UI_SET_POS_SOURCE": 0,
     "UI_SET_HOTSPOT_AUTO": 1, "UI_SET_LONG_PRESS_MS": 600, "UI_SET_REPEAT_MS": 120, "UI_SET_UPDOWN_HOME": 0,
-    "UI_SET_RX_EXT": 0, "UI_SET_VIBRATE": 1, "UI_SET_SCANLINES": 0, "UI_SET_APRS_POPUP_S": 15,
+    "UI_SET_RX_EXT": 0, "UI_SET_VIBRATE": 1, "UI_SET_SCANLINES": 0, "UI_SET_APRS_POPUP_S": 15, "UI_SET_ACCENT": 0,
 }
 
 
@@ -292,6 +317,7 @@ def manifest(board):
     keys, _ = registry()
     own = own_keys()
     groups = array(text, "groups") or []
+    enums = enum_values(text)
     rows = []
     for g in groups:
         f = split_top(g.strip()[1:-1])
@@ -315,7 +341,7 @@ def manifest(board):
                 if '"' in unit:
                     row["unit"] = c_string(unit)
                 if None in (row["min"], row["max"], row["step"]):
-                    continue
+                    raise SystemExit("settings_keys: %s (%s): its range can't be read" % (sid, row["name"]))
                 if sid == "UI_SET_MASTER_POWER":	# the board's levels (ui_menus.c set_range)
                     names = power_names(board)
                     if names:
@@ -325,10 +351,13 @@ def manifest(board):
                             row.pop(k, None)
             elif kind == "ST_LIST":
                 vals = dict(re.findall(r"\.(values|names)\s*=\s*(\w+)", x[5]))
-                v = [c_int(a) for a in array(text, vals.get("values", "")) or []]
+                raw = array(text, vals.get("values", "")) or []
+                v = [c_int(a) if c_int(a) is not None else enums.get(a.strip()) for a in raw]
                 n = [c_string(a) for a in array(text, vals.get("names", "")) or []]
                 if not v or None in v:
-                    continue
+                    # never left out quietly: the editor would miss a radio menu row (bringup 62: Highlight color)
+                    raise SystemExit("settings_keys: %s (%s): its choices can't be read (%s)" %
+                                     (sid, c_string(x[0]), ", ".join(a.strip() for a, b in zip(raw, v) if b is None)))
                 row["choices"] = [[a, n[i] if i < len(n) else str(a)] for i, a in enumerate(v)]
             else:
                 row["min"], row["max"], row["step"] = 0, 1, 1
