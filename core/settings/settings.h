@@ -270,7 +270,9 @@ typedef struct {
 	int8_t tz_quarters;
 	// What the channel knob does on Home (appended: an older record reads 0): SETTINGS_KNOB_HOME_*
 	uint8_t knob_home;
-	uint8_t reserved12[2];
+	// APRS alerts (appended: an older record reads 0): bit 0, a beacon alert for every station heard that isn't muted
+	uint8_t aprs_alerts;
+	uint8_t reserved12[1];
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

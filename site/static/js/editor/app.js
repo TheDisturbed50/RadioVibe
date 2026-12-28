@@ -10,7 +10,7 @@ import { equal } from "../flasher/bytes.js";
 import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js";
 import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js";
 import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
-import { LIMITS, decodeGeneral } from "../codeplug/records.js";
+import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js";
 import { FastError } from "../codeplug/fastlink.js";
 import { areaForWrite, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js";
@@ -634,7 +634,10 @@ function radioTab(section = "radio") {
 		h("p", { class: "small muted" }, t("editor.pref.help")),
 		...prefGroup("editor.pref.g.sound",
 			onOff("keyTones", t("editor.pref.keyTones"), null),
-			choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10))),
+			choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10)),
+			onOff("aprsHeardAlert", t("editor.pref.aprsHeardAlert"), t("editor.pref.aprsHeardAlert_help")),
+			field("aprsMute", t("editor.pref.aprsMute"), 200, t("editor.pref.aprsMute_help"), (v) => muteListValid(v) ?
+				{ value: muteCalls(v).join(", ") } : { error: t("editor.pref.aprsMute_bad", { max: MUTE_MAX }) })),
 		...prefGroup("editor.pref.g.talk",
 			choice("squelch", t("editor.pref.squelch"), range(0, 9)),
 			features() !== null && has("UHF_SQL") ? (() => {

@@ -794,6 +794,20 @@ static void handle_event(const ui_event_t *ev)
 			ui_svc_beep(UI_BEEP_MESSAGE);
 		vibrate(UI_VIBE_MESSAGE);
 		break;
+	case UI_EV_APRS_HEARD:
+		// Settings > Sound > Beacon alert: a short tick and the caller, no banner to clear
+		if (!ui_st.aprs_heard)
+			break;
+		{
+			static char heard_toast[24];	// the toast keeps the pointer
+			sbuf_t hb;
+			sb_init(&hb, heard_toast, sizeof heard_toast);
+			sb_str(&hb, TR(APRS_TOAST_HEARD, "APRS: "));
+			sb_str(&hb, ev->name);
+			ui_toast(heard_toast);
+		}
+		ui_svc_beep(UI_BEEP_KEY);
+		break;
 #endif
 	case UI_EV_SAVE_FAILED: {
 		ui_toast(ev->why != TR_NONE ? tr(ev->why) : TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
@@ -2151,7 +2165,7 @@ void ui_app_init(void)
 	for (uint8_t id = 0; id < UI_SET_COUNT; id++)
 		ui_svc_apply(id, ui_svc_setting_get(id));
 	static const uint8_t ui_ids[] = { UI_SET_HINTS, UI_SET_LARGE_TEXT, UI_SET_AUTO_LOCK_S, UI_SET_BRIGHTNESS,
-					  UI_SET_ALIAS_SHOW, UI_SET_PTT_LOCKED, UI_SET_HEAR_ALL_DEFAULT, UI_SET_MESSAGE_TONE,
+					  UI_SET_ALIAS_SHOW, UI_SET_PTT_LOCKED, UI_SET_HEAR_ALL_DEFAULT, UI_SET_MESSAGE_TONE, UI_SET_APRS_HEARD_ALERT,
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
 					  UI_SET_STRIP, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
 					  UI_SET_KNOB_WHEN_LOCKED, UI_SET_KNOB_HOME,
@@ -2229,6 +2243,7 @@ void ui_apply_setting(uint8_t id, int32_t v)
 #endif
 		break;
 	case UI_SET_MESSAGE_TONE: ui_st.message_tone = v != 0; break;
+	case UI_SET_APRS_HEARD_ALERT: ui_st.aprs_heard = v != 0; break;
 	case UI_SET_VIBRATE: ui_st.vibrate = v != 0; break;
 #if CONFIG_DUAL_WATCH
 	case UI_SET_DUAL_TALK_BACK: ui_st.dual.talk_back = v != 0; break;

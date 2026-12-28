@@ -55,6 +55,12 @@
 // the level's signal strength (bool; absent: on)
 #define CODEPLUG_KEY_UHF_SQL_OFFSET	0x001Bu
 #define CODEPLUG_KEY_UHF_SQL_RSSI	0x001Cu
+// bool: a beacon alert for each APRS station heard (UI_SET_APRS_HEARD_ALERT); record: the stations it skips, up to
+// CODEPLUG_APRS_MUTES callsigns of CODEPLUG_APRS_MUTE_LEN bytes each, NUL padded ("N0CALL-7", or "N0CALL" for every SSID)
+#define CODEPLUG_KEY_APRS_HEARD_ALERT	0x001Du
+#define CODEPLUG_KEY_APRS_MUTE	0x001Eu
+#define CODEPLUG_APRS_MUTES	16u
+#define CODEPLUG_APRS_MUTE_LEN	10u
 #define CODEPLUG_KEY_KNOB_HOME	0x0019u		// enum: the channel knob on Home, 0 channel (VFO: frequency), 1 zone, 2 squelch
 
 // Key families (record lists): record n is base + n (docs/spec/channel-modes.md 3). Every range is reserved whole,

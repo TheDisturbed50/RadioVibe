@@ -48,6 +48,8 @@ export const KEYS = [
 	// the UHF squelch (a radio with feature UHF_SQL): its correction in noise units, and the signal strength backstop
 	{ name: "uhfSqlOffset", key: 0x001B, type: "uint", size: 1, min: 0, max: 15 },
 	{ name: "uhfSqlRssi", key: 0x001C, type: "bool", size: 1, min: 0, max: 1 },
+	// a beacon alert for each APRS station heard (the radio's Settings > Sound > Beacon alert)
+	{ name: "aprsHeardAlert", key: 0x001D, type: "bool", size: 1, min: 0, max: 1 },
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 

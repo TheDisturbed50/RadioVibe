@@ -371,6 +371,35 @@ function encodeBootImage(img, b) {
 
 const samePixels = (x, y) => (x === y) || (!!x && !!y && x.w === y.w && x.h === y.h && x.px.length === y.px.length && x.px.every((v, i) => v === y.px[i]));
 
+// The APRS beacon alerts' mute list (core/codeplug/codeplug_kv.h CODEPLUG_KEY_APRS_MUTE): up to 16 callsigns of 10
+// bytes, NUL padded. "N0CALL" mutes every SSID of N0CALL, "N0CALL-7" that one
+export const MUTE_KEY = 0x001E;
+export const MUTE_MAX = 16;
+const MUTE_LEN = 10;
+const MUTE_CALL = /^[A-Z0-9]{1,6}(-(1[0-5]|[1-9]))?$/;
+export function muteCalls(text) {
+	return String(text ?? "").toUpperCase().split(/[\s,;]+/).filter(Boolean);
+}
+export function muteListValid(text) {
+	const calls = muteCalls(text);
+	return calls.length <= MUTE_MAX && calls.every((c) => MUTE_CALL.test(c));
+}
+function decodeMuteList(v) {
+	if (!v) return "";
+	const calls = [];
+	for (let i = 0; i + MUTE_LEN <= v.length; i += MUTE_LEN) {
+		const c = String.fromCharCode(...v.slice(i, i + MUTE_LEN)).replace(/\0.*$/s, "");
+		if (c) calls.push(c);
+	}
+	return calls.join(", ");
+}
+function encodeMuteList(text) {
+	const calls = [...new Set(muteCalls(text))];
+	const b = new Uint8Array(calls.length * MUTE_LEN);
+	calls.forEach((c, i) => [...c].forEach((ch, j) => (b[i * MUTE_LEN + j] = ch.charCodeAt(0))));
+	return b;
+}
+
 export function decodeGeneral(b) {
 	const g = b.subarray(GENERAL, GENERAL + GENERAL_SIZE);
 	const kv = decodeArea(b).entries;
@@ -387,6 +416,8 @@ export function decodeGeneral(b) {
 		bootImage: decodeBootImage(b),
 		// the Custom theme's record (editor/themes.js), null when absent
 		customTheme: decodeTheme(getValue(kv, THEME_KEY)),
+		// the beacon alerts' mute list (key 0x001E: 10-byte NUL padded callsigns) as "N0CALL, KL5YY-7"
+		aprsMute: decodeMuteList(getValue(kv, MUTE_KEY)),
 	};
 }
 
@@ -416,6 +447,14 @@ export function encodeGeneral(s, b) {
 		if (!sameRecord(was[row.name], v) && (v === null || recordValid(row, v))) vals[row.name] = v;
 	}
 	if (Object.keys(vals).length) putKeys(b, vals);
+	if (s.aprsMute !== undefined && (was.aprsMute ?? "") !== s.aprsMute && muteListValid(s.aprsMute)) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			const bytes = encodeMuteList(s.aprsMute);
+			putArea(b, bytes.length ? setValue(entries, MUTE_KEY, bytes) : deleteValue(entries, MUTE_KEY));
+		}
+	}
 	if (s.customTheme !== undefined && !sameTheme(was.customTheme, s.customTheme) && (s.customTheme === null || themeValid(s.customTheme))) {
 		const area = decodeArea(b);
 		if (area.state !== "newer") {

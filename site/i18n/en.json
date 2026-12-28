@@ -2802,5 +2802,10 @@
  "editor.pref.uhfSqlOffset_default": "+{n} (default)",
  "editor.pref.uhfSqlOffset_help": "Added to UHF's noise reading before the squelch level judges it: higher needs a cleaner UHF signal at every level. Was +2 before bringup 52.",
  "editor.pref.uhfSqlRssi": "UHF signal strength check",
- "editor.pref.uhfSqlRssi_help": "On UHF a carrier must also reach the factory firmware's signal strength for the squelch level (about -122 dBm at level 1 to -110 dBm at level 9). Default on."
+ "editor.pref.uhfSqlRssi_help": "On UHF a carrier must also reach the factory firmware's signal strength for the squelch level (about -122 dBm at level 1 to -110 dBm at level 9). Default on.",
+ "editor.pref.aprsHeardAlert": "APRS beacon alert",
+ "editor.pref.aprsHeardAlert_help": "A short tick and the station's callsign each time an APRS station is heard (not muted ones). Messages to you keep their own alert.",
+ "editor.pref.aprsMute": "Beacon alert mute list",
+ "editor.pref.aprsMute_help": "Callsigns with no beacon alert, separated by commas. N0CALL mutes all of its SSIDs, N0CALL-7 only that one. You can also mute a station on the radio from its Heard details.",
+ "editor.pref.aprsMute_bad": "Up to {max} callsigns like N0CALL or N0CALL-7, separated by commas"
 }

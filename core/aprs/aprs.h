@@ -130,6 +130,9 @@ typedef struct {
 	uint32_t msg_serial;		// bumped on each new (non-dup) inbound message addressed to us
 	uint32_t last_msg_ms;		// hal_millis() when the newest such message arrived (0 = none yet)
 	char last_msg_from[AX25_CALL_LEN + 4];	// who sent it
+	uint32_t heard_serial;		// bumped on each packet heard from another station (the heard list's)
+	char last_heard_call[AX25_CALL_LEN + 4];	// its sender
+	uint8_t last_heard_type;	// aprs_type_t of that packet
 #endif
 } aprs_view_t;
 

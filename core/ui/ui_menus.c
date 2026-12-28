@@ -7157,6 +7157,9 @@ static const set_item_t s_sound[] = {
 	TOGGLE(TRN(SET_LABEL_HANDSET_SPK, "Hand mic speaker"), "speaker mic handset hand microphone external",
 	       UI_SET_HANDSET_SPK),
 #endif
+#if CONFIG_APRS_RX
+	TOGGLE(TRN(SET_LABEL_BEACON_ALERT, "Beacon alert"), "aprs heard station packet", UI_SET_APRS_HEARD_ALERT),
+#endif
 };
 #if CONFIG_SIG_TONES
 // Settings > Signaling tones: where each event sounds, then a row per event that opens its chain's steps (SCR_SIG_CHAIN:

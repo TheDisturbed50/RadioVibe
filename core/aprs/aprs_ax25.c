@@ -780,6 +780,9 @@ static void station_update(const ax25_frame_t *f, const aprs_parsed_t *p)
 	s->direct = direct;
 	s->type = p->type;
 	s->count++;
+	aprs_s.v.heard_serial++;
+	memcpy(aprs_s.v.last_heard_call, call, sizeof aprs_s.v.last_heard_call);
+	aprs_s.v.last_heard_type = p->type;
 	if (p->has_pos && p->type != APRS_T_OBJECT && p->type != APRS_T_ITEM) {	// an object's position isn't its sender's
 		s->has_pos = true;
 		s->lat = p->pos.lat;

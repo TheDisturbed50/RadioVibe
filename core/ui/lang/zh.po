@@ -219,6 +219,11 @@ msgctxt "APRS_BANNER_MSG_FROM"
 msgid "APRS message from "
 msgstr "APRS 信息来自 "
 
+#: core/ui/ui_app.c
+msgctxt "APRS_TOAST_HEARD"
+msgid "APRS: "
+msgstr "APRS: "
+
 #: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
@@ -1065,6 +1070,16 @@ msgid "No longer in list"
 msgstr "已不在列表"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_BEACON_ALERT"
+msgid "Beacon alert"
+msgstr "信标提醒"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_VALUE_MUTED"
+msgid "Muted"
+msgstr "已静音"
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_DISTANCE"
 msgid "{Distance|Dist|}"
 msgstr "{距离|距离|}"
@@ -1103,6 +1118,21 @@ msgstr "标志"
 msgctxt "APRS_LABEL_PACKETS"
 msgid "Packets"
 msgstr "数据包"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_MUTE_FULL"
+msgid "Couldn't save: mute list full?"
+msgstr "未保存：列表已满？"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_MUTED"
+msgid "Beacon alerts muted"
+msgstr "信标提醒已静音"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_UNMUTED"
+msgid "Beacon alerts on"
+msgstr "信标提醒已开"
 
 #: core/ui/ui_aprs.c
 msgctxt "HINT_OK_CHOOSE_BACK"
@@ -3993,6 +4023,11 @@ msgstr "语音提示"
 msgctxt "SET_LABEL_MESSAGE_TONE"
 msgid "Message tone"
 msgstr "消息提示音"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_BEACON_ALERT"
+msgid "Beacon alert"
+msgstr "信标提醒"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_VIBRATE"

@@ -217,6 +217,11 @@ msgctxt "APRS_BANNER_MSG_FROM"
 msgid "APRS message from "
 msgstr "Mensaje APRS de "
 
+#: core/ui/ui_app.c
+msgctxt "APRS_TOAST_HEARD"
+msgid "APRS: "
+msgstr "APRS: "
+
 #: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
@@ -1063,6 +1068,16 @@ msgid "No longer in list"
 msgstr "Ya no está en lista"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_BEACON_ALERT"
+msgid "Beacon alert"
+msgstr "Aviso de baliza"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_VALUE_MUTED"
+msgid "Muted"
+msgstr "Silenciado"
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_DISTANCE"
 msgid "{Distance|Dist|}"
 msgstr "{Distancia|Dist|}"
@@ -1101,6 +1116,21 @@ msgstr "Símbolo"
 msgctxt "APRS_LABEL_PACKETS"
 msgid "Packets"
 msgstr "Paquetes"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_MUTE_FULL"
+msgid "Couldn't save: mute list full?"
+msgstr "No se guardó: ¿lista llena?"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_MUTED"
+msgid "Beacon alerts muted"
+msgstr "Avisos silenciados"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_UNMUTED"
+msgid "Beacon alerts on"
+msgstr "Avisos activados"
 
 #: core/ui/ui_aprs.c
 msgctxt "HINT_OK_CHOOSE_BACK"
@@ -3991,6 +4021,11 @@ msgstr "Avisos de voz"
 msgctxt "SET_LABEL_MESSAGE_TONE"
 msgid "Message tone"
 msgstr "Tono de mensaje"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_BEACON_ALERT"
+msgid "Beacon alert"
+msgstr "Aviso de baliza"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_VIBRATE"

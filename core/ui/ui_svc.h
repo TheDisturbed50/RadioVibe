@@ -316,6 +316,10 @@ bool ui_svc_emergency(bool on);
 bool ui_svc_emergency_active(void);
 // dmr-ext: a new emergency alert heard becomes UI_EV_EMERGENCY (ok: an alarm, else a call); run from ui_svc_poll
 void ui_svc_emergency_poll(void);
+// The beacon alerts' mute list (codeplug key CODEPLUG_KEY_APRS_MUTE): whether call is on it (an entry without an SSID
+// mutes every SSID of that call), and putting it on / taking it off (false: not saved, or the list is full)
+bool ui_svc_aprs_muted(const char *call);
+bool ui_svc_aprs_mute_set(const char *call, bool mute);
 // Every UI pass: fire UI_EV_APRS_MESSAGE when a new message addressed to us arrives (CONFIG_APRS_RX; weak no-op without it)
 void ui_svc_aprs_msg_poll(void);
 // The emergency screen was acknowledged: the received alert is dismissed (weak no-op without dmr-ext)
@@ -504,6 +508,7 @@ typedef enum {
 	UI_SET_POS_YSF_CALLS,
 	UI_SET_TZ,		// local time's offset from UTC in 15 min steps, -48..+56 (Settings > Location; settings_t.tz_quarters)
 	UI_SET_KNOB_HOME,	// what the channel knob does on Home: SETTINGS_KNOB_HOME_* (Settings > Keys, CAP_ENCODER)
+	UI_SET_APRS_HEARD_ALERT,	// a beacon alert for each APRS station heard, unless muted (Settings > Sound; APRS receive)
 	UI_SET_COUNT
 } ui_setting_t;
 
@@ -560,6 +565,7 @@ typedef enum {
 				// says why
 	UI_EV_CODEPLUG_FOREIGN,	// a codeplug write is held: ask what to do with another firmware's codeplug
 	UI_EV_APRS_MESSAGE,	// an APRS message addressed to us: name = sender callsign, text = message text
+	UI_EV_APRS_HEARD,	// a packet from an APRS station not muted, with beacon alerts on: name = its callsign
 } ui_event_kind_t;
 
 typedef struct {
