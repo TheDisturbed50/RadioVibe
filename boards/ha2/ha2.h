@@ -37,6 +37,8 @@ bool ha2_mic_plugged(void);
 // The charger: plugged in, and whether its status pin says it is charging (power_ha2.c)
 bool ha2_charger_in(void);
 bool ha2_charging(void);
+bool ha2_knob_on(void);
+void ha2_off_charge(void);
 // Every RF output to the state the stock firmware sets at power-on: transmitter, PA and RF switches off
 void ha2_rf_safe(void);
 uint16_t ha2_rf_chip_id(void);

@@ -71,6 +71,9 @@
 #define PIN_CHARGER_IN		GPIOC, MCU_PIN(1)
 #define ADC_CH_CHARGER		11u
 #define PIN_CHARGE_STATUS	GPIOC, MCU_PIN(2)
+// The power knob's switch, read back (stock "sleep pin", 0x080254B4): low = on. With the knob off the charger still
+// powers the MCU; the stock firmware then sits in a dark charge-only loop (0x08025036) until the knob comes on
+#define PIN_POWER_KNOB		GPIOC, MCU_PIN(11)
 // The GNSS receiver: its supply on PA8 (stock 0x08023060, high = on, switched with USART1 in 0x08046AA6 / 0x0802DA1E),
 // its NMEA on USART1 (the platform's USART0) RX PA10 / TX PA9 at 115200 (0x0801CDD8 called with 0x1C200; parser
 // 0x0801CE90 on '$' with the *checksum, GGA and RMC 0x080A30A4 / 0x080A3160). Earlier notes took PA8 for Bluetooth

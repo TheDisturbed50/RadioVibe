@@ -217,6 +217,7 @@ static void format_progress(uint8_t percent)
 void board_init(void)
 {
 	ha2_power.init();	// the backlight's timer before the display turns it on
+	ha2_off_charge();	// switched off with the charger in: dark, the light shows the charge, until the knob comes on
 	// The first start on this radio: the storage area still holds what the stock firmware left there (flash_ha2.c).
 	// Erasing it takes several seconds, so the panel says so
 	// An update from bringup 32 or older: the storage moves to the top of the flash first (flash_ha2.c), the settings

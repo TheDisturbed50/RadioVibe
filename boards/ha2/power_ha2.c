@@ -16,6 +16,7 @@
 #include "pins.h"
 #include "mcu_io.h"
 #include "hal_time.h"
+#include "hal_watchdog.h"
 #include "power/battery/battery.h"
 
 // The part's TMR2 (the platform's TIMER1) registers, for channel 3's PWM
@@ -62,6 +63,7 @@ static void init(void)
 	mcu_pin_analog(PIN_CHARGER_IN);
 	mcu_pin_in(PIN_CHARGE_STATUS, MCU_PULL_NONE);
 	mcu_pin_in(PIN_MIC_DETECT, MCU_PULL_NONE);
+	mcu_pin_in(PIN_POWER_KNOB, MCU_PULL_UP);
 	mcu_adc_init();
 	backlight_init();
 }
@@ -106,9 +108,26 @@ static uint8_t charge(void)
 	return mcu_pin_read(PIN_CHARGE_STATUS) ? HAL_CHARGE_CHARGING : HAL_CHARGE_FULL;
 }
 
+// The knob on: low, the same on three reads a millisecond apart
+bool ha2_knob_on(void)
+{
+	uint8_t low = 0;
+	for (uint8_t i = 0; i < 3u; i++) {
+		low = (uint8_t)(low + (mcu_pin_read(PIN_POWER_KNOB) ? 0u : 1u));
+		if (i < 2u) {
+			hal_delay_ms(1);
+		}
+	}
+	return low >= 2u;
+}
+
+// Switched off with the charger in, the supply stays: restart, and the start goes into the charge-only loop
+// (ha2_off_charge). With no charger the knob's switch has cut the supply already
 static void latch(bool on)
 {
-	(void)on;	// no latch: the volume knob's switch cuts the supply
+	if (!on && ha2_charger_in()) {
+		NVIC_SystemReset();
+	}
 }
 
 static int8_t volume(void)
@@ -116,9 +135,45 @@ static int8_t volume(void)
 	return -1;
 }
 
+// Off only with the charger in and the knob read off twice in a row (two housekeeping polls): without a charger the
+// knob cuts the supply itself, and a misread must never leave a battery-powered radio dark
 static bool switch_on(void)
 {
-	return true;
+	static uint8_t off_reads;
+	if (!ha2_charger_in() || ha2_knob_on()) {
+		off_reads = 0;
+		return true;
+	}
+	return ++off_reads < 2u;
+}
+
+// At start (board_init, before the display and the radio): the knob off with the charger in, as when a charger is
+// plugged into a radio that's off. Stay dark with the receiver and transmitter never started; the status light shows
+// the charge (red flashing while charging, green once charged, as stock and the running radio). Returns when the knob
+// comes on (the start goes on) or the charger comes out (the supply goes with it)
+void ha2_off_charge(void)
+{
+	if (!ha2_charger_in() || ha2_knob_on()) {
+		return;
+	}
+	ha2_backlight(0);
+	mcu_pin_out(PIN_LED_GREEN, false, false);
+	mcu_pin_out(PIN_LED_RED, false, false);
+	uint8_t on_reads = 0, out_reads = 0;
+	for (uint32_t t = 0;; t += 50u) {
+		hal_watchdog_feed();
+		hal_delay_ms(50);
+		on_reads = ha2_knob_on() ? (uint8_t)(on_reads + 1u) : 0u;
+		out_reads = ha2_charger_in() ? 0u : (uint8_t)(out_reads + 1u);
+		if (on_reads >= 3u || out_reads >= 10u) {
+			break;
+		}
+		bool charging = mcu_pin_read(PIN_CHARGE_STATUS);
+		mcu_pin_write(PIN_LED_GREEN, !charging);
+		mcu_pin_write(PIN_LED_RED, charging && t % 2000u < 700u);
+	}
+	mcu_pin_write(PIN_LED_GREEN, false);
+	mcu_pin_write(PIN_LED_RED, false);
 }
 
 // The status light: green PB7, red PB6, high = lit (stock's light control 0x08029AFC: index 0 PB7, index 2 PB6; which

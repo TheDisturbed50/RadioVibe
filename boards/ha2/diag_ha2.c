@@ -21,7 +21,8 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 		snprintf(buf, len, "BK4819 id %04X", ha2_rf_chip_id());
 		return true;
 	case 1:
-		snprintf(buf, len, "Charger %s%s", ha2_charger_in() ? "in" : "out", ha2_charging() ? ", charging" : "");
+		snprintf(buf, len, "Charger %s%s, knob %s", ha2_charger_in() ? "in" : "out", ha2_charging() ? ", charging" : "",
+			 ha2_knob_on() ? "on" : "off");
 		return true;
 	case 2:
 		snprintf(buf, len, "Speaker mic %s", ha2_mic_plugged() ? "in" : "out");
