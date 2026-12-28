@@ -637,6 +637,12 @@ function radioTab(section = "radio") {
 			choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10))),
 		...prefGroup("editor.pref.g.talk",
 			choice("squelch", t("editor.pref.squelch"), range(0, 9)),
+			features() !== null && has("UHF_SQL") ? (() => {
+				const row = choice("uhfSqlOffset", t("editor.pref.uhfSqlOffset"), range(0, 15).map(([v]) => [v, v === 4 ? t("editor.pref.uhfSqlOffset_default", { n: v }) : `+${v}`]));
+				row.append(h("span", { class: "small muted" }, t("editor.pref.uhfSqlOffset_help")));
+				return row;
+			})() : null,
+			features() !== null && has("UHF_SQL") ? onOff("uhfSqlRssi", t("editor.pref.uhfSqlRssi"), t("editor.pref.uhfSqlRssi_help")) : null,
 			choice("tot", t("editor.pref.tot"), [0, 30, 60, 120, 180, 300, 600].map((v) => [v, dur(v)])),
 			choice("micGain", t("editor.pref.micGain"), range(0, 10)),
 			onOff("batterySaver", t("editor.pref.batterySaver"), null),

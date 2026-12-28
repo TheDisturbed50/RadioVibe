@@ -45,6 +45,9 @@ export const KEYS = [
 	{ name: "ultraPct", key: 0x0018, type: "uint", size: 1, min: 0, max: 100 },
 	// the channel knob on Home: 0 channel (the frequency in the VFO), 1 zone, 2 squelch
 	{ name: "knobHome", key: 0x0019, type: "enum", size: 1, min: 0, max: 2 },
+	// the UHF squelch (a radio with feature UHF_SQL): its correction in noise units, and the signal strength backstop
+	{ name: "uhfSqlOffset", key: 0x001B, type: "uint", size: 1, min: 0, max: 15 },
+	{ name: "uhfSqlRssi", key: 0x001C, type: "bool", size: 1, min: 0, max: 1 },
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 

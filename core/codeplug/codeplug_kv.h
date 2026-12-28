@@ -50,6 +50,11 @@
 #define CODEPLUG_KEY_CUSTOM_THEME	0x001Au
 #define CODEPLUG_THEME_COLORS	24u
 #define CODEPLUG_THEME_LEN	(4u + 2u * CODEPLUG_THEME_COLORS)
+// The UHF squelch (a radio whose noise reading means a weaker signal on UHF): its correction in the noise scale's
+// units, added to the noise on UHF (uint 0-15; absent: the board's default), and whether a carrier on UHF must also reach
+// the level's signal strength (bool; absent: on)
+#define CODEPLUG_KEY_UHF_SQL_OFFSET	0x001Bu
+#define CODEPLUG_KEY_UHF_SQL_RSSI	0x001Cu
 #define CODEPLUG_KEY_KNOB_HOME	0x0019u		// enum: the channel knob on Home, 0 channel (VFO: frequency), 1 zone, 2 squelch
 
 // Key families (record lists): record n is base + n (docs/spec/channel-modes.md 3). Every range is reserved whole,

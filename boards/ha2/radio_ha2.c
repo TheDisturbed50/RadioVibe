@@ -35,7 +35,7 @@
 // Squelch: the core's own on the chip's noise reading (0x65 bits 6:0), as on the other BK4819 radios. The stock
 // firmware's (0x0807ACC4) is on RSSI against a table per level with noise and glitch ceilings; the RSSI reading
 // (0x67) goes to the screen's meter as it does there. Two of stock's checks are kept, in the noise status() reports:
-// UHF reads SQL_UHF_NOISE_BIAS noisier (stock's ceiling is 60 there, 62 on VHF), and a weak signal (noise over
+// UHF reads sql_uhf_offset noisier (SQL_UHF_OFFSET_DEFAULT, or the codeplug's; bringup 52: 4, was 2) (stock's ceiling is 60 there, 62 on VHF) and, as a backstop, a carrier must also reach stock's UHF signal strength for the level (uhf_open_raw), and a weak signal (noise over
 // SQL_GLITCH_WEAK_NOISE) is judged on its glitch count (0x63) too. With the squelch shut it reads as no carrier until
 // SQL_OPEN_POLLS polls in a row have counted at most SQL_GLITCH_OPEN_MAX (stock's loosest opening ceiling); once
 // open, SQL_CLOSE_POLLS polls in a row over SQL_GLITCH_CLOSE_MIN close it. Why (bringup 27's squelch log, 2 minutes
@@ -51,6 +51,9 @@
 #include "hal_time.h"
 #include "rf/rfbus/rfbus.h"
 #include "rf/bk4819/bk4819.h"
+#include "radio/sql_rssi.h"
+#include "codeplug/codeplug_kv.h"
+#include <string.h>
 #if CONFIG_APRS_RX
 #include "aprs/aprs.h"
 #endif
@@ -99,7 +102,16 @@ static const int8_t *volatile pcm_s;	// a recording plays (beep_pcm): its sample
 static volatile uint32_t pcm_i, pcm_end;	// in carrier periods: where it is (the lead first), and where it ends
 static uint16_t last_rssi_raw, last_noise_raw = 0x7Fu;
 static uint8_t last_glitch;
-#define SQL_UHF_NOISE_BIAS	2u	// UHF's noise reads this much higher for the squelch
+#define SQL_UHF_OFFSET_DEFAULT	4u	// UHF's noise reads this much higher for the squelch (codeplug key: 0-15)
+#define SQL_UHF_OFFSET_MAX	15u
+// The UHF signal strength backstop: stock's uncalibrated open thresholds for levels 1-9 on UHF (0x080AFD10, reg 0x67
+// counts; stock opens above them), as dBm. A carrier on UHF opens a level only with this much signal as well as clean
+// enough audio: the noise decides, the strength stops a carrier too weak to be worth hearing
+static const uint8_t uhf_open_raw[RADIO_SQUELCH_MAX] = { 75, 78, 80, 82, 84, 88, 93, 95, 100 };
+static int16_t uhf_open_dbm[RADIO_SQUELCH_MAX];
+static uint8_t sql_uhf_offset = SQL_UHF_OFFSET_DEFAULT;
+static bool sql_uhf_rssi = true;
+static uint8_t sql_kv_serial = 0xFFu;
 #define SQL_GLITCH_OPEN_MAX	0x18u	// stock's loosest glitch ceiling for opening
 #define SQL_OPEN_POLLS		4u	// polls in a row (about 0.1 s) at or under it
 #define SQL_GLITCH_CLOSE_MIN	0x1Cu	// an open squelch: over this
@@ -603,11 +615,37 @@ static void tx_off(void)
 static void amp_settle(void);
 static void beep_stop(void);
 
-// The noise as the squelch is to see it (the checks above)
+// The UHF squelch's settings from the codeplug, read again when its settings area changes
+static void sql_settings(void)
+{
+	uint8_t serial = codeplug_kv_serial();
+	if (serial == sql_kv_serial)
+		return;
+	sql_kv_serial = serial;
+	uint8_t v[4] = { 0 };
+	sql_uhf_offset = codeplug_kv_get(CODEPLUG_KEY_UHF_SQL_OFFSET, v, sizeof v) > 0 ?
+		(v[0] > SQL_UHF_OFFSET_MAX ? SQL_UHF_OFFSET_MAX : v[0]) : SQL_UHF_OFFSET_DEFAULT;
+	memset(v, 0, sizeof v);
+	sql_uhf_rssi = codeplug_kv_get(CODEPLUG_KEY_UHF_SQL_RSSI, v, sizeof v) > 0 ? v[0] != 0u : true;
+	if (uhf_open_dbm[0] == 0) {
+		for (uint8_t n = 0; n < RADIO_SQUELCH_MAX; n++)
+			uhf_open_dbm[n] = (int16_t)(((uhf_open_raw[n] + 1) >> 1) - 160);	// the first count over stock's line
+		(void)radio_sql_rssi_levels(uhf_open_dbm);
+	}
+}
+
+// The noise as the squelch is to see it (the checks above). On UHF: the offset, and the reading no lower than the
+// signal strength allows (radio_sql_rssi_noise: under level n's line only at or over level n's strength)
 static uint8_t squelch_noise(uint8_t noise)
 {
+	sql_settings();
 	if (rx_hz >= VHF_UHF_SPLIT_HZ) {
-		noise = (uint8_t)(noise + SQL_UHF_NOISE_BIAS > 0x7Fu ? 0x7Fu : noise + SQL_UHF_NOISE_BIAS);
+		noise = (uint8_t)(noise + sql_uhf_offset > 0x7Fu ? 0x7Fu : noise + sql_uhf_offset);
+		if (sql_uhf_rssi) {
+			uint8_t by_rssi = radio_sql_rssi_noise(uhf_open_dbm, bk4819_rssi_dbm(last_rssi_raw));
+			if (by_rssi > noise)
+				noise = by_rssi > 0x7Fu ? 0x7Fu : by_rssi;
+		}
 	}
 	sql_quiet = last_glitch <= SQL_GLITCH_OPEN_MAX ? (uint8_t)(sql_quiet < 0xFFu ? sql_quiet + 1u : 0xFFu) : 0u;
 	sql_rough = last_glitch > SQL_GLITCH_CLOSE_MIN ? (uint8_t)(sql_rough < 0xFFu ? sql_rough + 1u : 0xFFu) : 0u;

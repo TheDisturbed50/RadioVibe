@@ -17,7 +17,7 @@ MCU_DEFS   += -DGFX_INDEXED=1 -DGFX_FB_BYTES=10240u -DGFX_MAX_ROWS=128u
 # The storage at the top of the flash (flash_ha2.c, since bringup 33): said in the features on the debug link, so the
 # web tool writes an image past 0x08050000 only to a radio that has moved its storage out of the way
 HA2_FEAT_WIDE := WIDE_TX,
-MCU_DEFS   += -DBOARD_FEATURES='"STORE_TOP,POWER_ULTRA,$(if $(filter 1,$(HA2_WIDE_TX)),$(HA2_FEAT_WIDE))"'
+MCU_DEFS   += -DBOARD_FEATURES='"STORE_TOP,POWER_ULTRA,UHF_SQL,$(if $(filter 1,$(HA2_WIDE_TX)),$(HA2_FEAT_WIDE))"'
 # Bring-up: the boot report on the panel before the splash (bootreport_ha2.c): the reset flags and the kept crash record
 HA2_BOOT_REPORT ?= 1
 MCU_DEFS   += -DHA2_BOOT_REPORT=$(HA2_BOOT_REPORT)

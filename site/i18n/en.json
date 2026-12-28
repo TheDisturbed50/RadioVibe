@@ -2797,5 +2797,10 @@
  "editor.themes.color.decoKey": "First hint key",
  "editor.themes.color.decoKeyShine": "First hint key gloss",
  "editor.themes.color.decoEdge": "Selection edge",
- "editor.themes.color.idleFg": "Text on idle pill"
+ "editor.themes.color.idleFg": "Text on idle pill",
+ "editor.pref.uhfSqlOffset": "UHF squelch tightening",
+ "editor.pref.uhfSqlOffset_default": "+{n} (default)",
+ "editor.pref.uhfSqlOffset_help": "Added to UHF's noise reading before the squelch level judges it: higher needs a cleaner UHF signal at every level. Was +2 before bringup 52.",
+ "editor.pref.uhfSqlRssi": "UHF signal strength check",
+ "editor.pref.uhfSqlRssi_help": "On UHF a carrier must also reach the factory firmware's signal strength for the squelch level (about -122 dBm at level 1 to -110 dBm at level 9). Default on."
 }
