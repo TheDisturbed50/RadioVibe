@@ -75,7 +75,7 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 	case 9:
 		// The APRS receive capture (radio_ha2.c): where it is for tools/ha2_aprs_capture.py, and its state
 		snprintf(buf, len, "APRS cap %08lX %s", (unsigned long)(uintptr_t)&ha2_afsk_cap,
-			 ha2_afsk_cap.state == 1 ? "FCS" : ha2_afsk_cap.state == 2 ? "good" : "rec");
+			 ha2_afsk_cap.state == 1 ? "sig" : ha2_afsk_cap.state == 2 ? "good" : "rec");
 		return true;
 #endif
 	default:

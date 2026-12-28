@@ -736,26 +736,37 @@ static int32_t afsk_rx_dc;
 static uint32_t afsk_rx_samples, afsk_rx_lost, afsk_rx_last_ms;
 static uint16_t afsk_rx_settle;
 
-// The receive audio's last 1.7 s, 8 bits a sample (the reading's top 8), for the bench: it stops at the first frame
-// that fails its FCS (state 1) or decodes (state 2), so a tool can read what the decoder got (tools/ha2_aprs_capture.py,
-// which finds it on the diagnostics page and writes 0 to state to record again)
+// The receive audio's last 1.7 s, 8 bits a sample (the reading's top 8), for the bench: it stops when a signal has
+// been heard (the squelch open 300 ms and then shut, or open 1.5 s: state 1) or a frame decodes (state 2), so a tool
+// can read what the decoder got (tools/ha2_update.py finds it on the diagnostics page and writes 0 to state to record
+// again). Not on FCS errors: the noise of a quiet channel makes those
+#define AFSK_CAP_MIN_MS		300u
+#define AFSK_CAP_LONG_MS	1500u
 ha2_afsk_cap_t ha2_afsk_cap;	// zeroed; its header is filled at the first start
+static uint32_t afsk_cap_open_ms;	// when the squelch opened, 0 while shut
 
 static void afsk_cap_check(void)
 {
 #if CONFIG_APRS_RX
 	aprs_rx_stats_t rs;
 	aprs_rx_stats(&rs);
-	uint32_t good = rs.frames;
+	uint32_t now = hal_millis();
+	bool open = audio_open && !transmitting;
+	uint32_t held = afsk_cap_open_ms != 0 ? now - afsk_cap_open_ms : 0;
 	if (ha2_afsk_cap.state == 0 && ha2_afsk_cap.pos >= HA2_AFSK_CAP_LEN) {
-		if (rs.fcs_errors != ha2_afsk_cap.fcs_seen) {
-			ha2_afsk_cap.state = 1;
-		} else if (good != ha2_afsk_cap.good_seen) {
+		if (rs.frames != ha2_afsk_cap.good_seen) {
 			ha2_afsk_cap.state = 2;
+		} else if ((!open && held >= AFSK_CAP_MIN_MS) || (open && held >= AFSK_CAP_LONG_MS)) {
+			ha2_afsk_cap.state = 1;
 		}
 	}
+	if (open && afsk_cap_open_ms == 0) {
+		afsk_cap_open_ms = now | 1u;
+	} else if (!open) {
+		afsk_cap_open_ms = 0;
+	}
 	ha2_afsk_cap.fcs_seen = rs.fcs_errors;
-	ha2_afsk_cap.good_seen = good;
+	ha2_afsk_cap.good_seen = rs.frames;
 #endif
 }
 

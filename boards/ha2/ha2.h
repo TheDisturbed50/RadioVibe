@@ -91,7 +91,7 @@ bool ha2_chip_reg(uint8_t chip, uint8_t page, uint8_t reg, uint32_t *val, bool w
 #define HA2_AFSK_CAP_LEN	16384u
 typedef struct {
 	uint32_t magic;
-	volatile uint32_t state;	// 0 recording, 1 stopped at an FCS error, 2 stopped at a good frame
+	volatile uint32_t state;	// 0 recording, 1 stopped after a signal, 2 stopped at a good frame
 	uint32_t pos;			// samples written (the oldest is at pos % len once it has wrapped)
 	uint32_t rate, len;
 	uint32_t fcs_seen, good_seen;

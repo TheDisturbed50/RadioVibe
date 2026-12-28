@@ -69,8 +69,8 @@ def run(cmd, log, timeout):
 
 
 def aprs_capture(port, out, log):
-    """Bringup 38 and later keep the APRS receive audio's last 1.7 s, stopped at the first frame that fails its FCS or
-    decodes (the diagnostics line 'APRS cap ADDR STATE'). Save it as aprs_capture.wav (8-bit, its own rate) and start
+    """Bringup 38 and later keep the APRS receive audio's last 1.7 s, stopped after a signal (bringup 39; bringup 38:
+    an FCS error) or a frame that decodes (the diagnostics line 'APRS cap ADDR STATE'). Save it as aprs_capture.wav (8-bit, its own rate) and start
     it recording again. Nothing to do on older builds or while it is still recording"""
     import struct
     import wave
@@ -111,9 +111,9 @@ def aprs_capture(port, out, log):
         lo, hi = (min(data), max(data)) if data else (0, 0)
         clip = sum(1 for v in data if v in (0, 255))
         log.write("APRS capture: %d samples at %d Hz, stopped at %s, level %d..%d, %d at the rails\n"
-                  % (len(data), rate, "an FCS error" if st == 1 else "a good frame", lo, hi, clip))
+                  % (len(data), rate, "a signal" if st == 1 else "a good frame", lo, hi, clip))
         link.mem_write(addr + 4, 0, 4)          # record again
-        print("-- APRS capture saved (stopped at %s)" % ("an FCS error" if st == 1 else "a good frame"))
+        print("-- APRS capture saved (stopped at %s)" % ("a signal" if st == 1 else "a good frame"))
 
 
 def squelch_log(port, seconds, out, log):
