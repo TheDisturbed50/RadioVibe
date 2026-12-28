@@ -244,11 +244,14 @@ void board_init(void)
 	// Erasing it takes several seconds, so the panel says so
 	// An update from bringup 32 or older: the storage moves to the top of the flash first (flash_ha2.c), the settings
 	// and codeplug with it; if that fails the old copy is still whole, and the next start tries again
-	if (!ha2_flash_formatted()) {
-		bool move = ha2_flash_old_layout();
+	// The stock firmware flashed after RadioVibe (a return to stock and back) ran over the storage's lower part but not
+	// over the mark: the storage is set up again as on a first start (ha2_flash_overrun)
+	bool overrun = ha2_flash_overrun();
+	if (!ha2_flash_formatted() || overrun) {
+		bool move = !overrun && ha2_flash_old_layout();
 		ha2_display.init();
 		ha2_backlight(100);
-		ha2_display_text(2, move ? "RadioVibe: update" : "RadioVibe: first start", 0xFFE0u);
+		ha2_display_text(2, move ? "RadioVibe: update" : overrun ? "RadioVibe: after stock" : "RadioVibe: first start", 0xFFE0u);
 		ha2_display_text(4, move ? "Moving storage..." : "Preparing storage...", 0xFFFFu);
 		bool ok = move ? ha2_flash_migrate(format_progress) : ha2_flash_format(format_progress);
 		ha2_display_text(8, ok ? "Done" : move ? "Move failed: restart" : "Storage set-up failed", ok ? 0x07E0u : 0xF800u);

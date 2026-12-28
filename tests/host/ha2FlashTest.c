@@ -96,6 +96,12 @@ int main(void)
 	CHECK(ha2_flash_format(NULL), "format");
 	CHECK(ha2_flash_formatted(), "formatted");
 	CHECK(FL[DATA_BASE - 0x08000000u - 1] == 0x5A, "the format stops at the storage: the application area untouched");
+	CHECK(!ha2_flash_overrun() && init(), "formatted storage: no overrun");
+	// RadioVibe, then the stock firmware flashed (its image to 0x080DDF90, short of the mark), then RadioVibe again:
+	// the mark is still there, the storage under the image is stock code
+	memset(FL + (DATA_BASE - 0x08000000u), 0x5A, 0x080DDF90u - DATA_BASE);
+	CHECK(ha2_flash_formatted() && ha2_flash_overrun() && !init(), "a stock image over the storage: overrun, not ready");
+	CHECK(ha2_flash_format(NULL) && !ha2_flash_overrun() && init(), "set up again: ready");
 	uint8_t b[64];
 	CHECK(rd(0x50000, b, sizeof b) && b[0] == 0xFF && b[63] == 0xFF, "a part not kept reads blank");
 

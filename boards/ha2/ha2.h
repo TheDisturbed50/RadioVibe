@@ -59,6 +59,8 @@ bool ha2_flash_formatted(void);
 bool ha2_flash_format(void (*progress)(uint8_t percent));
 // Bringup 32 and older's storage (the whole area at 0x08050000) is there to move up (flash_ha2.c)
 bool ha2_flash_old_layout(void);
+// An image larger than the application was flashed over the storage (the stock firmware's): it must be set up again
+bool ha2_flash_overrun(void);
 bool ha2_flash_migrate(void (*progress)(uint8_t percent));
 void ha2_boot_report(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px));
 // The stock EEPROM, read only (eeprom_ha2.c); the device address that answered, 0 before the first read, 0xFF none

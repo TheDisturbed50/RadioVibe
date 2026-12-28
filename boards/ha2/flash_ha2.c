@@ -324,6 +324,19 @@ bool ha2_flash_formatted(void)
 	return memcmp((const void *)(segs[0].at + MARK_OFF), mark, sizeof(mark)) == 0;
 }
 
+// The free zone at the bottom of the storage (DATA_BASE up to the second part) is never written by RadioVibe: bytes
+// there mean an image larger than the application area was flashed (the stock firmware's runs to 0x080DDF90), so the
+// storage under it holds that image's code, whatever the mark above it says
+#define FREE_END	0x080BE000u
+bool ha2_flash_overrun(void)
+{
+	for (const uint32_t *p = (const uint32_t *)DATA_BASE; p < (const uint32_t *)FREE_END; p++) {
+		if (*p != 0xFFFFFFFFu)
+			return true;
+	}
+	return false;
+}
+
 bool ha2_flash_old_layout(void)
 {
 	return memcmp((const void *)(OLD_BASE + MARK_OFF), old_mark, sizeof(old_mark)) == 0;
@@ -382,7 +395,7 @@ bool ha2_flash_format(void (*progress)(uint8_t percent))
 
 static bool init(void)
 {
-	return ha2_flash_formatted();
+	return ha2_flash_formatted() && !ha2_flash_overrun();
 }
 
 hal_flash_t ha2_flash = {
