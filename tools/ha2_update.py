@@ -68,6 +68,52 @@ def run(cmd, log, timeout):
     return p.returncode
 
 
+def aprs_capture(port, out, log):
+    """Bringup 38 and later keep the APRS receive audio's last 1.7 s, stopped at the first frame that fails its FCS or
+    decodes (the diagnostics line 'APRS cap ADDR STATE'). Save it as aprs_capture.wav (8-bit, its own rate) and start
+    it recording again. Nothing to do on older builds or while it is still recording"""
+    import struct
+    import wave
+    sys.path.insert(0, os.path.dirname(find("rfoundry_debug.py")))
+    import rfoundry_debug as rd
+    with rd.DebugLink(port) as link:
+        _, lines = link.diag()
+        cap = [ln.split() for ln in lines if ln.startswith("APRS cap ")]
+        if not cap:
+            return
+        addr, state = int(cap[0][2], 16), cap[0][3]
+        log.write("\nAPRS capture at 0x%08X: %s\n" % (addr, state))
+        if state == "rec":
+            print("-- APRS capture: no frame heard since the last report (still recording)")
+            return
+        link.mem_arm()
+        magic, st, pos, rate, length, fcs, good = link.mem_read(addr, 4, 7)
+        if magic != 0x50414341 or not 1024 <= length <= 65536:
+            log.write("APRS capture: header not found\n")
+            return
+        data = bytearray()
+        while len(data) < length:
+            n = min(1000, length - len(data))
+            data += bytes(link.mem_read(addr + 28 + len(data), 1, n))
+        if pos >= length:
+            k = pos % length
+            data = data[k:] + data[:k]
+        else:
+            data = data[:pos]
+        path = os.path.join(out, "aprs_capture.wav")
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(1)
+            w.setframerate(rate)
+            w.writeframes(bytes(data))
+        lo, hi = (min(data), max(data)) if data else (0, 0)
+        clip = sum(1 for v in data if v in (0, 255))
+        log.write("APRS capture: %d samples at %d Hz, stopped at %s, level %d..%d, %d at the rails\n"
+                  % (len(data), rate, "an FCS error" if st == 1 else "a good frame", lo, hi, clip))
+        link.mem_write(addr + 4, 0, 4)          # record again
+        print("-- APRS capture saved (stopped at %s)" % ("an FCS error" if st == 1 else "a good frame"))
+
+
 def squelch_log(port, seconds, out, log):
     """Sample the receiver for `seconds`: the squelch's state and level, the noise it sees, and the BK4819's own noise
     (0x65), glitch count (0x63) and signal strength, as fast as the debug link answers. Writes squelch.csv and a
@@ -182,6 +228,10 @@ def main():
         else:
             shot = os.path.join(out, "screen.png")
             run(debug + ["screenshot", "-o", shot, "--scale", "3"], log, 60)
+            try:
+                aprs_capture(a.port, out, log)
+            except Exception as e:         # the report so far stands
+                log.write("APRS capture failed: %s\n" % e)
             if a.squelch_log:
                 try:
                     squelch_log(a.port, a.squelch_log, out, log)

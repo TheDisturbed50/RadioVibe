@@ -86,4 +86,17 @@ bool ha2_boot_busy(void);
 
 bool ha2_chip_reg(uint8_t chip, uint8_t page, uint8_t reg, uint32_t *val, bool write);
 
+// The APRS receive audio capture (radio_ha2.c): the bench's view of what the decoder got
+#define HA2_AFSK_CAP_MAGIC	0x50414341u	// 'ACAP'
+#define HA2_AFSK_CAP_LEN	16384u
+typedef struct {
+	uint32_t magic;
+	volatile uint32_t state;	// 0 recording, 1 stopped at an FCS error, 2 stopped at a good frame
+	uint32_t pos;			// samples written (the oldest is at pos % len once it has wrapped)
+	uint32_t rate, len;
+	uint32_t fcs_seen, good_seen;
+	uint8_t data[HA2_AFSK_CAP_LEN];
+} ha2_afsk_cap_t;
+extern ha2_afsk_cap_t ha2_afsk_cap;
+
 #endif

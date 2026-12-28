@@ -51,6 +51,9 @@
 #include "hal_time.h"
 #include "rf/rfbus/rfbus.h"
 #include "rf/bk4819/bk4819.h"
+#if CONFIG_APRS_RX
+#include "aprs/aprs.h"
+#endif
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -722,6 +725,34 @@ static uint16_t afsk_rx_pos;
 // demodulator wants the tones centred on zero. A time constant of 256 samples (27 ms) is far below 1200 Hz
 #define AFSK_RX_REST	0x94Eu
 static int32_t afsk_rx_dc;
+// Counts for the debug link (hal_afsk_t.rx_stats): samples handed to the core, and the audio lost when a read came more
+// than the ring's 213 ms after the last one (the stream wrapped over what was not read yet)
+#define AFSK_RX_SETTLE		512u		// samples dropped after a start while the rest level settles (53 ms)
+static uint32_t afsk_rx_samples, afsk_rx_lost, afsk_rx_last_ms;
+static uint16_t afsk_rx_settle;
+
+// The receive audio's last 1.7 s, 8 bits a sample (the reading's top 8), for the bench: it stops at the first frame
+// that fails its FCS (state 1) or decodes (state 2), so a tool can read what the decoder got (tools/ha2_aprs_capture.py,
+// which finds it on the diagnostics page and writes 0 to state to record again)
+ha2_afsk_cap_t ha2_afsk_cap;	// zeroed; its header is filled at the first start
+
+static void afsk_cap_check(void)
+{
+#if CONFIG_APRS_RX
+	aprs_rx_stats_t rs;
+	aprs_rx_stats(&rs);
+	uint32_t good = rs.frames;
+	if (ha2_afsk_cap.state == 0 && ha2_afsk_cap.pos >= HA2_AFSK_CAP_LEN) {
+		if (rs.fcs_errors != ha2_afsk_cap.fcs_seen) {
+			ha2_afsk_cap.state = 1;
+		} else if (good != ha2_afsk_cap.good_seen) {
+			ha2_afsk_cap.state = 2;
+		}
+	}
+	ha2_afsk_cap.fcs_seen = rs.fcs_errors;
+	ha2_afsk_cap.good_seen = good;
+#endif
+}
 
 static bool afsk_rx_start(void)
 {
@@ -729,20 +760,50 @@ static bool afsk_rx_start(void)
 	mcu_adc_stream_start(ADC_CH_AFSK_RX, AFSK_RX_HZ, afsk_rx_buf, AFSK_RX_LEN);
 	afsk_rx_pos = 0;
 	afsk_rx_dc = (int32_t)AFSK_RX_REST << 8;
+	afsk_rx_settle = AFSK_RX_SETTLE;
+	afsk_rx_last_ms = hal_millis();
+	ha2_afsk_cap.magic = HA2_AFSK_CAP_MAGIC;
+	ha2_afsk_cap.rate = AFSK_RX_HZ;
+	ha2_afsk_cap.len = HA2_AFSK_CAP_LEN;
+	if (ha2_afsk_cap.state == 0) {
+		ha2_afsk_cap.pos = 0;		// a fresh start: no audio from before the gap in front of a frame
+	}
 	return true;
 }
 
 static uint16_t afsk_rx_read(int16_t *buf, uint16_t max)
 {
+	uint32_t now = hal_millis(), gap = now - afsk_rx_last_ms;
+	afsk_rx_last_ms = now;
+	afsk_cap_check();	// what the decoder made of the audio handed over before this read
+	uint32_t ring_ms = AFSK_RX_LEN * 1000u / AFSK_RX_HZ;
+	if (gap > ring_ms) {
+		afsk_rx_lost += (gap - ring_ms) * AFSK_RX_HZ / 1000u;
+	}
 	uint16_t wr_pos = mcu_adc_stream_pos(AFSK_RX_LEN) % AFSK_RX_LEN, n = 0;
 	while (n < max && afsk_rx_pos != wr_pos) {
 		int32_t raw = (int32_t)(afsk_rx_buf[afsk_rx_pos] & 0xFFFu) << 8;
-		afsk_rx_dc += (raw - afsk_rx_dc) >> 8;
+		afsk_rx_pos = (uint16_t)((afsk_rx_pos + 1u) % AFSK_RX_LEN);
+		afsk_rx_dc += (raw - afsk_rx_dc) >> (afsk_rx_settle ? 4 : 8);	// settles fast, then follows slowly
+		if (afsk_rx_settle) {
+			afsk_rx_settle--;
+			continue;
+		}
+		if (ha2_afsk_cap.state == 0) {
+			ha2_afsk_cap.data[ha2_afsk_cap.pos % HA2_AFSK_CAP_LEN] = (uint8_t)(raw >> 12);
+			ha2_afsk_cap.pos++;
+		}
 		int32_t v = (raw - afsk_rx_dc) >> 4;	// Q8 to Q15: x16 on the 12-bit swing
 		buf[n++] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
-		afsk_rx_pos = (uint16_t)((afsk_rx_pos + 1u) % AFSK_RX_LEN);
 	}
+	afsk_rx_samples += n;
 	return n;
+}
+
+static void afsk_rx_stats(uint32_t *blocks, uint32_t *lost)
+{
+	*blocks = afsk_rx_samples / 64u;
+	*lost = afsk_rx_lost / 64u;
 }
 
 static void afsk_rx_stop(void)
@@ -758,6 +819,7 @@ const hal_afsk_t ha2_afsk = {
 	.rx_start = afsk_rx_start,
 	.rx_read = afsk_rx_read,
 	.rx_stop = afsk_rx_stop,
+	.rx_stats = afsk_rx_stats,
 };
 #endif
 
