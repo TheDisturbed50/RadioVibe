@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioVibe Authors
-"""radiovibe_boot_art: draw the Desktop 95, Desktop XP, Obsidian and Pixel Pager boot pictures the codeplug editor offers (160 x 128).
+"""radiovibe_boot_art: draw the Desktop 95, Desktop XP, Obsidian, Terminal and Pixel Pager boot pictures the codeplug editor offers (160 x 128).
 
 Vapor Chrome's is the radio's own splash (tests/host/uiSim --geom 160x128 --script "theme:vapor splash:art"). The
 other two are drawn here in their themes' own manner: Desktop 95 as a beveled window on the teal desktop with a
@@ -185,9 +185,35 @@ def pager(fonts):
     return img
 
 
+def terminal(fonts):
+    """An old IBM monochrome monitor: the mark and the name in green phosphor on black, a block cursor after the name
+    and scan lines, as the radio's Terminal theme draws its background"""
+    green, dim, dark, bg = (48, 255, 96), (24, 120, 48), (0, 48, 16), (0, 22, 6)
+    img = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(img)
+    vt = ImageFont.truetype(os.path.join(fonts, "VT323-Regular.ttf"), 26)
+    small = ImageFont.truetype(os.path.join(fonts, "VT323-Regular.ttf"), 16)
+    mark(img, 44, 4, 72, {"sun": [green, green, green], "floor": dark, "grid": green, "radio": bg, "screen": dim})
+    # a DOS prompt, the name, then a block cursor: the three centered together
+    wp, wn = d.textlength("C:\\>", font=small), d.textlength("RadioVibe", font=vt)
+    x = round(80 - (wp + 3 + wn + 3 + 7) / 2)
+    text(d, (x, 84), "C:\\>", small, dim, "la")
+    text(d, (x + wp + 3, 76), "RadioVibe", vt, green, "la")
+    cx = x + wp + 3 + wn + 3
+    d.rectangle([(cx, 82), (cx + 6, 96)], fill=green)	# the block cursor
+    d.line([(30, 106), (130, 106)], fill=dim)
+    # the scan lines: every second row darker, the phosphor's glow kept on the lit pixels
+    px = img.load()
+    for y in range(1, H, 2):
+        for x in range(W):
+            r, g, b = px[x, y]
+            px[x, y] = (0, 6, 2) if (r, g, b) == bg else (r * 3 // 4, g * 3 // 4, b * 3 // 4)
+    return img
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--fonts", required=True, help="a folder with PressStart2P-Regular.ttf and Silkscreen-Regular.ttf")
+    ap.add_argument("--fonts", required=True, help="a folder with PressStart2P-Regular.ttf, Silkscreen-Regular.ttf, VT323-Regular.ttf and PTSans-Bold.ttf")
     ap.add_argument("--out", default="site/radiovibe/boot")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -195,6 +221,7 @@ def main():
     xp(a.fonts).save(os.path.join(a.out, "xp.png"))
     obsidian(a.fonts).save(os.path.join(a.out, "obsidian.png"))
     pager(a.fonts).save(os.path.join(a.out, "pager.png"))
+    terminal(a.fonts).save(os.path.join(a.out, "terminal.png"))
     print("radiovibe_boot_art: %s" % a.out)
 
 

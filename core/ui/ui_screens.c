@@ -28,7 +28,8 @@ ui_colors_t ui_col;
 static uint8_t ui_theme;	// dark until the settings are read (the boot splash keeps its own colors); then theirs
 _Static_assert(UI_THEME_VAPOR == SETTINGS_THEME_VIBE_BASE && UI_THEME_XP == SETTINGS_THEME_VIBE_BASE +
 	       SETTINGS_VIBE_THEMES && UI_THEME_XP == SETTINGS_THEME_XP && UI_THEME_OBSIDIAN == SETTINGS_THEME_OBSIDIAN &&
-	       UI_THEME_CUSTOM == SETTINGS_THEME_CUSTOM && UI_THEME_COUNT == UI_THEME_CUSTOM + 1,
+	       UI_THEME_CUSTOM == SETTINGS_THEME_CUSTOM && UI_THEME_TERMINAL == SETTINGS_THEME_TERMINAL &&
+	       UI_THEME_COUNT == UI_THEME_TERMINAL + 1,
 	       "settings_t.vibe_theme's mapping (core/settings/settings.h)");
 
 enum { DECO_NONE, DECO_BEVEL, DECO_GLOSS };
@@ -145,6 +146,11 @@ static void accent_apply(void)
 		ui_col.strip_warn = RGB565(255, 232, 0);
 		ui_col.focus_fg = RGB565(255, 255, 255);	// white on the deep violet selection
 		ui_col.chnum = RGB565(176, 130, 245);
+	} else if (ui_theme == UI_THEME_TERMINAL) {
+		ui_col.strip_bg = RGB565(48, 255, 96);		// a phosphor green bar in reverse video: black text
+		ui_col.strip_warn = RGB565(0, 0, 120);
+		ui_col.focus_fg = RGB565(0, 0, 0);		// black on the green selection, as a terminal's cursor bar
+		ui_col.chnum = RGB565(48, 255, 96);
 	} else if (ui_theme == UI_THEME_CUSTOM) {
 		ui_col.strip_bg = custom[CUSTOM_STRIP_BG];
 		ui_col.strip_warn = custom[CUSTOM_STRIP_WARN];
@@ -177,6 +183,7 @@ void ui_theme_set(uint8_t theme)
 		theme = UI_THEME_DARK;	// without color settings: the dark theme only
 	ui_theme = theme;
 	ui_deco = DECO_NONE;
+	gfx_set_scanlines(0, 0);	// Terminal's alone (below)
 	if (gfx_bpp() == 1)
 		return;		// ink on paper whatever the theme
 	ui_col.pill_fg = RGB565(255, 255, 255);
@@ -303,6 +310,24 @@ void ui_theme_set(uint8_t theme)
 		deco_key = RGB565(124, 16, 104);	// the first hint's magenta key, white words
 		deco_key_shine = RGB565(172, 64, 152);
 		deco_edge = RGB565(150, 96, 232);	// the selection's edge
+	} else if (theme == UI_THEME_TERMINAL) {
+		// RadioVibe Terminal: an old IBM monochrome monitor's green phosphor on black. Text is the bright green, the
+		// dimmer green for secondary text (both 7:1 or more on the black); the selection and the status strip are
+		// reverse video. TX keeps a red and RX a cyan, each with its word, so they don't read as plain text. The scan
+		// lines are the background alone, a darker row every second one (gfx_set_scanlines): text, pills and bars
+		// keep their full color, so nothing reads less clearly
+		ui_col.bg = RGB565(0, 22, 6);
+		ui_col.fg = RGB565(48, 255, 96);
+		ui_col.dim = RGB565(24, 184, 64);
+		ui_col.line = RGB565(16, 96, 36);
+		ui_col.tx = RGB565(224, 28, 14);	// 4.5:1 under the TX pill's white word
+		ui_col.rx = RGB565(0, 200, 200);
+		ui_col.warn = RGB565(255, 208, 64);
+		ui_col.idle = RGB565(16, 80, 32);
+		ui_col.focus = RGB565(48, 255, 96);
+		ui_col.hint_bg = RGB565(8, 48, 16);
+		ui_col.priv = RGB565(120, 200, 255);
+		gfx_set_scanlines(ui_col.bg, RGB565(0, 6, 2));
 	} else if (theme == UI_THEME_PAGER) {
 		// RadioVibe Pixel Pager: amber phosphor on black. TX keeps a red and RX a phosphor green, each with its word
 		ui_col.bg = RGB565(0, 0, 0);

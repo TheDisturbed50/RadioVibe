@@ -126,7 +126,7 @@ def header(mark, current):
         return '<a href="%s"%s>%s</a>' % (up + href, ' aria-current="page"' if page == current else "", text)
     themes = "".join('<input type="radio" name="rv-theme" id="rv-th-%s" value="%s"><label for="rv-th-%s">%s</label>' % (v, v, v, t)
                      for v, t in (("vapor", "Vapor"), ("desktop95", "Desktop 95"), ("xp", "Desktop XP"), ("obsidian", "Obsidian"),
-                                  ("pager", "Pager")))
+                                  ("terminal", "Terminal"), ("pager", "Pager")))
     return ('<div class="win rv-top"><div class="bar"><span>RadioVibe - HA2</span>'
             '<fieldset class="rv-theme"><legend>Theme</legend>%s</fieldset></div>'
             '<div class="body"><a class="rv-brand" href="%sindex.html">%s<b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a>'
@@ -136,7 +136,7 @@ def header(mark, current):
 
 
 THEME_SCRIPT = ('<script>try{var t=localStorage.getItem("radiovibe-theme");document.documentElement.dataset.theme='
-                '["vapor","desktop95","xp","obsidian","pager"].indexOf(t)>=0?t:"vapor"}catch(e){document.documentElement.dataset.theme="vapor"}</script>')
+                '["vapor","desktop95","xp","obsidian","terminal","pager"].indexOf(t)>=0?t:"vapor"}catch(e){document.documentElement.dataset.theme="vapor"}</script>')
 THEME_SWITCH = '''<script>
 (function(){var cur=document.documentElement.dataset.theme;
 for(var r of document.querySelectorAll('input[name="rv-theme"]')){if(r.value===cur)r.checked=true;
@@ -247,7 +247,7 @@ def bundle(site, out):
     shutil.copytree(os.path.join(SKIN, "boot"), os.path.join(out, "radiovibe", "boot"))
     presets = [{"id": i, "name": n, "src": "radiovibe/boot/%s.png" % i}
                for i, n in (("vapor", "Vapor Chrome"), ("desktop95", "Desktop 95"), ("xp", "Desktop XP"),
-                            ("obsidian", "Obsidian"), ("pager", "Pixel Pager"))]
+                            ("obsidian", "Obsidian"), ("terminal", "Terminal"), ("pager", "Pixel Pager"))]
     json.dump(presets, open(os.path.join(out, "data", "boot-presets.json"), "w", encoding="utf-8"))
     index = open(os.path.join(SKIN, "index.html"), encoding="utf-8").read()
     shutil.copy(os.path.join(SKIN, "index.html"), os.path.join(out, "index.html"))

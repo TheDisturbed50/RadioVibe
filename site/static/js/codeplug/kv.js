@@ -28,7 +28,7 @@ export const KEYS = [
 	{ name: "batteryTone", key: 0x0005, type: "bool", size: 1, min: 0, max: 1, def: true },
 	{ name: "txDenyTone", key: 0x0006, type: "bool", size: 1, min: 0, max: 1, def: true },
 	// The radio's preferences (RadioVibe; the Radio tab's Preferences): each the value its menu row stores
-	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 9, def: 4 },
+	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 10, def: 4 },
 	{ name: "brightness", key: 0x000B, type: "uint", size: 1, min: 10, max: 100, def: 100 },
 	{ name: "backlight", key: 0x000C, type: "int", size: 2, min: -600, max: 600, def: 30 },
 	{ name: "keyTones", key: 0x000D, type: "bool", size: 1, min: 0, max: 1, def: true },

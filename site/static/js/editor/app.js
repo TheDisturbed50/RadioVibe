@@ -396,7 +396,7 @@ function openRecord(tab, r) {
 // the same look, the Theme setting's value (codeplug-settings.md, key 0x000A). "Current visual theme" keeps following
 // the page while it is chosen: switching the page's theme changes the setting, as one undoable edit ---
 
-const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7, obsidian: 8 };
+const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7, obsidian: 8, terminal: 10 };
 const FOLLOW_KEY = "editor-theme-follow";
 function pageTheme() {
 	const v = PAGE_THEMES[document.documentElement.dataset.theme];
@@ -531,7 +531,7 @@ function radioTab(section = "radio") {
 	};
 	// Theme: the radio's themes, and, on a page with a theme of its own, the one of the same look
 	const themeRow = () => {
-		const opts = [4, 5, 7, 8, 9, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
+		const opts = [4, 5, 7, 8, 10, 9, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
 		const pv = pageTheme(), now = g.theme;
 		const page = pv !== null && followingPage() && now === pv;
 		const sel = h("select", { id: "g-theme" }, h("option", { value: "" }, t("editor.general.not_set")),

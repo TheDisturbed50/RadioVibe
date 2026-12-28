@@ -3748,6 +3748,11 @@ msgid "Obsidian"
 msgstr "Ossidiana"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_TERMINAL"
+msgid "Terminal"
+msgstr "Terminale"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_CUSTOM"
 msgid "Custom"
 msgstr "Personalizzato"

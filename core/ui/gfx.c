@@ -992,10 +992,36 @@ void gfx_set_rest(void (*rest)(void))
 	rest_hook = rest;
 }
 
+#if GFX_INDEXED
+static color_t scan_bg, scan_dark;	// gfx_set_scanlines; both 0: none
+#endif
+
+void gfx_set_scanlines(color_t bg, color_t dark)
+{
+#if GFX_INDEXED
+	if (bg != scan_bg || dark != scan_dark)
+		all_dirty = true;	// every row goes again in its new look
+	scan_bg = bg;
+	scan_dark = dark;
+#else
+	(void)bg;
+	(void)dark;
+#endif
+}
+
 static void send_rows(int y0, int y1)
 {
 #if GFX_INDEXED
 	if (bpp == 4) {
+		// The background is entry 0 after a clear in it: the odd rows go with that entry darkened, one row a call
+		if ((scan_bg != 0 || scan_dark != 0) && pal_sent[0] == scan_bg) {
+			color_t dark[16];
+			memcpy(dark, pal_sent, sizeof dark);
+			dark[0] = scan_dark;
+			for (int y = y0; y < y1; y++)
+				display->flush_indexed(fb_words, (y & 1) ? dark : pal_sent, (uint16_t)y, (uint16_t)(y + 1));
+			return;
+		}
 		display->flush_indexed(fb_words, pal_sent, (uint16_t)y0, (uint16_t)y1);
 		return;
 	}
