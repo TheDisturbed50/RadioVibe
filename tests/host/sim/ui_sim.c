@@ -4006,6 +4006,15 @@ static bool run_token(char *t, char *err, size_t len)
 			ui_push(SCR_APRS_HEARD, 0);
 			advance(200);
 		}
+		if (strncmp(arg, "msgfrom", 7) == 0) {	// aprs:msgfrom: an APRS message for us arrives (its banner)
+			ui_event_t ev;
+			memset(&ev, 0, sizeof ev);
+			ev.kind = UI_EV_APRS_MESSAGE;
+			strcpy(ev.name, "QJ4XYZ");
+			strcpy(ev.text, "Are you on the net tonight?");
+			ui_notify(&ev);
+			advance(200);
+		}
 		if (strncmp(arg, "packet", 6) == 0) {	// aprs:packet, aprs:packet2: the log's newest packet (or its 2nd) heard
 			ui_event_t ev;
 			memset(&ev, 0, sizeof ev);

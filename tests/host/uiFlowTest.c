@@ -1298,6 +1298,11 @@ static const flow_t flows[] = {
 	  "screen=aprs-packet shows=QJ4XYZ", 1, false },
 	{ "A Monitor Mode packet over a menu is a toast", "ok 6 8 up up up up ok", "aprs:packet", "screen=aprs", 1, false },
 	{ "A Monitor Mode page closes with Back", MON_ON "aprs:packet", "back", "screen=home", 1, false },
+	// The screen lights for Monitor Mode's page, its toast in a menu, and an APRS message; Monitor Mode off: no wake
+	{ "A Monitor Mode packet lights the screen", MON_ON, "aprs:packet", "wake=1", 0, false },
+	{ "A Monitor Mode toast lights the screen", "ok 6 8 up up up up ok", "aprs:packet", "wake=1 screen=aprs", 0, false },
+	{ "A packet with Monitor Mode off: no wake", "", "aprs:packet", "wake=0 screen=home", 0, false },
+	{ "A an APRS message lights the screen", "", "aprs:msgfrom", "wake=1", 0, false },
 #undef MON_ON
 	{ "A packet page without our position", "aprs:nopos ok 6 8 up up ok", "ok", "shows=Distance hides=Bearing", 1,
 	  false },

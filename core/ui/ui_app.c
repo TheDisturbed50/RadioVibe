@@ -799,6 +799,7 @@ static void handle_event(const ui_event_t *ev)
 		// popup) over Home or an open popup; elsewhere, or with the popup Off, the caller as a toast
 		if (!ui_st.aprs_heard)
 			break;
+		wake_req = true;	// a dark screen lights for the page or the toast, as for a message
 		if (ev->id != 0 && ui_svc_setting_get(UI_SET_APRS_POPUP_S) > 0 && !ui_st.entry && view->state != RS_TX &&
 		    (stack[sp].scr == SCR_HOME || (stack[sp].scr == SCR_APRS_PACKET && stack[sp].arg == 1u))) {
 			ui_aprs_show_packet(ev->id, true);
@@ -2917,6 +2918,9 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	}
 	if (ui_aprs_popup_due(now, last_key_ms)) {
 		ui_pop();	// Monitor Mode's packet page: its time is up
+	} else if (stack[sp].scr == SCR_APRS_PACKET && stack[sp].arg == 1u &&
+		   ui_svc_setting_get(UI_SET_APRS_POPUP_S) < (int32_t)SETTINGS_APRS_POPUP_UNTIL) {
+		wake_req = true;	// a timed popup stays lit while it is open (a short Backlight Dim/Off would hide it)
 	}
 	if (ui_st.banner.kind != UI_BANNER_NONE && !ui_st.banner.hold && (int32_t)(now - ui_st.banner.until_ms) >= 0) {
 		ui_st.banner.kind = UI_BANNER_NONE;
