@@ -114,10 +114,10 @@ static void accent_apply(void)
 		ui_col.focus_fg = RGB565(0, 0, 0);		// black on the pale blue selection
 		ui_col.chnum = RGB565(0, 84, 227);
 	} else if (ui_theme == UI_THEME_OBSIDIAN) {
-		ui_col.strip_bg = RGB565(92, 36, 168);		// the glossy violet title bar; white text (ui_theme_set)
+		ui_col.strip_bg = RGB565(60, 20, 116);		// the glossy violet title bar; white text (ui_theme_set)
 		ui_col.strip_warn = RGB565(255, 232, 0);
 		ui_col.focus_fg = RGB565(255, 255, 255);	// white on the deep violet selection
-		ui_col.chnum = RGB565(196, 150, 255);
+		ui_col.chnum = RGB565(176, 130, 245);
 	} else if (ui_theme == UI_THEME_PAGER) {
 		ui_col.strip_bg = RGB565(255, 176, 0);		// amber
 		ui_col.strip_warn = RGB565(0, 40, 152);
@@ -224,24 +224,24 @@ void ui_theme_set(uint8_t theme)
 		// bar and hint row with white words, the first hint a magenta key, a deep violet selection with a bright violet
 		// edge. RX and NO TX take white words, as the strip does, so their colors are dark enough under white (4.5:1
 		// or more) and still read as text on the black
-		ui_col.bg = RGB565(14, 10, 22);
+		ui_col.bg = RGB565(4, 2, 8);
 		ui_col.fg = RGB565(234, 226, 250);
-		ui_col.dim = RGB565(168, 152, 200);
-		ui_col.line = RGB565(72, 52, 108);
+		ui_col.dim = RGB565(156, 140, 190);
+		ui_col.line = RGB565(48, 32, 76);
 		ui_col.tx = RGB565(200, 24, 40);
 		ui_col.rx = RGB565(0, 124, 64);
 		ui_col.warn = RGB565(255, 208, 88);
 		ui_col.pill_dark_fg = RGB565(255, 255, 255);
-		ui_col.idle = RGB565(84, 64, 116);
-		ui_col.focus = RGB565(64, 24, 124);
-		ui_col.hint_bg = RGB565(92, 36, 168);
+		ui_col.idle = RGB565(64, 48, 92);
+		ui_col.focus = RGB565(40, 14, 84);
+		ui_col.hint_bg = RGB565(60, 20, 116);
 		ui_col.priv = RGB565(124, 172, 255);
 		ui_deco = DECO_GLOSS;
 		deco_hi = RGB565(255, 255, 255);	// the hint row's words
-		deco_shine = RGB565(140, 88, 216);	// the band across the top of the violet bars
-		deco_key = RGB565(168, 28, 140);	// the first hint's magenta key, white words
-		deco_key_shine = RGB565(216, 96, 196);
-		deco_edge = RGB565(176, 120, 255);	// the selection's edge
+		deco_shine = RGB565(96, 52, 164);	// the band across the top of the violet bars
+		deco_key = RGB565(124, 16, 104);	// the first hint's magenta key, white words
+		deco_key_shine = RGB565(172, 64, 152);
+		deco_edge = RGB565(150, 96, 232);	// the selection's edge
 	} else if (theme == UI_THEME_PAGER) {
 		// RadioVibe Pixel Pager: amber phosphor on black. TX keeps a red and RX a phosphor green, each with its word
 		ui_col.bg = RGB565(0, 0, 0);

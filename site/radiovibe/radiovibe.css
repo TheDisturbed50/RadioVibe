@@ -19,9 +19,9 @@
   --field-ink:#0d1b3e; --ok:#1d6b12; --err:#b00000; --log:#fff; --log-ink:#0d1b3e; --logo-font:"PT Sans";
 }
 [data-theme="obsidian"] {
-  --page:radial-gradient(ellipse at 50% -10%,#3a1466 0%,#1a0a2e 45%,#08050e 100%); --win:#16101f; --ink:#ece2fa;
-  --muted:#b9a6d8; --hi:#8c58d8; --lo:#050308; --title:#5c24a8; --title-ink:#fff; --logo:#d8c2ff; --field:#0c0814;
-  --field-ink:#ece2fa; --ok:#5fe0a0; --err:#ff7a8a; --log:#08050e; --log-ink:#c8a8ff; --logo-font:"PT Sans";
+  --page:radial-gradient(ellipse at 50% -10%,#24093f 0%,#0e0519 45%,#030206 100%); --win:#0d0915; --ink:#ece2fa;
+  --muted:#b9a6d8; --hi:#6a3eac; --lo:#000; --title:#3c1474; --title-ink:#fff; --logo:#d8c2ff; --field:#07050c;
+  --field-ink:#ece2fa; --ok:#5fe0a0; --err:#ff7a8a; --log:#040309; --log-ink:#c8a8ff; --logo-font:"PT Sans";
 }
 [data-theme="pager"] {
   --page:#000; --win:#1c1300; --ink:#ffb000; --muted:#d99600; --hi:#5a4100; --lo:#0a0700;
@@ -117,31 +117,31 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 /* Obsidian: Desktop XP's gloss in black and violet. Rounded near-black windows with a violet edge and a glossy violet
    title bar, dark buttons with a sheen, the main action a glossy magenta key, tabs with a violet edge */
 [data-theme="obsidian"] body { font:16px/1.45 "PT Sans", Tahoma, Verdana, sans-serif; background-attachment:fixed; }
-[data-theme="obsidian"] .win { border:1px solid #6a38b8; border-radius:10px 10px 4px 4px; overflow:hidden;
-       box-shadow:0 0 0 1px #000, 0 10px 28px rgba(80,20,160,.45), inset 0 1px 0 rgba(200,160,255,.12); }
-[data-theme="obsidian"] .bar { background:linear-gradient(180deg,#a070e8 0%,#7438c8 8%,#5c24a8 45%,#4c1890 55%,#5e28b0 90%,#7a44d0 100%);
+[data-theme="obsidian"] .win { border:1px solid #4a2484; border-radius:10px 10px 4px 4px; overflow:hidden;
+       box-shadow:0 0 0 1px #000, 0 10px 28px rgba(60,12,120,.4), inset 0 1px 0 rgba(200,160,255,.12); }
+[data-theme="obsidian"] .bar { background:linear-gradient(180deg,#7a4cc0 0%,#4e1c96 8%,#3c1474 45%,#300e62 55%,#3e1678 90%,#5428a0 100%);
        font:700 16px "PT Sans", Tahoma, sans-serif; text-shadow:1px 1px 0 #200840; padding:6px 10px 6px 14px; }
 [data-theme="obsidian"] h1 { font:700 30px "PT Sans", Tahoma, Verdana, sans-serif; letter-spacing:-.01em;
        text-shadow:0 0 12px rgba(160,100,255,.55); }
 [data-theme="obsidian"] h1 .w2 { color:#e070d8; }
 [data-theme="obsidian"] h2 { font:700 17px "PT Sans", Tahoma, sans-serif; color:#d8c2ff; }
 [data-theme="obsidian"] button, [data-theme="obsidian"] .theme label { font:15px "PT Sans", Tahoma, sans-serif; color:#ece2fa;
-       border:1px solid #5a3a8a; border-radius:4px; background:linear-gradient(180deg,#3a2a52 0%,#241a36 55%,#171024 100%);
+       border:1px solid #5a3a8a; border-radius:4px; background:linear-gradient(180deg,#271c38 0%,#171024 55%,#0d0916 100%);
        box-shadow:inset 0 1px 0 rgba(220,190,255,.18); }
 [data-theme="obsidian"] button:hover:not(:disabled) { border-color:#b078ff; box-shadow:inset 0 1px 0 rgba(220,190,255,.25), 0 0 8px rgba(176,120,255,.45); }
-[data-theme="obsidian"] button:active { background:linear-gradient(180deg,#171024 0%,#241a36 100%); }
+[data-theme="obsidian"] button:active { background:linear-gradient(180deg,#0d0916 0%,#171024 100%); }
 [data-theme="obsidian"] button.primary { border-color:#7a1068; border-radius:10px; color:#fff; font:700 15px "PT Sans", Tahoma, sans-serif;
        text-shadow:1px 1px 0 #4a0840; box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
-       background:linear-gradient(180deg,#f08ae0 0%,#c22ca8 48%,#a81c8c 52%,#c83cb0 100%); }
+       background:linear-gradient(180deg,#c060b0 0%,#8e1a7c 48%,#781468 52%,#962888 100%); }
 [data-theme="obsidian"] button.primary:hover:not(:disabled) { filter:brightness(1.08); }
 [data-theme="obsidian"] .theme label { font-size:14px; min-height:0; padding:2px 10px; border-color:#c8a8ff; border-radius:3px; color:#fff;
-       text-shadow:none; background:linear-gradient(180deg,#7a48c8,#4c1890); }
+       text-shadow:none; background:linear-gradient(180deg,#56309a,#300e62); }
 [data-theme="obsidian"] .theme input:checked + label { background:#ece2fa; color:#3a1070; font-weight:700; }
 [data-theme="obsidian"] input[type=file] { font:16px "PT Sans", Tahoma, sans-serif; }
 [data-theme="obsidian"] progress { accent-color:#c22ca8; }
 [data-theme="obsidian"] #log { font:14px/1.4 "IBM Plex Mono", Consolas, monospace; border:1px solid #4a2a7a; border-radius:3px; }
 [data-theme="obsidian"] .rv-nav a, [data-theme="obsidian"] .tabs button { font:15px "PT Sans", Tahoma, sans-serif; color:#c8b4e8;
-       border:1px solid #4a2a7a; border-bottom:0; border-radius:6px 6px 0 0; background:linear-gradient(180deg,#2a1e3c,#160f22); }
-[data-theme="obsidian"] .rv-nav a[aria-current="page"], [data-theme="obsidian"] .tabs button[aria-selected="true"] { background:#241a36;
+       border:1px solid #4a2a7a; border-bottom:0; border-radius:6px 6px 0 0; background:linear-gradient(180deg,#1c1428,#0c0814); }
+[data-theme="obsidian"] .rv-nav a[aria-current="page"], [data-theme="obsidian"] .tabs button[aria-selected="true"] { background:#171024;
        color:#fff; font-weight:700; box-shadow:inset 0 3px 0 #b078ff; }
-[data-theme="obsidian"] .warn { border:1px solid #b078ff; border-radius:4px; background:#1e1230; }
+[data-theme="obsidian"] .warn { border:1px solid #b078ff; border-radius:4px; background:#120b1e; }

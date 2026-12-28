@@ -130,19 +130,19 @@ def xp(fonts):
 
 
 def obsidian(fonts):
-    img = Image.new("RGB", (W, H), (8, 5, 14))
+    img = Image.new("RGB", (W, H), (4, 2, 8))
     d = ImageDraw.Draw(img)
     # a violet glow rising from below the mark, on black
     for r in range(70, 0, -2):
         t = r / 70
-        c = (int(8 + 52 * (1 - t) ** 2), int(5 + 18 * (1 - t) ** 2), int(14 + 96 * (1 - t) ** 2))
+        c = (int(4 + 34 * (1 - t) ** 2), int(2 + 10 * (1 - t) ** 2), int(8 + 64 * (1 - t) ** 2))
         d.ellipse((80 - r * 1.4, 40 - r, 80 + r * 1.4, 40 + r), fill=c)
     # the mark in a glossy violet-ringed disc: a bright rim, a darker band, the lit top edge
-    d.ellipse((47, 5, 112, 70), fill=(176, 120, 255))
-    d.ellipse((49, 7, 110, 68), fill=(64, 24, 124))
+    d.ellipse((47, 5, 112, 70), fill=(150, 96, 232))
+    d.ellipse((49, 7, 110, 68), fill=(40, 14, 84))
     disc = Image.new("L", (W, H), 0)
     ImageDraw.Draw(disc).ellipse((50, 8, 109, 67), fill=255)
-    m = Image.new("RGB", (W, H), (40, 14, 80))
+    m = Image.new("RGB", (W, H), (26, 8, 54))
     mark(m, 47, 7, 66, {"sun": [(255, 140, 230), (200, 70, 220), (120, 40, 210)], "floor": (24, 8, 48),
                         "grid": (176, 120, 255), "radio": (6, 3, 12), "screen": (92, 36, 168)})
     img.paste(m, (0, 0), disc)
@@ -157,10 +157,10 @@ def obsidian(fonts):
     wr = d.textlength("Radio", font=f)
     x0 = 80 - d.textlength("RadioVibe", font=f) / 2
     d.text((x0, 74), "Radio", font=f, fill=(240, 232, 255))
-    d.text((x0 + wr, 74), "Vibe", font=f, fill=(232, 110, 220))
+    d.text((x0 + wr, 74), "Vibe", font=f, fill=(216, 96, 204))
     # a thin glossy rule under the name
-    d.line([(36, 106), (124, 106)], fill=(92, 36, 168))
-    d.line([(52, 106), (108, 106)], fill=(176, 120, 255))
+    d.line([(36, 106), (124, 106)], fill=(60, 20, 116))
+    d.line([(52, 106), (108, 106)], fill=(150, 96, 232))
     return img
 
 
