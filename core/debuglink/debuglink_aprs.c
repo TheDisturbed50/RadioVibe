@@ -80,8 +80,8 @@ void debuglink_view_aprs(uint8_t part, dl_text_t *t)
 	aprs_rx_stats_t rs;
 	aprs_rx_stats(&rs);
 	dl_text(t, "aprs.rx_peak=%u\naprs.rx_bits=%u\naprs.rx_hdlc_frames=%u\naprs.rx_fcs_errors=%u\naprs.rx_aborts=%u\n"
-		"aprs.rx_start_fails=%u\n", rs.peak, (unsigned)rs.bits, (unsigned)rs.frames, (unsigned)rs.fcs_errors,
-		(unsigned)rs.aborts, (unsigned)rs.start_fails);
+		"aprs.rx_start_fails=%u\naprs.rx_read_cuts=%u\n", rs.peak, (unsigned)rs.bits, (unsigned)rs.frames,
+		(unsigned)rs.fcs_errors, (unsigned)rs.aborts, (unsigned)rs.start_fails, (unsigned)rs.read_cuts);
 	uint32_t src_blocks = 0, src_lost = 0;	// the board's receive audio (hal_afsk_t.rx_stats), 0 where not counted
 	if (board.afsk != NULL && board.afsk->rx_stats != NULL) {
 		board.afsk->rx_stats(&src_blocks, &src_lost);

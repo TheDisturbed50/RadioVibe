@@ -2384,6 +2384,36 @@ static uint16_t b_rx_read(int16_t *buf, uint16_t max)
 	return k;
 }
 
+// A board whose audio never runs out (the task held up while its ring keeps filling): each poll takes at most a
+// quarter second of it and returns, so the radio task goes on (the watchdog would reset the radio otherwise)
+static unsigned endless_reads;
+static uint16_t b_rx_read_endless(int16_t *buf, uint16_t max)
+{
+	endless_reads++;
+	memset(buf, 0, max * sizeof(buf[0]));
+	return max;
+}
+
+static void test_rx_endless(void)
+{
+	hal_afsk_t saved = fake_afsk;
+	fake_afsk = (hal_afsk_t){ .rx_rate_hz = 9600, .rx_start = b_rx_start, .rx_read = b_rx_read_endless,
+				  .rx_stop = b_rx_stop };
+	memset(&brx, 0, sizeof(brx));
+	reset();
+	chan.rx_hz = chan.tx_hz = APRS_HZ;
+	settings_init();
+	radio_sm_init(&sm, now);
+	configure(60, false);
+	endless_reads = 0;
+	run(200);		// returns at all: each poll stops at its budget
+	aprs_rx_stats_t rs;
+	aprs_rx_stats(&rs);
+	CHECK(aprs_rx_listening() && endless_reads > 0 && rs.read_cuts > 0);
+	CHECK(endless_reads <= rs.read_cuts * (9600u / 4u / 64u + 1u));	// a quarter second a poll, 64 at a time
+	fake_afsk = saved;
+}
+
 static void test_rx_board_only(void)
 {
 	hal_afsk_t saved = fake_afsk;
@@ -2640,6 +2670,7 @@ int main(void)
 	test_mute();
 	test_aprs_squelch_hold();
 	test_rx_board_only();
+	test_rx_endless();
 	test_station_lookup();
 	test_station_range();
 #endif

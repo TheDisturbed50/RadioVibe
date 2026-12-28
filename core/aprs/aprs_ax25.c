@@ -1087,8 +1087,16 @@ void aprs_ax25_rx_service(const aprs_radio_t *r, uint32_t now_ms)
 	if (aprs_s.rx_running && own) {
 		int16_t buf[64];	// 8 ms at 8 kHz; the mux's audio is read in place
 		uint16_t k;
-		while ((k = h->rx_read(buf, (uint16_t)(sizeof(buf) / sizeof(buf[0])))) != 0) {
+		// At most a quarter second of audio a poll: a board whose audio keeps coming faster than this task gets
+		// the time to take it (the task held up by interrupts or a higher one) would otherwise keep it here for
+		// good, past the watchdog. What is left waits for the next poll; the board counts what its ring lost
+		uint32_t budget = (h->rx_rate_hz != 0u ? h->rx_rate_hz : 8000u) / 4u;
+		while (budget != 0u && (k = h->rx_read(buf, (uint16_t)(budget < 64u ? budget : 64u))) != 0) {
 			aprs_rx_audio(buf, k, now_ms);
+			budget = k < budget ? budget - k : 0u;
+		}
+		if (budget == 0u) {
+			aprs_s.rx_read_cuts++;
 		}
 	}
 #if RFOUNDRY_APRS_TAP
@@ -1123,6 +1131,7 @@ void aprs_rx_stats(aprs_rx_stats_t *out)
 	out->fcs_errors = afsk_demod_fcs_errors(&aprs_s.demod);
 	out->aborts = afsk_demod_aborts(&aprs_s.demod);
 	out->start_fails = aprs_s.rx_start_fails;
+	out->read_cuts = aprs_s.rx_read_cuts;
 }
 #endif
 

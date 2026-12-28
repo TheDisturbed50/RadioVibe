@@ -202,6 +202,7 @@ void aprs_rf_done(aprs_rf_result_t r, uint32_t now_ms);
 typedef struct {
 	uint16_t peak;
 	uint32_t bits, frames, fcs_errors, aborts, start_fails;
+	uint32_t read_cuts;	// polls that stopped reading at their quarter second of audio with more waiting
 } aprs_rx_stats_t;
 void aprs_rx_stats(aprs_rx_stats_t *out);
 // Received audio (the radio task reads it from the board's receive path or the PCM stream while receiving FM)
