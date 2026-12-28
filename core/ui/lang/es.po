@@ -4023,11 +4023,6 @@ msgid "Message tone"
 msgstr "Tono de mensaje"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_BEACON_ALERT"
-msgid "Beacon alert"
-msgstr "Aviso de baliza"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_VIBRATE"
 msgid "Vibrate"
 msgstr "Vibrar"
@@ -4036,6 +4031,11 @@ msgstr "Vibrar"
 msgctxt "SET_LABEL_HANDSET_SPK"
 msgid "Hand mic speaker"
 msgstr "Altavoz del micro"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_BEACON_ALERT"
+msgid "Beacon alert"
+msgstr "Aviso de baliza"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_DMR_START_TONE"

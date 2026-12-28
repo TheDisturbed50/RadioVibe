@@ -8,9 +8,10 @@
 //     stock firmware or a radio that doesn't start.
 // The vendor bootloader at 0x08000000-0x08003FFF is never written either way.
 
-import { SerialStream, Link, probe } from "../static/js/flasher/link.js";
+import { SerialStream, Link, probe, CMD } from "../static/js/flasher/link.js";
 import { F4Stub, f4Image, f4StubEntry } from "../static/js/flasher/f4stub.js";
 import { keepWriting } from "../static/js/flasher/stub.js";
+import { fetchSettings, keepSettings, settingsDiff } from "../static/js/codeplug/menusettings.js";
 import { checkImage, flashHA2, BLOCK, OLD_MAX } from "./ymodem.js";
 
 const $ = (id) => document.getElementById(id);
@@ -43,6 +44,7 @@ const progress = (done, todo, text) => { $("prog").max = todo || 1; $("prog").va
 const refresh = () => {
 	$("flash").disabled = S.busy || !S.img || !S.port;
 	$("pick").disabled = S.busy || !("serial" in navigator);
+	$("query").disabled = S.busy || !S.port;
 	$("file").disabled = S.busy;
 	for (const b of [$("tab-live"), $("tab-boot")]) b.disabled = S.busy;
 };
@@ -196,6 +198,109 @@ $("flash").addEventListener("click", async () => {
 	} catch (e) {
 		status("Failed: " + e.message, "err");
 		log("failed: " + e.message, "err");
+	} finally {
+		S.busy = false;
+		refresh();
+	}
+});
+
+// Query device: the cable's USB interface, then what the radio says about itself over the RadioVibe link (version,
+// chip, storage, memory), all in the log. Read only: nothing on the radio changes. In update mode or on the stock
+// firmware nothing answers, which the log says
+const USB_CHIPS = { "1a86": "WCH CH340 / CH341", "10c4": "Silicon Labs CP210x", "067b": "Prolific PL2303", "0403": "FTDI",
+	"2e8a": "Raspberry Pi RP2040", "0483": "STMicroelectronics" };
+const hex = (v, n) => (v >>> 0).toString(16).toUpperCase().padStart(n, "0");
+const kb = (b) => `${(Number(b) / 1024).toFixed(1)} KB`;
+function age(ms) {
+	const s = Math.floor(Number(ms) / 1000);
+	return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min`;
+}
+function parseKvText(bytes) {
+	const kv = {};
+	for (const line of new TextDecoder().decode(bytes).split("\n")) {
+		const i = line.indexOf("=");
+		if (i > 0) kv[line.slice(0, i)] = line.slice(i + 1);
+	}
+	return kv;
+}
+
+async function queryDevice() {
+	log("--- query device " + new Date().toLocaleString());
+	const i = S.port.getInfo();
+	if (i.usbVendorId !== undefined) {
+		const vid = hex(i.usbVendorId, 4), pid = hex(i.usbProductId || 0, 4);
+		log(`USB interface: ${vid}:${pid} ${USB_CHIPS[vid.toLowerCase()] || "(unknown USB-serial chip)"}`);
+	} else {
+		log("USB interface: not a USB device (a built-in or Bluetooth serial port)");
+	}
+	let s = null;
+	try {
+		s = await SerialStream.open(S.port, 115200);
+		log("port opened at 115200 baud");
+		const link = new Link(s);
+		const p = await probe(link);
+		if (!p) {
+			log("no answer from RadioVibe: the radio is off, in update mode, on the stock firmware, or this isn't the programming cable's port", "err");
+			return;
+		}
+		showRadio(p);
+		const v = p.version || {};
+		const isHa2 = HA2_NAMES.includes(p.board);
+		log(isHa2 ? "running RadioVibe: yes" : `running RadioFoundry firmware for a ${p.board}, not the HA2`, isHa2 ? "ok" : "err");
+		log(`radio: ${p.board}, display ${p.display || "?"}`);
+		const built = v.git_time ? new Date(Number(v.git_time) * 1000).toLocaleString() : "?";
+		log(`firmware: ${p.git || "?"} (${v.source || "?"}), built ${built}`);
+		if (v.uptime_ms) log(`on for ${age(v.uptime_ms)}`);
+		log(`features: ${p.features || "?"}`);
+		if (p.chip) log(`chip: ID ${hex(p.chip.idcode, 8)}, ${p.chip.flashKb} KB flash, UID ${p.chip.uid}`);
+		try {
+			const st = await link.storageInfo();
+			if (st) log(`storage: ${st.region === "ours" ? "RadioVibe's, ready" : st.region}${st.pending ? ", a save pending" : ""}` +
+				(st.settings ? `, settings at 0x${hex(st.settings.addr, 8)}` : ""), st.region === "ours" ? "" : "err");
+		} catch (e) { log("storage: no answer (" + e.message + ")"); }
+		try {
+			const view = parseKvText(await link.request(CMD.GET_VIEW));
+			if (view["tasks.heap_free"] !== undefined) {
+				const low = Number(view["tasks.min_free"]);
+				log(`memory: heap ${kb(view["tasks.heap_free"])} free (lowest ${kb(view["tasks.heap_min_free"])}), ` +
+					`interrupt stack ${kb(view["tasks.irq_free"])} free`);
+				const tasks = Object.keys(view).filter((k) => k.startsWith("tasks.free.")).map((k) => `${k.slice(11)} ${view[k]}`);
+				log(`task stacks, least free bytes: ${tasks.join(", ")}`);
+				log(low < 128 ? `memory check: a task stack is down to ${low} bytes, report this` : "memory check: OK", low < 128 ? "err" : "ok");
+			} else {
+				log("memory: this firmware doesn't report it");
+			}
+			if (view.battery_pct !== undefined) log(`battery: ${view.battery_pct} %, ${(Number(view.battery_mv) / 1000).toFixed(2)} V (${view.battery})`);
+			if (view.state !== undefined) log(`radio state: ${view.state}, ${view.mode || "?"}`);
+		} catch (e) { log("memory: no answer (" + e.message + ")"); }
+		// the Settings rows the codeplug editor can set (DL_CMD_SETTINGS), against this page's build
+		const rows = await fetchSettings(link);
+		if (!rows) {
+			log("CPS settings: this firmware doesn't list them (older than bringup 54)");
+		} else {
+			keepSettings(rows);
+			let build = [];
+			try { build = (await (await fetch("data/radios.json")).json()).radios?.[0]?.settings || []; } catch (e) { /* offline file */ }
+			const d = settingsDiff(rows, build);
+			log(`CPS settings: the radio lists ${rows.length} menu rows the editor can set` +
+				(d.onlyA.length || d.onlyB.length ? `; differs from this page's build (radio only: ${d.onlyA.map((r) => r.name).join(", ") || "none"};` +
+					` page only: ${d.onlyB.map((r) => r.name).join(", ") || "none"}), the editor follows the radio` : ", the same as this page's build"),
+				d.onlyA.length ? "" : "ok");
+		}
+	} finally {
+		try { await s?.close?.(); } catch (e) { /* gone */ }
+	}
+}
+
+$("query").addEventListener("click", async () => {
+	S.busy = true;
+	refresh();
+	try {
+		await queryDevice();
+		status("Query done: see the log", "ok");
+	} catch (e) {
+		status("Query failed: " + e.message, "err");
+		log("query failed: " + e.message, "err");
 	} finally {
 		S.busy = false;
 		refresh();

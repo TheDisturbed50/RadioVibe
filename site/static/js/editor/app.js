@@ -29,6 +29,7 @@ import "./parts.js";
 import * as diag from "../diag.js";
 import { initReporting, reportedLine } from "../report.js";
 import { updateFor } from "../flasher/version.js";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -122,9 +123,11 @@ function problems() {
 	return validate(S.model, { bands: S.conn?.radio?.bands_hz || null, features: features() });
 }
 
-// The connected radio's firmware features (its probe), which say the channel modes it runs; null without a radio
+// The connected radio's firmware features (its probe), which say the channel modes it runs. Without a radio: those a
+// site made for one radio names for it (radios.json features: RadioVibe Web's HA2 build), else null (every radio's)
 function features() {
-	return S.conn ? S.conn.probe?.features ?? "" : null;
+	if (S.conn) return S.conn.probe?.features ?? "";
+	return S.radios.length === 1 && S.radios[0].features ? S.radios[0].features : null;
 }
 
 function refresh() {
@@ -739,6 +742,52 @@ function radioTab(section = "radio") {
 				field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText))),
 			...bootPart());
 	}
+	// The radio's other Settings rows (menusettings.js, kv.js menu keys), grouped as its menus are: each Not set (the
+	// radio keeps its own) or a value. The list comes from the radio, so a row its menus gain or lose follows
+	const menuPart = () => {
+		const rows = settingsRows(S.conn?.settings, radio?.settings);
+		if (!rows.length) return [];
+		const mk = g.menuKeys || {};
+		const put = (key, v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general,
+			menuKeys: { ...(S.model.general.menuKeys || {}), [key]: v } }));
+		const row = (r) => {
+			const id = `mk-${r.key}`;
+			const now = mk[r.key] ?? null;
+			// a number the build names (the power levels): the build's names for its values
+			const named = (radio?.settings || []).find((b) => b.key === r.key && b.type === "list");
+			if (r.type === "number" && named && named.choices.length === r.max - r.min + 1) r = { ...r, type: "list", choices: named.choices };
+			let opts = r.type === "toggle" ? [[1, t("editor.general.on")], [0, t("editor.general.off")]]
+				: r.type === "list" ? r.choices
+				: (r.max - r.min) / r.step <= 80 ? range(r.min, r.max, r.step, r.unit ? ` ${r.unit.trim()}` : "") : null;
+			let input;
+			if (opts) {
+				if (now != null && !opts.some(([v]) => v === now)) opts = [[now, String(now)], ...opts];
+				input = h("select", { id }, h("option", { value: "" }, t("editor.general.not_set")),
+					...opts.map(([v, text]) => h("option", { value: String(v) }, text)));
+				input.value = now == null ? "" : String(now);
+				input.addEventListener("change", () => put(r.key, input.value === "" ? null : Number(input.value)));
+			} else {
+				input = h("input", { type: "number", id, min: String(r.min), max: String(r.max), step: String(r.step),
+					value: now == null ? "" : String(now), placeholder: t("editor.general.not_set") });
+				input.addEventListener("change", () => {
+					const v = input.value.trim() === "" ? null : Number(input.value);
+					if (v !== null && !(Number.isInteger(v) && v >= r.min && v <= r.max)) {
+						input.value = now == null ? "" : String(now);
+						return say(t("editor.err.range", { min: r.min, max: r.max }), "warn");
+					}
+					put(r.key, v);
+				});
+			}
+			const onRadio = S.conn?.settings && r.value != null ? (opts?.find(([v]) => v === r.value)?.[1] ?? String(r.value)) : null;
+			return h("div", { class: "form-row" }, h("label", { for: id }, r.name), input,
+				onRadio != null ? h("span", { class: "small muted" }, t("editor.menu.on_radio", { value: onRadio })) : null);
+		};
+		const groups = [...new Set(rows.map((r) => r.group))];
+		return [h("h3", {}, t("editor.menu.title")),
+			h("p", { class: "small muted" }, t(S.conn?.settings ? "editor.menu.help_radio" : "editor.menu.help")),
+			...groups.flatMap((gname) => [h("h4", { class: "pref-title" }, gname),
+				h("div", { class: "form-grid ed-radio-form" }, ...rows.filter((r) => r.group === gname).map(row))])];
+	};
 	const parts = [
 		h("div", { class: "form-grid ed-radio-form" },
 			dmrOnly(field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF))),
@@ -754,6 +803,7 @@ function radioTab(section = "radio") {
 			...modeSettingsPart(api(), features())),
 		...prefs,
 		...keysPart(),
+		...menuPart(),
 		h("h3", {}, t("editor.sig.title")),
 		h("p", { class: "small muted" }, t("editor.sig.help")),
 		h("div", { class: "sig-grid" }, ...RECORD_KEYS.map(sigBlock)),
@@ -1025,6 +1075,9 @@ async function connect() {
 		diag.note("radio found", { radio: radio.id, board: probe.board, git: probe.git, features: probe.features });
 		// dbKnown: the radio's ID database is the model's (read or written since the model was loaded)
 		S.conn = { transport: tr, radio: sizedRadio(tr), probe, image: null, uid: null, cable, dbKnown: false };
+		// the radio's own list of its Settings rows (menusettings.js), kept for the next time without a radio
+		S.conn.settings = await fetchSettings(tr.link).catch(() => null);
+		if (S.conn.settings?.length) keepSettings(S.conn.settings);
 		return S.conn;
 	} catch (e) {
 		await tr.close();

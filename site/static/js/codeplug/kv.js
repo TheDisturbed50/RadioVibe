@@ -53,6 +53,36 @@ export const KEYS = [
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 
+// The radio's other Settings rows (RadioVibe, core/ui/ui_setkeys.c): each its own key from 0x0040 to 0x00FF, the row's
+// value as a 32-bit little endian int. The radio lists them (radios.json "settings", tools/settings_keys.py), so a
+// row added to the radio's menus is in the editor with the next build, and a row removed leaves it
+export const MENU_KEY_FIRST = 0x0040;
+export const MENU_KEY_LAST = 0x00FF;
+export const isMenuKey = (k) => k >= MENU_KEY_FIRST && k <= MENU_KEY_LAST;
+
+// The menu keys present, {key: value}; a value longer than 4 bytes reads as absent
+export function getMenuKeys(entries) {
+	const out = {};
+	for (const e of dedupe(entries)) {
+		if (!isMenuKey(e.key) || !e.value.length || e.value.length > 4) continue;
+		let n = 0;
+		for (let i = 0; i < 4; i++) n += (i < e.value.length ? e.value[i] : (e.value[e.value.length - 1] & 0x80 ? 0xFF : 0)) * 2 ** (8 * i);
+		out[e.key] = n >= 2 ** 31 ? n - 2 ** 32 : n;
+	}
+	return out;
+}
+
+// entries with the menu keys as vals has them: {key: value, or null for absent}
+export function putMenuKeys(entries, vals) {
+	let out = dedupe(entries);
+	for (const [k, v] of Object.entries(vals)) {
+		const key = Number(k);
+		if (!isMenuKey(key)) continue;
+		out = v == null ? deleteValue(out, key) : setValue(out, key, Uint8Array.from({ length: 4 }, (_, i) => ((v | 0) >>> (8 * i)) & 0xFF));
+	}
+	return out;
+}
+
 // The record keys the editor knows (3.2): one per signaling tone event (Settings > Signaling tones), 32 bytes each: the
 // outputs for DMR and FM (0 the radio's own sound, 1 off, 2 speaker, 3 on air, 4 both), then ten frequencies (u16) and ten
 // lengths in 10 ms units; the first five of each come first, as the first version's 17 byte record had them, and the

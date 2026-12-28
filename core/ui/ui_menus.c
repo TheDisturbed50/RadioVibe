@@ -8,6 +8,7 @@
 #include "board.h"
 #include "ui_nav.h"
 #include "ui_svc.h"
+#include "ui_setrows.h"
 #include "ui_svc_aprs.h"
 #include "ui_screens.h"
 #include "aprs/aprs_fmt.h"
@@ -8110,6 +8111,52 @@ static void set_range(const set_item_t *s, int32_t *lo, int32_t *hi)
 	}
 }
 
+// The Settings rows for the codeplug editor (ui_setrows.h, DL_CMD_SETTINGS): every row this radio shows, in order,
+// counted across the groups, with its type, range or choices and English name
+static const set_item_t *set_flat(uint16_t i, uint8_t *group)
+{
+	for (uint8_t g = 0; g < GROUPS; g++) {
+		uint8_t n = ui_set_item_count(g);
+		if (i < n) {
+			*group = g;
+			return set_nth(g, i);
+		}
+		i -= n;
+	}
+	return NULL;
+}
+
+bool ui_set_row(uint16_t i, ui_set_row_t *r)
+{
+	uint8_t g;
+	const set_item_t *s = set_flat(i, &g);
+	if (s == NULL)
+		return false;
+	int32_t lo, hi;
+	set_range(s, &lo, &hi);
+	r->group = tr_en(groups[g].name);
+	r->name = set_name(s, true);
+	r->unit = s->type == ST_NUMBER ? s->unit : NULL;
+	r->type = s->type == ST_TOGGLE ? UI_SET_ROW_TOGGLE : s->type == ST_LIST ? UI_SET_ROW_LIST :
+		  s->type == ST_NUMBER ? UI_SET_ROW_NUMBER : UI_SET_ROW_ACTION;
+	r->id = s->id;
+	r->choices = s->type == ST_LIST ? s->n : 0;
+	r->min = s->type == ST_ACTION ? 0 : lo;
+	r->max = s->type == ST_ACTION ? 0 : hi;
+	r->step = s->type == ST_NUMBER ? s->step : 1;
+	return true;
+}
+
+const char *ui_set_row_choice(uint16_t i, uint8_t k, int16_t *value)
+{
+	uint8_t g;
+	const set_item_t *s = set_flat(i, &g);
+	if (s == NULL || s->type != ST_LIST || k >= s->n)
+		return NULL;
+	*value = s->values[k];
+	return tr_en(s->names[k]);
+}
+
 static void group_item(uint16_t i, ui_item_t *it)
 {
 	const set_item_t *s = set_item_at(i);
@@ -8447,6 +8494,12 @@ const char *ui_set_item_name(uint8_t g, uint8_t i, bool english, const char **sy
 	return "";
 }
 void ui_open_setting(uint8_t g, uint8_t i) { (void)g; (void)i; }
+bool ui_set_row(uint16_t i, ui_set_row_t *r) { (void)i; (void)r; return false; }
+const char *ui_set_row_choice(uint16_t i, uint8_t k, int16_t *value)
+{
+	(void)i; (void)k; (void)value;
+	return NULL;
+}
 
 static uint16_t settings_count(void) { return 1; }
 static void settings_item(uint16_t i, ui_item_t *it)

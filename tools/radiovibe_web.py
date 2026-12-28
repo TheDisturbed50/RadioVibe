@@ -173,6 +173,17 @@ def skin_page(html, mark, current, title, credit):
     return html.replace("</body>", THEME_SWITCH + "\n</body>", 1)
 
 
+def build_features():
+    image = os.path.join(ROOT, "build", RADIO, "rfoundry_%s.bin" % RADIO)
+    if not os.path.exists(image):
+        raise SystemExit("radiovibe_web: build the firmware first (make BOARD=%s): its feature list goes in the page" % RADIO)
+    data = open(image, "rb").read()
+    found = re.findall(rb"[A-Z0-9_,]{20,}HOSTLINK", data)
+    if len(found) != 1:
+        raise SystemExit("radiovibe_web: no single feature list in %s" % image)
+    return found[0].decode("ascii").strip(",")
+
+
 def bundle(site, out):
     if os.path.exists(out):
         shutil.rmtree(out)
@@ -189,6 +200,14 @@ def bundle(site, out):
     radios["planned"] = []
     if not radios["radios"]:
         raise SystemExit("radiovibe_web: the site lists no %s" % RADIO)
+    # The HA2 build's own feature words (build_info.c's list, as the radio's probe gives it): the editor shapes itself
+    # to them before a radio is connected, so a fresh page shows the HA2's tabs and settings, not every radio's
+    radios["radios"][0]["features"] = build_features()
+    # its Settings rows the codeplug can hold (tools/settings_keys.py): the editor's "More radio settings" before a
+    # radio has listed its own
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import settings_keys
+    radios["radios"][0]["settings"] = settings_keys.manifest(RADIO)
     json.dump(radios, open(p, "w", encoding="utf-8"))
     # the flash data: the loader's entry for the HA2 alone (the firmware page reads f4stub.boards.ha2)
     p = os.path.join(out, "data", "flash-boards.json")

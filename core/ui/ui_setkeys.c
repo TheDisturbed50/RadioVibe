@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioVibe Authors
+// The codeplug keys of the radio's Settings rows (ui_setkeys.h): kept by tools/settings_keys.py --fix, checked by
+// --check with the tests. A key is the row's for good; a row gone leaves its key retired, never given again.
+#include "ui_setkeys.h"
+#include "radio/sigtone.h"
+
+const ui_setkey_t ui_setkeys[] = {
+	{ UI_SET_TALK_PERMIT, 0x0040u },
+	{ UI_SET_SCAN_TONE, 0x0041u },
+	{ UI_SET_EMERGENCY_TONE, 0x0042u },
+	{ UI_SET_VOICE_PROMPTS, 0x0043u },
+	{ UI_SET_MESSAGE_TONE, 0x0044u },
+	{ UI_SET_VIBRATE, 0x0045u },
+	{ UI_SET_HANDSET_SPK, 0x0046u },
+	{ UI_SET_ACCENT, 0x0047u },
+	{ UI_SET_STRIP, 0x0048u },
+	{ UI_SET_LARGE_TEXT, 0x0049u },
+	{ UI_SET_HINTS, 0x004Au },
+	{ UI_SET_LABEL_FIRST, 0x004Bu },
+	{ UI_SET_REPLY_S, 0x004Cu },
+	{ UI_SET_MASTER_POWER, 0x004Du },
+	{ UI_SET_VFO_STEP, 0x004Eu },
+	{ UI_SET_BCAST_STEP, 0x004Fu },
+	{ UI_SET_MIC_AGC, 0x0050u },
+	{ UI_SET_NOISE_REDUCTION, 0x0051u },
+	{ UI_SET_HEAR_ALL_DEFAULT, 0x0052u },
+	{ UI_SET_ALIAS_SHOW, 0x0053u },
+	{ UI_SET_DUAL_TALK_BACK, 0x0054u },
+	{ UI_SET_DUAL_DELAY_MS, 0x0055u },
+	{ UI_SET_SFR_RX, 0x0056u },
+	{ UI_SET_SFR_CWID, 0x0057u },
+	{ UI_SET_PRIVACY_TYPE, 0x0058u },
+	{ UI_SET_PRIVACY_KEY, 0x0059u },
+	{ UI_SET_PTT_LOCKED, 0x005Au },
+	{ UI_SET_KNOB_WHEN_LOCKED, 0x005Bu },
+	{ UI_SET_POS_FORMAT, 0x005Cu },
+	{ UI_SET_POS_SEND_S, 0x005Du },
+	{ UI_SET_POS_REPLY, 0x005Eu },
+	{ UI_SET_POS_SOURCE, 0x005Fu },
+	{ UI_SET_POS_DMR_CALLS, 0x0060u },
+	{ UI_SET_POS_YSF_CALLS, 0x0061u },
+	{ UI_SET_HOTSPOT_AUTO, 0x0062u },
+	{ UI_SET_CHECK_REPLY, 0x0063u },
+	{ UI_SET_ALERT_ANSWER, 0x0064u },
+	{ UI_SET_TFTP_WRITE, 0x0065u },
+	{ UI_SET_MSG_FORMAT, 0x0066u },
+	{ UI_SET_ZONE_OFFERS, 0x0067u },
+	{ UI_SET_USB_BOOT_NET, 0x0068u },
+	{ UI_SET_PC_ENDPOINT, 0x0069u },
+	{ UI_SET_BLUETOOTH, 0x006Au },
+	{ UI_SET_LONG_PRESS_MS, 0x006Bu },
+	{ UI_SET_REPEAT_MS, 0x006Cu },
+	{ UI_SET_UPDOWN_HOME, 0x006Du },
+	{ UI_SET_RX_EXT, 0x006Eu },
+};
+const uint8_t ui_setkeys_n = (uint8_t)(sizeof ui_setkeys / sizeof ui_setkeys[0]);

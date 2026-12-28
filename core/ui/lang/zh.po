@@ -4025,11 +4025,6 @@ msgid "Message tone"
 msgstr "消息提示音"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_BEACON_ALERT"
-msgid "Beacon alert"
-msgstr "信标提醒"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_VIBRATE"
 msgid "Vibrate"
 msgstr "振动"
@@ -4038,6 +4033,11 @@ msgstr "振动"
 msgctxt "SET_LABEL_HANDSET_SPK"
 msgid "Hand mic speaker"
 msgstr "麦克风扬声器"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_BEACON_ALERT"
+msgid "Beacon alert"
+msgstr "信标提醒"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_DMR_START_TONE"

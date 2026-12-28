@@ -15,6 +15,7 @@
 #include <string.h>
 #include "board.h"
 #include "ui_svc.h"
+#include "ui_setkeys.h"
 #include "i18n.h"
 #include "radio/radio.h"
 #include "settings/settings.h"
@@ -1961,7 +1962,71 @@ static void keyed_now(ui_keyed_t *k)
 static uint8_t keys_seen;
 static bool keys_loaded;
 
+// The Settings rows' own keys (ui_setkeys.h): read in turns after each change of the area, as many a pass as
+// ui_svc_prefs_take's output has room for, so a codeplug that sets them all takes a few passes, not a larger buffer
+static uint8_t mirror_seen;
+static uint8_t mirror_at = 0xFFu;	// the next row to read; 0xFF: none left
+
+static int32_t mirror_value(const uint8_t *v, int len)
+{
+	uint32_t u = 0;
+	for (int i = 0; i < len && i < 4; i++)
+		u |= (uint32_t)v[i] << (8 * i);
+	if (len > 0 && len < 4 && (v[len - 1] & 0x80u))
+		u |= 0xFFFFFFFFu << (8 * len);
+	return (int32_t)u;
+}
+
+static uint8_t mirror_take(ui_svc_pref_change_t *out, uint8_t n)
+{
+	static bool started;
+	uint8_t serial = codeplug_kv_serial();
+	if (!started || serial != mirror_seen) {	// the first pass, then each change of the area
+		started = true;
+		mirror_seen = serial;
+		mirror_at = 0;
+	}
+	while (mirror_at < ui_setkeys_n && n < UI_SVC_PREFS_MAX) {
+		const ui_setkey_t *k = &ui_setkeys[mirror_at++];
+		uint8_t v[4];
+		int len = codeplug_kv_get(k->key, v, sizeof v);
+		if (len <= 0)
+			continue;	// no key: the radio's own setting
+		int32_t value = mirror_value(v, len);
+		if (value == ui_svc_setting_get(k->id))
+			continue;
+		if (setting_set(k->id, value)) {	// not ui_svc_setting_set: the key has the value already
+			out[n].id = k->id;
+			out[n].value = value;
+			n++;
+		}
+	}
+	if (mirror_at >= ui_setkeys_n)
+		mirror_at = 0xFFu;
+	return n;
+}
+
+uint16_t ui_setkey_of(uint8_t id)
+{
+	int r = key_row_of(id);
+	if (r >= 0)
+		return ui_keys[r].key;
+	for (uint8_t i = 0; i < ui_setkeys_n; i++) {
+		if (ui_setkeys[i].id == id)
+			return ui_setkeys[i].key;
+	}
+	return 0;
+}
+
+static uint8_t own_take(ui_svc_pref_change_t *out);
+
 uint8_t ui_svc_prefs_take(ui_svc_pref_change_t *out)
+{
+	uint8_t n = own_take(out);
+	return mirror_take(out, n);
+}
+
+static uint8_t own_take(ui_svc_pref_change_t *out)
 {
 	uint8_t serial = codeplug_kv_serial();
 	if (keys_loaded && serial == keys_seen)
@@ -2011,11 +2076,45 @@ static void key_follow_job(void *ctx)
 	keys_seen = codeplug_kv_serial();	// our own write: nothing to take back
 }
 
+// A Settings row's own key (ui_setkeys.h), on the housekeeping task: written only when the codeplug holds it.
+// job.temp the row's index in ui_setkeys, job.id the value
+static void mirror_follow_job(void *ctx)
+{
+	(void)ctx;
+	const ui_setkey_t *k = &ui_setkeys[job.temp];
+	uint8_t v[4];
+	if (codeplug_kv_get(k->key, v, sizeof v) <= 0)
+		return;
+	int32_t value = (int32_t)job.id;
+	for (int i = 0; i < 4; i++)
+		v[i] = (uint8_t)((uint32_t)value >> (8 * i));
+	if (!codeplug_kv_set(k->key, v, sizeof v))
+		save_failed(TRN(STORE_ERR_CODEPLUG_WRITE, "Couldn't write the codeplug: not saved"));
+	keys_seen = codeplug_kv_serial();	// our own write: nothing to take back
+	mirror_seen = keys_seen;
+}
+
+static bool mirror_follow(uint8_t id, int32_t value)
+{
+	for (uint8_t i = 0; i < ui_setkeys_n; i++) {
+		if (ui_setkeys[i].id != id)
+			continue;
+		uint8_t v[4];
+		int len = codeplug_kv_get(ui_setkeys[i].key, v, sizeof v);
+		if (len <= 0 || mirror_value(v, len) == value || job_busy())
+			return false;	// no key (the setting is the radio's own), the same value, or a job already running
+		job.temp = i;
+		job.id = (uint32_t)value;
+		return storage_job_post(mirror_follow_job, NULL);
+	}
+	return false;
+}
+
 static bool key_follow(uint8_t id, int32_t value)
 {
 	int r = key_row_of(id);
 	if (r < 0)
-		return false;
+		return mirror_follow(id, value);
 	uint8_t v[CODEPLUG_KV_SCALAR];
 	int len = codeplug_kv_get(ui_keys[r].key, v, sizeof v);
 	if (len < 0)

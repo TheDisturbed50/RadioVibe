@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioVibe Authors
+"""Every radio setting row in the codeplug: the registry of their keys (core/ui/ui_setkeys.c).
+
+Each Settings row of the radio's menus (core/ui/ui_menus.c: TOGGLE, LIST and NUMBER rows) gets a key of the codeplug's
+settings area for good, from 0x0040 up, so the codeplug editor can hold it (the radio reads it as it reads the other
+keys, core/ui/ui_svc_storage.c, and lists its rows on the debug link, DL_CMD_SETTINGS). A row with a key of its own
+(ui_svc_storage.c ui_key_ids) keeps it, and a few rows that belong to one radio, not to a codeplug, stay out (OUT).
+
+  --check   fail when a row has no key or a key's row is gone (the tests run this)
+  --fix     give new rows the next free keys and retire the keys of rows gone: a retired key is never given again,
+            so an old codeplug's value can't land on another setting
+"""
+import argparse
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MENUS = os.path.join(ROOT, "core", "ui", "ui_menus.c")
+STORAGE = os.path.join(ROOT, "core", "ui", "ui_svc_storage.c")
+REGISTRY = os.path.join(ROOT, "core", "ui", "ui_setkeys.c")
+FIRST, LAST = 0x0040, 0x00FF
+
+# The radio's own, not a codeplug's: the volume knob's level, its USB address, a measured trim
+OUT = {"UI_SET_VOLUME", "UI_SET_USB_FIXED_LINK", "UI_SET_REF_TRIM"}
+# Held by keys of their own outside ui_key_ids: the four tone keys (0x0003-0x0006, radio_keys.h) and the signaling
+# tone records (one per event, codeplug_kv.h), which the editor already edits
+OUT |= {"UI_SET_CALL_END_TONE", "UI_SET_TOT_WARN_TONE", "UI_SET_BATTERY_TONE", "UI_SET_TX_DENY_TONE"}
+OUT_PREFIX = ("UI_SET_SIG_DMR", "UI_SET_SIG_FM")
+
+HEAD = """// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioVibe Authors
+// The codeplug keys of the radio's Settings rows (ui_setkeys.h): kept by tools/settings_keys.py --fix, checked by
+// --check with the tests. A key is the row's for good; a row gone leaves its key retired, never given again.
+#include "ui_setkeys.h"
+#include "radio/sigtone.h"
+
+const ui_setkey_t ui_setkeys[] = {
+"""
+
+
+def norm(expr):
+    return re.sub(r"\s+", " ", expr.strip())
+
+
+def macro_args(text, start):
+    """The top-level arguments of the macro call whose '(' is at start."""
+    depth, args, cur, i, quote = 0, [], [], start, None
+    while i < len(text):
+        c = text[i]
+        if quote:
+            cur.append(c)
+            if c == "\\":
+                cur.append(text[i + 1])
+                i += 1
+            elif c == quote:
+                quote = None
+        elif c in "\"'":
+            quote = c
+            cur.append(c)
+        elif c == "(":
+            depth += 1
+            if depth > 1:
+                cur.append(c)
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                args.append("".join(cur))
+                return args
+            cur.append(c)
+        elif c == "," and depth == 1:
+            args.append("".join(cur))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    raise SystemExit("settings_keys: an unclosed row in ui_menus.c")
+
+
+def menu_rows():
+    text = open(MENUS, encoding="utf-8").read()
+    rows = []
+    for m in re.finditer(r"^\s*(TOGGLE|LIST|NUMBER)\(", text, re.M):
+        args = macro_args(text, m.end() - 1)
+        if len(args) < 3:
+            continue
+        expr = norm(args[2])
+        if "UI_SET_" in expr and "KEY_FIRST" not in expr and "sid" not in expr:
+            rows.append(expr)
+    return rows
+
+
+def own_keys():
+    text = open(STORAGE, encoding="utf-8").read()
+    m = re.search(r"ui_key_ids\[\]\s*=\s*\{(.*?)\};", text, re.S)
+    return {norm(x) for x in m.group(1).split(",") if x.strip()} if m else set()
+
+
+def registry():
+    keys, retired = {}, {}
+    if os.path.exists(REGISTRY):
+        text = open(REGISTRY, encoding="utf-8").read()
+        for expr, key in re.findall(r"\{\s*([^{}]+?),\s*(0x[0-9A-Fa-f]+)u?\s*\}", text):
+            keys[norm(expr)] = int(key, 16)
+        for key, expr in re.findall(r"// retired (0x[0-9A-Fa-f]+) (.+)", text):
+            retired[int(key, 16)] = expr.strip()
+    return keys, retired
+
+
+def wanted():
+    own = own_keys()
+    seen, out = set(), []
+    for expr in menu_rows():
+        if expr in seen or expr in OUT or expr in own or expr.startswith(OUT_PREFIX):
+            continue
+        seen.add(expr)
+        out.append(expr)
+    return out
+
+
+def write(keys, retired):
+    lines = [HEAD]
+    for expr, key in sorted(keys.items(), key=lambda kv: kv[1]):
+        lines.append("\t{ %s, 0x%04Xu },\n" % (expr, key))
+    lines.append("};\nconst uint8_t ui_setkeys_n = (uint8_t)(sizeof ui_setkeys / sizeof ui_setkeys[0]);\n")
+    for key in sorted(retired):
+        lines.append("// retired 0x%04X %s\n" % (key, retired[key]))
+    open(REGISTRY, "w", encoding="utf-8").write("".join(lines))
+
+
+# The rows as the codeplug editor shows them (--manifest): ui_menus.c run through the board's own preprocessor command
+# (its configuration's #if decide the rows and choices), the TRN names kept as their English text
+def compile_cmd(board):
+    import shlex, subprocess
+    menus = os.path.relpath(MENUS, ROOT)
+    subprocess.run(["touch", MENUS], check=True)
+    out = subprocess.run(["make", "BOARD=" + board, "-n"], cwd=ROOT, capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        if menus in line and " -c " in line:
+            return shlex.split(line)
+    raise SystemExit("settings_keys: no compile line for ui_menus.c from make BOARD=%s -n" % board)
+
+
+def preprocess(board):
+    import subprocess, tempfile
+    cmd = compile_cmd(board)
+    src = open(MENUS, encoding="utf-8").read()
+    src = re.sub(r"\bTRN\(", "MF_TRN(", src)
+    src = re.sub(r"\bTRX\(", "MF_TRX(", src)
+    src = "#define MF_TRN(id, s) MFSTR(s)\n#define MF_TRX(id, s) MFSTR(s)\n" + src
+    with tempfile.TemporaryDirectory() as d:
+        tmp = os.path.join(d, "ui_menus_mf.c")
+        open(tmp, "w", encoding="utf-8").write(src)
+        args, skip = [], False
+        for a in cmd:
+            if skip:
+                skip = False
+                continue
+            if a in ("-o", "-MF", "-MT", "-MQ"):
+                skip = True
+                continue
+            if a in ("-c", "-MMD", "-MP", "-MD") or a.startswith("-fcallgraph") or a.startswith("-flto"):
+                continue
+            if a.endswith("ui_menus.c"):
+                a = tmp
+            args.append(a)
+        args += ["-E", "-P", "-I", os.path.join(ROOT, "core", "ui")]
+        r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit("settings_keys: preprocessing ui_menus.c failed:\n" + r.stderr[-2000:])
+        return r.stdout
+
+
+def c_string(tok):
+    """The text of adjacent C string literals; the first of TEXT_ALT's alternatives."""
+    parts = re.findall(r'"((?:[^"\\]|\\.)*)"', tok)
+    raw = "".join(parts)
+    raw = re.sub(r"\\x([0-9A-Fa-f]{1,2})", lambda m: chr(int(m.group(1), 16)), raw)
+    raw = raw.replace('\\"', '"').replace("\\\\", "\\").replace("\\n", " ")
+    raw = re.sub("\x1d([^\x1f\x1e]*)(?:\x1f[^\x1e]*)?\x1e", r"\1", raw)
+    return raw
+
+
+def c_int(expr):
+    e = re.sub(r"\((?:u?int\d+_t|int|unsigned|long)\)", "", expr)
+    e = re.sub(r"(\d)[uUlL]+\b", r"\1", e).strip()
+    if not re.fullmatch(r"[0-9xXa-fA-F+\-*/() <>]+", e):
+        return None
+    try:
+        return int(eval(e.replace("/", "//"), {}, {}))
+    except Exception:
+        return None
+
+
+def split_top(body):
+    out, depth, cur, q = [], 0, [], False
+    for i, c in enumerate(body):
+        if q:
+            cur.append(c)
+            if c == '"' and body[i - 1] != "\\":
+                q = False
+            continue
+        if c == '"':
+            q = True
+        elif c in "({":
+            depth += 1
+        elif c in ")}":
+            depth -= 1
+        if c == "," and depth == 0:
+            out.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(c)
+    if "".join(cur).strip():
+        out.append("".join(cur).strip())
+    return out
+
+
+def array(text, name):
+    m = re.search(r"\b%s\s*\[\s*\]\s*=\s*\{" % re.escape(name), text)
+    if not m:
+        return None
+    i, depth = m.end() - 1, 0
+    for j in range(i, len(text)):
+        if text[j] == "{":
+            depth += 1
+        elif text[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return split_top(text[i + 1:j])
+    return None
+
+
+# The rows a build leaves out of its menus (ui_menus.c set_absent, set_why_reason) that its configuration decides: the
+# radio's own list (DL_CMD_SETTINGS) is the last word, this keeps a page without a radio from offering what the build
+# doesn't have
+def absent(sid, cfg):
+    on = lambda name: cfg.get("CONFIG_" + name, 0) != 0
+    dmr = on("DMR")
+    rules = {
+        "UI_SET_VOICE_PROMPTS": True,
+        "UI_SET_TALK_PERMIT": not (dmr and on("BEEP")),
+        "UI_SET_SCAN_TONE": not on("BEEP") or not on("SCAN"),
+        "UI_SET_EMERGENCY_TONE": not on("BEEP") or not on("DMR_EMERGENCY"),
+        "UI_SET_MESSAGE_TONE": not (on("DMR_SMS") or on("APRS_AFSK")),
+        "UI_SET_REPLY_S": not dmr, "UI_SET_CHECK_REPLY": not dmr, "UI_SET_ALERT_ANSWER": not dmr,
+        "UI_SET_POS_REPLY": not dmr, "UI_SET_MIC_AGC": not dmr, "UI_SET_NOISE_REDUCTION": not dmr,
+        "UI_SET_HEAR_ALL_DEFAULT": not dmr,
+        "UI_SET_HOTSPOT_AUTO": not on("HOTSPOT"),
+        "UI_SET_ALIAS_SHOW": not on("DMR_TALKER_ALIAS"),
+        "UI_SET_POS_DMR_CALLS": not on("DMR_GPS"),
+    }
+    return rules.get(sid, False)
+
+
+def power_names(board):
+    p = os.path.join(ROOT, "boards", board, "board.c")
+    if not os.path.exists(p):
+        return None
+    m = re.search(r"power_names\[\]\s*=\s*\{([^}]*)\}", open(p, encoding="utf-8").read())
+    return re.findall(r'"([^"]*)"', m.group(1)) if m else None
+
+
+def manifest(board):
+    cfg = {}
+    for a in compile_cmd(board):
+        m = re.fullmatch(r"-D(CONFIG_\w+)=(\d+)u?", a)
+        if m:
+            cfg[m.group(1)] = int(m.group(2))
+    text = preprocess(board)
+    keys, _ = registry()
+    own = own_keys()
+    groups = array(text, "groups") or []
+    rows = []
+    for g in groups:
+        f = split_top(g.strip()[1:-1])
+        if len(f) < 3 or not f[2].startswith("s_"):
+            continue
+        gname = c_string(f[0])
+        for it in array(text, f[2]) or []:
+            x = split_top(it.strip()[1:-1])
+            if len(x) < 6:
+                continue
+            kind, sid = x[2], norm(x[3])
+            if kind not in ("ST_TOGGLE", "ST_LIST", "ST_NUMBER") or sid not in keys or absent(sid, cfg):
+                continue
+            row = {"group": gname, "name": c_string(x[0]), "id": sid.replace("UI_SET_", "").lower(), "key": keys[sid],
+                   "type": kind[3:].lower()}
+            u = split_top(x[5].strip()[1:-1])
+            if kind == "ST_NUMBER":
+                inner = split_top(u[0].strip()[1:-1]) if u and u[0].startswith("{") else u
+                row["min"], row["max"], row["step"] = (c_int(v) for v in inner[:3])
+                unit = inner[3] if len(inner) > 3 else ""
+                if '"' in unit:
+                    row["unit"] = c_string(unit)
+                if None in (row["min"], row["max"], row["step"]):
+                    continue
+                if sid == "UI_SET_MASTER_POWER":	# the board's levels (ui_menus.c set_range)
+                    names = power_names(board)
+                    if names:
+                        full = {"L": "Low", "M": "Medium", "H": "High", "U": "Ultra"}
+                        row.update(type="list", choices=[[i, full.get(n, n)] for i, n in enumerate(names)])
+                        for k in ("min", "max", "step", "unit"):
+                            row.pop(k, None)
+            elif kind == "ST_LIST":
+                vals = dict(re.findall(r"\.(values|names)\s*=\s*(\w+)", x[5]))
+                v = [c_int(a) for a in array(text, vals.get("values", "")) or []]
+                n = [c_string(a) for a in array(text, vals.get("names", "")) or []]
+                if not v or None in v:
+                    continue
+                row["choices"] = [[a, n[i] if i < len(n) else str(a)] for i, a in enumerate(v)]
+            else:
+                row["min"], row["max"], row["step"] = 0, 1, 1
+            rows.append(row)
+    return rows
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--fix", action="store_true")
+    ap.add_argument("--manifest", metavar="OUT", help="write the rows the board shows, as JSON, for the editor")
+    ap.add_argument("--board", default="ha2")
+    a = ap.parse_args(argv)
+    if a.manifest:
+        import json
+        rows = manifest(a.board)
+        with open(a.manifest, "w", encoding="utf-8") as f:
+            json.dump({"format": "radiovibe-settings", "version": 1, "board": a.board, "rows": rows}, f, indent=1)
+        print("settings_keys: %d rows for %s in %s" % (len(rows), a.board, a.manifest))
+        return 0
+    want = wanted()
+    keys, retired = registry()
+    missing = [e for e in want if e not in keys]
+    gone = [e for e in keys if e not in want]
+    if a.fix:
+        for e in gone:
+            retired[keys.pop(e)] = e
+        used = set(keys.values()) | set(retired)
+        nxt = FIRST
+        for e in missing:
+            while nxt in used:
+                nxt += 1
+            if nxt > LAST:
+                raise SystemExit("settings_keys: no free key left (0x%04X-0x%04X)" % (FIRST, LAST))
+            keys[e] = nxt
+            used.add(nxt)
+        write(keys, retired)
+        print("settings_keys: %d rows, %d new, %d retired" % (len(keys), len(missing), len(gone)))
+        return 0
+    if missing or gone:
+        for e in missing:
+            print("settings_keys: a Settings row without a codeplug key: %s" % e)
+        for e in gone:
+            print("settings_keys: a key whose Settings row is gone: %s" % e)
+        print("settings_keys: run python3 tools/settings_keys.py --fix (then rebuild the firmware and RadioVibe Web)")
+        return 1
+    print("settings_keys: %d rows, every one with its key" % len(keys))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

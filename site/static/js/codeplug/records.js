@@ -10,7 +10,7 @@ import { crc32 } from "../flasher/bytes.js";
 import {
 	getFreq, putFreq, getBcdId, putBcdId, getTone, putTone, getName, putName, getCoord, coordBytes, u16, put16,
 } from "./fields.js";
-import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS, getValue, setValue, deleteValue, dedupe, putArea } from "./kv.js";
+import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS, getValue, setValue, deleteValue, dedupe, putArea, getMenuKeys, putMenuKeys } from "./kv.js";
 import { THEME_KEY, decodeTheme, encodeTheme, sameTheme, themeValid } from "../editor/themes.js";
 
 export const LIMITS = {
@@ -418,6 +418,8 @@ export function decodeGeneral(b) {
 		customTheme: decodeTheme(getValue(kv, THEME_KEY)),
 		// the beacon alerts' mute list (key 0x001E: 10-byte NUL padded callsigns) as "N0CALL, KL5YY-7"
 		aprsMute: decodeMuteList(getValue(kv, MUTE_KEY)),
+		// the radio's other Settings rows (kv.js getMenuKeys): {key: value}
+		menuKeys: getMenuKeys(kv),
 	};
 }
 
@@ -454,6 +456,16 @@ export function encodeGeneral(s, b) {
 			const bytes = encodeMuteList(s.aprsMute);
 			putArea(b, bytes.length ? setValue(entries, MUTE_KEY, bytes) : deleteValue(entries, MUTE_KEY));
 		}
+	}
+	if (s.menuKeys !== undefined) {
+		const now = s.menuKeys || {}, then = was.menuKeys || {};
+		const diff = {};
+		for (const k of new Set([...Object.keys(now), ...Object.keys(then)])) {
+			const v = now[k] ?? null;
+			if ((then[k] ?? null) !== v && (v === null || Number.isInteger(v))) diff[k] = v;
+		}
+		const area = decodeArea(b);
+		if (Object.keys(diff).length && area.state !== "newer") putArea(b, putMenuKeys(area.entries, diff));
 	}
 	if (s.customTheme !== undefined && !sameTheme(was.customTheme, s.customTheme) && (s.customTheme === null || themeValid(s.customTheme))) {
 		const area = decodeArea(b);
