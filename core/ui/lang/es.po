@@ -3968,6 +3968,16 @@ msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16-bit (0-65535)|16-bit}"
 
 #: core/ui/ui_menus.c
+msgctxt "SCAN_VALUE_BACKGROUND"
+msgid "Background"
+msgstr "Fondo"
+
+#: core/ui/ui_menus.c
+msgctxt "SCAN_VALUE_ALL"
+msgid "All"
+msgstr "Todo"
+
+#: core/ui/ui_menus.c
 msgctxt "TPT_VALUE_AS_TONES"
 msgid "Same as tones"
 msgstr "Igual que tonos"
@@ -4131,6 +4141,11 @@ msgstr "Color resaltado"
 msgctxt "SET_LABEL_FILLED_STATUS_BAR"
 msgid "Filled status bar"
 msgstr "Barra de estado llena"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCAN_LINES"
+msgid "Scan lines"
+msgstr "Líneas de barrido"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LARGE_TEXT"

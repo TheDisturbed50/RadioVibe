@@ -136,9 +136,10 @@ void gfx_flush(void);
 // Called between bands of a flush (NULL: none): the UI task lets the idle task in there (core/ui/ui.c)
 void gfx_set_rest(void (*rest)(void));
 // Scan lines (a theme's look): on a 4 bpp panel, every second row shows the background bg as dark instead, as it goes
-// to the panel. Only pixels of the background change: text, pills and bars keep their colors. bg 0 and dark 0: none.
+// to the panel. Only pixels of the background change: text, pills and bars keep their colors; with all, every other
+// color on those rows is dimmed to 70 % too (a CRT's look, text included). bg 0 and dark 0: none.
 // A 16 bpp panel has none (its frame buffer has no background index to tell apart)
-void gfx_set_scanlines(color_t bg, color_t dark);
+void gfx_set_scanlines(color_t bg, color_t dark, bool all);
 // Freeze the frame buffer for a screen capture: the UI skips redraws until ms (hal_millis) or gfx_hold(0)
 void gfx_hold(uint32_t until_ms);
 bool gfx_held(uint32_t now_ms);

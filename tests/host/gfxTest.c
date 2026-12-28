@@ -30,9 +30,22 @@ static void note_band(uint16_t y0, uint16_t y1, uint16_t h)
 static void d_init(void) {}
 static void d_flush(const void *fb, uint16_t y0, uint16_t y1) { (void)fb; flushes++; flushed_rows += y1 - y0; note_band(y0, y1, 120); }
 static uint16_t sent_pal[16];
+// The scan lines' rows: each sent alone, the background (entry 0) and white (entry 1) as an odd and an even row got them
+static int scan_rows, scan_bad;
+static uint16_t scan_odd_bg, scan_even_bg, scan_odd_fg, scan_even_fg;
 static void d_flush_indexed(const void *fb, const uint16_t *pal, uint16_t y0, uint16_t y1)
 {
 	(void)fb;
+	scan_rows += y1 - y0;
+	if (y1 - y0 == 1) {
+		if (y0 & 1) {
+			scan_odd_bg = pal[0];
+			scan_odd_fg = pal[1];
+		} else {
+			scan_even_bg = pal[0];
+			scan_even_fg = pal[1];
+		}
+	}
 	memcpy(sent_pal, pal, sizeof sent_pal);
 	flushes++;
 	flushed_rows += y1 - y0;
@@ -320,6 +333,25 @@ static void test_indexed(void)
 	CHECK(own);
 	gfx_pixel(140, 110, red);
 	CHECK(gfx_get_pixel(140, 110) == red);
+
+	// Scan lines (gfx_set_scanlines): every second row goes with the background entry dark, one row a call; the even
+	// rows and the other entries as they are. With all, the other entries on those rows at 70 % too
+	const color_t bg = RGB565(0, 22, 6), dark = RGB565(0, 6, 2), white = RGB565(255, 255, 255);
+	gfx_set_scanlines(bg, dark, false);
+	gfx_clear(bg);
+	gfx_fill(0, 0, 4, 4, white);
+	scan_rows = 0;
+	gfx_flush();
+	CHECK(scan_rows == 120 && scan_bad == 0 && scan_odd_bg == dark && scan_even_bg == bg && scan_odd_fg == white);
+	gfx_set_scanlines(bg, dark, true);
+	scan_rows = 0;
+	gfx_flush();		// a new look: every row again
+	CHECK(scan_rows == 120 && scan_odd_bg == dark && scan_even_fg == white && scan_odd_fg != white &&
+	      ((scan_odd_fg >> 11) & 0x1F) == 31 * 7 / 10);
+	gfx_set_scanlines(0, 0, false);
+	scan_rows = 0;
+	gfx_flush();
+	CHECK(scan_rows == 120 && sent_pal[0] == bg);	// none: back to bands
 	gfx_init(&disp);
 }
 

@@ -994,30 +994,46 @@ void gfx_set_rest(void (*rest)(void))
 
 #if GFX_INDEXED
 static color_t scan_bg, scan_dark;	// gfx_set_scanlines; both 0: none
+static bool scan_all;
 #endif
 
-void gfx_set_scanlines(color_t bg, color_t dark)
+void gfx_set_scanlines(color_t bg, color_t dark, bool all)
 {
 #if GFX_INDEXED
-	if (bg != scan_bg || dark != scan_dark)
+	if (bg != scan_bg || dark != scan_dark || all != scan_all)
 		all_dirty = true;	// every row goes again in its new look
 	scan_bg = bg;
 	scan_dark = dark;
+	scan_all = all;
 #else
 	(void)bg;
 	(void)dark;
+	(void)all;
 #endif
 }
+
+#if GFX_INDEXED
+// c at 70 %, each channel of RGB565
+static color_t dim70(color_t c)
+{
+	return (color_t)(((((c >> 11) & 0x1Fu) * 7u / 10u) << 11) | ((((c >> 5) & 0x3Fu) * 7u / 10u) << 5) |
+			 ((c & 0x1Fu) * 7u / 10u));
+}
+#endif
 
 static void send_rows(int y0, int y1)
 {
 #if GFX_INDEXED
 	if (bpp == 4) {
-		// The background is entry 0 after a clear in it: the odd rows go with that entry darkened, one row a call
-		if ((scan_bg != 0 || scan_dark != 0) && pal_sent[0] == scan_bg) {
+		// The background is entry 0 after a clear in it: the odd rows go with that entry darkened (and with all,
+		// every other entry dimmed), one row a call
+		bool bg_here = pal_sent[0] == scan_bg;
+		if ((scan_bg != 0 || scan_dark != 0) && (bg_here || scan_all)) {
 			color_t dark[16];
-			memcpy(dark, pal_sent, sizeof dark);
-			dark[0] = scan_dark;
+			for (int i = 0; i < 16; i++)
+				dark[i] = scan_all ? dim70(pal_sent[i]) : pal_sent[i];
+			if (bg_here)
+				dark[0] = scan_dark;
 			for (int y = y0; y < y1; y++)
 				display->flush_indexed(fb_words, (y & 1) ? dark : pal_sent, (uint16_t)y, (uint16_t)(y + 1));
 			return;

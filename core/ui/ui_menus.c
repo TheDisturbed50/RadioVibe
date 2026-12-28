@@ -7119,6 +7119,13 @@ static const tr_id_t n_ptype[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_KEY_TYPE
 	TRN(SET_VALUE_KEY_TYPE_16_BIT, TEXT_ALT_OPEN "16-bit (0-65535)" TEXT_ALT_NEXT "16-bit" TEXT_ALT_CLOSE) };
 #endif
 
+#if CONFIG_UI_COLOR
+// Scan lines (SETTINGS_SCAN_*): Auto is the theme's own (Terminal's background, none elsewhere)
+static const int16_t v_scan[] = { 0, 1, 2, 3 };
+static const tr_id_t n_scan[] = { TRN(VALUE_AUTO, "Auto"), TRN(VALUE_OFF, "Off"), TRN(SCAN_VALUE_BACKGROUND, "Background"),
+	TRN(SCAN_VALUE_ALL, "All") };
+#endif
+
 #if CONFIG_SIG_TONES && !CONFIG_DMR
 // The talk permit tone's own volume: as Tone volume, or a level of its scale
 static const int16_t v_tptvol[] = { -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
@@ -7201,6 +7208,7 @@ static const set_item_t s_display[] = {
 	LIST(TRN(SET_LABEL_THEME, "Theme"), "contrast", UI_SET_THEME, v_theme, n_theme),
 	LIST(TRN(SET_LABEL_HIGHLIGHT_COLOR, "Highlight color"), "accent", UI_SET_ACCENT, v_accent, n_accent),
 	TOGGLE(TRN(SET_LABEL_FILLED_STATUS_BAR, "Filled status bar"), "top line", UI_SET_STRIP),
+	LIST(TRN(SET_LABEL_SCAN_LINES, "Scan lines"), "crt terminal retro", UI_SET_SCANLINES, v_scan, n_scan),
 #endif
 	TOGGLE(TRN(SET_LABEL_LARGE_TEXT, "Large text"), "accessibility", UI_SET_LARGE_TEXT),
 	TOGGLE(TRN(SET_LABEL_HINT_ROW, "Hint row"), "help", UI_SET_HINTS),

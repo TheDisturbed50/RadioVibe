@@ -510,6 +510,7 @@ typedef enum {
 	UI_SET_KNOB_HOME,	// what the channel knob does on Home: SETTINGS_KNOB_HOME_* (Settings > Keys, CAP_ENCODER)
 	UI_SET_APRS_HEARD_ALERT,	// Monitor Mode: a tick and the caller for each APRS station heard, unless muted (Tools > APRS)
 	UI_SET_TPT_VOLUME,	// the FM talk permit tone's own volume: -1 as Tone volume, 0-10 (Settings > Sound)
+	UI_SET_SCANLINES,	// scan lines: SETTINGS_SCAN_* (Settings > Display; color panels)
 	UI_SET_COUNT
 } ui_setting_t;
 

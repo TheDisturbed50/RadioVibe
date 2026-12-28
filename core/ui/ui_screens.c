@@ -177,13 +177,12 @@ static void accent_apply(void)
 #define NIGHT_R2	RGB565(112, 0, 0)
 #define NIGHT_R1	RGB565(56, 0, 0)
 
-void ui_theme_set(uint8_t theme)
+static void theme_colors(uint8_t theme)
 {
 	if (!CONFIG_UI_COLOR || theme >= UI_THEME_COUNT)
 		theme = UI_THEME_DARK;	// without color settings: the dark theme only
 	ui_theme = theme;
 	ui_deco = DECO_NONE;
-	gfx_set_scanlines(0, 0);	// Terminal's alone (below)
 	if (gfx_bpp() == 1)
 		return;		// ink on paper whatever the theme
 	ui_col.pill_fg = RGB565(255, 255, 255);
@@ -327,7 +326,6 @@ void ui_theme_set(uint8_t theme)
 		ui_col.focus = RGB565(48, 255, 96);
 		ui_col.hint_bg = RGB565(8, 48, 16);
 		ui_col.priv = RGB565(120, 200, 255);
-		gfx_set_scanlines(ui_col.bg, RGB565(0, 6, 2));
 	} else if (theme == UI_THEME_PAGER) {
 		// RadioVibe Pixel Pager: amber phosphor on black. TX keeps a red and RX a phosphor green, each with its word
 		ui_col.bg = RGB565(0, 0, 0);
@@ -381,6 +379,39 @@ void ui_theme_set(uint8_t theme)
 	}
 	ui_col.idle_fg = ui_col.pill_fg;
 	accent_apply();
+}
+
+// The scan lines: Auto is Terminal's background (its own darker green), none in the other themes; Background and All
+// in any theme, its background at half brightness on the dark rows. All dims everything else on those rows to 70 %
+static uint8_t ui_scan;		// SETTINGS_SCAN_*
+
+static void scan_apply(void)
+{
+	uint8_t m = ui_scan;
+	if (m == SETTINGS_SCAN_AUTO)
+		m = ui_theme == UI_THEME_TERMINAL ? SETTINGS_SCAN_BACKGROUND : SETTINGS_SCAN_OFF;
+	if (gfx_bpp() == 1 || m == SETTINGS_SCAN_OFF) {
+		gfx_set_scanlines(0, 0, false);
+		return;
+	}
+	color_t bg = ui_col.bg;
+	color_t dark = ui_theme == UI_THEME_TERMINAL ? RGB565(0, 6, 2) :
+		       (color_t)((((bg >> 11) >> 1) << 11) | ((((bg >> 5) & 0x3Fu) >> 1) << 5) | ((bg & 0x1Fu) >> 1));
+	if (dark == bg)
+		dark = bg == 0 ? RGB565(24, 24, 24) : 0;	// black has no darker: a faint gray line instead
+	gfx_set_scanlines(bg, dark, m == SETTINGS_SCAN_ALL);
+}
+
+void ui_theme_set(uint8_t theme)
+{
+	theme_colors(theme);
+	scan_apply();
+}
+
+void ui_scanlines_set(uint8_t mode)
+{
+	ui_scan = mode <= SETTINGS_SCAN_ALL ? mode : SETTINGS_SCAN_AUTO;
+	scan_apply();
 }
 
 uint8_t ui_theme_get(void)

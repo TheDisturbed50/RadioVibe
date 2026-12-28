@@ -431,10 +431,16 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 	s->updown_home = (uint8_t)((s->updown_home & 0x83u) | (((num >> 6) & 0x1Fu) << 2));
 }
 
-// settings_t.sound_flags (bits 2..3 reserved, 0)
+// settings_t.sound_flags. Bits 2..3 (were reserved, 0): the scan lines (Settings > Display > Scan lines), SETTINGS_SCAN_*
 #define SETTINGS_KNOB_LOCK		0x01u	// the volume knob does nothing while the keys are locked (Settings > Key lock > Knob when locked Off)
 #define SETTINGS_SOUND_HANDSET_SPK	0x02u	// the hand microphone's speaker plays beside the radio's own (Settings > Sound > Hand mic
 						// speaker; 0 = off, as an older record reads). radio_set_speaker_out, SPK_OUT_HANDSET
+#define SETTINGS_SCAN_SHIFT		2
+#define SETTINGS_SCAN_MASK		0x0Cu
+#define SETTINGS_SCAN_AUTO		0u	// the theme's own: Terminal's background, none in the others (an older record)
+#define SETTINGS_SCAN_OFF		1u
+#define SETTINGS_SCAN_BACKGROUND	2u	// every second row's background darker
+#define SETTINGS_SCAN_ALL		3u	// every second row darker, text and all
 #define SETTINGS_TONES_OFF_SHIFT	4	// radio_settings_t.tones_off, the radio's own copy of the codeplug's tone keys
 #define SETTINGS_TONES_OFF_MASK		0xF0u
 

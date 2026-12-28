@@ -227,6 +227,8 @@ uint8_t ui_theme_get(void);
 // channel number, and whether the status strip is filled with it. Both re-apply the theme's colors
 void ui_accent_set(uint8_t accent);
 void ui_strip_set(bool filled);
+// Settings > Display > Scan lines (SETTINGS_SCAN_*): drawn on a 4 bpp panel as it is sent (gfx_set_scanlines)
+void ui_scanlines_set(uint8_t mode);
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);
