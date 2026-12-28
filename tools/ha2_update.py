@@ -151,7 +151,15 @@ def p25_capture(port, out, log):
             print("-- P25 capture: this build has none (bringup 46 or later)")
             return
         addr = int(cap[0][2], 16)
-        for mode, name in ((0, "p25_digital.wav"), (1, "p25_fm.wav")):
+        magic = link.mem_read(addr, 4, 1)[0]
+        if magic == 0x44353250:		# bringup 48: the filter variants, and the filter words in the header
+            runs = ((0, "p25_digital.wav"), (1, "p25_fm.wav"), (2, "p25_digital_nodc.wav"), (6, "p25_digital_nodc_nodeemph.wav"),
+                    (14, "p25_digital_flat.wav"), (5, "p25_fm_nodeemph.wav"), (7, "p25_fm_nodc_nodeemph.wav"), (15, "p25_fm_flat.wav"))
+            head, data_off = 10, 40
+        else:
+            runs = ((0, "p25_digital.wav"), (1, "p25_fm.wav"))
+            head, data_off = 9, 36
+        for mode, name in runs:
             link.mem_arm()
             link.mem_write(addr + 8, mode, 4)
             link.mem_write(addr + 4, 1, 4)
@@ -169,12 +177,14 @@ def p25_capture(port, out, log):
                 link.mem_arm()
                 link.mem_write(addr + 4, 0, 4)
                 continue
-            magic, _, _, rate, length, pos, lost, hz, rssi = link.mem_read(addr, 4, 9)
+            hdr = link.mem_read(addr, 4, head)
+            _, _, _, rate, length, pos, lost, hz, rssi = hdr[:9]
+            regs = "" if head == 9 else ", 0x7E=%04X 0x2B=%04X" % (hdr[9] & 0xFFFF, hdr[9] >> 16)
             rssi = rssi - (1 << 32) if rssi >= 1 << 31 else rssi
             words = []
             n = (pos + 1) // 2
             while len(words) < n:
-                words += link.mem_read(addr + 36 + 4 * len(words), 4, min(64, n - len(words)))
+                words += link.mem_read(addr + data_off + 4 * len(words), 4, min(64, n - len(words)))
             raw = []
             for w in words:
                 raw += [w & 0xFFFF, w >> 16]
@@ -186,9 +196,9 @@ def p25_capture(port, out, log):
                 w.setframerate(rate)
                 w.writeframes(pcm)
             lo, hi = (min(raw), max(raw)) if raw else (0, 0)
-            log.write("P25 capture %s: %d samples at %d Hz on %.5f MHz, signal %d dBm, level %d..%d, %d lost\n"
-                      % (name, pos, rate, hz / 1e6, rssi, lo, hi, lost))
-            print("-- P25 capture %s saved (%.5f MHz, %d dBm)" % (name, hz / 1e6, rssi))
+            log.write("P25 capture %s: mode %d, %d samples at %d Hz on %.5f MHz, signal %d dBm, level %d..%d, %d lost%s\n"
+                      % (name, mode, pos, rate, hz / 1e6, rssi, lo, hi, lost, regs))
+            print("-- P25 capture %s saved (%.5f MHz, %d dBm%s)" % (name, hz / 1e6, rssi, regs))
             link.mem_arm()
             link.mem_write(addr + 4, 0, 4)
 

@@ -1044,6 +1044,15 @@ static void afsk_rx_stop(void)
 ha2_p25cap_t ha2_p25cap;
 static uint16_t p25cap_pos;
 static uint32_t p25cap_last_ms;
+static uint16_t p25cap_7e, p25cap_2b;		// the filter words before the capture, put back after it
+
+// Modes: bit 0 FM audio (else the digital receive mode), bit 1 the RX DC filter off (0x7E bits 2-0 = 0), bit 2
+// de-emphasis off (0x2B bit 13), bit 3 the RX 3 kHz low pass off (0x2B bit 14). Bringup 48: which of the BK4819's
+// filters takes the low end off the PA6 signal
+static bool p25cap_digital(void)
+{
+	return (ha2_p25cap.mode & 1u) == 0u;
+}
 
 static bool p25cap_busy(void)
 {
@@ -1053,9 +1062,13 @@ static bool p25cap_busy(void)
 static void p25cap_end(void)
 {
 	mcu_adc_stream_stop();
-	if (ha2_p25cap.mode == 0u) {
+	if (p25cap_digital()) {
 		bk4819_set_state(&bk, BK4819_STATE_IDLE);
 		bk4819_dmr_rx_end(&bk);
+	}
+	wr(BK4819_REG_AGC_DC, p25cap_7e);
+	wr(BK4819_REG_AF_FILTER, p25cap_2b);
+	if (p25cap_digital()) {
 		tune();
 	}
 	ha2_p25cap.state = 3u;
@@ -1079,12 +1092,30 @@ static void p25cap_poll(int16_t rssi_dbm)
 		ha2_p25cap.lost = 0;
 		ha2_p25cap.state = 2u;		// af_update leaves the output alone from here
 		amp(false);
-		if (ha2_p25cap.mode == 0u) {
+		p25cap_7e = bk4819_read(&bk, BK4819_REG_AGC_DC);
+		p25cap_2b = bk4819_read(&bk, BK4819_REG_AF_FILTER);
+		if (p25cap_digital()) {
 			bk4819_set_state(&bk, BK4819_STATE_IDLE);
 			bk4819_dmr_rx_enter(&bk);	// 0x47 = 0x6143: the output on, digital
-			tune();
 		} else {
 			wr(BK4819_REG_AF, BK_AF_FM);
+		}
+		uint16_t r7e = bk4819_read(&bk, BK4819_REG_AGC_DC), r2b = bk4819_read(&bk, BK4819_REG_AF_FILTER);
+		if (ha2_p25cap.mode & 2u) {
+			r7e &= (uint16_t)~7u;
+		}
+		if (ha2_p25cap.mode & 4u) {
+			r2b |= 0x2000u;
+		}
+		if (ha2_p25cap.mode & 8u) {
+			r2b |= 0x4000u;
+		}
+		wr(BK4819_REG_AGC_DC, r7e);
+		wr(BK4819_REG_AF_FILTER, r2b);
+		ha2_p25cap.reg7e = r7e;
+		ha2_p25cap.reg2b = r2b;
+		if (p25cap_digital()) {
+			tune();
 		}
 		mcu_pin_analog(PIN_AFSK_RX);
 		mcu_adc_stream_start(ADC_CH_AFSK_RX, HA2_P25CAP_HZ, afsk_rx_buf, AFSK_RX_LEN);
