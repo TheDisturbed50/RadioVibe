@@ -185,6 +185,25 @@ static void amp(bool on)
 }
 
 // Power-on table (stock 0x0800A190)
+// The BK4819's audio output (0x47): it feeds the speaker amplifier and PA6, the APRS receive input. On while the
+// squelch is open; while APRS receive listens it stays on with the squelch shut too, so the decoder hears a packet's
+// start before the squelch opens and through a weak signal's flutter, the amplifier off so the speaker stays quiet.
+// Muted while the amplifier plays a beep with the squelch shut: the channel's noise would come out under it
+static bool afsk_listen;		// APRS receive is listening (afsk_rx_start)
+static uint16_t af_written = 0xFFFFu;
+
+static void af_update(void)
+{
+	if (!chip_ok || transmitting) {
+		return;			// tx() mutes it; tx_off() comes back here
+	}
+	uint16_t v = audio_open || (afsk_listen && !amp_on) ? BK_AF_FM : BK4819_AF_MUTE;
+	if (v != af_written) {
+		wr(BK4819_REG_AF, v);
+		af_written = v;
+	}
+}
+
 static void chip_init(void)
 {
 	wr(0x00, 0x8000);	// soft reset
@@ -202,6 +221,7 @@ static void chip_init(void)
 	wr(0x7D, 0xE95E);
 	wr(BK4819_REG_AF_GAIN, BK_AF_GAIN_STOCK);
 	wr(BK4819_REG_AF, BK4819_AF_MUTE);
+	af_written = BK4819_AF_MUTE;
 	wr(0x1E, 0x4C58);
 	wr(0x1F, 0xA656);
 	wr(0x3E, 0xA037);
@@ -380,6 +400,7 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 	transmitting = true;
 	amp(false);
 	wr(BK4819_REG_AF, BK4819_AF_MUTE);
+	af_written = BK4819_AF_MUTE;
 	// Front end: receive paths off, the band's transmit path on
 	mcu_pin_write(PIN_RX_UHF, false);
 	mcu_pin_write(PIN_RX_VHF, false);
@@ -439,10 +460,10 @@ static void tx_off(void)
 	mcu_pin_write(PIN_TX_VHF, false);
 	if (chip_ok && rx_hz != 0u) {
 		tune();
-		wr(BK4819_REG_AF, audio_open ? BK_AF_FM : BK4819_AF_MUTE);
 		if (audio_open) {
 			amp(true);
 		}
+		af_update();
 	}
 }
 
@@ -509,14 +530,14 @@ static void audio(bool on)
 		if (transmitting) {
 			return;			// tx_off puts the speaker back as asked
 		}
-		wr(BK4819_REG_AF, BK_AF_FM);
 		amp(true);
+		af_update();
 	} else {
 		if (!beeping && (int32_t)(hal_millis() - amp_off_at) >= 0) {
 			amp(false);	// else a beep or its hold has it: amp_settle turns it off
 			beep_stop();
 		}
-		wr(BK4819_REG_AF, BK4819_AF_MUTE);
+		af_update();
 	}
 }
 
@@ -573,6 +594,7 @@ static void amp_settle(void)
 	if (amp_on && !beeping && pcm_s == NULL && !audio_open && (int32_t)(hal_millis() - amp_off_at) >= 0) {
 		amp(false);
 		beep_stop();
+		af_update();
 	}
 }
 
@@ -593,6 +615,7 @@ static void beep_up(void)
 	}
 	if (!amp_on) {
 		amp(true);
+		af_update();	// the channel's noise off under the beep
 	}
 }
 
@@ -773,6 +796,8 @@ static void afsk_cap_check(void)
 static bool afsk_rx_start(void)
 {
 	mcu_pin_analog(PIN_AFSK_RX);
+	afsk_listen = true;
+	af_update();
 	mcu_adc_stream_start(ADC_CH_AFSK_RX, AFSK_RX_HZ, afsk_rx_buf, AFSK_RX_LEN);
 	afsk_rx_pos = 0;
 	afsk_rx_dc = (int32_t)AFSK_RX_REST << 8;
@@ -825,6 +850,8 @@ static void afsk_rx_stats(uint32_t *blocks, uint32_t *lost)
 static void afsk_rx_stop(void)
 {
 	mcu_adc_stream_stop();
+	afsk_listen = false;
+	af_update();
 }
 
 const hal_afsk_t ha2_afsk = {
