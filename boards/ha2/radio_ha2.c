@@ -831,7 +831,12 @@ static uint16_t afsk_rx_read(int16_t *buf, uint16_t max)
 			continue;
 		}
 		if (ha2_afsk_cap.state == 0) {
-			ha2_afsk_cap.data[ha2_afsk_cap.pos % HA2_AFSK_CAP_LEN] = (uint8_t)(raw >> 12);
+			uint32_t at = ha2_afsk_cap.pos % HA2_AFSK_CAP_LEN;
+			ha2_afsk_cap.data[at] = (uint8_t)(raw >> 12);
+			if ((at & 63u) == 0u) {
+				ha2_afsk_cap.flags[at / 64u] = (uint8_t)((amp_on ? 1u : 0u) | (af_written == BK_AF_FM ? 2u : 0u) |
+									 (audio_open ? 4u : 0u));
+			}
 			ha2_afsk_cap.pos++;
 		}
 		int32_t v = (raw - afsk_rx_dc) >> 4;	// Q8 to Q15: x16 on the 12-bit swing

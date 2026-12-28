@@ -97,11 +97,31 @@ def aprs_capture(port, out, log):
             for w in link.mem_read(addr + 28 + len(data), 4, n):
                 data += w.to_bytes(4, "little")
         data = data[:length]
+        # Bringup 41 and later: a state byte per 64 samples after the samples (amplifier, chip audio, squelch)
+        nfl = length // 64
+        flags = bytearray()
+        try:
+            while len(flags) < nfl:
+                n = min(64, (nfl - len(flags) + 3) // 4)
+                for w in link.mem_read(addr + 28 + length + len(flags), 4, n):
+                    flags += w.to_bytes(4, "little")
+            flags = flags[:nfl]
+        except Exception:
+            flags = bytearray()
         if pos >= length:
             k = pos % length
             data = data[k:] + data[:k]
+            if flags:
+                flags = flags[k // 64:] + flags[:k // 64]
         else:
             data = data[:pos]
+            flags = flags[:(pos + 63) // 64]
+        if flags:
+            with open(os.path.join(out, "aprs_capture_state.csv"), "w") as fs:
+                fs.write("sample,amplifier,chip_audio,squelch_open,level_min,level_max\n")
+                for i, f in enumerate(flags):
+                    blk = data[i * 64:(i + 1) * 64] or b"\x00"
+                    fs.write("%d,%d,%d,%d,%d,%d\n" % (i * 64, f & 1, f >> 1 & 1, f >> 2 & 1, min(blk), max(blk)))
         path = os.path.join(out, "aprs_capture.wav")
         with wave.open(path, "wb") as w:
             w.setnchannels(1)

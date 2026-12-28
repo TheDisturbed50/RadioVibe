@@ -96,6 +96,7 @@ typedef struct {
 	uint32_t rate, len;
 	uint32_t fcs_seen, good_seen;
 	uint8_t data[HA2_AFSK_CAP_LEN];
+	uint8_t flags[HA2_AFSK_CAP_LEN / 64u];	// per 64 samples: bit 0 amplifier on, 1 chip audio on, 2 squelch open
 } ha2_afsk_cap_t;
 extern ha2_afsk_cap_t ha2_afsk_cap;
 
