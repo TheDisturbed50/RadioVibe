@@ -11,6 +11,7 @@
 #include "hal_crash.h"
 #include "hal_time.h"
 #include "font5x8.h"
+#include "crash/crash.h"
 
 #define COLS	32u
 
@@ -47,7 +48,7 @@ void ha2_boot_report_capture(void)
 void ha2_boot_report(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *px))
 {
 	crash_record_t *rec = hal_crash_store();
-	if (rec->magic != CRASH_MAGIC || (rec->flags & CRASH_F_SEEN)) {
+	if (!crash_valid(rec) || (rec->flags & CRASH_F_SEEN)) {
 		return;	// nothing new to show: a normal start goes straight to the splash
 	}
 	char line[40];
@@ -102,6 +103,10 @@ void ha2_boot_report(void (*put)(uint16_t x, uint16_t y, uint16_t w, uint16_t h,
 		}
 	}
 	hal_delay_ms(5000);	// time to photograph it
+	// Shown once: the record stays for Settings > Advanced > Crash log and the debug link, but the next start goes
+	// straight to the splash (before bringup 60 it came back at every start until the Crash log screen was opened)
+	rec->flags |= CRASH_F_SEEN;
+	crash_reseal(rec);
 }
 
 #endif
