@@ -92,9 +92,11 @@ def aprs_capture(port, out, log):
             log.write("APRS capture: header not found\n")
             return
         data = bytearray()
-        while len(data) < length:
-            n = min(1000, length - len(data))
-            data += bytes(link.mem_read(addr + 28 + len(data), 1, n))
+        while len(data) < length:          # 250 words a request: the request's count is one byte
+            n = min(250, (length - len(data) + 3) // 4)
+            for w in link.mem_read(addr + 28 + len(data), 4, n):
+                data += w.to_bytes(4, "little")
+        data = data[:length]
         if pos >= length:
             k = pos % length
             data = data[k:] + data[:k]
