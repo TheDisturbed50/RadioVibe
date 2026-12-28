@@ -152,7 +152,12 @@ def p25_capture(port, out, log):
             return
         addr = int(cap[0][2], 16)
         magic = link.mem_read(addr, 4, 1)[0]
-        if magic == 0x44353250:		# bringup 48: the filter variants, and the filter words in the header
+        if magic == 0x45353250:		# bringup 49: FM audio at lower gains, so it fits the input; the gain word too
+            runs = ((1, "p25_fm.wav"), (1 | 6 << 8, "p25_fm_-6dB.wav"), (1 | 9 << 8, "p25_fm_-9dB.wav"),
+                    (1 | 12 << 8, "p25_fm_-12dB.wav"), (1 | 15 << 8, "p25_fm_-15dB.wav"), (1 | 18 << 8, "p25_fm_-18dB.wav"),
+                    (5 | 12 << 8, "p25_fm_nodeemph_-12dB.wav"), (0, "p25_digital.wav"))
+            head, data_off = 11, 44
+        elif magic == 0x44353250:		# bringup 48: the filter variants, and the filter words in the header
             runs = ((0, "p25_digital.wav"), (1, "p25_fm.wav"), (2, "p25_digital_nodc.wav"), (6, "p25_digital_nodc_nodeemph.wav"),
                     (14, "p25_digital_flat.wav"), (5, "p25_fm_nodeemph.wav"), (7, "p25_fm_nodc_nodeemph.wav"), (15, "p25_fm_flat.wav"))
             head, data_off = 10, 40
@@ -180,6 +185,8 @@ def p25_capture(port, out, log):
             hdr = link.mem_read(addr, 4, head)
             _, _, _, rate, length, pos, lost, hz, rssi = hdr[:9]
             regs = "" if head == 9 else ", 0x7E=%04X 0x2B=%04X" % (hdr[9] & 0xFFFF, hdr[9] >> 16)
+            if head >= 11:
+                regs += " 0x48=%04X" % (hdr[10] & 0xFFFF)
             rssi = rssi - (1 << 32) if rssi >= 1 << 31 else rssi
             words = []
             n = (pos + 1) // 2

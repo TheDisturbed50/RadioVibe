@@ -105,17 +105,18 @@ extern ha2_afsk_cap_t ha2_afsk_cap;
 // The P25 capture experiment (radio_ha2.c): PA6 at 24 kHz for about a second, 12-bit samples, the BK4819 in its
 // digital receive mode (mode 0, the flat discriminator a modem needs) or its FM audio (mode 1), for the bench to see
 // whether the soft modem can read C4FM there. A tool writes mode and then state 1; the radio task records and sets 3
-#define HA2_P25CAP_MAGIC	0x44353250u	// 'P25D': bringup 48's layout, with the filter words ('P25C' had none)
+#define HA2_P25CAP_MAGIC	0x45353250u	// 'P25E': bringup 49's layout, with the gain word ('P25D' without, 'P25C' no filter words)
 #define HA2_P25CAP_LEN		24576u
 #define HA2_P25CAP_HZ		24000u
 typedef struct {
 	uint32_t magic;
 	volatile uint32_t state;	// 0 idle, 1 asked, 2 recording, 3 done, 4 refused (APRS receive or transmit has PA6)
-	uint32_t mode;			// bit 0 FM audio (else digital receive), 1 RX DC filter off, 2 de-emphasis off, 3 LPF off
+	uint32_t mode;			// bit 0 FM audio (else digital receive), 1 RX DC filter off, 2 de-emphasis off, 3 LPF off, 15-8 dB less audio
 	uint32_t rate, len, pos, lost;	// pos: samples recorded; lost: what the ring dropped (a read later than its 85 ms)
 	uint32_t hz;			// the frequency recorded
 	int32_t rssi_dbm;		// the signal at the start
 	uint16_t reg7e, reg2b;		// the BK4819's DC filter and AF filter words while recording
+	uint32_t reg48;			// its AF gain word while recording (bringup 49, 'P25E')
 	uint16_t data[HA2_P25CAP_LEN];
 } ha2_p25cap_t;
 extern ha2_p25cap_t ha2_p25cap;

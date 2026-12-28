@@ -1044,14 +1044,32 @@ static void afsk_rx_stop(void)
 ha2_p25cap_t ha2_p25cap;
 static uint16_t p25cap_pos;
 static uint32_t p25cap_last_ms;
-static uint16_t p25cap_7e, p25cap_2b;		// the filter words before the capture, put back after it
+static uint16_t p25cap_7e, p25cap_2b, p25cap_48;	// the filter and gain words before the capture, put back after it
 
 // Modes: bit 0 FM audio (else the digital receive mode), bit 1 the RX DC filter off (0x7E bits 2-0 = 0), bit 2
 // de-emphasis off (0x2B bit 13), bit 3 the RX 3 kHz low pass off (0x2B bit 14). Bringup 48: which of the BK4819's
-// filters takes the low end off the PA6 signal
+// filters takes the low end off the PA6 signal. Bits 15-8: the received audio this many dB lower (0x48's Gain2 in
+// 0.5 dB codes, then Gain1 in 6 dB steps). Bringup 49: FM audio fits PA6's range without clipping
 static bool p25cap_digital(void)
 {
 	return (ha2_p25cap.mode & 1u) == 0u;
+}
+
+static uint16_t p25cap_gain_down(uint16_t r48, unsigned db)
+{
+	unsigned g1 = (r48 >> 10) & 3u, g2 = (r48 >> 4) & 0x3Fu, codes = db * 2u;
+	while (codes > 0u) {
+		if (g2 > 3u) {
+			g2--;
+			codes--;
+		} else if (g1 > 0u) {
+			g1--;
+			g2 = g2 + 12u > 0x3Fu ? 0x3Fu : g2 + 12u;
+		} else {
+			break;
+		}
+	}
+	return (uint16_t)((r48 & 0xF00Fu) | (g1 << 10) | (g2 << 4));
 }
 
 static bool p25cap_busy(void)
@@ -1068,6 +1086,9 @@ static void p25cap_end(void)
 	}
 	wr(BK4819_REG_AGC_DC, p25cap_7e);
 	wr(BK4819_REG_AF_FILTER, p25cap_2b);
+	if (!p25cap_digital()) {
+		wr(BK4819_REG_AF_GAIN, p25cap_48);
+	}
 	if (p25cap_digital()) {
 		tune();
 	}
@@ -1094,6 +1115,7 @@ static void p25cap_poll(int16_t rssi_dbm)
 		amp(false);
 		p25cap_7e = bk4819_read(&bk, BK4819_REG_AGC_DC);
 		p25cap_2b = bk4819_read(&bk, BK4819_REG_AF_FILTER);
+		p25cap_48 = bk4819_read(&bk, BK4819_REG_AF_GAIN);
 		if (p25cap_digital()) {
 			bk4819_set_state(&bk, BK4819_STATE_IDLE);
 			bk4819_dmr_rx_enter(&bk);	// 0x47 = 0x6143: the output on, digital
@@ -1112,6 +1134,12 @@ static void p25cap_poll(int16_t rssi_dbm)
 		}
 		wr(BK4819_REG_AGC_DC, r7e);
 		wr(BK4819_REG_AF_FILTER, r2b);
+		uint16_t r48 = bk4819_read(&bk, BK4819_REG_AF_GAIN);
+		if ((ha2_p25cap.mode >> 8) & 0xFFu) {
+			r48 = p25cap_gain_down(r48, (ha2_p25cap.mode >> 8) & 0xFFu);
+			wr(BK4819_REG_AF_GAIN, r48);
+		}
+		ha2_p25cap.reg48 = r48;
 		ha2_p25cap.reg7e = r7e;
 		ha2_p25cap.reg2b = r2b;
 		if (p25cap_digital()) {
