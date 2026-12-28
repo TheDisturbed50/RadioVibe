@@ -316,10 +316,15 @@ static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
 	return true;
 }
 
-// Transmit only here while transmit is brought up: the 2 m and 70 cm amateur bands
+// Transmit only here: the 2 m and 70 cm amateur bands, or in the wide-transmit build the stock firmware's wide table
+// (136-174 and 400-480 MHz, 0x08041038)
 static bool tx_allowed(uint32_t hz)
 {
+#if HA2_WIDE_TX
+	return (hz >= 136000000u && hz <= 174000000u) || (hz >= 400000000u && hz <= 480000000u);
+#else
 	return (hz >= 144000000u && hz <= 148000000u) || (hz >= 420000000u && hz <= 450000000u);
+#endif
 }
 
 // The PA drive in stock's units: 8-bit DAC counts, percent x 255 / 100 (0x08016EC8)

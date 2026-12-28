@@ -20,8 +20,16 @@
 #include "gps_uart/gps_uart.h"
 #endif
 
-// The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). While transmit is brought up it is allowed on
-// the 2 m and 70 cm amateur bands only (radio_ha2.c checks the same); the rest receives only
+// The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). Transmit on the 2 m and 70 cm amateur bands
+// only (radio_ha2.c checks the same); the rest receives only. The wide-transmit build (HA2_WIDE_TX) uses the stock
+// firmware's wide table instead: 136-174 and 400-480 MHz
+#if HA2_WIDE_TX
+static const band_t bands[] = {
+	{ 136000000, 174000000, true },
+	{ 400000000, 480000000, true },
+	{ 480000001, 520000000, false },
+};
+#else
 static const band_t bands[] = {
 	{ 136000000, 143999999, false },
 	{ 144000000, 148000000, true },
@@ -30,6 +38,7 @@ static const band_t bands[] = {
 	{ 420000000, 450000000, true },
 	{ 450000001, 520000000, false },
 };
+#endif
 
 // Ailunce's power levels for the HA2 (low, middle, high), driven from the factory calibration (powercal_ha2.c)
 static const char *const power_names[] = { "L", "M", "H" };
