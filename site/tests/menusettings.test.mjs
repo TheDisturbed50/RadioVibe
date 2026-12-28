@@ -49,3 +49,12 @@ test("the radio's rows against the build's", () => {
 	assert.deepEqual(d.onlyA.map((r) => r.name), ["A"]);
 	assert.deepEqual(d.onlyB.map((r) => r.name), ["C"]);
 });
+
+test("every setting key has the radio's own default, in its range", async () => {
+	const { KEYS, keyValid } = await import("../static/js/codeplug/kv.js");
+	for (const row of KEYS) {
+		if (row.type === "id") continue;	// an ID, not a setting with a value of its own
+		assert.ok(row.def !== undefined, `${row.name} has no def`);
+		assert.ok(keyValid(row, row.def), `${row.name}'s def ${row.def} is outside its range`);
+	}
+});

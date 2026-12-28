@@ -255,6 +255,25 @@ def absent(sid, cfg):
     return rules.get(sid, False)
 
 
+# Each row's value on a radio reset to its factory settings (settings_defaults, radio_settings_default, ui_svc_ram_get's
+# table): the editor says it beside the row's Default. A row the board shows without one here stops --manifest, so a
+# new menu row comes with its default. MASTER_POWER is the board's power_default
+DEFAULTS = {
+    "UI_SET_TALK_PERMIT": 1, "UI_SET_SCAN_TONE": 0, "UI_SET_MESSAGE_TONE": 1, "UI_SET_TPT_VOLUME": -1,
+    "UI_SET_STRIP": 1, "UI_SET_LARGE_TEXT": 0, "UI_SET_HINTS": 1, "UI_SET_REPLY_S": 10, "UI_SET_VFO_STEP": 0,
+    "UI_SET_ALIAS_SHOW": 1, "UI_SET_DUAL_TALK_BACK": 0, "UI_SET_DUAL_DELAY_MS": 1000, "UI_SET_PTT_LOCKED": 1,
+    "UI_SET_KNOB_WHEN_LOCKED": 1, "UI_SET_POS_FORMAT": 0, "UI_SET_POS_SEND_S": 0, "UI_SET_POS_SOURCE": 0,
+    "UI_SET_HOTSPOT_AUTO": 1, "UI_SET_LONG_PRESS_MS": 600, "UI_SET_REPEAT_MS": 120, "UI_SET_UPDOWN_HOME": 0,
+    "UI_SET_RX_EXT": 0, "UI_SET_VIBRATE": 1,
+}
+
+
+def board_power_default(board):
+    p = os.path.join(ROOT, "boards", board, "board.c")
+    m = re.search(r"\.power_default\s*=\s*(\d+)", open(p, encoding="utf-8").read()) if os.path.exists(p) else None
+    return int(m.group(1)) if m else 0
+
+
 def power_names(board):
     p = os.path.join(ROOT, "boards", board, "board.c")
     if not os.path.exists(p):
@@ -313,6 +332,12 @@ def manifest(board):
                 row["choices"] = [[a, n[i] if i < len(n) else str(a)] for i, a in enumerate(v)]
             else:
                 row["min"], row["max"], row["step"] = 0, 1, 1
+            if sid == "UI_SET_MASTER_POWER":
+                row["default"] = board_power_default(board)
+            elif sid in DEFAULTS:
+                row["default"] = DEFAULTS[sid]
+            else:
+                raise SystemExit("settings_keys: %s (%s) has no factory default: add it to DEFAULTS" % (sid, row["name"]))
             rows.append(row)
     return rows
 

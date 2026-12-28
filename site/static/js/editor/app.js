@@ -498,8 +498,14 @@ function radioTab(section = "radio") {
 	};
 	// a number kept as a key of the settings area (kv.js KEYS): the row gives its range, empty is an absent key
 	const areaKey = (name) => (v) => parseAreaKey(KEYS.find((row) => row.name === name), v, t);
-	// a bool kept as a key of the settings area: Not set (an absent key, the radio keeps its own), On or Off
-	const onOff = (key, label, help = t("editor.general.tone_help")) => {
+	// The radio's own value of a key (kv.js KEYS def), as its row names it, before the row's help: "Default: On. ..."
+	const defaultNote = (key, name, help) => {
+		const def = KEYS.find((row) => row.name === key)?.def;
+		const text = def === undefined ? null : t("editor.general.default_is", { value: name(def) });
+		return text || help ? h("span", { class: "small muted" }, [text, help].filter(Boolean).join(" ")) : null;
+	};
+	// a bool kept as a key of the settings area: Default (an absent key, the radio keeps its own), On or Off
+	const onOff = (key, label, help = null) => {
 		const sel = h("select", { id: "g-" + key },
 			h("option", { value: "" }, t("editor.general.not_set")),
 			h("option", { value: "1" }, t("editor.general.on")),
@@ -508,9 +514,9 @@ function radioTab(section = "radio") {
 		sel.addEventListener("change", () => change(t("editor.undo.edit"),
 			() => (S.model.general = { ...S.model.general, [key]: sel.value === "" ? null : sel.value === "1" })));
 		return h("div", { class: "form-row" }, h("label", { for: "g-" + key }, label), sel,
-			help ? h("span", { class: "small muted" }, help) : null);
+			defaultNote(key, (v) => t(v ? "editor.general.on" : "editor.general.off"), help));
 	};
-	// a number kept as a key of the settings area, picked from the values the radio's menu offers: Not set (an absent
+	// a number kept as a key of the settings area, picked from the values the radio's menu offers: Default (an absent
 	// key, the radio keeps its own) or one of them; a value the menu doesn't list (set some other way) is kept as it is
 	const choice = (key, label, options) => {
 		const now = g[key];
@@ -520,7 +526,8 @@ function radioTab(section = "radio") {
 		sel.value = now == null ? "" : String(now);
 		sel.addEventListener("change", () => change(t("editor.undo.edit"),
 			() => (S.model.general = { ...S.model.general, [key]: sel.value === "" ? null : Number(sel.value) })));
-		return h("div", { class: "form-row" }, h("label", { for: "g-" + key }, label), sel);
+		return h("div", { class: "form-row" }, h("label", { for: "g-" + key }, label), sel,
+			defaultNote(key, (v) => options.find(([o]) => o === v)?.[1] ?? String(v), null));
 	};
 	// Theme: the radio's themes, and, on a page with a theme of its own, the one of the same look
 	const themeRow = () => {
@@ -538,7 +545,7 @@ function radioTab(section = "radio") {
 			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, theme: v }));
 		});
 		return h("div", { class: "form-row" }, h("label", { for: "g-theme" }, t("editor.pref.theme")), sel,
-			pv !== null ? h("span", { class: "small muted" }, t("editor.pref.theme.page_help")) : null);
+			defaultNote("theme", (v) => t(`editor.pref.theme.${v}`), pv !== null ? t("editor.pref.theme.page_help") : null));
 	};
 	const range = (lo, hi, step = 1, unit = "") => Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => [lo + i * step, `${lo + i * step}${unit}`]);
 	const dur = (sec) => (sec === 0 ? t("editor.pref.off") : sec % 60 ? `${sec} s` : `${sec / 60} min`);
@@ -646,7 +653,7 @@ function radioTab(section = "radio") {
 		...prefGroup("editor.pref.g.talk",
 			choice("squelch", t("editor.pref.squelch"), range(0, 9)),
 			features() !== null && has("UHF_SQL") ? (() => {
-				const row = choice("uhfSqlOffset", t("editor.pref.uhfSqlOffset"), range(0, 15).map(([v]) => [v, v === 4 ? t("editor.pref.uhfSqlOffset_default", { n: v }) : `+${v}`]));
+				const row = choice("uhfSqlOffset", t("editor.pref.uhfSqlOffset"), range(0, 15).map(([v]) => [v, `+${v}`]));
 				row.append(h("span", { class: "small muted" }, t("editor.pref.uhfSqlOffset_help")));
 				return row;
 			})() : null,
@@ -654,7 +661,7 @@ function radioTab(section = "radio") {
 			choice("tot", t("editor.pref.tot"), [0, 30, 60, 120, 180, 300, 600].map((v) => [v, dur(v)])),
 			choice("micGain", t("editor.pref.micGain"), range(0, 10)),
 			onOff("batterySaver", t("editor.pref.batterySaver"), null),
-			// a radio with an Ultra level (its feature POWER_ULTRA): Not set is the radio's own default
+			// a radio with an Ultra level (its feature POWER_ULTRA): Default is the radio's own 60 %
 			features() !== null && has("POWER_ULTRA") ? (() => {
 				const row = choice("ultraPct", t("editor.pref.ultraPct"), range(0, 100, 10, " %"));
 				row.append(h("span", { class: "small muted" }, t("editor.pref.ultraPct_help")));
@@ -668,7 +675,7 @@ function radioTab(section = "radio") {
 			onOff("gps", t("editor.pref.gps"), null),
 			choice("timeZone", t("editor.pref.timeZone"), range(-48, 56).map(([q]) => [q, tz(q)]))),
 	];
-	// a signaling tone record of the settings area (kv.js RECORD_KEYS, codeplug-settings.md 3.3): Not set, or Set with the
+	// a signaling tone record of the settings area (kv.js RECORD_KEYS, codeplug-settings.md 3.3): Default, or Set with the
 	// outputs and the ten steps. A value out of range is the Problems tab's to say
 	const sigBlock = (row) => {
 		const rec = g[row.name];
@@ -744,7 +751,7 @@ function radioTab(section = "radio") {
 				field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText))),
 			...bootPart());
 	}
-	// The radio's other Settings rows (menusettings.js, kv.js menu keys), grouped as its menus are: each Not set (the
+	// The radio's other Settings rows (menusettings.js, kv.js menu keys), grouped as its menus are: each Default (the
 	// radio keeps its own) or a value. The list comes from the radio, so a row its menus gain or lose follows
 	const menuPart = () => {
 		const rows = settingsRows(S.conn?.settings, radio?.settings);
@@ -781,8 +788,14 @@ function radioTab(section = "radio") {
 				});
 			}
 			const onRadio = S.conn?.settings && r.value != null ? (opts?.find(([v]) => v === r.value)?.[1] ?? String(r.value)) : null;
+			// the radio's own value: the build's list has it (tools/settings_keys.py DEFAULTS)
+			const def = r.default ?? (radio?.settings || []).find((b) => b.key === r.key)?.default;
+			const unit = r.unit ? ` ${r.unit.trim()}` : "";
+			const defText = def == null ? null : t("editor.general.default_is",
+				{ value: opts?.find(([v]) => v === def)?.[1] ?? `${def}${unit}` });
+			const note = [defText, onRadio != null ? t("editor.menu.on_radio", { value: onRadio }) : null].filter(Boolean).join(" ");
 			return h("div", { class: "form-row" }, h("label", { for: id }, r.name), input,
-				onRadio != null ? h("span", { class: "small muted" }, t("editor.menu.on_radio", { value: onRadio })) : null);
+				note ? h("span", { class: "small muted" }, note) : null);
 		};
 		const groups = [...new Set(rows.map((r) => r.group))];
 		return [h("h3", {}, t("editor.menu.title")),
@@ -798,10 +811,10 @@ function radioTab(section = "radio") {
 			dmrOnly(field("privateHang", t("editor.general.private_hang"), 3, t("editor.general.hang_help"), num(0, 255))),
 			dmrOnly(field("arsServer", t("editor.general.ars_server"), 8, t("editor.general.ars_server_help"), areaKey("arsServer"))),
 			dmrOnly(field("ipGateway", t("editor.general.ip_gateway"), 8, t("editor.general.ip_gateway_help"), areaKey("ipGateway"))),
-			dmrOnly(onOff("callEndTone", t("editor.general.call_end_tone"))),
-			onOff("totWarnTone", t("editor.general.tot_warn_tone")),
-			onOff("batteryTone", t("editor.general.battery_tone")),
-			onOff("txDenyTone", t("editor.general.tx_deny_tone")),
+			dmrOnly(onOff("callEndTone", t("editor.general.call_end_tone"), t("editor.general.tone_help"))),
+			onOff("totWarnTone", t("editor.general.tot_warn_tone"), t("editor.general.tone_help")),
+			onOff("batteryTone", t("editor.general.battery_tone"), t("editor.general.tone_help")),
+			onOff("txDenyTone", t("editor.general.tx_deny_tone"), t("editor.general.tone_help")),
 			...modeSettingsPart(api(), features())),
 		...prefs,
 		...keysPart(),

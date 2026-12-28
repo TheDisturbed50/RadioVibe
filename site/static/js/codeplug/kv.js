@@ -17,39 +17,40 @@ const MAGIC = [0x52, 0x46, 0x4B, 0x56];	// "RFKV"
 export const ID_MAX = 16776415;
 
 // The scalar keys the editor knows (3), one row each: the codeplug model's field, the key, its type (3.1: uint, int,
-// bool, enum or id), the bytes a writer stores and the setting's range. A key's meaning never changes. A new key is
+// bool, enum or id), the bytes a writer stores, the setting's range and def, the radio's own default (what Default, an
+// absent key, gives on a radio reset to its factory settings; every setting row has one). A key's meaning never changes. A new key is
 // a row here, a row in the spec's table and a field on the Radio tab; decoding, encoding and validation follow the row
 export const KEYS = [
 	{ name: "arsServer", key: 0x0001, type: "id", size: 4, min: 0, max: ID_MAX },
 	{ name: "ipGateway", key: 0x0002, type: "id", size: 4, min: 0, max: ID_MAX },
-	{ name: "callEndTone", key: 0x0003, type: "bool", size: 1, min: 0, max: 1 },
-	{ name: "totWarnTone", key: 0x0004, type: "bool", size: 1, min: 0, max: 1 },
-	{ name: "batteryTone", key: 0x0005, type: "bool", size: 1, min: 0, max: 1 },
-	{ name: "txDenyTone", key: 0x0006, type: "bool", size: 1, min: 0, max: 1 },
+	{ name: "callEndTone", key: 0x0003, type: "bool", size: 1, min: 0, max: 1, def: true },
+	{ name: "totWarnTone", key: 0x0004, type: "bool", size: 1, min: 0, max: 1, def: true },
+	{ name: "batteryTone", key: 0x0005, type: "bool", size: 1, min: 0, max: 1, def: true },
+	{ name: "txDenyTone", key: 0x0006, type: "bool", size: 1, min: 0, max: 1, def: true },
 	// The radio's preferences (RadioVibe; the Radio tab's Preferences): each the value its menu row stores
-	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 9 },
-	{ name: "brightness", key: 0x000B, type: "uint", size: 1, min: 10, max: 100 },
-	{ name: "backlight", key: 0x000C, type: "int", size: 2, min: -600, max: 600 },
-	{ name: "keyTones", key: 0x000D, type: "bool", size: 1, min: 0, max: 1 },
-	{ name: "toneVolume", key: 0x000E, type: "uint", size: 1, min: 0, max: 10 },
-	{ name: "squelch", key: 0x000F, type: "uint", size: 1, min: 0, max: 9 },
-	{ name: "tot", key: 0x0010, type: "uint", size: 2, min: 0, max: 3600 },
-	{ name: "batterySaver", key: 0x0011, type: "bool", size: 1, min: 0, max: 1 },
-	{ name: "gps", key: 0x0012, type: "bool", size: 1, min: 0, max: 1 },
-	{ name: "timeZone", key: 0x0013, type: "int", size: 1, min: -48, max: 56 },
-	{ name: "autoLock", key: 0x0014, type: "uint", size: 2, min: 0, max: 3600 },
-	{ name: "autoOff", key: 0x0015, type: "uint", size: 2, min: 0, max: 1440 },
-	{ name: "lowBattery", key: 0x0016, type: "uint", size: 1, min: 0, max: 50 },
-	{ name: "micGain", key: 0x0017, type: "uint", size: 1, min: 0, max: 10 },
+	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 9, def: 4 },
+	{ name: "brightness", key: 0x000B, type: "uint", size: 1, min: 10, max: 100, def: 100 },
+	{ name: "backlight", key: 0x000C, type: "int", size: 2, min: -600, max: 600, def: 30 },
+	{ name: "keyTones", key: 0x000D, type: "bool", size: 1, min: 0, max: 1, def: true },
+	{ name: "toneVolume", key: 0x000E, type: "uint", size: 1, min: 0, max: 10, def: 5 },
+	{ name: "squelch", key: 0x000F, type: "uint", size: 1, min: 0, max: 9, def: 5 },
+	{ name: "tot", key: 0x0010, type: "uint", size: 2, min: 0, max: 3600, def: 180 },
+	{ name: "batterySaver", key: 0x0011, type: "bool", size: 1, min: 0, max: 1, def: false },
+	{ name: "gps", key: 0x0012, type: "bool", size: 1, min: 0, max: 1, def: true },
+	{ name: "timeZone", key: 0x0013, type: "int", size: 1, min: -48, max: 56, def: 0 },
+	{ name: "autoLock", key: 0x0014, type: "uint", size: 2, min: 0, max: 3600, def: 0 },
+	{ name: "autoOff", key: 0x0015, type: "uint", size: 2, min: 0, max: 1440, def: 0 },
+	{ name: "lowBattery", key: 0x0016, type: "uint", size: 1, min: 0, max: 50, def: 15 },
+	{ name: "micGain", key: 0x0017, type: "uint", size: 1, min: 0, max: 10, def: 5 },
 	// an Ultra power level (POWER_ULTRA): its place between High and the factory's full drive, in percent
-	{ name: "ultraPct", key: 0x0018, type: "uint", size: 1, min: 0, max: 100 },
+	{ name: "ultraPct", key: 0x0018, type: "uint", size: 1, min: 0, max: 100, def: 60 },
 	// the channel knob on Home: 0 channel (the frequency in the VFO), 1 zone, 2 squelch
-	{ name: "knobHome", key: 0x0019, type: "enum", size: 1, min: 0, max: 2 },
+	{ name: "knobHome", key: 0x0019, type: "enum", size: 1, min: 0, max: 2, def: 0 },
 	// the UHF squelch (a radio with feature UHF_SQL): its correction in noise units, and the signal strength backstop
-	{ name: "uhfSqlOffset", key: 0x001B, type: "uint", size: 1, min: 0, max: 15 },
-	{ name: "uhfSqlRssi", key: 0x001C, type: "bool", size: 1, min: 0, max: 1 },
+	{ name: "uhfSqlOffset", key: 0x001B, type: "uint", size: 1, min: 0, max: 15, def: 4 },
+	{ name: "uhfSqlRssi", key: 0x001C, type: "bool", size: 1, min: 0, max: 1, def: true },
 	// a beacon alert for each APRS station heard (the radio's Settings > Sound > Beacon alert)
-	{ name: "aprsHeardAlert", key: 0x001D, type: "bool", size: 1, min: 0, max: 1 },
+	{ name: "aprsHeardAlert", key: 0x001D, type: "bool", size: 1, min: 0, max: 1, def: false },
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 
