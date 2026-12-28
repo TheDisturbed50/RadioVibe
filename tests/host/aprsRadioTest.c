@@ -1305,6 +1305,13 @@ static void test_stations_digi_igate(void)
 	// RFONLY stays local
 	rx_line("Q2DEF>APRS,RFONLY:>local only");
 	CHECK(!host_out_has("Q2DEF"));
+	// our own packet digipeated back (our call, SSID and tocall): not a station; another radio of ours on the same call
+	// and SSID (its own tocall): heard like any station
+	uint8_t before = aprs_station_count();
+	rx_line("Q1TST-7>" APRS_TOCALL ",WIDE1*:=4903.50N/07201.75W[echo");
+	CHECK(aprs_station_count() == before);
+	rx_line("Q1TST-7>APZRDF,WIDE1-1:=4903.60N/07201.80W[other radio");
+	CHECK(aprs_station_count() == before + 1u && aprs_station(0, &s) && strcmp(s.call, "Q1TST-7") == 0);
 }
 #endif
 

@@ -948,9 +948,11 @@ void aprs_rx_frame(const uint8_t *frame, size_t n, uint32_t now_ms)
 	}
 	aprs_s.v.rx_frames++;
 	host_emit(KISS_CMD_DATA, frame, n);
-	if (aprs_s.me_ok && ax25_addr_equal(&f.src, &aprs_s.me)) {
+	// Our own packet, digipeated back: our call and SSID, and our tocall. Another radio of the same operator on the same
+	// call and SSID (its own tocall) is heard like any station
+	if (aprs_s.me_ok && ax25_addr_equal(&f.src, &aprs_s.me) && strcmp(f.dst.call, APRS_TOCALL) == 0) {
 		UNLOCK();
-		return;		// our own packet, digipeated back
+		return;
 	}
 	aprs_parse(&f.dst, f.info, f.info_len, &p);
 	station_update(&f, &p);
