@@ -78,6 +78,11 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 		snprintf(buf, len, "APRS cap %08lX %s", (unsigned long)(uintptr_t)&ha2_afsk_cap,
 			 ha2_afsk_cap.state == 1 ? "sig" : ha2_afsk_cap.state == 2 ? "good" : "rec");
 		return true;
+	case 10:
+		// The P25 capture experiment (radio_ha2.c): where it is for ha2_update.py --p25-capture, and its state
+		snprintf(buf, len, "P25 cap %08lX %lu", (unsigned long)(uintptr_t)&ha2_p25cap,
+			 (unsigned long)ha2_p25cap.state);
+		return true;
 #endif
 	default:
 		return false;
