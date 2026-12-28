@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioVibe Authors
-"""radiovibe_boot_art: draw the Desktop 95, Desktop XP and Pixel Pager boot pictures the codeplug editor offers (160 x 128).
+"""radiovibe_boot_art: draw the Desktop 95, Desktop XP, Obsidian and Pixel Pager boot pictures the codeplug editor offers (160 x 128).
 
 Vapor Chrome's is the radio's own splash (tests/host/uiSim --geom 160x128 --script "theme:vapor splash:art"). The
 other two are drawn here in their themes' own manner: Desktop 95 as a beveled window on the teal desktop with a
@@ -129,6 +129,41 @@ def xp(fonts):
     return img
 
 
+def obsidian(fonts):
+    img = Image.new("RGB", (W, H), (8, 5, 14))
+    d = ImageDraw.Draw(img)
+    # a violet glow rising from below the mark, on black
+    for r in range(70, 0, -2):
+        t = r / 70
+        c = (int(8 + 52 * (1 - t) ** 2), int(5 + 18 * (1 - t) ** 2), int(14 + 96 * (1 - t) ** 2))
+        d.ellipse((80 - r * 1.4, 40 - r, 80 + r * 1.4, 40 + r), fill=c)
+    # the mark in a glossy violet-ringed disc: a bright rim, a darker band, the lit top edge
+    d.ellipse((47, 5, 112, 70), fill=(176, 120, 255))
+    d.ellipse((49, 7, 110, 68), fill=(64, 24, 124))
+    disc = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(disc).ellipse((50, 8, 109, 67), fill=255)
+    m = Image.new("RGB", (W, H), (40, 14, 80))
+    mark(m, 47, 7, 66, {"sun": [(255, 140, 230), (200, 70, 220), (120, 40, 210)], "floor": (24, 8, 48),
+                        "grid": (176, 120, 255), "radio": (6, 3, 12), "screen": (92, 36, 168)})
+    img.paste(m, (0, 0), disc)
+    gloss = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(gloss).ellipse((56, 10, 103, 34), fill=60)
+    gloss = Image.composite(gloss, Image.new("L", (W, H), 0), disc)
+    img.paste((255, 255, 255), (0, 0), gloss)
+    # the wordmark: white with a violet glow under it, "Vibe" in the magenta of the theme's key
+    f = ImageFont.truetype(os.path.join(fonts, "PTSans-Bold.ttf"), 25)
+    for dx, dy in ((2, 2), (1, 1)):
+        d.text((80 + dx, 74 + dy), "RadioVibe", font=f, fill=(60, 20, 120), anchor="ma")
+    wr = d.textlength("Radio", font=f)
+    x0 = 80 - d.textlength("RadioVibe", font=f) / 2
+    d.text((x0, 74), "Radio", font=f, fill=(240, 232, 255))
+    d.text((x0 + wr, 74), "Vibe", font=f, fill=(232, 110, 220))
+    # a thin glossy rule under the name
+    d.line([(36, 106), (124, 106)], fill=(92, 36, 168))
+    d.line([(52, 106), (108, 106)], fill=(176, 120, 255))
+    return img
+
+
 def pager(fonts):
     amber, dim, dark, bg = (255, 176, 0), (122, 84, 0), (42, 29, 0), (10, 7, 0)
     img = Image.new("RGB", (W, H), bg)
@@ -158,6 +193,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     desktop95(a.fonts).save(os.path.join(a.out, "desktop95.png"))
     xp(a.fonts).save(os.path.join(a.out, "xp.png"))
+    obsidian(a.fonts).save(os.path.join(a.out, "obsidian.png"))
     pager(a.fonts).save(os.path.join(a.out, "pager.png"))
     print("radiovibe_boot_art: %s" % a.out)
 

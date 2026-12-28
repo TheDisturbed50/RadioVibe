@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
    Copyright (c) 2026 The RadioVibe Authors
    RadioFoundry's Codeplug Editor in RadioVibe's colors: the site's tokens (static/css/tokens.css) set for each of the
-   four themes, the header as on the firmware page. Tables and forms keep the site's own fonts, for reading. */
+   five themes, the header as on the firmware page. Tables and forms keep the site's own fonts, for reading. */
 
 html:root[data-theme="vapor"] {
 	color-scheme: dark;
@@ -31,6 +31,17 @@ html:root[data-theme="xp"] {
 }
 html[data-theme="xp"] { background: #4e9a2c; }
 html[data-theme="xp"] body { background: linear-gradient(180deg, #5a9df0 0%, #3a7ee6 62%, #79b646 62.2%, #4e9a2c 100%) fixed; min-height: 100vh; }
+html:root[data-theme="obsidian"] {
+	color-scheme: dark;
+	--bg: #08050e; --surface: #16101f; --surface-2: #1e162b; --text: #ece2fa; --muted: #b9a6d8; --faint: #7a6a96;
+	--border: #3a2a56; --accent: #5c24a8; --accent-text: #fff; --accent-soft: #2e1a4e; --link: #c8a8ff; --focus: #b078ff;
+	--code-bg: #0c0814; --ok: #5fe0a0; --ok-soft: #12301f; --warn: #ffd058; --warn-soft: #34290e; --bad: #ff7a8a;
+	--bad-soft: #3a1420; --info-soft: #1e1a3a; --radius: 4px; --radius-sm: 3px;
+	--shadow: 0 0 0 1px #000, 0 10px 28px rgb(80 20 160 / 45%);
+	--rv-logo-font: "PT Sans"; --rv-hi: #8c58d8; --rv-lo: #050308; --rv-title: #5c24a8; --rv-title-ink: #fff; --rv-logo: #d8c2ff;
+}
+html[data-theme="obsidian"] { background: #08050e; }
+html[data-theme="obsidian"] body { background: radial-gradient(ellipse at 50% -10%, #3a1466 0%, #1a0a2e 45%, #08050e 100%) fixed; min-height: 100vh; }
 html:root[data-theme="pager"] {
 	color-scheme: dark;
 	--bg: #000; --surface: #1c1300; --surface-2: #2a1d00; --text: #ffb000; --muted: #d99600; --faint: #7a5600;
@@ -166,3 +177,40 @@ html[data-theme="xp"] input, html[data-theme="xp"] select, html[data-theme="xp"]
 html[data-theme="xp"] .boot-card[aria-pressed="true"] { background: #d6e6fb; color: #0a3fa6; border-color: #3d8bf5; box-shadow: inset 0 0 0 1px #3d8bf5; }
 html[data-theme="xp"] .boot-preview { border: 1px solid #7f9db9; }
 html[data-theme="xp"] .rv-footer { color: #fff; text-shadow: 1px 1px 0 #24561a; }
+/* Obsidian: Desktop XP's gloss in black and violet; Write to Radio a glossy magenta key */
+html[data-theme="obsidian"] body { font: 16px/1.45 "PT Sans", Tahoma, Verdana, sans-serif; }
+html[data-theme="obsidian"] .win { border: 1px solid #6a38b8; border-radius: 10px 10px 4px 4px; overflow: hidden; box-shadow: var(--shadow); }
+html[data-theme="obsidian"] .win .bar { background: linear-gradient(180deg, #a070e8 0%, #7438c8 8%, #5c24a8 45%, #4c1890 55%, #5e28b0 90%, #7a44d0 100%);
+	font: 700 16px "PT Sans", Tahoma, sans-serif; text-shadow: 1px 1px 0 #200840; padding: 6px 10px 6px 14px; }
+html[data-theme="obsidian"] .rv-brand b { font: 700 30px "PT Sans", Tahoma, Verdana, sans-serif; text-shadow: 0 0 12px rgb(160 100 255 / 55%); }
+html[data-theme="obsidian"] .rv-brand .w2 { color: #e070d8; }
+html[data-theme="obsidian"] h2, html[data-theme="obsidian"] h3, html[data-theme="obsidian"] h4, html[data-theme="obsidian"] .ed-tabs button {
+	font-family: "PT Sans", Tahoma, sans-serif; }
+html[data-theme="obsidian"] h3 { font-weight: 700; font-size: 17px; }
+html[data-theme="obsidian"] .btn, html[data-theme="obsidian"] .boot-card { font: 15px "PT Sans", Tahoma, sans-serif; color: #ece2fa;
+	border: 1px solid #5a3a8a; border-radius: 4px; background: linear-gradient(180deg, #3a2a52 0%, #241a36 55%, #171024 100%);
+	box-shadow: inset 0 1px 0 rgb(220 190 255 / 18%); }
+html[data-theme="obsidian"] .btn:hover { border-color: #b078ff; box-shadow: inset 0 1px 0 rgb(220 190 255 / 25%), 0 0 8px rgb(176 120 255 / 45%); filter: none; }
+html[data-theme="obsidian"] .btn:active { background: linear-gradient(180deg, #171024 0%, #241a36 100%); }
+html[data-theme="obsidian"] .btn-primary, html[data-theme="obsidian"] .ed-toolbar .btn-primary { border-color: #7a1068; border-radius: 10px;
+	color: #fff; font: 700 15px "PT Sans", Tahoma, sans-serif; text-shadow: 1px 1px 0 #4a0840; box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+	background: linear-gradient(180deg, #f08ae0 0%, #c22ca8 48%, #a81c8c 52%, #c83cb0 100%); }
+html[data-theme="obsidian"] .btn-quiet { border-color: transparent; background: transparent; box-shadow: none; }
+html[data-theme="obsidian"] .rv-nav a { font: 15px "PT Sans", Tahoma, sans-serif; color: #c8b4e8; border: 1px solid #4a2a7a; border-bottom: 0;
+	border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #2a1e3c, #160f22); }
+html[data-theme="obsidian"] .rv-nav a[aria-current="page"] { background: #241a36; color: #fff; font-weight: 700; box-shadow: inset 0 3px 0 #b078ff; }
+html[data-theme="obsidian"] .rv-theme label { font: 14px "PT Sans", Tahoma, sans-serif; color: #fff; border: 1px solid #c8a8ff; border-radius: 3px;
+	background: linear-gradient(180deg, #7a48c8, #4c1890); text-shadow: none; }
+html[data-theme="obsidian"] .rv-theme input:checked + label { background: #ece2fa; color: #3a1070; font-weight: 700; }
+html[data-theme="obsidian"] .ed-tabs { border-bottom: 1px solid #4a2a7a; }
+html[data-theme="obsidian"] .ed-tabs button { font-size: 15px; color: #c8b4e8; border: 1px solid #4a2a7a; border-bottom: 0; border-radius: 6px 6px 0 0;
+	background: linear-gradient(180deg, #2a1e3c, #160f22); }
+html[data-theme="obsidian"] .ed-tabs button[aria-selected="true"] { background: #241a36; color: #fff; font-weight: 700; box-shadow: inset 0 3px 0 #b078ff;
+	border-color: #4a2a7a; }
+html[data-theme="obsidian"] .ed-count { background: #5c24a8; color: #fff; border-radius: 8px; }
+html[data-theme="obsidian"] .ed-tabs button[aria-selected="true"] .ed-count { background: #5c24a8; color: #fff; }
+html[data-theme="obsidian"] .grid-wrap { border: 1px solid #4a2a7a; border-radius: 3px; }
+html[data-theme="obsidian"] input, html[data-theme="obsidian"] select, html[data-theme="obsidian"] textarea { border-radius: 3px; }
+html[data-theme="obsidian"] .boot-card[aria-pressed="true"] { background: #2e1a4e; color: #fff; border-color: #b078ff; box-shadow: inset 0 0 0 1px #b078ff; }
+html[data-theme="obsidian"] .boot-preview { border: 1px solid #4a2a7a; }
+html[data-theme="obsidian"] .rv-footer { color: #b9a6d8; }

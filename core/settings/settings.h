@@ -382,6 +382,8 @@ static inline uint8_t settings_theme(const settings_t *s) { return settings_them
 #define SETTINGS_VIBE_CLASSIC	3u
 #define SETTINGS_VIBE_XP	4u
 #define SETTINGS_THEME_XP	7u	// its UI value (UI_THEME_XP)
+#define SETTINGS_VIBE_OBSIDIAN	5u	// Obsidian, after Desktop XP the same way
+#define SETTINGS_THEME_OBSIDIAN	8u	// its UI value (UI_THEME_OBSIDIAN)
 // The UI's value (Settings > Display > Theme) of RadioVibe's first theme: the classic four are 0..3, Desktop 95 is
 // 4 (the default, vibe_theme 0), then Desktop 95 and Pixel Pager (UI_THEME_VAPOR in core/ui/ui_screens.h, checked there)
 #define SETTINGS_THEME_VIBE_BASE	4u

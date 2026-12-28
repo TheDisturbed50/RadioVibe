@@ -14,7 +14,7 @@ import { keepWriting } from "../static/js/flasher/stub.js";
 import { checkImage, flashHA2, BLOCK, OLD_MAX } from "./ymodem.js";
 
 const $ = (id) => document.getElementById(id);
-const THEMES = ["vapor", "desktop95", "xp", "pager"];
+const THEMES = ["vapor", "desktop95", "xp", "obsidian", "pager"];
 // the names the HA2 gives on the debug link (radios.json codeplug.names)
 const HA2_NAMES = ["HA2", "ha2"];
 
