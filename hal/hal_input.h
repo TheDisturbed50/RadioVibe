@@ -32,7 +32,7 @@ typedef enum {
 	ACT_YSF_ROOMS,		// the Rooms page (a side key function, on a YSF channel)
 	// A home key with a function set (board.home_keys, keyassign.h): the UI turns it into that function on Home and
 	// back into the key's own action elsewhere. The gesture says press or long press
-	ACT_HOME_KEY_1, ACT_HOME_KEY_2, ACT_HOME_KEY_3, ACT_HOME_KEY_4,
+	ACT_HOME_KEY_1, ACT_HOME_KEY_2, ACT_HOME_KEY_3, ACT_HOME_KEY_4, ACT_HOME_KEY_5, ACT_HOME_KEY_6,
 	ACT_COUNT
 } input_action_t;
 

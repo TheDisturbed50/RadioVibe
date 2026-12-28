@@ -15,6 +15,9 @@ order = 30
 aprs_tocall = "H"
 # The codeplug editor's Side keys (board.c side_key_names) and boot picture (160 x 128, the panel)
 side_keys = ["SK1", "SK2", "TK"]
+# Keys programmable on Home (board.c home_key_names); Menu, * and # take a function on their hold only
+home_keys = ["Up", "Down", "Exit", "Menu", "*", "#"]
+hold_only_keys = ["Menu", "*", "#"]
 boot_image = true
 
 # One-line summaries for the site and the generated tables

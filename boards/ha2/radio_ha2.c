@@ -492,7 +492,7 @@ static void pa_drive(uint32_t pct)
 
 static uint16_t tx_drive_level(uint32_t hz, uint8_t level)
 {
-	if (!tx_allowed(hz) || level > 2u)
+	if (!tx_allowed(hz) || level > HA2_POWER_ULTRA)
 		return 0;
 	return (uint16_t)(ha2_powercal_duty(hz, level) * 255u / 100u);
 }

@@ -10,7 +10,8 @@ import { crc32 } from "../flasher/bytes.js";
 import {
 	getFreq, putFreq, getBcdId, putBcdId, getTone, putTone, getName, putName, getCoord, coordBytes, u16, put16,
 } from "./fields.js";
-import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS } from "./kv.js";
+import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS, getValue, setValue, deleteValue, dedupe, putArea } from "./kv.js";
+import { THEME_KEY, decodeTheme, encodeTheme, sameTheme, themeValid } from "../editor/themes.js";
 
 export const LIMITS = {
 	channels: 1024, zones: 68, zoneChannels: 80, contacts: 1024, rxLists: 76, rxListContacts: 32,
@@ -384,6 +385,8 @@ export function decodeGeneral(b) {
 		...Object.fromEntries(RECORD_KEYS.map((row) => [row.name, getRecord(kv, row)])),
 		sideKeys: decodeSideKeys(b),
 		bootImage: decodeBootImage(b),
+		// the Custom theme's record (editor/themes.js), null when absent
+		customTheme: decodeTheme(getValue(kv, THEME_KEY)),
 	};
 }
 
@@ -413,4 +416,11 @@ export function encodeGeneral(s, b) {
 		if (!sameRecord(was[row.name], v) && (v === null || recordValid(row, v))) vals[row.name] = v;
 	}
 	if (Object.keys(vals).length) putKeys(b, vals);
+	if (s.customTheme !== undefined && !sameTheme(was.customTheme, s.customTheme) && (s.customTheme === null || themeValid(s.customTheme))) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			putArea(b, s.customTheme === null ? deleteValue(entries, THEME_KEY) : setValue(entries, THEME_KEY, encodeTheme(s.customTheme)));
+		}
+	}
 }

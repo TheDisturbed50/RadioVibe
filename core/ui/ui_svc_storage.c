@@ -334,6 +334,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 			return SETTINGS_THEME_XP;
 		if (vibe == SETTINGS_VIBE_OBSIDIAN)
 			return SETTINGS_THEME_OBSIDIAN;
+		if (vibe == SETTINGS_VIBE_CUSTOM)
+			return SETTINGS_THEME_CUSTOM;
 		return vibe < SETTINGS_VIBE_THEMES ? SETTINGS_THEME_VIBE_BASE + vibe : settings_theme_of(SETTINGS_FIELD(theme));
 	}
 	case UI_SET_ACCENT:
@@ -342,6 +344,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(accent) & SETTINGS_ACCENT_PLAIN) == 0;
 	case UI_SET_UPDOWN_HOME:
 		return settings_updown_home_of(SETTINGS_FIELD(updown_home));
+	case UI_SET_KNOB_HOME:
+		return SETTINGS_FIELD(knob_home) <= SETTINGS_KNOB_HOME_SQUELCH ? SETTINGS_FIELD(knob_home) : 0;
 	case UI_SET_LABEL_FIRST:
 		return (SETTINGS_FIELD(updown_home) & SETTINGS_HOME_LABEL_FIRST) != 0;
 	case UI_SET_LOW_BATTERY:
@@ -517,6 +521,11 @@ static bool setting_set(uint8_t id, int32_t value)
 		st->bt_off = value == 0;
 		settings_end(hal_millis());
 		return true;
+	case UI_SET_KNOB_HOME:
+		st = settings_begin();
+		st->knob_home = (uint8_t)clamp16(value, 0, SETTINGS_KNOB_HOME_SQUELCH);
+		settings_end(hal_millis());
+		return true;
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
 	case UI_SET_STRIP:
@@ -532,6 +541,8 @@ static bool setting_set(uint8_t id, int32_t value)
 				st->vibe_theme = SETTINGS_VIBE_XP;
 			} else if (value == (int)SETTINGS_THEME_OBSIDIAN) {
 				st->vibe_theme = SETTINGS_VIBE_OBSIDIAN;
+			} else if (value == (int)SETTINGS_THEME_CUSTOM) {
+				st->vibe_theme = SETTINGS_VIBE_CUSTOM;
 			} else {
 				st->vibe_theme = SETTINGS_VIBE_CLASSIC;
 				st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
@@ -1773,6 +1784,11 @@ static void key_load(void)
 {
 	key_serial = codeplug_serial();
 	(void)codeplug_quick_keys(key_slots);	// none stored: all 0, no marker, the board's key map
+	for (uint8_t i = 0; i < board.home_key_count && i < 8u; i++) {
+		uint8_t role = (uint8_t)(board.side_key_count + i);
+		if ((board.home_keys_hold_only & (1u << i)) && keyassign_get(key_slots, role, false) != KEYFN_DEFAULT)
+			keyassign_set(key_slots, role, false, KEYFN_DEFAULT);	// its press is the menus' (a codeplug said otherwise)
+	}
 	key_loaded = true;
 	key_apply();
 }
@@ -1847,8 +1863,11 @@ bool ui_svc_key_offered(uint8_t id, int32_t value)
 	if (k / 2u < board.side_key_count) {
 		return keyassign_allowed((uint8_t)value, (k & 1u) != 0);
 	}
-	return k / 2u < board.side_key_count + board.home_key_count &&
-	       keyassign_home_allowed((uint8_t)value, (k & 1u) != 0);
+	if (k / 2u >= board.side_key_count + board.home_key_count)
+		return false;
+	if (!(k & 1u) && (board.home_keys_hold_only & (1u << (k / 2u - board.side_key_count))) && value != KEYFN_DEFAULT)
+		return false;	// a key the menus need: its press stays
+	return keyassign_home_allowed((uint8_t)value, (k & 1u) != 0);
 }
 
 static bool key_set(uint8_t id, int32_t value)
@@ -1867,20 +1886,25 @@ static bool key_set(uint8_t id, int32_t value)
 }
 #endif
 
+int ui_svc_custom_theme(uint8_t *rec, uint16_t max)
+{
+	return codeplug_kv_get(CODEPLUG_KEY_CUSTOM_THEME, rec, max);
+}
+
 // --- The radio's preferences as keys of the codeplug's settings area (docs/spec/codeplug-settings.md 3) ---
 // A key the codeplug editor wrote holds its setting: taken at start and whenever codeplug_kv_serial() moves on (a
 // codeplug written, a key written), through the same path a menu row takes (ui_svc_prefs_take, then the UI applies it).
 // An absent key leaves the radio's own setting. A change on the radio writes the key only when the codeplug has it.
 // Each row is the key, the setting's id and its range; the value is the one the menu row stores
 typedef struct {
-	uint8_t theme, brightness, key_tones, tone_volume, squelch, batt_saver, gps, low_batt, mic_gain;
+	uint8_t theme, brightness, key_tones, tone_volume, squelch, batt_saver, gps, low_batt, mic_gain, knob_home;
 	int8_t tz;
 	int16_t backlight;
 	uint16_t tot, auto_lock, auto_off;
 } ui_keyed_t;
 
 static const codeplug_key_row_t ui_keys[] = {
-	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 8),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 9),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BRIGHTNESS, CODEPLUG_T_UINT, 1, ui_keyed_t, brightness, 10, 100),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BACKLIGHT, CODEPLUG_T_INT, 1, ui_keyed_t, backlight, -600, 600),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_KEY_TONES, CODEPLUG_T_BOOL, CONFIG_BEEP, ui_keyed_t, key_tones, 0, 1),
@@ -1894,13 +1918,14 @@ static const codeplug_key_row_t ui_keys[] = {
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_AUTO_OFF, CODEPLUG_T_UINT, 1, ui_keyed_t, auto_off, 0, 1440),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_LOW_BATT, CODEPLUG_T_UINT, 1, ui_keyed_t, low_batt, 0, 50),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_MIC_GAIN, CODEPLUG_T_UINT, 1, ui_keyed_t, mic_gain, 0, 10),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_KNOB_HOME, CODEPLUG_T_ENUM, 1, ui_keyed_t, knob_home, 0, 2),
 };
 #define UI_KEYS_N	((uint8_t)(sizeof(ui_keys) / sizeof(ui_keys[0])))
 // The setting of each row, in the same order
 static const uint8_t ui_key_ids[] = {
 	UI_SET_THEME, UI_SET_BRIGHTNESS, UI_SET_BACKLIGHT_S, UI_SET_KEY_TONES, UI_SET_TONE_VOLUME, UI_SET_SQUELCH,
 	UI_SET_TOT_S, UI_SET_BATTERY_SAVER, UI_SET_GPS, UI_SET_TZ, UI_SET_AUTO_LOCK_S, UI_SET_AUTO_OFF_MIN,
-	UI_SET_LOW_BATTERY, UI_SET_MIC_GAIN,
+	UI_SET_LOW_BATTERY, UI_SET_MIC_GAIN, UI_SET_KNOB_HOME,
 };
 _Static_assert(sizeof(ui_key_ids) == UI_KEYS_N, "a setting per key row");
 _Static_assert(UI_KEYS_N <= CODEPLUG_KEYS_MAX, "codeplug_keys_store's batch");

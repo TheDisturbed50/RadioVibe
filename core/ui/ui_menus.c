@@ -6906,12 +6906,12 @@ static const tr_id_t n_backlight[] = { TRX(SET_VALUE_BACKLIGHT_5S_20S, "5s/20s")
 };
 #if CONFIG_UI_COLOR
 // RadioVibe's 90s themes first (Vapor Chrome the default), then RadioFoundry's
-static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_PAGER, UI_THEME_DARK,
+static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_CUSTOM, UI_THEME_PAGER, UI_THEME_DARK,
 				   UI_THEME_LIGHT,
 				   UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT };
 static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
 	TRN(SET_VALUE_THEME_DESKTOP95, "Desktop 95"), TRN(SET_VALUE_THEME_XP, "Desktop XP"),
-	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"),
+	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"), TRN(SET_VALUE_THEME_CUSTOM, "Custom"),
 	TRN(SET_VALUE_THEME_PAGER, "Pixel Pager"),
 	TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
 	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)") };
@@ -7041,6 +7041,9 @@ static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN
 #endif
 };
 #endif
+static const int16_t v_knob[] = { 0, 1, 2 };
+static const tr_id_t n_knob[] = { TRN(SET_VALUE_UPDOWN_CHANNEL, "Channel"), TRN(WORD_ZONE, "Zone"),
+	TRN(SET_VALUE_KNOB_SQUELCH, "Squelch") };
 static const int16_t v_updown[] = { 0, 1, 2 };
 static const tr_id_t n_updown[] = { TRN(SET_VALUE_UPDOWN_CHANNEL, "Channel"), TRN(WORD_ZONE, "Zone"),
 	TRN(KEYFN_VALUE_TALK_TARGET, "Talk target") };
@@ -7343,6 +7346,7 @@ static const set_item_t s_keys[] = {
 	NUMBER(TRN(SET_LABEL_LONG_PRESS_TIME, "Long press time"), NULL, UI_SET_LONG_PRESS_MS, 400, 1200, 100, " ms"),
 	NUMBER(TRN(SET_LABEL_KEY_REPEAT, "Key repeat"), NULL, UI_SET_REPEAT_MS, 60, 300, 20, " ms"),
 	LIST(TRN(SET_LABEL_UP_DOWN_ON_HOME, "Up/Down on Home"), NULL, UI_SET_UPDOWN_HOME, v_updown, n_updown),
+	LIST(TRN(SET_LABEL_KNOB_ON_HOME, "Knob on Home"), "channel knob encoder", UI_SET_KNOB_HOME, v_knob, n_knob),
 #if CONFIG_KEY_ASSIGN
 #define KEY_ROWS(r) \
 	LIST(TR_NONE, "button programmable", UI_SET_KEY_FIRST + 2 * (r), v_keyfn_press, n_keyfn_press), \
@@ -7449,12 +7453,19 @@ static bool set_hidden(const set_item_t *s)
 #if CONFIG_KEY_ASSIGN
 	if (s->type != ST_ACTION && s->id >= UI_SET_KEY_FIRST && s->id <= UI_SET_KEY_LAST) {
 		key_labels();
-		// a key this radio doesn't have (side keys, then the keys programmable on Home)
-		return (s->id - UI_SET_KEY_FIRST) / 2 >= board.side_key_count + board.home_key_count;
+		// a key this radio doesn't have (side keys, then the keys programmable on Home), or the press of a home key
+		// the menus need (board.home_keys_hold_only)
+		uint8_t k = (uint8_t)(s->id - UI_SET_KEY_FIRST);
+		if (k / 2u >= board.side_key_count + board.home_key_count)
+			return true;
+		return k / 2u >= board.side_key_count && !(k & 1u) &&
+		       (board.home_keys_hold_only & (1u << (k / 2u - board.side_key_count))) != 0;
 	}
 #endif
 	if (s->type != ST_ACTION && s->id == UI_SET_VOLUME)
 		return !(feats() & UI_FEAT_VOLUME);	// a knob sets the volume on the other radios
+	if (s->type != ST_ACTION && s->id == UI_SET_KNOB_HOME)
+		return !(board.caps & CAP_ENCODER);	// no channel knob
 	if (s->type != ST_ACTION && s->id == UI_SET_KNOB_WHEN_LOCKED)
 		return board_no_key_lock() || !(feats() & UI_FEAT_VOLUME_KNOB);	// only where the MCU reads the knob
 	if (s->type != ST_ACTION && (s->id == UI_SET_AUTO_LOCK_S || s->id == UI_SET_PTT_LOCKED))

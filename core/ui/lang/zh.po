@@ -450,6 +450,11 @@ msgid "Default: "
 msgstr "默认： "
 
 #: core/ui/ui_app.c
+msgctxt "KNOB_TOAST_SQUELCH"
+msgid "Squelch "
+msgstr "静噪 "
+
+#: core/ui/ui_app.c
 msgctxt "DIAL_TOAST_SPEED_DIAL"
 msgid "Speed dial "
 msgstr "缩位拨号 "
@@ -3700,6 +3705,11 @@ msgid "Obsidian"
 msgstr "黑石"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_CUSTOM"
+msgid "Custom"
+msgstr "自定义"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_PAGER"
 msgid "Pixel Pager"
 msgstr "Pixel Pager"
@@ -3868,6 +3878,11 @@ msgstr "紧急呼叫"
 msgctxt "SET_VALUE_UPDOWN_CHANNEL"
 msgid "Channel"
 msgstr "信道"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_KNOB_SQUELCH"
+msgid "Squelch"
+msgstr "静噪"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
@@ -4303,6 +4318,11 @@ msgstr "按键重复"
 msgctxt "SET_LABEL_UP_DOWN_ON_HOME"
 msgid "Up/Down on Home"
 msgstr "主页上下键"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_KNOB_ON_HOME"
+msgid "Knob on Home"
+msgstr "主页旋钮"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_RADIO_NAME"

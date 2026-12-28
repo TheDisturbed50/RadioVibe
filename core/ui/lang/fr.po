@@ -448,6 +448,11 @@ msgid "Default: "
 msgstr "Par défaut : "
 
 #: core/ui/ui_app.c
+msgctxt "KNOB_TOAST_SQUELCH"
+msgid "Squelch "
+msgstr "Squelch "
+
+#: core/ui/ui_app.c
 msgctxt "DIAL_TOAST_SPEED_DIAL"
 msgid "Speed dial "
 msgstr "Appel abrégé "
@@ -3698,6 +3703,11 @@ msgid "Obsidian"
 msgstr "Obsidienne"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_CUSTOM"
+msgid "Custom"
+msgstr "Personnalisé"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_PAGER"
 msgid "Pixel Pager"
 msgstr "Pixel Pager"
@@ -3866,6 +3876,11 @@ msgstr "Urgence"
 msgctxt "SET_VALUE_UPDOWN_CHANNEL"
 msgid "Channel"
 msgstr "Canal"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_KNOB_SQUELCH"
+msgid "Squelch"
+msgstr "Squelch"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
@@ -4301,6 +4316,11 @@ msgstr "Répétition touche"
 msgctxt "SET_LABEL_UP_DOWN_ON_HOME"
 msgid "Up/Down on Home"
 msgstr "Haut/Bas en Accueil"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_KNOB_ON_HOME"
+msgid "Knob on Home"
+msgstr "Bouton à l'accueil"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_RADIO_NAME"

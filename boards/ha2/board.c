@@ -53,8 +53,8 @@ static const band_t bands[] = {
 };
 #endif
 
-// Ailunce's power levels for the HA2 (low, middle, high), driven from the factory calibration (powercal_ha2.c)
-static const char *const power_names[] = { "L", "M", "H" };
+// Ailunce's power levels for the HA2 (low, middle, high, ultra), driven from the factory calibration (powercal_ha2.c)
+static const char *const power_names[] = { "L", "M", "H", "U" };	// U: stock's Ultra High, scaled
 
 #if CONFIG_DMR_EMERGENCY
 #define TK_ACTION	ACT_EMERGENCY
@@ -90,6 +90,10 @@ static const keymap_entry_t keymap[] = {
 
 static const uint8_t side_keys[] = { KEY_SK1, KEY_SK2, KEY_TK };
 static const char *const side_key_names[] = { "SK1", "SK2", "TK" };
+// Keys the menus need, programmable on Home (keyassign.h): the arrows and EXIT press and hold; MENU, * and # their
+// hold only (their press opens the menu, the quick tiles and the context menu)
+static const uint8_t home_keys[] = { KEY_UP, KEY_DOWN, KEY_EXIT, KEY_MENU, KEY_STAR, KEY_HASH };
+static const char *const home_key_names[] = { "Up", "Down", "Exit", "Menu", "*", "#" };
 
 const board_t board = {
 	.name = "HA2",
@@ -103,6 +107,7 @@ const board_t board = {
 	.power_count = sizeof(power_names) / sizeof(power_names[0]),
 	.power_names = power_names,
 	.power_default = 0,
+	.power_cycle_all = true,	// the quick tile steps through all four, Ultra included
 	.display = &ha2_display,
 	.input = &ha2_input,
 	.keymap = keymap,
@@ -110,6 +115,10 @@ const board_t board = {
 	.side_keys = side_keys,
 	.side_key_names = side_key_names,
 	.side_key_count = sizeof(side_keys),
+	.home_keys = home_keys,
+	.home_key_names = home_key_names,
+	.home_key_count = sizeof(home_keys),
+	.home_keys_hold_only = 0x38u,	// Menu, *, #
 	.quick_label = "*",
 	.context_label = "#",
 	.ok_label = "Menu",	// the select key is printed MENU: the hints' "OK" names it

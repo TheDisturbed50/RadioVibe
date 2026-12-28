@@ -5,6 +5,7 @@
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
 import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js";
 import { equal } from "../flasher/bytes.js";
 import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js";
 import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js";
@@ -31,7 +32,7 @@ import { updateFor } from "../flasher/version.js";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
-const TABS = ["radio", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
+const TABS = ["radio", "themes", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
 const TABLE_MAX = { channels: LIMITS.channels, zones: LIMITS.zones, contacts: LIMITS.contacts, rxLists: LIMITS.rxLists, dtmfContacts: LIMITS.dtmfContacts, aprs: LIMITS.aprs };
 
 const S = {
@@ -144,7 +145,7 @@ function refresh() {
 	}
 	tabs.replaceChildren(...shown.map((k) => {
 		const b = h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === k), class: k === "problems" && errors ? "has-errors" : "",
-			onclick: () => show(k) }, t(`editor.tab.${k}`), k in counts && k !== "radio" ? h("span", { class: "ed-count" }, String(counts[k])) : null);
+			onclick: () => show(k) }, t(`editor.tab.${k}`), k in counts && k !== "radio" && k !== "themes" ? h("span", { class: "ed-count" }, String(counts[k])) : null);
 		return b;
 	}));
 	const conn = S.conn ? t("editor.status.connected", { radio: S.conn.radio.name }) : "";
@@ -189,6 +190,7 @@ function renderToolbar(errors) {
 function renderView(p) {
 	const tab = S.tab;
 	if (tab === "radio") return view.replaceChildren(radioTab());
+	if (tab === "themes") return view.replaceChildren(radioTab("themes"));
 	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
 	if (tab === "systems") return view.replaceChildren(systemsTab(api(), features()));
 	if (tab === "problems") return view.replaceChildren(problemsTab(p));
@@ -461,13 +463,13 @@ function loadBootPresets(w, h) {
 			diag.note("boot presets not loaded", String(e?.message || e));
 		}
 		S.bootPresets = out;
-		if (S.tab === "radio") refresh();
+		if (S.tab === "radio" || S.tab === "themes") refresh();
 	})();
 }
 
 // --- Radio tab: the radio-wide settings ---
 
-function radioTab() {
+function radioTab(section = "radio") {
 	const g = S.model.general;
 	// a radio without DMR (views.js dmrHidden): the DMR ID, hang times, data service and call end tone are left out
 	const noDmr = dmrHidden(S.model, features());
@@ -519,7 +521,7 @@ function radioTab() {
 	};
 	// Theme: the radio's themes, and, on a page with a theme of its own, the one of the same look
 	const themeRow = () => {
-		const opts = [4, 5, 7, 8, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
+		const opts = [4, 5, 7, 8, 9, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
 		const pv = pageTheme(), now = g.theme;
 		const page = pv !== null && followingPage() && now === pv;
 		const sel = h("select", { id: "g-theme" }, h("option", { value: "" }, t("editor.general.not_set")),
@@ -550,12 +552,18 @@ function radioTab() {
 	// Call back, TG name / number and Emergency only where the radio runs DMR; Rooms only with YSF
 	const fnShown = (f) => ([8, 12, 19].includes(f) ? has("DMR") : f === 23 ? has("YSF") : true);
 	const keysPart = () => {
-		const names = radio?.side_keys?.length ? radio.side_keys : null;
-		if (!names) return [];
+		// the side keys, then the keys programmable on Home (their functions there only; Monitor and Tone burst need
+		// a key of their own), some on their hold only
+		const side = radio?.side_keys?.length ? radio.side_keys : null;
+		if (!side) return [];
+		const names = [...side, ...(radio.home_keys || [])];
+		const holdOnly = new Set(radio.hold_only_keys || []);
+		const homeOk = (f) => f !== 2 && f !== 18;
 		const keys = g.sideKeys || [];
 		const pick = (k, slot, list) => {
+			if (slot === "press" && holdOnly.has(names[k])) return null;
 			const now = keys[k]?.[slot] ?? 0;
-			const opts = list.filter(fnShown);
+			const opts = list.filter(fnShown).filter((f) => k < side.length || homeOk(f));
 			if (!opts.includes(now)) opts.push(now);
 			const sel = h("select", { id: `g-key-${k}-${slot}` }, ...opts.map((f) => h("option", { value: String(f) }, t(`editor.keyfn.${f}`))));
 			sel.value = String(now);
@@ -566,8 +574,13 @@ function radioTab() {
 			}));
 			return h("div", { class: "form-row" }, h("label", { for: sel.id }, `${names[k]} · ${t(`editor.keys.${slot}`)}`), sel);
 		};
+		// the channel knob on Home (a radio with one: its gallery's knobs)
+		const knob = radio.home_keys?.length ? choice("knobHome", t("editor.keys.knob"),
+			[0, 1, 2].map((v) => [v, t(`editor.keys.knob.${v}`)])) : null;
 		return [h("h3", {}, t("editor.keys.title")), h("p", { class: "small muted" }, t("editor.keys.help")),
-			h("div", { class: "form-grid ed-radio-form keys-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)]))];
+			h("div", { class: "form-grid ed-radio-form keys-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)])),
+			radio.home_keys?.length ? h("p", { class: "small muted" }, t("editor.keys.home_help")) : null,
+			knob ? h("div", { class: "form-grid ed-radio-form" }, knob) : null];
 	};
 	// The boot picture (records.js decodeBootImage): the radio shows it in place of its logo at power-on. Ready-made
 	// pictures (data/boot-presets.json, a distribution's own: none in RadioFoundry's) live here in the editor, not on the
@@ -619,11 +632,6 @@ function radioTab() {
 	const prefs = [
 		h("h3", {}, t("editor.pref.title")),
 		h("p", { class: "small muted" }, t("editor.pref.help")),
-		...prefGroup("editor.pref.g.display",
-			themeRow(),
-			choice("brightness", t("editor.pref.brightness"), range(10, 100, 10, " %")),
-			choice("backlight", t("editor.pref.backlight"), [5, 10, 30, 60, 120, -10, -30, -60, -120, 0].map((v) =>
-				[v, v === 0 ? t("editor.pref.never") : v > 0 ? `${dur(v)} / ${dur(4 * v)}` : `${dur(-v)} / ${t("editor.pref.dim")}`]))),
 		...prefGroup("editor.pref.g.sound",
 			onOff("keyTones", t("editor.pref.keyTones"), null),
 			choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10))),
@@ -631,7 +639,13 @@ function radioTab() {
 			choice("squelch", t("editor.pref.squelch"), range(0, 9)),
 			choice("tot", t("editor.pref.tot"), [0, 30, 60, 120, 180, 300, 600].map((v) => [v, dur(v)])),
 			choice("micGain", t("editor.pref.micGain"), range(0, 10)),
-			onOff("batterySaver", t("editor.pref.batterySaver"), null)),
+			onOff("batterySaver", t("editor.pref.batterySaver"), null),
+			// a radio with an Ultra level (its feature POWER_ULTRA): Not set is the radio's own default
+			features() !== null && has("POWER_ULTRA") ? (() => {
+				const row = choice("ultraPct", t("editor.pref.ultraPct"), range(0, 100, 10, " %"));
+				row.append(h("span", { class: "small muted" }, t("editor.pref.ultraPct_help")));
+				return row;
+			})() : null),
 		...prefGroup("editor.pref.g.power",
 			choice("autoLock", t("editor.pref.autoLock"), [0, 30, 60, 300].map((v) => [v, dur(v)])),
 			choice("autoOff", t("editor.pref.autoOff"), [0, 30, 60, 120].map((v) => [v, v ? `${v} min` : t("editor.pref.off")])),
@@ -699,12 +713,27 @@ function radioTab() {
 						h("thead", {}, h("tr", {}, h("th", {}, t("editor.sig.step_col")), h("th", {}, t("editor.sig.hz")), h("th", {}, t("editor.sig.ms")))),
 						h("tbody", {}, ...half))))));
 	};
+	// The Themes tab: the display settings, the boot text and picture, and the Custom theme (themes.js)
+	const displayPart = () => prefGroup("editor.pref.g.display",
+		themeRow(),
+		choice("brightness", t("editor.pref.brightness"), range(10, 100, 10, " %")),
+		choice("backlight", t("editor.pref.backlight"), [5, 10, 30, 60, 120, -10, -30, -60, -120, 0].map((v) =>
+			[v, v === 0 ? t("editor.pref.never") : v > 0 ? `${dur(v)} / ${dur(4 * v)}` : `${dur(-v)} / ${t("editor.pref.dim")}`])));
+	if (section === "themes") {
+		return h("div", {},
+			h("h3", {}, t("editor.themes.title")), h("p", { class: "small muted" }, t("editor.themes.help")),
+			...displayPart(),
+			...customThemePart(g, radio),
+			h("h3", {}, t("editor.themes.boot_text")),
+			h("div", { class: "form-grid ed-radio-form" },
+				field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),
+				field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText))),
+			...bootPart());
+	}
 	const parts = [
 		h("div", { class: "form-grid ed-radio-form" },
 			dmrOnly(field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF))),
 			field("radioName", t("editor.general.radio_name"), LIMITS.radioName, noDmr ? null : t("editor.general.radio_name_help"), text(LIMITS.radioName)),
-			field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),
-			field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText)),
 			dmrOnly(field("groupHang", t("editor.general.group_hang"), 3, t("editor.general.hang_help"), num(0, 255))),
 			dmrOnly(field("privateHang", t("editor.general.private_hang"), 3, t("editor.general.hang_help"), num(0, 255))),
 			dmrOnly(field("arsServer", t("editor.general.ars_server"), 8, t("editor.general.ars_server_help"), areaKey("arsServer"))),
@@ -716,7 +745,6 @@ function radioTab() {
 			...modeSettingsPart(api(), features())),
 		...prefs,
 		...keysPart(),
-		...bootPart(),
 		h("h3", {}, t("editor.sig.title")),
 		h("p", { class: "small muted" }, t("editor.sig.help")),
 		h("div", { class: "sig-grid" }, ...RECORD_KEYS.map(sigBlock)),
@@ -728,6 +756,66 @@ function radioTab() {
 			h("dt", {}, t("editor.firmware")), h("dd", {}, p?.git || "?")));
 	}
 	return h("div", {}, ...parts);
+}
+
+// --- The Custom theme (themes.js): the radio's theme 9, its colors kept in the codeplug ---
+
+function customThemePart(g, radio) {
+	const [W, H] = String(radio?.gallery || "160x128").split("x").map(Number);
+	const th = g.customTheme;
+	const put = (next) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, customTheme: next }));
+	const head = [h("h3", {}, t("editor.themes.custom")), h("p", { class: "small muted" }, t("editor.themes.custom_help"))];
+	const start = h("select", { id: "ct-start", "aria-label": t("editor.themes.start") },
+		...PRESET_ORDER.map((k) => h("option", { value: k }, t(`editor.themes.preset.${k}`))));
+	start.value = "obsidian";
+	const fromPreset = button(th ? t("editor.themes.restart") : t("editor.themes.create"), () => {
+		if (th && !window.confirm(t("editor.themes.restart_confirm"))) return;
+		put(themeFrom(start.value, th?.name || ""));
+	});
+	const importer = filePicker(t("editor.themes.import"), ".json,application/json", (f) => {
+		try {
+			put(themeFromJson(new TextDecoder().decode(f.data)));
+			say(t("editor.themes.imported"), "info");
+		} catch {
+			say(t("editor.themes.bad_file"), "warn");
+		}
+	});
+	const startRow = h("div", { class: "form-row ct-start" }, h("label", { for: "ct-start" }, t("editor.themes.start")), start, fromPreset, importer);
+	if (!th) return [...head, startRow];
+	const set = (patch) => put({ ...th, ...patch, colors: { ...th.colors, ...(patch.colors || {}) } });
+	const canvas = h("canvas", { width: String(W), height: String(H), class: "boot-preview ct-preview", "aria-label": t("editor.themes.preview") });
+	drawPreview(canvas, th);
+	const name = h("input", { type: "text", id: "ct-name", value: th.name || "", maxlength: "40", spellcheck: "false" });
+	name.addEventListener("change", () => set({ name: name.value.trim() }));
+	const style = h("select", { id: "ct-style" }, ...STYLES.map((s) => h("option", { value: s }, t(`editor.themes.style.${s}`))));
+	style.value = th.style;
+	style.addEventListener("change", () => set({ style: style.value }));
+	const light = h("input", { type: "checkbox", id: "ct-light" });
+	light.checked = th.light;
+	light.addEventListener("change", () => set({ light: light.checked }));
+	const swatch = (f) => {
+		const inp = h("input", { type: "color", id: `ct-${f.id}`, value: from565(to565(th.colors[f.id])) });
+		// live preview while the picker moves; one undo step when it is let go
+		inp.addEventListener("input", () => drawPreview(canvas, { ...th, colors: { ...th.colors, [f.id]: inp.value } }));
+		inp.addEventListener("change", () => set({ colors: { [f.id]: inp.value } }));
+		return h("div", { class: "form-row ct-color" }, h("label", { for: inp.id }, t(`editor.themes.color.${f.id}`)), inp);
+	};
+	const exportBtn = button(t("editor.themes.export"), () => {
+		const file = (th.name || "radiovibe-theme").replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-") || "radiovibe-theme";
+		download(`${file}.json`, new TextEncoder().encode(themeToJson(th)), "application/json");
+	});
+	const remove = button(t("editor.themes.remove"), () => window.confirm(t("editor.themes.remove_confirm")) && put(null), { quiet: true });
+	return [...head,
+		h("div", { class: "boot-row ct-row" }, canvas, h("div", { class: "boot-actions" },
+			h("div", { class: "form-grid ed-radio-form" },
+				h("div", { class: "form-row" }, h("label", { for: "ct-name" }, t("editor.themes.name")), name),
+				h("div", { class: "form-row" }, h("label", { for: "ct-style" }, t("editor.themes.style")), style),
+				h("div", { class: "form-row" }, h("label", { for: "ct-light" }, t("editor.themes.light")), light)),
+			h("p", {}, exportBtn, " ", remove),
+			h("p", { class: "small muted" }, g.theme === 9 ? t("editor.themes.in_use") : t("editor.themes.not_in_use")))),
+		startRow,
+		...GROUPS.map((grp) => [h("h4", { class: "pref-title" }, t(`editor.themes.group.${grp}`)),
+			h("div", { class: "form-grid ed-radio-form ct-colors" }, ...FIELDS.filter((f) => f.group === grp).map(swatch))]).flat()];
 }
 
 // --- Signaling tone roll and preview ---

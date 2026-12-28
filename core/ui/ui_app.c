@@ -1235,6 +1235,29 @@ bool ui_home_key(const input_event_t *ev)
 		// Settings > Keys > Up/Down on Home: the channel (default), the zone, or the talk target (DMR channels). The
 		// arrow keys only: the channel knob always steps the channel, so the two can do different jobs (#25)
 		bool arrows = ev->action != ACT_ENC_STEP;
+		// Settings > Keys > Knob on Home: the channel (the frequency in the VFO), the zone, or the squelch level
+		if (!arrows && ui_st.knob == SETTINGS_KNOB_HOME_ZONE && !view->vfo) {
+			for (int i = steps(ev); i > 0; i--)
+				zone_step(nav_dir(ev));
+			return true;
+		}
+		if (!arrows && ui_st.knob == SETTINGS_KNOB_HOME_SQUELCH) {
+			int sq = view->squelch;
+			for (int i = steps(ev); i > 0; i--) {
+				int next = sq + nav_dir(ev);
+				if (next < 0 || next > 9)
+					break;
+				radio_req_squelch(nav_dir(ev));
+				sq = next;
+			}
+			static char msg[24];
+			sbuf_t b;
+			sb_init(&b, msg, sizeof msg);
+			sb_str(&b, TR(KNOB_TOAST_SQUELCH, "Squelch "));
+			sb_u32(&b, (uint32_t)sq, 1);
+			ui_toast(msg);
+			return true;
+		}
 		if (arrows && !view->vfo && ui_st.updown == 1) {
 			zone_step(nav_dir(ev));
 			return true;
@@ -1701,6 +1724,8 @@ static void quick_activate(int tile)
 		if (board.power_count >= 3u && (mid == 0 || mid >= hi))
 			mid = 1u;
 		uint8_t next = view->power < mid ? mid : view->power < hi ? hi : 0;
+		if (board.power_cycle_all)
+			next = view->power < hi ? (uint8_t)(view->power + 1u) : 0;
 		for (int n = next - view->power; n != 0; n += n > 0 ? -1 : 1)
 			radio_req_power(n > 0 ? 1 : -1);
 		static char msg[16];
@@ -2129,7 +2154,7 @@ void ui_app_init(void)
 					  UI_SET_ALIAS_SHOW, UI_SET_PTT_LOCKED, UI_SET_HEAR_ALL_DEFAULT, UI_SET_MESSAGE_TONE,
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
 					  UI_SET_STRIP, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
-					  UI_SET_KNOB_WHEN_LOCKED,
+					  UI_SET_KNOB_WHEN_LOCKED, UI_SET_KNOB_HOME,
 #if CONFIG_DUAL_WATCH
 					  UI_SET_DUAL_TALK_BACK,
 #endif
@@ -2214,6 +2239,7 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		ui_svc_volume_hold(ui_st.locked && ui_st.knob_lock);
 		break;
 	case UI_SET_UPDOWN_HOME: ui_st.updown = (uint8_t)(v >= 0 && v <= 2 ? v : 0); break;
+	case UI_SET_KNOB_HOME: ui_st.knob = (uint8_t)(v >= 0 && v <= (int32_t)SETTINGS_KNOB_HOME_SQUELCH ? v : 0); break;
 	case UI_SET_LABEL_FIRST: ui_st.label_first = v != 0; break;
 	case UI_SET_LOW_BATTERY: ui_st.low_batt_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15); batt_warned = false; break;
 	case UI_SET_AUTO_OFF_MIN: ui_st.auto_off_min = clamp_u16(v); off_warned = false; break;
@@ -2302,9 +2328,10 @@ void ui_app_key(const input_event_t *ev)
 	// A programmed home key (P1, P2: board.home_keys): its function on Home, its arrow everywhere else. Home is the
 	// bottom of the stack, not while a frequency is typed there
 	input_event_t home_ev;
-	if (ev->action >= ACT_HOME_KEY_1 && ev->action <= ACT_HOME_KEY_4) {
+	if (ev->action >= ACT_HOME_KEY_1 && ev->action <= ACT_HOME_KEY_6) {
 		home_ev = *ev;
-		home_ev.action = ui_svc_home_key(ev->action, ev->gesture, sp == 0 && !ui_st.entry);
+		// locked: the key's own action, so the unlock key (* hold) still unlocks when its hold has a function
+		home_ev.action = ui_svc_home_key(ev->action, ev->gesture, sp == 0 && !ui_st.entry && !ui_st.locked);
 		if (home_ev.action == ACT_NONE)
 			return;
 		ev = &home_ev;

@@ -1567,15 +1567,15 @@ static const flow_t flows_k[] = {
 	// Side keys (Settings > Keys rows 4-9, core/input/keyassign.h; set42 = side key 1 ... set47 = top key hold)
 	{ "K key rows retain their press and hold labels", "", "ok 7 8",
 	  "screen=group shows=SK1 shows=SK1_hold shows=SK2", 3, false },
-	{ "K side key 1: the next choice", "ok 7 8", "down down down ok", "set42=1 shows=Nothing", 4, false },
+	{ "K side key 1: the next choice", "ok 7 8", "down down down down ok", "set42=1 shows=Nothing", 5, false },
 #if CONFIG_FM_TX_TONES
-	{ "K side key 1: tone burst", "ok 7 8 down down down ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
+	{ "K side key 1: tone burst", "ok 7 8 down down down down ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
 	  "set42=18 shows=Tone_burst", 1, false },
 #endif
-	{ "K side key 1: monitor", "ok 7 8 down down down ok", "ok", "set42=2", 1, false },
-	{ "K side key 1 hold while it monitors (DMR)", "ok 7 8", "down down down down ok", "set43=1", 5, false },
-	{ "K side key 1 hold once it doesn't", "ok 7 8 down down down ok down", "ok", "set43=1", 1, false },
-	{ "K side key 2 hold", "ok 7 8", "down down down down down down ok", "set45=1", 7, false },
+	{ "K side key 1: monitor", "ok 7 8 down down down down ok", "ok", "set42=2", 1, false },
+	{ "K side key 1 hold while it monitors (DMR)", "ok 7 8", "down down down down down ok", "set43=1", 6, false },
+	{ "K side key 1 hold once it doesn't", "ok 7 8 down down down down ok down", "ok", "set43=1", 1, false },
+	{ "K side key 2 hold", "ok 7 8", "down down down down down down down ok", "set45=1", 8, false },
 	{ "K top key hold: emergency after scan", "ok 7 8 up ok ok ok ok ok ok ok ok ok", "ok", "set47=8 shows=Emergency", 1,
 	  false },
 	{ "K top key hold: copy to VFO", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=14 shows=Copy_to_VFO", 1,
@@ -1764,7 +1764,7 @@ static const flow_t flows_f[] = {
 	  "writes=1 toast=Saved_channel_3", 1, true },
 #endif
 	// No programmable keys: the Keys group ends at its three general rows (ui.md 3.1)
-	{ "F no key rows without keys", "ok up ok up up up up up ok", "down down down", "focus=Long hides=Key_1", 3, false },
+	{ "F no key rows without keys", "ok up ok up up up up up ok", "down down down down", "focus=Long hides=Key_1", 4, false },
 #if CONFIG_ZONE_EDIT
 	// No CONTEXT: long OK opens a zone's list in Zones and Channel actions in the list (information-architecture 7.5)
 	{ "F 23 move the channel in use down", "", "ok down down down down ok long:ok long:ok down ok",

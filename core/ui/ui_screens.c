@@ -6,6 +6,7 @@
 #include <string.h>
 #include "board.h"
 #include "ui_screens.h"
+#include "codeplug/codeplug_kv.h"
 #include "fmt.h"
 #include "i18n.h"
 #include "ui_svc.h"
@@ -27,13 +28,41 @@ ui_colors_t ui_col;
 static uint8_t ui_theme;	// dark until the settings are read (the boot splash keeps its own colors); then theirs
 _Static_assert(UI_THEME_VAPOR == SETTINGS_THEME_VIBE_BASE && UI_THEME_XP == SETTINGS_THEME_VIBE_BASE +
 	       SETTINGS_VIBE_THEMES && UI_THEME_XP == SETTINGS_THEME_XP && UI_THEME_OBSIDIAN == SETTINGS_THEME_OBSIDIAN &&
-	       UI_THEME_COUNT == UI_THEME_OBSIDIAN + 1,
+	       UI_THEME_CUSTOM == SETTINGS_THEME_CUSTOM && UI_THEME_COUNT == UI_THEME_CUSTOM + 1,
 	       "settings_t.vibe_theme's mapping (core/settings/settings.h)");
+
+enum { DECO_NONE, DECO_BEVEL, DECO_GLOSS };
+static uint8_t ui_deco;
+
+// The Custom theme: the codeplug's record (CODEPLUG_KEY_CUSTOM_THEME, the editor's Themes tab), read each time the
+// theme is set. Its colors in the record's order
+enum {
+	CUSTOM_BG, CUSTOM_FG, CUSTOM_DIM, CUSTOM_LINE, CUSTOM_TX, CUSTOM_RX, CUSTOM_WARN, CUSTOM_IDLE, CUSTOM_PILL_FG,
+	CUSTOM_PILL_DARK_FG, CUSTOM_FOCUS, CUSTOM_FOCUS_FG, CUSTOM_HINT_BG, CUSTOM_PRIV, CUSTOM_CHNUM, CUSTOM_STRIP_BG,
+	CUSTOM_STRIP_WARN, CUSTOM_DECO_HI, CUSTOM_DECO_LO, CUSTOM_DECO_SHINE, CUSTOM_DECO_KEY, CUSTOM_DECO_KEY_SHINE,
+	CUSTOM_DECO_EDGE, CUSTOM_IDLE_FG, CUSTOM_COLORS
+};
+_Static_assert(CUSTOM_COLORS == CODEPLUG_THEME_COLORS, "the record's colors");
+static color_t custom[CUSTOM_COLORS];
+static uint8_t custom_style, custom_flags;
+
+static bool custom_load(void)
+{
+	uint8_t r[CODEPLUG_THEME_LEN];
+	if (ui_svc_custom_theme(r, sizeof r) < (int)CODEPLUG_THEME_LEN || r[0] != 1u)
+		return false;
+	custom_style = r[1] <= DECO_GLOSS ? r[1] : DECO_NONE;
+	custom_flags = r[2];
+	for (uint8_t i = 0; i < CUSTOM_COLORS; i++)
+		custom[i] = (color_t)(r[4 + 2 * i] | (r[5 + 2 * i] << 8));
+	return true;
+}
 
 // A theme with a light background: accent shades don't read as digits on it
 static bool theme_light(void)
 {
-	return ui_theme == UI_THEME_LIGHT || ui_theme == UI_THEME_DESKTOP95 || ui_theme == UI_THEME_XP;
+	return ui_theme == UI_THEME_LIGHT || ui_theme == UI_THEME_DESKTOP95 || ui_theme == UI_THEME_XP ||
+	       (ui_theme == UI_THEME_CUSTOM && (custom_flags & 1u));
 }
 
 static uint8_t ui_accent;	// UI_ACCENT_*
@@ -44,8 +73,6 @@ static bool ui_strip_fill;
 // in, Home's separator an etched groove) and Desktop XP's gloss (a lighter band across the top of the title strip and
 // the hint row, the first hint a green rounded key, the focus a pale pill with a blue edge). A few flat colors each,
 // so a 4 bpp panel's 16-entry palette holds them
-enum { DECO_NONE, DECO_BEVEL, DECO_GLOSS };
-static uint8_t ui_deco;
 static color_t deco_hi, deco_lo, deco_shine, deco_key, deco_key_shine, deco_edge;
 
 // The highlight color over the theme's own (Settings > Display), one shade per color for both the filled status strip
@@ -118,6 +145,11 @@ static void accent_apply(void)
 		ui_col.strip_warn = RGB565(255, 232, 0);
 		ui_col.focus_fg = RGB565(255, 255, 255);	// white on the deep violet selection
 		ui_col.chnum = RGB565(176, 130, 245);
+	} else if (ui_theme == UI_THEME_CUSTOM) {
+		ui_col.strip_bg = custom[CUSTOM_STRIP_BG];
+		ui_col.strip_warn = custom[CUSTOM_STRIP_WARN];
+		ui_col.focus_fg = custom[CUSTOM_FOCUS_FG];
+		ui_col.chnum = custom[CUSTOM_CHNUM];
 	} else if (ui_theme == UI_THEME_PAGER) {
 		ui_col.strip_bg = RGB565(255, 176, 0);		// amber
 		ui_col.strip_warn = RGB565(0, 40, 152);
@@ -149,6 +181,35 @@ void ui_theme_set(uint8_t theme)
 		return;		// ink on paper whatever the theme
 	ui_col.pill_fg = RGB565(255, 255, 255);
 	ui_col.pill_dark_fg = RGB565(0, 0, 0);
+	if (theme == UI_THEME_CUSTOM && !custom_load()) {
+		theme = UI_THEME_OBSIDIAN;	// no record (or not one this firmware reads): Obsidian
+		ui_theme = theme;
+	}
+	if (theme == UI_THEME_CUSTOM) {
+		ui_col.bg = custom[CUSTOM_BG];
+		ui_col.fg = custom[CUSTOM_FG];
+		ui_col.dim = custom[CUSTOM_DIM];
+		ui_col.line = custom[CUSTOM_LINE];
+		ui_col.tx = custom[CUSTOM_TX];
+		ui_col.rx = custom[CUSTOM_RX];
+		ui_col.warn = custom[CUSTOM_WARN];
+		ui_col.idle = custom[CUSTOM_IDLE];
+		ui_col.pill_fg = custom[CUSTOM_PILL_FG];
+		ui_col.pill_dark_fg = custom[CUSTOM_PILL_DARK_FG];
+		ui_col.focus = custom[CUSTOM_FOCUS];
+		ui_col.hint_bg = custom[CUSTOM_HINT_BG];
+		ui_col.priv = custom[CUSTOM_PRIV];
+		ui_deco = custom_style;
+		deco_hi = custom[CUSTOM_DECO_HI];
+		deco_lo = custom[CUSTOM_DECO_LO];
+		deco_shine = custom[CUSTOM_DECO_SHINE];
+		deco_key = custom[CUSTOM_DECO_KEY];
+		deco_key_shine = custom[CUSTOM_DECO_KEY_SHINE];
+		deco_edge = custom[CUSTOM_DECO_EDGE];
+		ui_col.idle_fg = custom[CUSTOM_IDLE_FG];
+		accent_apply();
+		return;
+	}
 	if (theme == UI_THEME_NIGHT) {
 		// Night: the meanings that were hues become brightness and the word (P5): TX and warnings brightest, RX
 		// and privacy one step down, the idle pill dark with a bright word. The highlight is its brightest red too

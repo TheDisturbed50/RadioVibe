@@ -83,6 +83,9 @@ extern const hal_afsk_t ha2_afsk;
 bool ha2_powercal_ok(void);
 uint8_t ha2_powercal_point(uint8_t point, uint8_t level);
 uint8_t ha2_powercal_duty(uint32_t hz, uint8_t level);
+// Level 3: stock's Ultra High, scaled (powercal_ha2.c); the scale in percent, CODEPLUG_KEY_ULTRA_PCT
+#define HA2_POWER_ULTRA	3u
+uint8_t ha2_powercal_ultra_pct(void);
 int ha2_stock_import(void (*progress)(unsigned done, unsigned total));
 bool ha2_boot_busy(void);
 

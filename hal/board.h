@@ -102,6 +102,7 @@ typedef struct {
 	const board_power_band_t *power_bands;
 	uint8_t power_band_count;
 	uint8_t power_default;
+	bool power_cycle_all;	// the Power quick tile steps through every level, not low / default / high
 	// Optional, where a firmware change gave the radio another level count and the channels' saved power bytes would
 	// name other powers now: the count they were saved under, and power_legacy[i], the level now nearest in power to
 	// that count's level i. A settings record of that count (or of 0, from before the count was stored) has the
@@ -128,6 +129,9 @@ typedef struct {
 	const uint8_t *home_keys;
 	const char *const *home_key_names;
 	uint8_t home_key_count;
+	// Home keys whose press stays the key map's (bit i: home_keys[i]; the menus need it, as MENU): only the long
+	// press takes a function
+	uint8_t home_keys_hold_only;
 	// Optional: what the screen hints call the keys that send QUICK and CONTEXT on a radio without * and # keys
 	// ("P1", "P2"; docs/spec/ui.md 1); NULL: "*" and "#"
 	const char *quick_label;

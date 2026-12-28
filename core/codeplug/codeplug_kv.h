@@ -43,6 +43,14 @@
 #define CODEPLUG_KEY_AUTO_OFF	0x0015u		// uint: switch off after this many min without use, 0 never
 #define CODEPLUG_KEY_LOW_BATT	0x0016u		// uint: warn at this battery percent, 0 only the board's low voltage
 #define CODEPLUG_KEY_MIC_GAIN	0x0017u		// uint: 0-10, 5 as the board sets it
+#define CODEPLUG_KEY_ULTRA_PCT	0x0018u		// uint: 0-100, a scaled top power level's place between the level below and the
+						// factory's full drive (a radio's Ultra level); absent: the board's default
+// record: the Custom theme (theme 9): version 1, style (0 flat, 1 bevels, 2 gloss), flags (bit 0: a light background),
+// a reserved byte, then CODEPLUG_THEME_COLORS colors as RGB565, little endian, in the order of ui_screens.c custom_*
+#define CODEPLUG_KEY_CUSTOM_THEME	0x001Au
+#define CODEPLUG_THEME_COLORS	24u
+#define CODEPLUG_THEME_LEN	(4u + 2u * CODEPLUG_THEME_COLORS)
+#define CODEPLUG_KEY_KNOB_HOME	0x0019u		// enum: the channel knob on Home, 0 channel (VFO: frequency), 1 zone, 2 squelch
 
 // Key families (record lists): record n is base + n (docs/spec/channel-modes.md 3). Every range is reserved whole,
 // so a later mode never renumbers

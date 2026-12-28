@@ -17,7 +17,7 @@
 #define KEYASSIGN_MARKER	0x4B02u	// "K", layout 2
 #define KEYASSIGN_MARKER_V1	0x4B01u	// "K", layout 1
 #define KEYASSIGN_ROLES		9	// a slot each after the marker
-#define KEYASSIGN_HOME_KEYS	4	// board.home_keys at most: ACT_HOME_KEY_1 .. 4
+#define KEYASSIGN_HOME_KEYS	6	// board.home_keys at most: ACT_HOME_KEY_1 .. 6
 
 // A role's function. Stored: append only, never renumbered (gotchas 9.11), and below 256 (a byte in layout 2)
 typedef enum {

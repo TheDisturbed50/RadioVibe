@@ -18,10 +18,16 @@
 // drives as they are, but with no calibration (or one that doesn't look like one) it drives every level at the
 // lowest, 32 %, rather than trust a radio-blind table.
 //
+// The fourth level is stock's "Ultra High" (its Power Setting menu: Low, Middle, High, Ultra High). RadioVibe scales it:
+// its drive sits ULTRA_PCT of the way from High's calibrated drive to the factory Ultra drive (codeplug key
+// CODEPLUG_KEY_ULTRA_PCT, default 60 %), so it can be dialled in with a meter. With no Ultra calibration that looks like
+// one (above High, at most 100 %), Ultra is High.
+//
 // Stock also holds FRS channels 8-14 (467.5625-467.7125 MHz, its table 0x080AFCE0) to the low level whatever the
 // channel asks, and so does this.
 #include <string.h>
 #include "ha2.h"
+#include "codeplug/codeplug_kv.h"
 
 #define EE_POWER_CAL	0x1FD7Au	// the calibration area's first block (the factory CPS's image 0x1FD3A)
 #define CAL_POINTS	15u
@@ -42,9 +48,12 @@ static const struct { uint32_t lo_hz, hi_hz; uint8_t first; } bands[] = {
 static const uint32_t frs_low_hz[] = { 467562500u, 467587500u, 467612500u, 467637500u, 467662500u, 467687500u,
 				       467712500u };
 
+#define ULTRA_PCT_DEFAULT	60u
+
 static uint8_t cal[CAL_POINTS][CAL_LEVELS];
 static bool cal_ok;
 static bool cal_read;
+static uint8_t ultra_pct = ULTRA_PCT_DEFAULT;
 
 // A factory block: the header, and every L/M/H drive between 1 and 100 % with M and H no lower than L
 static bool cal_sane(void)
@@ -69,6 +78,14 @@ void ha2_powercal_load(void)
 		return;
 	memcpy(cal, block + 4, sizeof cal);
 	cal_ok = cal_sane();
+	uint8_t v[4] = { 0 };
+	if (codeplug_kv_get(CODEPLUG_KEY_ULTRA_PCT, v, sizeof v) > 0)
+		ultra_pct = v[0] > 100u ? 100u : v[0];
+}
+
+uint8_t ha2_powercal_ultra_pct(void)
+{
+	return ultra_pct;
 }
 
 bool ha2_powercal_ok(void)
@@ -93,7 +110,19 @@ static uint8_t between(uint8_t a, uint8_t b, uint32_t hz, uint8_t level)
 	return (uint8_t)(da + (uint8_t)(off * (uint32_t)(db - da) / span));
 }
 
+static uint8_t level_duty(uint32_t hz, uint8_t level);
+
 uint8_t ha2_powercal_duty(uint32_t hz, uint8_t level)
+{
+	if (level != HA2_POWER_ULTRA)
+		return level_duty(hz, level);
+	uint8_t hi = level_duty(hz, 2u), full = level_duty(hz, HA2_POWER_ULTRA);
+	if (!cal_ok || full <= hi || full > 100u)
+		return hi;		// no Ultra calibration worth the name: High
+	return (uint8_t)(hi + (uint32_t)(full - hi) * ultra_pct / 100u);
+}
+
+static uint8_t level_duty(uint32_t hz, uint8_t level)
 {
 	if (!cal_read)
 		ha2_powercal_load();

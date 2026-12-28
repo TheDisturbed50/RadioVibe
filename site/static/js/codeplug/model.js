@@ -314,7 +314,10 @@ export function validate(m, { bands = null, features = null } = {}) {
 	const err = (table, item, field, code, params = {}) => out.push({ level: "error", table, item, field, code, params });
 	const warn = (table, item, field, code, params = {}) => out.push({ level: "warning", table, item, field, code, params });
 	const g = m.general;
-	if (!g.dmrId) warn("general", null, "dmrId", "no_dmr_id");
+	// a radio without DMR (its features name none, and no channel is DMR) needs no DMR ID
+	const dmrRadio = features === null || features === undefined || String(features).split(",").includes("DMR") ||
+		(m.channels || []).some((r) => r.mode === "dmr");
+	if (!g.dmrId && dmrRadio) warn("general", null, "dmrId", "no_dmr_id");
 	else if (g.dmrId > 0xFFFFFF) err("general", null, "dmrId", "id_range");
 	if (g.radioName.length > LIMITS.radioName) err("general", null, "radioName", "too_long", { max: LIMITS.radioName });
 	// the settings area's keys (codeplug-settings.md 3): null is an absent key

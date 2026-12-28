@@ -182,6 +182,10 @@ BOARD_SCHEMA = {
     # the codeplug editor: the names of the reassignable keys (board_t.side_key_names, in order; their quick-key
     # slots), and whether the radio shows a boot picture from the codeplug (its size is the gallery's)
     "side_keys": _opt(STR_LIST),
+    # the keys the menus need that are programmable on Home (board_t.home_key_names, roles after the side keys), and
+    # those of them whose press stays (board_t.home_keys_hold_only)
+    "home_keys": _opt(STR_LIST),
+    "hold_only_keys": _opt(STR_LIST),
     "boot_image": _opt(bool),
     "docs": _opt({"hardware": _opt(str), "codec": _opt(str), "install": _opt(str), "bringup": _opt(str)}),
     # unconfirmed: a hardware switch (tests/hil/features.toml hardware) that is neither built nor in
@@ -1873,7 +1877,8 @@ def site_view(boards, root=ROOT):
             "summary": d["status"]["summary"], "bands": hw["bands"], "power": hw["power"],
             "cpu": b.cpu, "display": hw["display"], "gallery": hw["gallery"], "knobs": hw.get("knobs", 1), "docs": dict(d.get("docs", {})), "flash": flash,
             "backup": dict(fl["backup"]), "frame": json.loads(json.dumps(d["frame"])), "codeplug": b.codeplug(),
-            "side_keys": list(d.get("side_keys", [])), "boot_image": bool(d.get("boot_image", False)),
+            "side_keys": list(d.get("side_keys", [])), "home_keys": list(d.get("home_keys", [])),
+            "hold_only_keys": list(d.get("hold_only_keys", [])), "boot_image": bool(d.get("boot_image", False)),
             "looks": json.loads(json.dumps(d.get("looks", []))),
             "unsupported": dict(b.unsupported), "not_written": dict(b.not_written),
             "unconfirmed": dict(hw.get("unconfirmed", {})),

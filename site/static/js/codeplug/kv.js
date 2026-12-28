@@ -27,7 +27,7 @@ export const KEYS = [
 	{ name: "batteryTone", key: 0x0005, type: "bool", size: 1, min: 0, max: 1 },
 	{ name: "txDenyTone", key: 0x0006, type: "bool", size: 1, min: 0, max: 1 },
 	// The radio's preferences (RadioVibe; the Radio tab's Preferences): each the value its menu row stores
-	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 8 },
+	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 9 },
 	{ name: "brightness", key: 0x000B, type: "uint", size: 1, min: 10, max: 100 },
 	{ name: "backlight", key: 0x000C, type: "int", size: 2, min: -600, max: 600 },
 	{ name: "keyTones", key: 0x000D, type: "bool", size: 1, min: 0, max: 1 },
@@ -41,6 +41,10 @@ export const KEYS = [
 	{ name: "autoOff", key: 0x0015, type: "uint", size: 2, min: 0, max: 1440 },
 	{ name: "lowBattery", key: 0x0016, type: "uint", size: 1, min: 0, max: 50 },
 	{ name: "micGain", key: 0x0017, type: "uint", size: 1, min: 0, max: 10 },
+	// an Ultra power level (POWER_ULTRA): its place between High and the factory's full drive, in percent
+	{ name: "ultraPct", key: 0x0018, type: "uint", size: 1, min: 0, max: 100 },
+	// the channel knob on Home: 0 channel (the frequency in the VFO), 1 zone, 2 squelch
+	{ name: "knobHome", key: 0x0019, type: "enum", size: 1, min: 0, max: 2 },
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 

@@ -268,7 +268,9 @@ typedef struct {
 	// Local time (appended: an older record reads 0, UTC): its offset from UTC in 15 min steps, -48..+56; the GPS
 	// screen shows the time of a fix in it as well
 	int8_t tz_quarters;
-	uint8_t reserved12[3];
+	// What the channel knob does on Home (appended: an older record reads 0): SETTINGS_KNOB_HOME_*
+	uint8_t knob_home;
+	uint8_t reserved12[2];
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
@@ -280,6 +282,9 @@ typedef struct {
 #define SETTINGS_PAGE_SHIFT	12	// a record's layout field: the page in bits 12-15, the layout in bits 0-11
 // cp_flags: the owner kept another firmware's codeplug as the radio's own ("Use anyway", docs/spec/codeplug-native.md
 // 2); app.c keeps it equal to codeplug_acceptance(), which a codeplug written by a CPS or TFTP drops
+#define SETTINGS_KNOB_HOME_CHANNEL	0u	// knob_home: the channel, the frequency in the VFO (as before)
+#define SETTINGS_KNOB_HOME_ZONE		1u	// the zone (the VFO: still the frequency)
+#define SETTINGS_KNOB_HOME_SQUELCH	2u	// the squelch level
 #define SETTINGS_CP_ACCEPTED		0x01u
 #define SETTINGS_CP_RX_EXT		0x02u	// receive past the band table is on (not about the codeplug: the free bit here)
 #define SETTINGS_T3_STUN		0x80u	// t3_stun: a stun is kept (bits 0-6 say on which system)
@@ -384,6 +389,8 @@ static inline uint8_t settings_theme(const settings_t *s) { return settings_them
 #define SETTINGS_THEME_XP	7u	// its UI value (UI_THEME_XP)
 #define SETTINGS_VIBE_OBSIDIAN	5u	// Obsidian, after Desktop XP the same way
 #define SETTINGS_THEME_OBSIDIAN	8u	// its UI value (UI_THEME_OBSIDIAN)
+#define SETTINGS_VIBE_CUSTOM	6u	// Custom (the codeplug's CODEPLUG_KEY_CUSTOM_THEME), after Obsidian the same way
+#define SETTINGS_THEME_CUSTOM	9u	// its UI value (UI_THEME_CUSTOM)
 // The UI's value (Settings > Display > Theme) of RadioVibe's first theme: the classic four are 0..3, Desktop 95 is
 // 4 (the default, vibe_theme 0), then Desktop 95 and Pixel Pager (UI_THEME_VAPOR in core/ui/ui_screens.h, checked there)
 #define SETTINGS_THEME_VIBE_BASE	4u
