@@ -5,6 +5,7 @@
 // build's (radios.json "settings", tools/settings_keys.py --manifest). A row is
 // {group, name, id, key, type: "toggle"|"list"|"number", min, max, step, unit?, choices?: [[value, name]], value?}
 import { CMD } from "../flasher/link.js";
+import { isMenuKey } from "./kv.js";
 
 const STORE = "radiovibe.settings.v1";
 
@@ -42,7 +43,7 @@ export async function fetchSettings(link) {
 			return pages ? rows : null;
 		}
 		const page = parseSettings(new TextDecoder().decode(bytes));
-		rows.push(...page.rows);
+		rows.push(...page.rows.filter((r) => isMenuKey(r.key)));	// not the rows with fields of their own
 		if (page.more == null || page.more <= from) break;
 		from = page.more;
 	}
@@ -58,7 +59,7 @@ export function keepSettings(rows) {
 export function keptSettings() {
 	try {
 		const v = JSON.parse(localStorage.getItem(STORE) || "null");
-		return Array.isArray(v) ? v : null;
+		return Array.isArray(v) ? v.filter((r) => isMenuKey(r.key)) : null;
 	} catch {
 		return null;
 	}

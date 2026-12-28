@@ -13,7 +13,7 @@ import { decode, encode, empty, remove, validate, newChannel, newContact, number
 import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js";
 import { FastError } from "../codeplug/fastlink.js";
-import { areaForWrite, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js";
 import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js";
 import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js";
 import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js";
@@ -582,7 +582,10 @@ function radioTab(section = "radio") {
 				next[k] = { ...next[k], [slot]: Number(sel.value) };
 				S.model.general = { ...S.model.general, sideKeys: next };
 			}));
-			return h("div", { class: "form-row" }, h("label", { for: sel.id }, `${names[k]} · ${t(`editor.keys.${slot}`)}`), sel);
+			// what Default does on this key (radios.json key_defaults: the build's keymap)
+			const def = radio.key_defaults?.[names[k]]?.[slot];
+			return h("div", { class: "form-row" }, h("label", { for: sel.id }, `${names[k]} · ${t(`editor.keys.${slot}`)}`), sel,
+				def ? h("span", { class: "small muted" }, t("editor.general.default_is", { value: def })) : null);
 		};
 		// the channel knob on Home (a radio with one: its gallery's knobs)
 		const knob = radio.home_keys?.length ? choice("knobHome", t("editor.keys.knob"),
@@ -754,7 +757,8 @@ function radioTab(section = "radio") {
 	// The radio's other Settings rows (menusettings.js, kv.js menu keys), grouped as its menus are: each Default (the
 	// radio keeps its own) or a value. The list comes from the radio, so a row its menus gain or lose follows
 	const menuPart = () => {
-		const rows = settingsRows(S.conn?.settings, radio?.settings);
+		// the radio also lists the rows with fields of their own above (keys below 0x0040): only the others here
+		const rows = settingsRows(S.conn?.settings, radio?.settings).filter((r) => isMenuKey(r.key));
 		if (!rows.length) return [];
 		const mk = g.menuKeys || {};
 		const put = (key, v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general,
@@ -797,11 +801,34 @@ function radioTab(section = "radio") {
 			return h("div", { class: "form-row" }, h("label", { for: id }, r.name), input,
 				note ? h("span", { class: "small muted" }, note) : null);
 		};
+		// Talk permit tone: the radio's Settings > Sound row, its presets of the FM start tone on the speaker (ui_menus.c
+		// tpt_*), kept in the start tone's record (sigBegin); before TPT volume, as on the radio
+		const tptVolKey = (radio?.settings || []).find((b) => b.id === "tpt_volume")?.key;
+		const TPT = { none: [[], []], single: [[750], [60]], triple: [[900, 0, 900, 0, 900], [20, 20, 30, 20, 50]] };
+		const tptRec = (p) => ({ dmr: g.sigBegin?.dmr ?? 0, fm: p === "none" ? 0 : 2,
+			hz: Array.from({ length: SIG_STEPS }, (_, i) => TPT[p][0][i] ?? 0), ms: Array.from({ length: SIG_STEPS }, (_, i) => TPT[p][1][i] ?? 0) });
+		const tptNow = () => {
+			const rec = g.sigBegin;
+			if (rec == null) return "";
+			return Object.keys(TPT).find((p) => { const x = tptRec(p); return x.fm === rec.fm && x.hz.every((v, i) => v === rec.hz[i]) && x.ms.every((v, i) => v === rec.ms[i]); }) || "custom";
+		};
+		const tptRow = () => {
+			const now = tptNow();
+			const sel = h("select", { id: "g-tpt" }, h("option", { value: "" }, t("editor.general.not_set")),
+				...["none", "single", "triple"].map((p) => h("option", { value: p }, t(`editor.tpt.${p}`))),
+				now === "custom" ? h("option", { value: "custom", disabled: "" }, t("editor.tpt.custom")) : null);
+			sel.value = now;
+			sel.addEventListener("change", () => change(t("editor.undo.edit"),
+				() => (S.model.general = { ...S.model.general, sigBegin: sel.value === "" ? null : tptRec(sel.value) })));
+			return h("div", { class: "form-row" }, h("label", { for: "g-tpt" }, t("editor.tpt.label")), sel,
+				h("span", { class: "small muted" }, `${t("editor.general.default_is", { value: t("editor.tpt.none") })} ${t("editor.tpt.help")}`));
+		};
 		const groups = [...new Set(rows.map((r) => r.group))];
 		return [h("h3", {}, t("editor.menu.title")),
 			h("p", { class: "small muted" }, t(S.conn?.settings ? "editor.menu.help_radio" : "editor.menu.help")),
 			...groups.flatMap((gname) => [h("h4", { class: "pref-title" }, gname),
-				h("div", { class: "form-grid ed-radio-form" }, ...rows.filter((r) => r.group === gname).map(row))])];
+				h("div", { class: "form-grid ed-radio-form" }, ...rows.filter((r) => r.group === gname)
+					.flatMap((r) => (tptVolKey != null && r.key === tptVolKey ? [tptRow(), row(r)] : [row(r)])))])];
 	};
 	const parts = [
 		h("div", { class: "form-grid ed-radio-form" },

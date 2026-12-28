@@ -173,6 +173,23 @@ def skin_page(html, mark, current, title, credit):
     return html.replace("</body>", THEME_SWITCH + "\n</body>", 1)
 
 
+# The HA2's keys on Default: SK1 monitors (held), SK2 steps the zone back and its long press switches dual watch, TK
+# cycles the power level (its long press would be voice prompts, not in this build). The Home keys do their own job:
+# Up/Down as Up/Down on Home says (the channel by default), Exit back, Menu opens the menu, * quick settings (held * also
+# unlocks the keys), # the context menu
+KEY_DEFAULTS = {
+    "SK1": {"press": "Monitor", "hold": "Monitor"},
+    "SK2": {"press": "Prev zone", "hold": "Dual watch on/off"},
+    "TK": {"press": "Power level", "hold": "Nothing"},
+    "Up": {"press": "Channel up (Up/Down on Home)", "hold": "Channel up, repeating"},
+    "Down": {"press": "Channel down (Up/Down on Home)", "hold": "Channel down, repeating"},
+    "Exit": {"press": "Back", "hold": "Back"},
+    "Menu": {"press": "Menu", "hold": "Menu"},
+    "*": {"press": "Quick settings", "hold": "Quick settings (unlocks the keys when locked)"},
+    "#": {"press": "Context menu", "hold": "Context menu"},
+}
+
+
 def build_features():
     image = os.path.join(ROOT, "build", RADIO, "rfoundry_%s.bin" % RADIO)
     if not os.path.exists(image):
@@ -208,6 +225,9 @@ def bundle(site, out):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import settings_keys
     radios["radios"][0]["settings"] = settings_keys.manifest(RADIO)
+    # what each assignable key does on Default (boards/ha2/board.c keymap and ui_app.c's handling of its actions),
+    # for the editor's Keys rows: a key's press, then its long press
+    radios["radios"][0]["key_defaults"] = KEY_DEFAULTS
     json.dump(radios, open(p, "w", encoding="utf-8"))
     # the flash data: the loader's entry for the HA2 alone (the firmware page reads f4stub.boards.ha2)
     p = os.path.join(out, "data", "flash-boards.json")
