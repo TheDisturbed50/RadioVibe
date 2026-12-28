@@ -194,10 +194,12 @@ static uint16_t af_written = 0xFFFFu;
 static bool am_on;			// the air band set-up is on (rx_am)
 #define BK_AF_AM	0x6740u		// 0x47 for AM audio, type 7 (stock 0x0803317A, mode 15)
 
+static bool p25cap_busy(void);
+
 static void af_update(void)
 {
-	if (!chip_ok || transmitting) {
-		return;			// tx() mutes it; tx_off() comes back here
+	if (!chip_ok || transmitting || p25cap_busy()) {
+		return;			// tx() mutes it; tx_off() comes back here; the P25 capture holds its own
 	}
 	uint16_t on = am_on ? BK_AF_AM : BK_AF_FM;
 	uint16_t v = audio_open || (afsk_listen && !amp_on) ? on : BK4819_AF_MUTE;
@@ -626,9 +628,12 @@ bool ha2_chip_reg(uint8_t chip, uint8_t page, uint8_t reg, uint32_t *val, bool w
 	return true;
 }
 
+static void p25cap_poll(int16_t rssi_dbm);
+
 static void status(radio_status_t *st)
 {
 	amp_settle();
+	p25cap_poll(bk4819_rssi_dbm(last_rssi_raw));
 	st->unlocked = false;
 	st->carrier = false;
 	if (!chip_ok || rx_hz == 0u) {
@@ -673,8 +678,8 @@ static void status(radio_status_t *st)
 
 static void rx_sleep(bool sleep)
 {
-	if (!chip_ok || transmitting || sleep == rx_asleep) {
-		return;
+	if (!chip_ok || transmitting || sleep == rx_asleep || (sleep && p25cap_busy())) {
+		return;		// the P25 capture keeps the receiver awake
 	}
 	rx_asleep = sleep;
 	if (sleep) {
@@ -1031,6 +1036,81 @@ static void afsk_rx_stop(void)
 	af_update();
 }
 
+// --- The P25 capture experiment (ha2.h ha2_p25cap_t) ---
+// The radio task's status poll drives it: asked (state 1), it takes PA6's ADC stream (refused while APRS receive has
+// it or the radio sends), puts the BK4819 in its digital receive mode (mode 0) and retunes, or leaves FM (mode 1),
+// mutes the speaker, and streams PA6 at 24 kHz into the ring; each poll copies the new samples into data. Full, the
+// stream stops, the chip goes back to FM receive and the speaker to the squelch (state 3)
+ha2_p25cap_t ha2_p25cap;
+static uint16_t p25cap_pos;
+static uint32_t p25cap_last_ms;
+
+static bool p25cap_busy(void)
+{
+	return ha2_p25cap.state == 2u;
+}
+
+static void p25cap_end(void)
+{
+	mcu_adc_stream_stop();
+	if (ha2_p25cap.mode == 0u) {
+		bk4819_set_state(&bk, BK4819_STATE_IDLE);
+		bk4819_dmr_rx_end(&bk);
+		tune();
+	}
+	ha2_p25cap.state = 3u;
+	af_written = 0xFFFFu;
+	af_update();
+}
+
+static void p25cap_poll(int16_t rssi_dbm)
+{
+	ha2_p25cap.magic = HA2_P25CAP_MAGIC;
+	ha2_p25cap.rate = HA2_P25CAP_HZ;
+	ha2_p25cap.len = HA2_P25CAP_LEN;
+	if (ha2_p25cap.state == 1u) {
+		if (!chip_ok || transmitting || afsk_listen || rx_hz == 0u) {
+			ha2_p25cap.state = 4u;
+			return;
+		}
+		ha2_p25cap.hz = rx_hz;
+		ha2_p25cap.rssi_dbm = rssi_dbm;
+		ha2_p25cap.pos = 0;
+		ha2_p25cap.lost = 0;
+		ha2_p25cap.state = 2u;		// af_update leaves the output alone from here
+		amp(false);
+		if (ha2_p25cap.mode == 0u) {
+			bk4819_set_state(&bk, BK4819_STATE_IDLE);
+			bk4819_dmr_rx_enter(&bk);	// 0x47 = 0x6143: the output on, digital
+			tune();
+		} else {
+			wr(BK4819_REG_AF, BK_AF_FM);
+		}
+		mcu_pin_analog(PIN_AFSK_RX);
+		mcu_adc_stream_start(ADC_CH_AFSK_RX, HA2_P25CAP_HZ, afsk_rx_buf, AFSK_RX_LEN);
+		p25cap_pos = 0;
+		p25cap_last_ms = hal_millis();
+		return;
+	}
+	if (ha2_p25cap.state != 2u) {
+		return;
+	}
+	uint32_t now = hal_millis(), gap = now - p25cap_last_ms;
+	p25cap_last_ms = now;
+	uint32_t ring_ms = AFSK_RX_LEN * 1000u / HA2_P25CAP_HZ;
+	if (gap > ring_ms) {
+		ha2_p25cap.lost += (gap - ring_ms) * HA2_P25CAP_HZ / 1000u;
+	}
+	uint16_t wr_pos = mcu_adc_stream_pos(AFSK_RX_LEN) % AFSK_RX_LEN;
+	while (p25cap_pos != wr_pos && ha2_p25cap.pos < HA2_P25CAP_LEN) {
+		ha2_p25cap.data[ha2_p25cap.pos++] = (uint16_t)(afsk_rx_buf[p25cap_pos] & 0xFFFu);
+		p25cap_pos = (uint16_t)((p25cap_pos + 1u) % AFSK_RX_LEN);
+	}
+	if (ha2_p25cap.pos >= HA2_P25CAP_LEN) {
+		p25cap_end();
+	}
+}
+
 const hal_afsk_t ha2_afsk = {
 	.tx_start = afsk_tx_start,
 	.tx_busy = afsk_tx_busy,
@@ -1041,6 +1121,17 @@ const hal_afsk_t ha2_afsk = {
 	.rx_stop = afsk_rx_stop,
 	.rx_stats = afsk_rx_stats,
 };
+#endif
+#if !CONFIG_APRS_AFSK
+static bool p25cap_busy(void)
+{
+	return false;
+}
+
+static void p25cap_poll(int16_t rssi_dbm)
+{
+	(void)rssi_dbm;
+}
 #endif
 
 const hal_radio_t ha2_radio = {

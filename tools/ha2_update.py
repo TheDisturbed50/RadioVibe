@@ -136,6 +136,63 @@ def aprs_capture(port, out, log):
         print("-- APRS capture saved (stopped at %s)" % ("a signal" if st == 1 else "a good frame"))
 
 
+def p25_capture(port, out, log):
+    """Bringup 46 and later: about a second of PA6 at 24 kHz, twice: the BK4819 in its digital receive mode (the flat
+    discriminator a soft modem reads) and in FM audio. Saved as p25_digital.wav and p25_fm.wav (16-bit, 24 kHz) for the
+    P25 decode experiment. Park the radio on a P25 frequency with traffic first"""
+    import struct
+    import wave
+    sys.path.insert(0, os.path.dirname(find("rfoundry_debug.py")))
+    import rfoundry_debug as rd
+    with rd.DebugLink(port) as link:
+        _, lines = link.diag()
+        cap = [ln.split() for ln in lines if ln.startswith("P25 cap ")]
+        if not cap:
+            print("-- P25 capture: this build has none (bringup 46 or later)")
+            return
+        addr = int(cap[0][2], 16)
+        for mode, name in ((0, "p25_digital.wav"), (1, "p25_fm.wav")):
+            link.mem_arm()
+            link.mem_write(addr + 8, mode, 4)
+            link.mem_write(addr + 4, 1, 4)
+            t0 = time.monotonic()
+            st = 1
+            while time.monotonic() - t0 < 6:
+                time.sleep(0.25)
+                st = link.mem_read(addr + 4, 4, 1)[0]
+                if st in (3, 4):
+                    break
+            if st != 3:
+                why = "refused: APRS receive has the input, or the radio was sending" if st == 4 else "no answer"
+                log.write("P25 capture %s: %s (state %d)\n" % (name, why, st))
+                print("-- P25 capture %s: %s" % (name, why))
+                link.mem_arm()
+                link.mem_write(addr + 4, 0, 4)
+                continue
+            magic, _, _, rate, length, pos, lost, hz, rssi = link.mem_read(addr, 4, 9)
+            rssi = rssi - (1 << 32) if rssi >= 1 << 31 else rssi
+            words = []
+            n = (pos + 1) // 2
+            while len(words) < n:
+                words += link.mem_read(addr + 36 + 4 * len(words), 4, min(64, n - len(words)))
+            raw = []
+            for w in words:
+                raw += [w & 0xFFFF, w >> 16]
+            raw = raw[:pos]
+            pcm = b"".join(struct.pack("<h", max(-32768, min(32767, (v - 2048) * 16))) for v in raw)
+            with wave.open(os.path.join(out, name), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(rate)
+                w.writeframes(pcm)
+            lo, hi = (min(raw), max(raw)) if raw else (0, 0)
+            log.write("P25 capture %s: %d samples at %d Hz on %.5f MHz, signal %d dBm, level %d..%d, %d lost\n"
+                      % (name, pos, rate, hz / 1e6, rssi, lo, hi, lost))
+            print("-- P25 capture %s saved (%.5f MHz, %d dBm)" % (name, hz / 1e6, rssi))
+            link.mem_arm()
+            link.mem_write(addr + 4, 0, 4)
+
+
 def squelch_log(port, seconds, out, log):
     """Sample the receiver for `seconds`: the squelch's state and level, the noise it sees, and the BK4819's own noise
     (0x65), glitch count (0x63) and signal strength, as fast as the debug link answers. Writes squelch.csv and a
@@ -191,6 +248,9 @@ def main():
                          "stopped part way, run again)")
     ap.add_argument("--squelch-log", type=int, metavar="SECONDS",
                     help="after the report, log the receiver's noise and squelch this long (a quiet channel)")
+    ap.add_argument("--p25-capture", action="store_true",
+                    help="after the report, record about a second of the receiver's output twice (digital and FM) for "
+                         "the P25 decode experiment: park the radio on a P25 frequency with traffic first")
     ap.add_argument("--out", help="the report folder (default: reports/RadioVibe report DATE TIME in the tools folder)")
     a = ap.parse_args()
     if not a.report_only and not a.image:
@@ -254,6 +314,12 @@ def main():
                 aprs_capture(a.port, out, log)
             except Exception as e:         # the report so far stands
                 log.write("APRS capture failed: %s\n" % e)
+            if a.p25_capture:
+                try:
+                    p25_capture(a.port, out, log)
+                except Exception as e:
+                    log.write("P25 capture failed: %s\n" % e)
+                    print("The P25 capture failed: %s" % e)
             if a.squelch_log:
                 try:
                     squelch_log(a.port, a.squelch_log, out, log)
