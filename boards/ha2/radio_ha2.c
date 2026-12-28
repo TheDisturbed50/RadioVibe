@@ -638,7 +638,9 @@ uint16_t ha2_rf_chip_id(void)
 // as stock's tone path), retuned to mark or space at each symbol by TMR6's interrupt at the baud rate, the phase carried
 // over by the chip. The deviation follows 0x40 (bk4819_tone_deviation), scaled from the level. Receive: the FM audio
 // the stock firmware samples for its own APRS decoder, on PA6 (ADC channel 6; about 0x94E at rest), streamed by the
-// platform's ADC stream (TMR8 trigger, DMA) into a ring the radio task reads
+// platform's ADC stream (the part's ADC1, TMR3 trigger, DMA1 channel 1: stock's own route, its literals at 0x0809F99C
+// and 0x0809F994) into a ring the radio task reads. Until bringup 37 the stream ran on ADC3, which can't reach PA6, so
+// nothing was ever decoded
 #define AFSK_TMR		TIMER_BASE(5)
 #define AFSK_COUNT_HZ		1000000u	// TMR6 counts microseconds
 #define AFSK_TONE_GAIN		0x30u		// the tone generator's level; the deviation is 0x40's
@@ -716,12 +718,17 @@ static void afsk_tx_stop(void)
 
 static uint16_t afsk_rx_buf[AFSK_RX_LEN];
 static uint16_t afsk_rx_pos;
+// The pin's rest level (Q8 of the 12-bit reading), followed slowly: it sits near 0x94E, not mid-scale, and the
+// demodulator wants the tones centred on zero. A time constant of 256 samples (27 ms) is far below 1200 Hz
+#define AFSK_RX_REST	0x94Eu
+static int32_t afsk_rx_dc;
 
 static bool afsk_rx_start(void)
 {
 	mcu_pin_analog(PIN_AFSK_RX);
 	mcu_adc_stream_start(ADC_CH_AFSK_RX, AFSK_RX_HZ, afsk_rx_buf, AFSK_RX_LEN);
 	afsk_rx_pos = 0;
+	afsk_rx_dc = (int32_t)AFSK_RX_REST << 8;
 	return true;
 }
 
@@ -729,7 +736,10 @@ static uint16_t afsk_rx_read(int16_t *buf, uint16_t max)
 {
 	uint16_t wr_pos = mcu_adc_stream_pos(AFSK_RX_LEN) % AFSK_RX_LEN, n = 0;
 	while (n < max && afsk_rx_pos != wr_pos) {
-		buf[n++] = (int16_t)(((int32_t)afsk_rx_buf[afsk_rx_pos] - 2048) * 16);	// 12-bit unsigned to Q15
+		int32_t raw = (int32_t)(afsk_rx_buf[afsk_rx_pos] & 0xFFFu) << 8;
+		afsk_rx_dc += (raw - afsk_rx_dc) >> 8;
+		int32_t v = (raw - afsk_rx_dc) >> 4;	// Q8 to Q15: x16 on the 12-bit swing
+		buf[n++] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
 		afsk_rx_pos = (uint16_t)((afsk_rx_pos + 1u) % AFSK_RX_LEN);
 	}
 	return n;

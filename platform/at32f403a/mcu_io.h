@@ -144,8 +144,8 @@ static inline void mcu_adc_stream_start(uint8_t ch, uint32_t hz, uint16_t *buf, 
 static inline void mcu_adc_stream_stop(void) { at32a_adc_stream_stop(); }
 static inline uint16_t mcu_adc_stream_pos(uint16_t len) { return (uint16_t)(len - at32a_adc_stream_left()); }
 static inline void mcu_adc_stream_ack(void) { at32a_adc_stream_ack(); }
-#define MCU_ADC_STREAM_IRQn	DMA1_Channel3_4_IRQn
-#define MCU_ADC_STREAM_HANDLER	DMA1_Channel3_4_IRQHandler
+#define MCU_ADC_STREAM_IRQn	DMA0_Channel0_IRQn
+#define MCU_ADC_STREAM_HANDLER	DMA0_Channel0_IRQHandler
 
 // --- The output stream: MCU_TIM6's update moves the next item of a circular buffer to a register by DMA, so a
 // sample's output takes no interrupt. Its half and full interrupts are the caller's. Only this platform has it ---

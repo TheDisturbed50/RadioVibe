@@ -193,11 +193,13 @@ static inline uint32_t crm_usbdiv(uint32_t code)
 #define RCU_APB2EN_AFEN		(1u << 0)
 #define RCU_APB2EN_PAEN		(1u << 2)	// PA..PG: bits 2..8
 #define RCU_APB2EN_ADC0EN	(1u << 9)
+#define RCU_APB2EN_ADC1EN	(1u << 10)
 #define RCU_APB2EN_TIMER0EN	(1u << 11)
 #define RCU_APB2EN_TIMER7EN	(1u << 13)
 #define RCU_APB2EN_ADC2EN	(1u << 15)
 #define RCU_APB2EN_USART0EN	(1u << 14)
 #define RCU_APB1EN_TIMER1EN	(1u << 0)	// TIMER1..TIMER6: bits 0..5
+#define RCU_APB1EN_TIMER2EN	(1u << 1)
 #define RCU_APB1EN_TIMER3EN	(1u << 2)
 #define RCU_APB1EN_TIMER4EN	(1u << 3)
 #define RCU_APB1EN_WWDGTEN	(1u << 11)
@@ -371,7 +373,10 @@ typedef struct {
 #define ADC_CTL1_ETSRC_SW	(7u << 17)
 #define ADC_CTL1_SWRCST		(1u << 22)
 #define ADC_CTL1_DMA		(1u << 8)
-// ADC2: the same registers. Its regular trigger 4 is TIMER7's TRGO
+// ADC1 (the part's ADC2) and ADC2 (its ADC3): the same registers. ADC0 and ADC1's regular trigger 4 is TIMER2's
+// (the part's TMR3) TRGO; ADC2's trigger 4 is TIMER7's
+#define ADC1_BASE		0x40012800u
+#define ADC_CTL1_ETSRC_T2_TRGO	(4u << 17)
 #define ADC2_BASE		0x40013C00u
 #define ADC_CTL1_ETSRC_T7_TRGO	(4u << 17)
 

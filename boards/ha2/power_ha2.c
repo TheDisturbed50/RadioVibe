@@ -6,8 +6,9 @@
 // (stock 0x08024328). The stock firmware also adds a factory offset against a nominal 0x9E9 that it keeps in the
 // EEPROM; not read yet, so the reading may be off by a little (PROBE7 read 8.19 V at raw 0xAB3).
 // Charger: its input on PC1 (ADC channel 11), plugged in above 0x992 (stock 0x0800EC9C; PROBE7 read 0xD1B with it,
-// 0x029 without), and its status on PC2, low while charging (stock: charge state 2 when low; PROBE7 saw it high on
-// a nearly full battery).
+// 0x029 without), and its status on PC2: high while charging, low once charged. Stock 0x0800EC9C gives state 1 for
+// high and 2 for low; its caller at 0x080250F8 lights the red light for state 1 and the green for state 2. (The
+// first port read it the other way round and showed Full at 61%.)
 // Backlight: PWM on PA2, the part's TMR2 channel 3, 20 kHz, active high (stock 0x0803EBB0 / 0x0803FB18).
 // The volume knob is the power switch and acts on the audio path itself: the MCU never reads it (PROBE6 saw no pin or
 // ADC change while it turned), so volume() is -1. The status light: led() (PB7 green, PB6 red).
@@ -88,7 +89,7 @@ bool ha2_charger_in(void)
 
 bool ha2_charging(void)
 {
-	return ha2_charger_in() && !mcu_pin_read(PIN_CHARGE_STATUS);
+	return ha2_charger_in() && mcu_pin_read(PIN_CHARGE_STATUS);
 }
 
 bool ha2_mic_plugged(void)
@@ -96,13 +97,13 @@ bool ha2_mic_plugged(void)
 	return !mcu_pin_read(PIN_MIC_DETECT);
 }
 
-// The charger for the core (hal_power_t.charge): plugged in and its status pin low, charging; plugged in and the pin
-// high, charged (PROBE7 saw it high on a nearly full battery)
+// The charger for the core (hal_power_t.charge): plugged in and its status pin high, charging; plugged in and the
+// pin low, charged (the stock lights, above)
 static uint8_t charge(void)
 {
 	if (!ha2_charger_in())
 		return HAL_CHARGE_NONE;
-	return mcu_pin_read(PIN_CHARGE_STATUS) ? HAL_CHARGE_FULL : HAL_CHARGE_CHARGING;
+	return mcu_pin_read(PIN_CHARGE_STATUS) ? HAL_CHARGE_CHARGING : HAL_CHARGE_FULL;
 }
 
 static void latch(bool on)
