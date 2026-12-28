@@ -511,6 +511,7 @@ typedef enum {
 	UI_SET_APRS_HEARD_ALERT,	// Monitor Mode: a tick and the caller for each APRS station heard, unless muted (Tools > APRS)
 	UI_SET_TPT_VOLUME,	// the FM talk permit tone's own volume: -1 as Tone volume, 0-10 (Settings > Sound)
 	UI_SET_SCANLINES,	// scan lines: SETTINGS_SCAN_* (Settings > Display; color panels)
+	UI_SET_APRS_POPUP_S,	// Monitor Mode's packet page: seconds open, 0 a toast only, SETTINGS_APRS_POPUP_UNTIL until Back
 	UI_SET_COUNT
 } ui_setting_t;
 

@@ -942,6 +942,11 @@ msgctxt "HINT_0_9_PICK_BACK"
 msgid "0-9 pick  Back"
 msgstr "0-9 choix  Retour"
 
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "APRS_VALUE_UNTIL_BACK"
+msgid "Until Back"
+msgstr "Jusqu'à Retour"
+
 #: core/ui/ui_aprs.c
 msgctxt "APRS_ROW_SEND_NOW"
 msgid "Send position now"
@@ -1001,6 +1006,16 @@ msgstr "Couper son APRS"
 msgctxt "APRS_LABEL_MONITOR_MODE"
 msgid "Monitor Mode"
 msgstr "Mode veille"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_MONITOR_POPUP"
+msgid "Monitor popup"
+msgstr "Fenêtre moniteur"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TITLE_PACKET_LOG"
+msgid "Packet log"
+msgstr "Journal des paquets"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_NMEA_ON_USB"
@@ -1151,6 +1166,181 @@ msgstr "Audible en mode veille"
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK choisir  Retour"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_POSITION"
+msgid "Position"
+msgstr "Position"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_OBJECT"
+msgid "Object"
+msgstr "Objet"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_ITEM"
+msgid "Item"
+msgstr "Élément"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_STATUS"
+msgid "Status"
+msgstr "Statut"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_THIRD_PARTY"
+msgid "Third party"
+msgstr "Tiers"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_QUERY"
+msgid "Query"
+msgstr "Requête"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_WEATHER"
+msgid "Weather"
+msgstr "Météo"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_TELEMETRY"
+msgid "Telemetry"
+msgstr "Télémétrie"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_OTHER"
+msgid "Other"
+msgstr "Autre"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_BODY_PACKET_GONE"
+msgid "No longer in the log"
+msgstr "N'est plus dans le journal"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_FROM"
+msgid "From: "
+msgstr "De : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_TYPE"
+msgid "Type: "
+msgstr "Type : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_BODY_KILLED"
+msgid " (removed)"
+msgstr " (supprimé)"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_HEARD"
+msgid "Heard: "
+msgstr "Entendu : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_BODY_DIRECT"
+msgid ", direct"
+msgstr ", direct"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_BODY_VIA_DIGI"
+msgid ", via digipeater"
+msgstr ", via digipeater"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_DISTANCE"
+msgid "Distance: "
+msgstr "Distance : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_BEARING"
+msgid "Bearing: "
+msgstr "Relèvement : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_DISTANCE_UNKNOWN"
+msgid "Distance: no position of ours"
+msgstr "Distance : pas de position propre"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_POSITION"
+msgid "Position: "
+msgstr "Position : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_SPEED"
+msgid "Speed: "
+msgstr "Vitesse : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_COURSE"
+msgid "Course: "
+msgstr "Cap : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_ALTITUDE"
+msgid "Altitude: "
+msgstr "Altitude : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_SYMBOL"
+msgid "Symbol: "
+msgstr "Symbole : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_TO"
+msgid "To: "
+msgstr "À : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_ACK"
+msgid "Ack: "
+msgstr "Accusé : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_REJ"
+msgid "Reject: "
+msgstr "Refus : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_MESSAGE"
+msgid "Message: "
+msgstr "Message : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_STATUS"
+msgid "Status: "
+msgstr "Statut : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_COMMENT"
+msgid "Comment: "
+msgstr "Commentaire : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_PATH"
+msgid "Path: "
+msgstr "Chemin : "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_VALUE_NONE_DIRECT"
+msgid "none"
+msgstr "aucun"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_RAW"
+msgid "Raw:"
+msgstr "Brut :"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TITLE_PACKET"
+msgid "Packet"
+msgstr "Paquet"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_ROW_MSG"
+msgid "msg"
+msgstr "msg"
 
 #: core/ui/ui_dual.c core/ui/ui_screens.c
 msgctxt "HOME_CHIP_AIR_BAND_AM"
@@ -4156,6 +4346,11 @@ msgstr "Texte grand"
 msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "Ligne d'aide"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_APRS_POPUP"
+msgid "APRS popup"
+msgstr "Fenêtre APRS"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

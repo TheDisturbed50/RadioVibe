@@ -1272,19 +1272,45 @@ static const flow_t flows[] = {
 	{ "G GPS signal page", "ok 6 2", "3", "shows=9_of_14_in_the_fix", 1, false },
 	{ "G GPS grid page", "ok 6 2", "4", "shows=FN42li", 1, false },
 	{ "G GPS pages wrap", "ok 6 2", "up down", "shows=Status", 2, false },
-	{ "A KISS on USB", "ok 6 8", "up up up up up ok", "aprs_kiss=1", 6, false },
-	// Monitor Mode: the row above SSID
-	{ "A Monitor Mode switches, and back", "ok 6 8", "up up ok ok", "screen=aprs shows=Monitor_Mode", 4, false },
+	{ "A KISS on USB", "ok 6 8", "up up up up up up up ok", "aprs_kiss=1", 8, false },
+	// Monitor Mode: above Monitor popup, Packet log and SSID
+	{ "A Monitor Mode switches, and back", "ok 6 8", "up up up up ok ok", "screen=aprs shows=Monitor_Mode", 6, false },
+	// Monitor popup steps through its times (15 s by default); the packet log lists the last packets, each on its page
+	{ "A Monitor popup shows its default", "ok 6 8", "up up up", "focus=Monitor_popup aprs_popup=15", 3, false },
+	{ "A Monitor popup steps up", "ok 6 8 up up up", "ok", "aprs_popup=20", 1, false },
+	{ "A packet log lists the packets", "ok 6 8", "up up ok", "screen=aprs-log count=3 shows=Q4WABC-15", 3, false },
+	{ "A packet log opens a packet's page", "ok 6 8 up up ok", "ok", "screen=aprs-packet shows=Distance shows=NE",
+	  1, false },
+	{ "A packet page ends with the raw packet", "ok 6 8 up up ok ok", "down down down down down down down down down",
+	  "shows=Raw", 9, false },
+	{ "A packet page shows a message to someone else", "ok 6 8 up up ok down", "ok",
+	  "screen=aprs-packet shows=Q4KLM shows=Meet", 1, false },
+	{ "A packet page shows an object", "ok 6 8 up up ok down down", "ok", "screen=aprs-packet shows=SHELTER1", 1,
+	  false },
+	// Monitor Mode on, at Home: a packet heard opens its page, which closes on its own 15 s after it opened or after the
+	// last key; elsewhere the caller is a toast
+#define MON_ON "ok 6 8 up up up up ok back back back "
+	{ "A Monitor Mode packet opens its page", MON_ON, "aprs:packet", "screen=aprs-packet shows=Q4WABC-15", 1, false },
+	{ "A Monitor Mode page closes after 15 s", MON_ON "aprs:packet", "wait:16000", "screen=home", 1, false },
+	{ "A Monitor Mode page stays open while read", MON_ON "aprs:packet", "wait:10000 down wait:10000",
+	  "screen=aprs-packet", 3, false },
+	{ "A Monitor Mode newer packet takes the page", MON_ON "aprs:packet", "aprs:packet2",
+	  "screen=aprs-packet shows=QJ4XYZ", 1, false },
+	{ "A Monitor Mode packet over a menu is a toast", "ok 6 8 up up up up ok", "aprs:packet", "screen=aprs", 1, false },
+	{ "A Monitor Mode page closes with Back", MON_ON "aprs:packet", "back", "screen=home", 1, false },
+#undef MON_ON
+	{ "A packet page without our position", "aprs:nopos ok 6 8 up up ok", "ok", "shows=Distance hides=Bearing", 1,
+	  false },
 	// SSID: the last row (set once); OK steps up and wraps, a long OK steps back
 	{ "A SSID shows the default", "ok 6 8", "up", "focus=SSID shows=7 aprs_ssid=7", 1, false },
 	{ "A SSID: the next one", "ok 6 8 up", "ok ok", "aprs_ssid=9 shows=9", 2, false },
 	{ "A SSID: long OK steps back", "ok 6 8 up", "long:ok", "aprs_ssid=6", 1, false },
 	{ "A SSID wraps 15 to 0", "ok 6 8 up ok ok ok ok ok ok ok ok", "ok", "aprs_ssid=0", 1, false },
-	{ "A stations heard", "", "ok 6 8 up up up up ok", "screen=aprs-heard count=2", 8, false },
-	{ "A station message survives a newer packet", "ok 6 8 up up up up ok ok aprs:reorder", "ok",
+	{ "A stations heard", "", "ok 6 8 up up up up up up ok", "screen=aprs-heard count=2", 10, false },
+	{ "A station message survives a newer packet", "ok 6 8 up up up up up up ok ok aprs:reorder", "ok",
 	  "screen=compose shows=Q4WABC-15", 1, false },
-	{ "A station opens its Message action", "ok 6 8 up up up up ok", "ok", "screen=aprs-station shows=Message", 1, false },
-	{ "A station Message fills its callsign", "ok 6 8 up up up up ok ok", "ok", "screen=compose shows=Q4WABC-15", 1, false },
+	{ "A station opens its Message action", "ok 6 8 up up up up up up ok", "ok", "screen=aprs-station shows=Message", 1, false },
+	{ "A station Message fills its callsign", "ok 6 8 up up up up up up ok ok", "ok", "screen=compose shows=Q4WABC-15", 1, false },
 	{ "A new APRS message appears independently of DMR format", "", "ok 2", "shows=New_APRS_message", 2, false },
 	{ "A new APRS message opens its composer", "ok 2", "ok", "screen=compose shows=To_callsign", 1, false },
 	{ "A new APRS message needs our callsign", "aprs:nocall ok 2", "", "hides=New_APRS_message", 0, false },
@@ -2207,7 +2233,7 @@ static void heard_checks(void)
 	for (int g = 0; g < sim_geom_count; g++) {
 		for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
 			sim_reset(&sim_geoms[g], SIM_MAP_K);
-			snprintf(buf, sizeof buf, "%sok 6 8 up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 "
+			snprintf(buf, sizeof buf, "%sok 6 8 up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 "
 				 "expect:shows=QJ4XYZ expect:%s=14.5_km_NE", cases[i].setup,
 				 cases[i].range ? "shows" : "hides");
 			if (!sim_run(buf, err, sizeof err)) {
@@ -2219,7 +2245,7 @@ static void heard_checks(void)
 	// Packets without a position since the last one: the row's age is the position's (10 min), not the last
 	// packet's (1 min), so it says how old the range is
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
-	if (!sim_run("wait:600000 ok 6 8 up up up up ok expect:shows=14.5_km_NE expect:shows=10m expect:hides=1m", err,
+	if (!sim_run("wait:600000 ok 6 8 up up up up up up ok expect:shows=14.5_km_NE expect:shows=10m expect:hides=1m", err,
 		     sizeof err)) {
 		printf("FAIL stations heard position age [%s]: %s\n", sim_geoms[0].name, err);
 		fails++;
@@ -2227,7 +2253,7 @@ static void heard_checks(void)
 	// BVA on the row's width: a display too narrow for the call, the range and the age gives up the range, never
 	// the call (96 px: under 20 cells, the call and the range alone are 20)
 	sim_reset(sim_geom_find("96x64m"), SIM_MAP_K);
-	if (!sim_run("ok 6 8 up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 expect:hides=km", err, sizeof err)) {
+	if (!sim_run("ok 6 8 up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 expect:hides=km", err, sizeof err)) {
 		printf("FAIL stations heard narrow [96x64m]: %s\n", err);
 		fails++;
 	}
@@ -2237,33 +2263,33 @@ static void heard_checks(void)
 static void station_checks(void)
 {
 	static const struct { const char *name, *script; } cases[] = {
-		{ "position", "wait:600000 ok 6 8 up up up up ok ok expect:screen=aprs-station expect:count=10 "
+		{ "position", "wait:600000 ok 6 8 up up up up up up ok ok expect:screen=aprs-station expect:count=10 "
 		  "down expect:shows=14.5_km_NE down expect:shows=1m down expect:shows=Direct "
 		  "down expect:shows=10m down expect:shows=19_km/h down expect:shows=40 "
 		  "down expect:shows=/> down expect:shows=On_the_road down expect:focus=Packets expect:shows=3 "
 		  "ok expect:screen=aprs-station" },
-		{ "no local position", "aprs:nopos ok 6 8 up up up up ok ok expect:count=8 down expect:shows=Heard" },
-		{ "no speed", "aprs:nospeed ok 6 8 up up up up ok ok expect:count=7 down down down down expect:shows=/>" },
-		{ "no station position", "ok 6 8 up up up up ok down ok expect:count=5 down down "
+		{ "no local position", "aprs:nopos ok 6 8 up up up up up up ok ok expect:count=8 down expect:shows=Heard" },
+		{ "no speed", "aprs:nospeed ok 6 8 up up up up up up ok ok expect:count=7 down down down down expect:shows=/>" },
+		{ "no station position", "ok 6 8 up up up up up up ok down ok expect:count=5 down down "
 		  "expect:shows=Via_digipeater down expect:shows=At_home down expect:shows=Packets" },
-		{ "speed unknown", "aprs:speedunknown ok 6 8 up up up up ok ok expect:count=8 "
+		{ "speed unknown", "aprs:speedunknown ok 6 8 up up up up up up ok ok expect:count=8 "
 		  "down down down down expect:focus=Course expect:shows=40 expect:hides=Speed" },
-		{ "course unknown", "aprs:courseunknown ok 6 8 up up up up ok ok expect:count=8 "
+		{ "course unknown", "aprs:courseunknown ok 6 8 up up up up up up ok ok expect:count=8 "
 		  "down down down down expect:focus=Speed expect:shows=19_km/h down expect:focus=Symbol" },
-		{ "known zero motion", "aprs:zero ok 6 8 up up up up ok ok expect:count=9 "
+		{ "known zero motion", "aprs:zero ok 6 8 up up up up up up ok ok expect:count=9 "
 		  "down down down down expect:focus=Speed expect:shows=0_km/h down expect:focus=Course expect:shows=0" },
-		{ "equal ages", "wait:600000 aprs:sameage ok 6 8 up up up up ok ok expect:count=9 "
+		{ "equal ages", "wait:600000 aprs:sameage ok 6 8 up up up up up up ok ok expect:count=9 "
 		  "down down expect:focus=Heard expect:shows=1m down expect:focus=Direct down expect:focus=Speed" },
-		{ "position lost while open", "wait:600000 ok 6 8 up up up up ok ok aprs:stationnopos down "
+		{ "position lost while open", "wait:600000 ok 6 8 up up up up up up ok ok aprs:stationnopos down "
 		  "expect:count=6 expect:shows=Q4WABC-15 expect:focus=Heard expect:hides=km "
 		  "down expect:focus=Direct down expect:focus=Symbol" },
-		{ "empty text and symbol", "aprs:emptytext ok 6 8 up up up up ok ok expect:count=7 "
+		{ "empty text and symbol", "aprs:emptytext ok 6 8 up up up up up up ok ok expect:count=7 "
 		  "up expect:focus=Packets up expect:focus=Course" },
-		{ "retained text", "aprs:longtext ok 6 8 up up up up ok ok up up "
+		{ "retained text", "aprs:longtext ok 6 8 up up up up up up ok ok up up "
 		  "expect:focus=12345678901234567890123" },
-		{ "reordered detail", "ok 6 8 up up up up ok ok aprs:reorder down expect:count=9 "
+		{ "reordered detail", "ok 6 8 up up up up up up ok ok aprs:reorder down expect:count=9 "
 		  "expect:shows=Q4WABC-15 expect:shows=14.5_km_NE up ok expect:screen=compose expect:shows=Q4WABC-15" },
-		{ "evicted", "ok 6 8 up up up up ok ok aprs:evict down expect:count=2 expect:shows=No_longer_in_list "
+		{ "evicted", "ok 6 8 up up up up up up ok ok aprs:evict down expect:count=2 expect:shows=No_longer_in_list "
 		  "up ok expect:screen=compose expect:shows=Q4WABC-15" },
 	};
 	char err[300];

@@ -39,6 +39,7 @@ typedef enum {
 	SCR_CP_FOREIGN,			// another firmware's codeplug: what the first edit does with it (ui_svc_codeplug_answer)
 	SCR_APRS_TO,			// destination callsign editor for APRS transmission
 	SCR_APRS_STATION,		// a heard station's actions
+	SCR_APRS_LOG, SCR_APRS_PACKET,	// Tools > APRS > Packet log; a packet's page (arg 1: Monitor Mode's popup)
 	SCR_MESSAGE_TEXT,		// message body editor
 	SCR_MESSAGE_READ,		// a message's whole text, scrolled (the message screen's Full message row)
 	SCR_DATA_SERVICES,		// Settings > Connections > Data services: ARS server, IP gateway (CONFIG_DMR_ARS / _IP_GATEWAY)
@@ -145,6 +146,10 @@ const radio_view_t *ui_view(void);
 ui_frame_t *ui_frame(void);
 uint8_t ui_depth(void);
 void ui_push(uint8_t scr, uint16_t arg);
+// A packet of the APRS log on its page (ui_aprs.c); popup: Monitor Mode's, closing on its own after Settings >
+// Display > APRS popup. ui_aprs_popup_due: that time is up (from the opening or the last key)
+void ui_aprs_show_packet(uint32_t serial, bool popup);
+bool ui_aprs_popup_due(uint32_t now_ms, uint32_t last_key_ms);
 void ui_pop(void);
 #if CONFIG_BACKLIGHT_TEST
 // The backlight tests: hold the light at a percent (0-100) against the dim and off times, or -1 to let it go

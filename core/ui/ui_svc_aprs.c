@@ -134,18 +134,29 @@ bool ui_svc_aprs_mute_set(const char *call, bool on)
 // A packet from a station that isn't muted (not a message to us: that has its own alert)
 static void heard_poll(void)
 {
+	// The packet log's newest packet: a message for us has its own alert; the others, a muted station's aside, go
+	// to Monitor Mode (its tick or its packet page, ui_app.c) with the log's serial
 	static uint32_t seen;
+	static aprs_log_t e;	// the UI task's stack is small
 	aprs_view_t v;
 	aprs_get_view(&v);
-	if (v.heard_serial == seen)
+	if (v.log_serial == seen)
 		return;
-	seen = v.heard_serial;
-	if (v.last_heard_type == APRS_T_MESSAGE || !v.last_heard_call[0] || ui_svc_aprs_muted(v.last_heard_call))
+	seen = v.log_serial;
+	if (!aprs_log_get(0, &e) || e.to_me)
+		return;
+	char call[AX25_CALL_LEN + 4];
+	size_t k = strcspn(e.raw, ">");
+	k = k < sizeof call - 1u ? k : sizeof call - 1u;
+	memcpy(call, e.raw, k);
+	call[k] = '\0';
+	if (!call[0] || ui_svc_aprs_muted(call))
 		return;
 	ui_event_t ev;
 	memset(&ev, 0, sizeof ev);
 	ev.kind = UI_EV_APRS_HEARD;
-	strncpy(ev.name, v.last_heard_call, sizeof ev.name - 1);
+	ev.id = e.serial;
+	strncpy(ev.name, call, sizeof ev.name - 1);
 	ui_notify(&ev);
 }
 
@@ -188,6 +199,77 @@ bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out)
 bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out)
 {
 	return aprs_station_find(call, out);
+}
+
+uint8_t ui_svc_aprs_log_count(void)
+{
+	return aprs_log_count();
+}
+
+// The frame, its parse and the log entry are static: the UI task's stack is small, and only the UI calls this
+bool ui_svc_aprs_log(uint8_t i, uint32_t serial, ui_aprs_packet_t *out)
+{
+	static aprs_log_t e;
+	static ax25_frame_t f;
+	static aprs_parsed_t p;
+	if (!(serial != 0 ? aprs_log_find(serial, &e) : aprs_log_get(i, &e)))
+		return false;
+	memset(out, 0, sizeof *out);
+	out->serial = e.serial;
+	out->ms = e.ms;
+	out->direct = e.direct;
+	out->to_me = e.to_me;
+	memcpy(out->raw, e.raw, sizeof out->raw);
+	out->course = APRS_COURSE_NONE;
+	out->speed_kn = APRS_SPEED_NONE;
+	out->alt_m = APRS_ALT_NONE;
+	size_t n = strlen(e.raw);
+	const char *gt = memchr(e.raw, '>', n), *colon = memchr(e.raw, ':', n);
+	if (gt != NULL) {
+		size_t k = (size_t)(gt - e.raw) < sizeof out->call - 1u ? (size_t)(gt - e.raw) : sizeof out->call - 1u;
+		memcpy(out->call, e.raw, k);
+	}
+	if (gt != NULL && colon != NULL && colon > gt) {
+		const char *comma = memchr(gt, ',', (size_t)(colon - gt));
+		if (comma != NULL) {
+			size_t k = (size_t)(colon - comma - 1);
+			k = k < sizeof out->path - 1u ? k : sizeof out->path - 1u;
+			memcpy(out->path, comma + 1, k);
+		}
+	}
+	out->type = APRS_T_UNKNOWN;
+	if (!ax25_from_tnc2(e.raw, n, &f) || !aprs_parse(&f.dst, f.info, f.info_len, &p))
+		return true;	// the call, the path and the raw text are still worth a look
+	out->type = p.type;
+	out->killed = p.killed;
+	memcpy(out->name, p.name, sizeof out->name - 1u);
+	memcpy(out->addressee, p.addressee, sizeof out->addressee - 1u);
+	memcpy(out->msgno, p.msgno, sizeof out->msgno - 1u);
+	out->ack = p.ack;
+	out->rej = p.rej;
+	if (p.text != NULL) {
+		size_t k = p.text_len < sizeof out->text - 1u ? p.text_len : sizeof out->text - 1u;
+		memcpy(out->text, p.text, k);
+	}
+	if (p.has_pos) {
+		out->has_pos = true;
+		out->lat = p.pos.lat;
+		out->lon = p.pos.lon;
+		out->alt_m = p.pos.alt_m;
+		out->course = p.pos.course;
+		out->speed_kn = p.pos.speed_kn;
+		out->sym_table = p.pos.sym_table;
+		out->sym_code = p.pos.sym_code;
+		int32_t lat, lon;
+		uint32_t err_m;
+		bool dmr_gps;
+		if (position_now(&lat, &lon, &err_m, &dmr_gps, hal_millis())) {
+			out->range_ok = true;
+			out->range_m = aprs_distance_m(lat, lon, p.pos.lat, p.pos.lon);
+			out->bearing = aprs_bearing_deg(lat, lon, p.pos.lat, p.pos.lon);
+		}
+	}
+	return true;
 }
 
 bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg)

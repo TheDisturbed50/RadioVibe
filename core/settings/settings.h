@@ -271,6 +271,7 @@ typedef struct {
 	// What the channel knob does on Home (appended: an older record reads 0): SETTINGS_KNOB_HOME_*
 	uint8_t knob_home;
 	// APRS alerts (appended: an older record reads 0): bit 0, a beacon alert for every station heard that isn't muted
+	// (Monitor Mode); bits 1..4, how long its packet page stays open (SETTINGS_APRS_POPUP_*)
 	uint8_t aprs_alerts;
 	// The FM talk permit tone's own volume (was reserved12: an older record reads 0, as Tone volume): 0 as the other
 	// tones, n the level n - 1 (0-10) of Tone volume's scale
@@ -286,6 +287,12 @@ typedef struct {
 #define SETTINGS_PAGE_SHIFT	12	// a record's layout field: the page in bits 12-15, the layout in bits 0-11
 // cp_flags: the owner kept another firmware's codeplug as the radio's own ("Use anyway", docs/spec/codeplug-native.md
 // 2); app.c keeps it equal to codeplug_acceptance(), which a codeplug written by a CPS or TFTP drops
+// settings_t.aprs_alerts bits 1..4: 0 the default (15 s), else 1 + the index in SETTINGS_APRS_POPUP_TIMES
+#define SETTINGS_APRS_POPUP_SHIFT	1
+#define SETTINGS_APRS_POPUP_MASK	0x1Eu
+#define SETTINGS_APRS_POPUP_DEFAULT	15u
+#define SETTINGS_APRS_POPUP_UNTIL	999u	// open until Back
+#define SETTINGS_APRS_POPUP_TIMES	{ 0u, 5u, 10u, 15u, 20u, 30u, 60u, SETTINGS_APRS_POPUP_UNTIL }	// 0: a toast only
 #define SETTINGS_KNOB_HOME_CHANNEL	0u	// knob_home: the channel, the frequency in the VFO (as before)
 #define SETTINGS_KNOB_HOME_ZONE		1u	// the zone (the VFO: still the frequency)
 #define SETTINGS_KNOB_HOME_SQUELCH	2u	// the squelch level

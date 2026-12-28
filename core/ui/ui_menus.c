@@ -58,6 +58,7 @@
 
 extern const ui_scr_def_t ui_find_screen;
 extern const ui_scr_def_t ui_aprs_screen, ui_aprs_heard_screen, ui_aprs_station_screen;	// ui_aprs.c
+extern const ui_scr_def_t ui_aprs_log_screen, ui_aprs_packet_screen;
 #if CONFIG_POSITION
 extern const ui_scr_def_t ui_fixed_pos_screen;	// ui_position.c
 #endif
@@ -7119,6 +7120,13 @@ static const tr_id_t n_ptype[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_KEY_TYPE
 	TRN(SET_VALUE_KEY_TYPE_16_BIT, TEXT_ALT_OPEN "16-bit (0-65535)" TEXT_ALT_NEXT "16-bit" TEXT_ALT_CLOSE) };
 #endif
 
+#if CONFIG_APRS_RX
+// Monitor Mode's packet page: how long it stays open (Off: the tick and a toast only)
+static const int16_t v_popup[] = { 0, 5, 10, 15, 20, 30, 60, SETTINGS_APRS_POPUP_UNTIL };
+static const tr_id_t n_popup[] = { TRN(VALUE_OFF, "Off"), TRX(VALUE_5_S, "5 s"), TRX(VALUE_10_S, "10 s"),
+	TRX(VALUE_15_S, "15 s"), TRX(VALUE_20_S, "20 s"), TRX(VALUE_30_S, "30 s"), TRX(VALUE_60_S, "60 s"),
+	TRN(APRS_VALUE_UNTIL_BACK, "Until Back") };
+#endif
 #if CONFIG_UI_COLOR
 // Scan lines (SETTINGS_SCAN_*): Auto is the theme's own (Terminal's background, none elsewhere)
 static const int16_t v_scan[] = { 0, 1, 2, 3 };
@@ -7215,6 +7223,10 @@ static const set_item_t s_display[] = {
 #if CONFIG_DMR
 	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
+#endif
+#if CONFIG_APRS_RX	// Monitor Mode's packet page (Tools > APRS > Monitor popup sets it too)
+	LIST(TRN(SET_LABEL_APRS_POPUP, "APRS popup"), "monitor packet page beacon decode", UI_SET_APRS_POPUP_S, v_popup,
+		n_popup),
 #endif
 	// Last, so the rows above keep their places; its search words are "language" in other languages, for a user who
 	// can't read the English
@@ -8840,7 +8852,8 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #endif
 	[SCR_DIAG] = &diag_screen, [SCR_EMERGENCY] = &emergency_screen, [SCR_SCAN] = &scan_screen,
 	[SCR_ROAM] = &roam_screen, [SCR_APRS] = &ui_aprs_screen, [SCR_APRS_HEARD] = &ui_aprs_heard_screen,
-	[SCR_APRS_STATION] = &ui_aprs_station_screen,
+	[SCR_APRS_STATION] = &ui_aprs_station_screen, [SCR_APRS_LOG] = &ui_aprs_log_screen,
+	[SCR_APRS_PACKET] = &ui_aprs_packet_screen,
 	[SCR_ABOUT] = &about_screen,
 #if CONFIG_POSITION
 	[SCR_FIXED_POS] = &ui_fixed_pos_screen,

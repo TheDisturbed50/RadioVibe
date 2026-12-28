@@ -356,6 +356,11 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return SETTINGS_FIELD(knob_home) <= SETTINGS_KNOB_HOME_SQUELCH ? SETTINGS_FIELD(knob_home) : 0;
 	case UI_SET_APRS_HEARD_ALERT:
 		return SETTINGS_FIELD(aprs_alerts) & 1u;
+	case UI_SET_APRS_POPUP_S: {
+		static const uint16_t times[] = SETTINGS_APRS_POPUP_TIMES;
+		uint8_t code = (SETTINGS_FIELD(aprs_alerts) & SETTINGS_APRS_POPUP_MASK) >> SETTINGS_APRS_POPUP_SHIFT;
+		return code == 0u || code > sizeof times / sizeof times[0] ? SETTINGS_APRS_POPUP_DEFAULT : times[code - 1u];
+	}
 	case UI_SET_LABEL_FIRST:
 		return (SETTINGS_FIELD(updown_home) & SETTINGS_HOME_LABEL_FIRST) != 0;
 	case UI_SET_LOW_BATTERY:
@@ -542,6 +547,20 @@ static bool setting_set(uint8_t id, int32_t value)
 		st->aprs_alerts = (uint8_t)((st->aprs_alerts & ~1u) | (value != 0));
 		settings_end(hal_millis());
 		return true;
+	case UI_SET_APRS_POPUP_S: {
+		static const uint16_t times[] = SETTINGS_APRS_POPUP_TIMES;
+		uint8_t best = 0;	// the nearest time offered
+		for (uint8_t i = 1; i < sizeof times / sizeof times[0]; i++) {
+			int32_t d = value - (int32_t)times[i], db = value - (int32_t)times[best];
+			if ((d < 0 ? -d : d) < (db < 0 ? -db : db))
+				best = i;
+		}
+		st = settings_begin();
+		st->aprs_alerts = (uint8_t)((st->aprs_alerts & ~SETTINGS_APRS_POPUP_MASK) |
+					    ((best + 1u) << SETTINGS_APRS_POPUP_SHIFT));
+		settings_end(hal_millis());
+		return true;
+	}
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
 	case UI_SET_STRIP:

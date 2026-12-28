@@ -944,6 +944,11 @@ msgctxt "HINT_0_9_PICK_BACK"
 msgid "0-9 pick  Back"
 msgstr "0-9 选  返回"
 
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "APRS_VALUE_UNTIL_BACK"
+msgid "Until Back"
+msgstr "直到返回"
+
 #: core/ui/ui_aprs.c
 msgctxt "APRS_ROW_SEND_NOW"
 msgid "Send position now"
@@ -1003,6 +1008,16 @@ msgstr "APRS静音"
 msgctxt "APRS_LABEL_MONITOR_MODE"
 msgid "Monitor Mode"
 msgstr "监听模式"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_MONITOR_POPUP"
+msgid "Monitor popup"
+msgstr "Monitor popup"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TITLE_PACKET_LOG"
+msgid "Packet log"
+msgstr "数据包记录"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_NMEA_ON_USB"
@@ -1153,6 +1168,181 @@ msgstr "已在监听中恢复"
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK 选  返回"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_POSITION"
+msgid "Position"
+msgstr "位置"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_OBJECT"
+msgid "Object"
+msgstr "对象"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_ITEM"
+msgid "Item"
+msgstr "项目"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_STATUS"
+msgid "Status"
+msgstr "状态"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_THIRD_PARTY"
+msgid "Third party"
+msgstr "第三方"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_QUERY"
+msgid "Query"
+msgstr "查询"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_WEATHER"
+msgid "Weather"
+msgstr "Weather"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_TELEMETRY"
+msgid "Telemetry"
+msgstr "Telemetry"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TYPE_OTHER"
+msgid "Other"
+msgstr "其他"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_BODY_PACKET_GONE"
+msgid "No longer in the log"
+msgstr "已不在记录中"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_FROM"
+msgid "From: "
+msgstr "来自: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_TYPE"
+msgid "Type: "
+msgstr "类型: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_BODY_KILLED"
+msgid " (removed)"
+msgstr " (已删除)"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_HEARD"
+msgid "Heard: "
+msgstr "收到: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_BODY_DIRECT"
+msgid ", direct"
+msgstr ", 直接"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_BODY_VIA_DIGI"
+msgid ", via digipeater"
+msgstr ", 经中继"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_DISTANCE"
+msgid "Distance: "
+msgstr "距离: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_BEARING"
+msgid "Bearing: "
+msgstr "方位: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_DISTANCE_UNKNOWN"
+msgid "Distance: no position of ours"
+msgstr "距离: 无本机位置"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_POSITION"
+msgid "Position: "
+msgstr "位置: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_SPEED"
+msgid "Speed: "
+msgstr "速度: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_COURSE"
+msgid "Course: "
+msgstr "Course: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_ALTITUDE"
+msgid "Altitude: "
+msgstr "高度: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_SYMBOL"
+msgid "Symbol: "
+msgstr "Symbol: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_TO"
+msgid "To: "
+msgstr "发往: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_ACK"
+msgid "Ack: "
+msgstr "确认: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_REJ"
+msgid "Reject: "
+msgstr "拒绝: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_MESSAGE"
+msgid "Message: "
+msgstr "消息: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_STATUS"
+msgid "Status: "
+msgstr "状态: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_COMMENT"
+msgid "Comment: "
+msgstr "备注: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_PATH"
+msgid "Path: "
+msgstr "路径: "
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_VALUE_NONE_DIRECT"
+msgid "none"
+msgstr "无"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LINE_RAW"
+msgid "Raw:"
+msgstr "原始:"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_TITLE_PACKET"
+msgid "Packet"
+msgstr "数据包"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_ROW_MSG"
+msgid "msg"
+msgstr "消息"
 
 #: core/ui/ui_dual.c core/ui/ui_screens.c
 msgctxt "HOME_CHIP_AIR_BAND_AM"
@@ -4158,6 +4348,11 @@ msgstr "大字体"
 msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "提示行"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_APRS_POPUP"
+msgid "APRS popup"
+msgstr "APRS popup"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

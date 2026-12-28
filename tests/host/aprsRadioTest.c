@@ -1464,6 +1464,39 @@ static void test_station_lookup(void)
 // The range Stations heard shows (ui_svc_aprs_range): from our position as position_now gives it, to the
 // station's. EP: our position none / fixed / GPS (GPS wins in Auto) x the station's none / valid. BVA: the same
 // spot is 0 m; 10 minutes of latitude due north is 18.5 km at bearing 0
+// The packet log (Monitor Mode's popup and Tools > APRS > Packet log): every packet heard, newest first, kept as heard
+// with its decode on demand: its sender, kind, position with the range and bearing from ours, its text, path and raw
+// line; a message for us is marked; it keeps the last APRS_LOG, and a serial finds one while newer ones come in
+static void test_packet_log(void)
+{
+	static ui_aprs_packet_t p;
+	reset();
+	aprs_set_test_call("Q1TST");
+	CHECK(ui_svc_aprs_log_count() == 0 && !ui_svc_aprs_log(0, 0, &p));
+	configure(0, false);	// our fixed position
+	rx_line("Q1ABC-9>APZTST,Q1DIG*,WIDE2-1:=4913.50N/07201.75W>North");
+	CHECK(ui_svc_aprs_log_count() == 1);
+	CHECK(ui_svc_aprs_log(0, 0, &p));
+	CHECK(strcmp(p.call, "Q1ABC-9") == 0 && p.type == APRS_T_POSITION && p.has_pos && !p.to_me);
+	CHECK(p.range_ok && p.range_m > 18450 && p.range_m < 18600 && p.bearing == 0);
+	CHECK(strcmp(p.text, "North") == 0 && strcmp(p.path, "Q1DIG*,WIDE2-1") == 0 && !p.direct);
+	CHECK(strstr(p.raw, "Q1ABC-9>APZTST,Q1DIG*,WIDE2-1:=4913.50N") == p.raw);
+	CHECK(p.sym_table == '/' && p.sym_code == '>');
+	uint32_t first = p.serial;
+	rx_line("Q1XYZ>APZTST::Q1OTHER  :Hello there{7");
+	rx_line("Q1XYZ>APZTST::Q1TST-7  :For you{8");
+	CHECK(ui_svc_aprs_log_count() == 3);
+	CHECK(ui_svc_aprs_log(0, 0, &p) && p.to_me && p.type == APRS_T_MESSAGE);
+	CHECK(ui_svc_aprs_log(1, 0, &p) && !p.to_me && strcmp(p.addressee, "Q1OTHER") == 0 &&
+	      strcmp(p.text, "Hello there") == 0 && strcmp(p.msgno, "7") == 0 && !p.has_pos);
+	CHECK(ui_svc_aprs_log(9, first, &p) && strcmp(p.call, "Q1ABC-9") == 0);	// by serial, the index ignored
+	for (int i = 0; i < APRS_LOG; i++)
+		rx_line("Q1ABC-7>APZTST:>Status only");
+	CHECK(ui_svc_aprs_log_count() == APRS_LOG);
+	CHECK(!ui_svc_aprs_log(0, first, &p));	// gone from the log
+	CHECK(ui_svc_aprs_log(0, 0, &p) && p.type == APRS_T_STATUS && strcmp(p.text, "Status only") == 0 && p.direct);
+}
+
 static void test_station_range(void)
 {
 	aprs_station_t far, here, nopos;
@@ -2673,6 +2706,7 @@ int main(void)
 	test_rx_endless();
 	test_station_lookup();
 	test_station_range();
+	test_packet_log();
 #endif
 	printf("# aprsRadioTest: %d checks, %s\n", checks, failures ? "FAILED" : "PASSED");
 	return failures ? 1 : 0;

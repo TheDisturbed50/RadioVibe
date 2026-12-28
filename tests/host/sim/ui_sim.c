@@ -546,6 +546,8 @@ static void aprs_sim_reset(void)
 	aprs_sim.cfg.ssid = 7;
 	aprs_sim.cfg.path = APRS_PATH_WIDE1_WIDE2;
 	aprs_sim.cfg.level = 50;
+	ui_svc_setting_set(UI_SET_APRS_POPUP_S, 15);	// the firmware's defaults: each test starts from them
+	ui_svc_setting_set(UI_SET_APRS_HEARD_ALERT, 0);
 }
 bool ui_svc_aprs_view(aprs_view_t *v)
 {
@@ -616,6 +618,63 @@ bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg)
 		return false;
 	*m = 14461;
 	*deg = 40;
+	return true;
+}
+// The packet log: a moving station's position (14.5 km NE), a message for someone else, an object, newest first;
+// serials 3, 2, 1 (the sim has no parser: the decoded fields, as ui_svc_aprs_log would give them)
+uint8_t ui_svc_aprs_log_count(void) { return aprs_sim.off || aprs_sim.evicted ? 0 : 3; }
+bool ui_svc_aprs_log(uint8_t i, uint32_t serial, ui_aprs_packet_t *out)
+{
+	if (aprs_sim.off || aprs_sim.evicted)
+		return false;
+	if (serial != 0)
+		i = serial >= 1u && serial <= 3u ? (uint8_t)(3u - serial) : 3u;
+	if (i >= 3)
+		return false;
+	memset(out, 0, sizeof *out);
+	out->serial = 3u - i;
+	out->ms = now_ms > 20000u * (i + 1u) ? now_ms - 20000u * (i + 1u) : 0;
+	out->course = 0xFFFFu;
+	out->speed_kn = 0xFFFFu;
+	out->alt_m = INT32_MIN;
+	switch (i) {
+	case 0:
+		strcpy(out->call, "Q4WABC-15");
+		out->type = APRS_T_POSITION;
+		out->direct = true;
+		out->has_pos = true;
+		out->lat = 338000000;
+		out->lon = -840000000;
+		out->speed_kn = 10;
+		out->course = 40;
+		out->alt_m = 312;
+		out->sym_table = '/';
+		out->sym_code = '>';
+		out->range_ok = !aprs_sim.no_pos;
+		out->range_m = 14461;
+		out->bearing = 40;
+		strcpy(out->text, "On the road");
+		strcpy(out->path, "WIDE1-1,WIDE2-1");
+		strcpy(out->raw, "Q4WABC-15>APRS,WIDE1-1,WIDE2-1:!3348.00N/08400.00W>040/010/A=001024On the road");
+		break;
+	case 1:
+		strcpy(out->call, "QJ4XYZ");
+		out->type = APRS_T_MESSAGE;
+		strcpy(out->addressee, "Q4KLM");
+		strcpy(out->msgno, "12");
+		strcpy(out->text, "Meet at the repeater site at 5, bring the spare antenna");
+		strcpy(out->path, "Q1DIGI*,WIDE2-1");
+		strcpy(out->raw, "QJ4XYZ>APRS,Q1DIGI*,WIDE2-1::Q4KLM    :Meet at the repeater site at 5, bring the spare antenna{12");
+		break;
+	default:
+		strcpy(out->call, "Q2EOC");
+		out->type = APRS_T_OBJECT;
+		strcpy(out->name, "SHELTER1");
+		out->direct = true;
+		strcpy(out->text, "Open 24 h");
+		strcpy(out->raw, "Q2EOC>APRS:;SHELTER1 *092345z3349.00N/08401.00Wh Open 24 h");
+		break;
+	}
 	return true;
 }
 uint8_t ui_svc_aprs_msg_count(void) { return aprs_sim.message ? 1 : 0; }
@@ -757,7 +816,9 @@ bool ui_svc_codeplug_answer(uint8_t answer)
 
 // The settings past the stub's RAM table (UI_SET_RAM_COUNT): the firmware keeps them in the codeplug
 // (ui_svc_storage.c); here they are plain values
-static int32_t sim_late[UI_SET_COUNT - UI_SET_RAM_COUNT];
+static int32_t sim_late[UI_SET_COUNT - UI_SET_RAM_COUNT] = {
+	[UI_SET_APRS_POPUP_S - UI_SET_RAM_COUNT] = 15,	// the firmware's default (SETTINGS_APRS_POPUP_DEFAULT)
+};
 
 int32_t ui_svc_setting_get(uint8_t id)
 {
@@ -3272,6 +3333,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "aprs_power") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.power);
 	else if (strcmp(key, "aprs_path") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.path);
 	else if (strcmp(key, "aprs_ssid") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.ssid);
+	else if (strcmp(key, "aprs_popup") == 0) snprintf(got, sizeof got, "%ld", (long)ui_svc_setting_get(UI_SET_APRS_POPUP_S));
 	else if (strcmp(key, "pos_lat") == 0) snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get(UI_SET_POS_FIXED_LAT));
 	else if (strcmp(key, "pos_lon") == 0) snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get(UI_SET_POS_FIXED_LON));
 	else if (strcmp(key, "pos_ysfgps") == 0) snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get(UI_SET_POS_YSF_CALLS));
@@ -3942,6 +4004,15 @@ static bool run_token(char *t, char *err, size_t len)
 		aprs_sim.long_text = strcmp(arg, "longtext") == 0;
 		if (strcmp(arg, "heard") == 0) {
 			ui_push(SCR_APRS_HEARD, 0);
+			advance(200);
+		}
+		if (strncmp(arg, "packet", 6) == 0) {	// aprs:packet, aprs:packet2: the log's newest packet (or its 2nd) heard
+			ui_event_t ev;
+			memset(&ev, 0, sizeof ev);
+			ev.kind = UI_EV_APRS_HEARD;
+			ev.id = arg[6] == '2' ? 2u : 3u;
+			strcpy(ev.name, arg[6] == '2' ? "QJ4XYZ" : "Q4WABC-15");
+			ui_notify(&ev);
 			advance(200);
 		}
 		if (strcmp(arg, "custom") == 0)

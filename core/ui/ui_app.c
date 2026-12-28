@@ -795,10 +795,14 @@ static void handle_event(const ui_event_t *ev)
 		vibrate(UI_VIBE_MESSAGE);
 		break;
 	case UI_EV_APRS_HEARD:
-		// Tools > APRS > Monitor Mode: a short tick and the caller, no banner to clear
+		// Tools > APRS > Monitor Mode: a short tick and the packet's page for a while (Settings > Display > APRS
+		// popup) over Home or an open popup; elsewhere, or with the popup Off, the caller as a toast
 		if (!ui_st.aprs_heard)
 			break;
-		{
+		if (ev->id != 0 && ui_svc_setting_get(UI_SET_APRS_POPUP_S) > 0 && !ui_st.entry && view->state != RS_TX &&
+		    (stack[sp].scr == SCR_HOME || (stack[sp].scr == SCR_APRS_PACKET && stack[sp].arg == 1u))) {
+			ui_aprs_show_packet(ev->id, true);
+		} else {
 			static char heard_toast[24];	// the toast keeps the pointer
 			sbuf_t hb;
 			sb_init(&hb, heard_toast, sizeof heard_toast);
@@ -2910,6 +2914,9 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	}
 	if (stack[sp].scr == SCR_VOLUME && now - last_key_ms >= VOLUME_MS) {
 		ui_pop();
+	}
+	if (ui_aprs_popup_due(now, last_key_ms)) {
+		ui_pop();	// Monitor Mode's packet page: its time is up
 	}
 	if (ui_st.banner.kind != UI_BANNER_NONE && !ui_st.banner.hold && (int32_t)(now - ui_st.banner.until_ms) >= 0) {
 		ui_st.banner.kind = UI_BANNER_NONE;

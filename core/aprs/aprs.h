@@ -131,6 +131,7 @@ typedef struct {
 	uint32_t last_msg_ms;		// hal_millis() when the newest such message arrived (0 = none yet)
 	char last_msg_from[AX25_CALL_LEN + 4];	// who sent it
 	uint32_t heard_serial;		// bumped on each packet heard from another station (the heard list's)
+	uint32_t log_serial;		// the packet log's last entry (aprs_log_t.serial), 0: none yet
 	char last_heard_call[AX25_CALL_LEN + 4];	// its sender
 	uint8_t last_heard_type;	// aprs_type_t of that packet
 #endif
@@ -158,6 +159,24 @@ typedef struct {
 	uint32_t ms;
 	bool read;
 } aprs_msg_t;
+
+// The packet log (receive builds): the last APRS_LOG packets heard from other stations, each as its TNC2 text
+// ("SRC>DST,PATH:info", cut at APRS_LOG_RAW - 1), newest first. serial counts every packet logged, so a screen keeps
+// pointing at the same packet while new ones come in
+#define APRS_LOG		16
+#define APRS_LOG_RAW		200
+typedef struct {
+	uint32_t serial;
+	uint32_t ms;		// when it was heard
+	bool direct;		// heard without a digipeater
+	bool to_me;		// a message (or one in a third-party packet) addressed to us: it has its own alert
+	char raw[APRS_LOG_RAW];
+} aprs_log_t;
+uint8_t aprs_log_count(void);
+// The i-th newest (0: the last heard)
+bool aprs_log_get(uint8_t i, aprs_log_t *out);
+// The packet with this serial, while it is still in the log
+bool aprs_log_find(uint32_t serial, aprs_log_t *out);
 
 // --- The radio task ---
 

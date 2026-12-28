@@ -937,6 +937,47 @@ static void third_party_in(const ax25_frame_t *f)
 	}
 }
 
+// The packet in the log, as TNC2 text. to_me: a message for us (its own alert; the monitor's popup leaves it)
+static void log_add(const ax25_frame_t *f, bool direct, bool to_me)
+{
+	aprs_log_t *e = &aprs_s.log[aprs_s.log_head];
+	aprs_s.log_head = (uint8_t)((aprs_s.log_head + 1u) % APRS_LOG);
+	if (aprs_s.nlog < APRS_LOG)
+		aprs_s.nlog++;
+	char line[AX25_TNC2_MAX];
+	size_t k = ax25_to_tnc2(f, line, sizeof line);
+	if (k >= sizeof e->raw)
+		k = sizeof e->raw - 1u;
+	for (size_t i = 0; i < k; i++)		// control characters as '.': the text goes on a screen
+		e->raw[i] = (uint8_t)line[i] < 0x20u || (uint8_t)line[i] == 0x7Fu ? '.' : line[i];
+	e->raw[k] = '\0';
+	e->ms = aprs_s.now;
+	e->direct = direct;
+	e->to_me = to_me;
+	e->serial = ++aprs_s.log_serial;
+	aprs_s.v.log_serial = aprs_s.log_serial;
+}
+
+// A message, or a third-party packet carrying one, addressed to us
+static bool for_me(const ax25_frame_t *f, const aprs_parsed_t *p)
+{
+	if (!aprs_s.me_ok)
+		return false;
+	char me[AX25_CALL_LEN + 4];
+	addr_text(&aprs_s.me, me);
+	if (p->type == APRS_T_MESSAGE)
+		return strcmp(p->addressee, me) == 0;
+	if (p->type == APRS_T_THIRD_PARTY && f->info_len >= 2) {
+		ax25_frame_t in;
+		aprs_parsed_t q;
+		if (ax25_from_tnc2((const char *)f->info + 1, f->info_len - 1u, &in) && in.info_len != 0) {
+			aprs_parse(&in.dst, in.info, in.info_len, &q);
+			return q.type == APRS_T_MESSAGE && strcmp(q.addressee, me) == 0;
+		}
+	}
+	return false;
+}
+
 void aprs_rx_frame(const uint8_t *frame, size_t n, uint32_t now_ms)
 {
 	ax25_frame_t f;
@@ -959,6 +1000,7 @@ void aprs_rx_frame(const uint8_t *frame, size_t n, uint32_t now_ms)
 	}
 	aprs_parse(&f.dst, f.info, f.info_len, &p);
 	station_update(&f, &p);
+	log_add(&f, aprs_s.st[0].direct, for_me(&f, &p));	// station_update put the sender first
 	if (p.type == APRS_T_MESSAGE && aprs_s.me_ok) {
 		message_in(&f, &p);
 	}
@@ -1391,6 +1433,39 @@ bool aprs_station_find(const char *call, aprs_station_t *out)
 	bool ok = s != NULL;
 	if (ok) {
 		*out = *s;
+	}
+	UNLOCK();
+	return ok;
+}
+
+uint8_t aprs_log_count(void)
+{
+	LOCK();
+	uint8_t n = aprs_s.nlog;
+	UNLOCK();
+	return n;
+}
+
+bool aprs_log_get(uint8_t i, aprs_log_t *out)
+{
+	LOCK();
+	bool ok = i < aprs_s.nlog;
+	if (ok)
+		*out = aprs_s.log[(aprs_s.log_head + APRS_LOG - 1u - i) % APRS_LOG];
+	UNLOCK();
+	return ok;
+}
+
+bool aprs_log_find(uint32_t serial, aprs_log_t *out)
+{
+	LOCK();
+	bool ok = false;
+	for (uint8_t i = 0; i < aprs_s.nlog && !ok; i++) {
+		const aprs_log_t *e = &aprs_s.log[(aprs_s.log_head + APRS_LOG - 1u - i) % APRS_LOG];
+		if (e->serial == serial) {
+			*out = *e;
+			ok = true;
+		}
 	}
 	UNLOCK();
 	return ok;

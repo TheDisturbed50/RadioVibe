@@ -14,6 +14,7 @@
 #include "i18n.h"
 #include "config.h"
 #include "board.h"
+#include "settings/settings.h"
 
 // The services when APRS isn't built (and in the UI simulator): nothing there
 #define WEAK __attribute__((weak))
@@ -38,9 +39,11 @@ WEAK uint8_t ui_svc_aprs_station_count(void) { return 0; }
 WEAK bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out) { (void)i; (void)out; return false; }
 WEAK bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out) { (void)call; (void)out; return false; }
 WEAK bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg) { (void)s; (void)m; (void)deg; return false; }
+WEAK uint8_t ui_svc_aprs_log_count(void) { return 0; }
+WEAK bool ui_svc_aprs_log(uint8_t i, uint32_t serial, ui_aprs_packet_t *out) { (void)i; (void)serial; (void)out; return false; }
 
 enum { AP_SEND, AP_AUTO, AP_FREQ, AP_POWER, AP_PATH, AP_SSID, AP_INTERVAL, AP_SMART, AP_VIA, AP_KISS, AP_HEARD, AP_MUTE,
-       AP_MONITOR, AP_COUNT };
+       AP_MONITOR, AP_POPUP, AP_LOG, AP_COUNT };
 
 // The rows this build shows, in order: the packet rows (SSID too) only with the AX.25 backend (CONFIG_APRS_AFSK),
 // "Send via" only when there is a choice (both backends built)
@@ -60,6 +63,8 @@ static const uint8_t rows[] = {
 #if CONFIG_APRS_RX
 	AP_MUTE,	// after Stations heard: the rows above keep their digits
 	AP_MONITOR,	// Monitor Mode: a tick and the caller for each station heard (UI_SET_APRS_HEARD_ALERT)
+	AP_POPUP,	// how long Monitor Mode's packet page stays open (UI_SET_APRS_POPUP_S)
+	AP_LOG,		// the last packets heard, each on its page
 #endif
 #if CONFIG_APRS_AFSK
 	AP_SSID,	// set once: last
@@ -236,6 +241,19 @@ static uint8_t interval_index(uint16_t s)
 	return (uint8_t)(N_INTERVALS - 1u);
 }
 
+// Monitor popup's value: "15 s", "Off", "Until Back"
+static void popup_name(sbuf_t *b, int32_t s)
+{
+	if (s <= 0) {
+		sb_str(b, TR(VALUE_OFF, "Off"));
+	} else if (s >= (int32_t)SETTINGS_APRS_POPUP_UNTIL) {
+		sb_str(b, TR(APRS_VALUE_UNTIL_BACK, "Until Back"));
+	} else {
+		sb_u32(b, (uint32_t)s, 1);
+		sb_str(b, " s");
+	}
+}
+
 static void aprs_item(uint16_t i, ui_item_t *it)
 {
 	static const tr_id_t names[] = { TRN(APRS_ROW_SEND_NOW, "Send position now"),
@@ -244,7 +262,8 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 		TRN(APRS_LABEL_INTERVAL, "Interval"),
 		TRN(APRS_LABEL_SMARTBEACONING, "SmartBeaconing"), TRN(APRS_LABEL_SEND_VIA, "Send via"),
 		TRN(APRS_LABEL_KISS_ON_USB, "KISS on USB"), TRN(APRS_ROW_STATIONS_HEARD, "Stations heard"),
-		TRN(APRS_LABEL_MUTE, "Mute APRS audio"), TRN(APRS_LABEL_MONITOR_MODE, "Monitor Mode") };
+		TRN(APRS_LABEL_MUTE, "Mute APRS audio"), TRN(APRS_LABEL_MONITOR_MODE, "Monitor Mode"),
+		TRN(APRS_LABEL_MONITOR_POPUP, "Monitor popup"), TRN(APRS_TITLE_PACKET_LOG, "Packet log") };
 	aprs_view_t v;
 	aprs_cfg_t c;
 	bool built = ui_svc_aprs_view(&v);
@@ -318,6 +337,8 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 	case AP_MONITOR:
 		sb_str(&b, ui_svc_setting_get(UI_SET_APRS_HEARD_ALERT) ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
 		break;
+	case AP_POPUP: popup_name(&b, ui_svc_setting_get(UI_SET_APRS_POPUP_S)); break;
+	case AP_LOG: sb_u32(&b, ui_svc_aprs_log_count(), 1); break;
 	case AP_HEARD:
 		if (!CONFIG_APRS_RX) {
 			it->flags |= UI_ITEM_DIM;
@@ -399,6 +420,23 @@ static void aprs_select(uint16_t i, bool hold)
 		ui_dirty();
 		return;
 	}
+	case AP_POPUP: {
+		static const int16_t times[] = SETTINGS_APRS_POPUP_TIMES;
+		int32_t now = ui_svc_setting_get(UI_SET_APRS_POPUP_S);
+		uint8_t k = 0;
+		while (k + 1u < sizeof times / sizeof times[0] && times[k] != now)
+			k++;
+		int32_t next = times[(k + 1u) % (sizeof times / sizeof times[0])];
+		if (!ui_svc_setting_set(UI_SET_APRS_POPUP_S, next)) {
+			ui_toast(TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
+			return;
+		}
+		ui_dirty();
+		return;
+	}
+	case AP_LOG:
+		ui_push(SCR_APRS_LOG, 0);
+		return;
 	case AP_HEARD:
 		if (!CONFIG_APRS_RX) {
 			ui_toast(TR(APRS_WHY_CANT_RECEIVE, "This radio can't receive APRS"));
@@ -626,4 +664,213 @@ const ui_scr_def_t ui_aprs_station_screen = {
 	.name = "aprs-station", .flags = SF_LIST | SF_FIELD, .prefix = TRN(APRS_TITLE_HEARD, "Heard"),
 	.hint = TRN(HINT_OK_CHOOSE_BACK, "OK choose  Back"),
 	.count = station_count, .item = station_item, .select = station_select, .title = station_title,
+};
+
+// --- The packet log and a packet's page (Monitor Mode's popup) ---
+
+
+static ui_aprs_packet_t pkt;		// the page's packet, and a row's (one at a time: the UI task's stack is small)
+static uint32_t pkt_serial;		// the page's packet (the log's serial, stable while new ones come in)
+static uint32_t pkt_opened_ms;		// when the popup opened (ui_aprs_popup_due)
+static uint16_t pkt_first, pkt_max;	// the page's first line shown, its largest
+
+static const char *type_name(uint8_t type)
+{
+	switch (type) {
+	case APRS_T_POSITION: return TR(APRS_TYPE_POSITION, "Position");
+	case APRS_T_MICE: return tr(TRX(APRS_TYPE_MICE, "Mic-E"));
+	case APRS_T_OBJECT: return TR(APRS_TYPE_OBJECT, "Object");
+	case APRS_T_ITEM: return TR(APRS_TYPE_ITEM, "Item");
+	case APRS_T_STATUS: return TR(APRS_TYPE_STATUS, "Status");
+	case APRS_T_MESSAGE: return TR(WORD_MESSAGE, "Message");
+	case APRS_T_THIRD_PARTY: return TR(APRS_TYPE_THIRD_PARTY, "Third party");
+	case APRS_T_QUERY: return TR(APRS_TYPE_QUERY, "Query");
+	case APRS_T_WEATHER: return TR(APRS_TYPE_WEATHER, "Weather");
+	case APRS_T_TELEMETRY: return TR(APRS_TYPE_TELEMETRY, "Telemetry");
+	default: return TR(APRS_TYPE_OTHER, "Other");
+	}
+}
+
+// The page: who and what, how far and which way, where, the text, the path, then the packet as heard
+static const char *packet_text(void)
+{
+	static char t[720];
+	if (!ui_svc_aprs_log(0, pkt_serial, &pkt))
+		return TR(APRS_BODY_PACKET_GONE, "No longer in the log");
+	sbuf_t b;
+	sb_init(&b, t, sizeof t);
+	sb_str(&b, TR(APRS_LINE_FROM, "From: "));
+	sb_str(&b, pkt.call);
+	sb_str(&b, "\n");
+	sb_str(&b, TR(APRS_LINE_TYPE, "Type: "));
+	sb_str(&b, type_name(pkt.type));
+	if ((pkt.type == APRS_T_OBJECT || pkt.type == APRS_T_ITEM) && pkt.name[0]) {
+		sb_chr(&b, ' ');
+		sb_str(&b, pkt.name);
+		if (pkt.killed)
+			sb_str(&b, TR(APRS_BODY_KILLED, " (removed)"));
+	}
+	sb_str(&b, "\n");
+	sb_str(&b, TR(APRS_LINE_HEARD, "Heard: "));
+	sb_age_long(&b, ui_st.now_ms - pkt.ms);
+	sb_str(&b, pkt.direct ? TR(APRS_BODY_DIRECT, ", direct") : TR(APRS_BODY_VIA_DIGI, ", via digipeater"));
+	sb_str(&b, "\n");
+	if (pkt.has_pos) {
+		if (pkt.range_ok) {
+			sb_str(&b, TR(APRS_LINE_DISTANCE, "Distance: "));
+			sb_range(&b, pkt.range_m, pkt.bearing);
+			sb_str(&b, "\n");
+			sb_str(&b, TR(APRS_LINE_BEARING, "Bearing: "));
+			sb_u32(&b, pkt.bearing, 1);
+			sb_str(&b, GLYPH_DEGREE " ");
+			sb_compass(&b, pkt.bearing);
+			sb_str(&b, "\n");
+		} else {
+			sb_str(&b, TR(APRS_LINE_DISTANCE_UNKNOWN, "Distance: no position of ours"));
+			sb_str(&b, "\n");
+		}
+		sb_str(&b, TR(APRS_LINE_POSITION, "Position: "));
+		sb_degrees(&b, pkt.lat);
+		sb_chr(&b, ' ');
+		sb_degrees(&b, pkt.lon);
+		sb_str(&b, "\n");
+		if (pkt.speed_kn != APRS_SPEED_NONE) {
+			sb_str(&b, TR(APRS_LINE_SPEED, "Speed: "));
+			sb_u32(&b, ((uint32_t)pkt.speed_kn * 1852u + 500u) / 1000u, 1);
+			sb_str(&b, " km/h\n");
+		}
+		if (pkt.course != APRS_COURSE_NONE) {
+			sb_str(&b, TR(APRS_LINE_COURSE, "Course: "));
+			sb_u32(&b, pkt.course, 1);
+			sb_str(&b, GLYPH_DEGREE " ");
+			sb_compass(&b, pkt.course);
+			sb_str(&b, "\n");
+		}
+		if (pkt.alt_m != APRS_ALT_NONE) {
+			sb_str(&b, TR(APRS_LINE_ALTITUDE, "Altitude: "));
+			sb_i32(&b, pkt.alt_m);
+			sb_str(&b, " m\n");
+		}
+		if (pkt.sym_table && pkt.sym_code) {
+			sb_str(&b, TR(APRS_LINE_SYMBOL, "Symbol: "));
+			sb_chr(&b, pkt.sym_table);
+			sb_chr(&b, pkt.sym_code);
+			sb_str(&b, "\n");
+		}
+	}
+	if (pkt.type == APRS_T_MESSAGE) {
+		sb_str(&b, TR(APRS_LINE_TO, "To: "));
+		sb_str(&b, pkt.addressee);
+		sb_str(&b, "\n");
+		if (pkt.ack || pkt.rej) {
+			sb_str(&b, pkt.ack ? TR(APRS_LINE_ACK, "Ack: ") : TR(APRS_LINE_REJ, "Reject: "));
+			sb_str(&b, pkt.msgno);
+			sb_str(&b, "\n");
+		} else {
+			sb_str(&b, TR(APRS_LINE_MESSAGE, "Message: "));
+			sb_str(&b, pkt.text);
+			sb_str(&b, "\n");
+		}
+	} else if (pkt.text[0]) {
+		sb_str(&b, pkt.type == APRS_T_STATUS ? TR(APRS_LINE_STATUS, "Status: ") : TR(APRS_LINE_COMMENT, "Comment: "));
+		sb_str(&b, pkt.text);
+		sb_str(&b, "\n");
+	}
+	sb_str(&b, TR(APRS_LINE_PATH, "Path: "));
+	sb_str(&b, pkt.path[0] ? pkt.path : TR(APRS_VALUE_NONE_DIRECT, "none"));
+	sb_str(&b, "\n");
+	sb_str(&b, TR(APRS_LINE_RAW, "Raw:"));
+	sb_str(&b, "\n");
+	sb_str(&b, pkt.raw);
+	return t;
+}
+
+static void packet_enter(void)
+{
+	pkt_first = 0;
+}
+
+static void packet_draw(void)
+{
+	pkt_max = (uint16_t)ui_draw_text_page(ui_view(), &ui_st, TR(APRS_TITLE_PACKET, "Packet"), packet_text(),
+		&pkt_first, true);
+}
+
+static bool packet_key(const input_event_t *ev)
+{
+	int dir = ev->action == ACT_NAV_UP ? -1 : ev->action == ACT_NAV_DOWN ? 1 :
+		ev->action == ACT_ENC_STEP ? (ev->value > 0 ? 1 : -1) : 0;
+	if (dir == 0 || (ev->gesture != GESTURE_PRESS && ev->gesture != GESTURE_REPEAT && ev->gesture != GESTURE_LONG &&
+			ev->action != ACT_ENC_STEP))
+		return false;
+	int n = ev->action == ACT_ENC_STEP ? (ev->value < 0 ? -ev->value : ev->value) : 1;
+	int f = pkt_first + dir * n;
+	pkt_first = (uint16_t)(f < 0 ? 0 : f > pkt_max ? pkt_max : f);
+	ui_dirty();
+	return true;
+}
+
+// A row, so PTT has nothing to call here; Menu is Back's twin: the page is only read
+static uint16_t packet_count(void) { return 1; }
+
+const ui_scr_def_t ui_aprs_packet_screen = {
+	.name = "aprs-packet", .flags = SF_FIELD | SF_NO_STRIP, .key = packet_key, .draw = packet_draw,
+	.enter = packet_enter, .count = packet_count,
+};
+
+void ui_aprs_show_packet(uint32_t serial, bool popup)
+{
+	pkt_serial = serial;
+	pkt_first = 0;
+	pkt_opened_ms = ui_st.now_ms;
+	if (ui_frame()->scr == SCR_APRS_PACKET) {
+		ui_frame()->arg = popup ? 1u : 0u;	// a newer packet takes the open page's place
+		ui_dirty();
+		return;
+	}
+	ui_push(SCR_APRS_PACKET, popup ? 1u : 0u);
+}
+
+bool ui_aprs_popup_due(uint32_t now_ms, uint32_t last_key_ms)
+{
+	if (ui_frame()->scr != SCR_APRS_PACKET || ui_frame()->arg != 1u)
+		return false;
+	int32_t secs = ui_svc_setting_get(UI_SET_APRS_POPUP_S);
+	if (secs <= 0 || secs >= (int32_t)SETTINGS_APRS_POPUP_UNTIL)
+		return false;
+	uint32_t open = now_ms - pkt_opened_ms, idle = now_ms - last_key_ms;	// a key since it opened reads on
+	if ((int32_t)idle >= 0 && idle < open)
+		open = idle;
+	return open >= (uint32_t)secs * 1000u;
+}
+
+// The packet log: the last packets heard, newest first, each its sender and kind; OK opens its page
+static uint16_t log_count(void) { return ui_svc_aprs_log_count(); }
+
+static void log_item(uint16_t i, ui_item_t *it)
+{
+	if (!ui_svc_aprs_log((uint8_t)i, 0, &pkt))
+		return;
+	sbuf_t b;
+	sb_init(&b, it->label, sizeof it->label);
+	sb_str(&b, pkt.call);
+	sb_chr(&b, ' ');
+	sb_str(&b, pkt.type == APRS_T_MESSAGE ? TR(APRS_ROW_MSG, "msg") : type_name(pkt.type));
+	ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - pkt.ms);
+	if (!pkt.direct)
+		it->flags |= UI_ITEM_TEMP;
+}
+
+static void log_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	if (ui_svc_aprs_log((uint8_t)i, 0, &pkt))
+		ui_aprs_show_packet(pkt.serial, false);
+}
+
+const ui_scr_def_t ui_aprs_log_screen = {
+	.name = "aprs-log", .flags = SF_LIST | SF_FIELD, .prefix = TRN(APRS_TITLE_PACKET_LOG, "Packet log"),
+	.hint = TRN(HINT_OK_CHOOSE_BACK, "OK choose  Back"),
+	.empty = TRN(APRS_EMPTY_NOTHING_HEARD, "Nothing heard yet"),
+	.count = log_count, .item = log_item, .select = log_select,
 };

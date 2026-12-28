@@ -85,6 +85,9 @@ typedef struct {
 	uint8_t nst;
 	aprs_msg_t msgs[APRS_MESSAGES];
 	uint8_t nmsg;
+	aprs_log_t log[APRS_LOG];	// a ring: log_head the next slot, nlog the entries in it
+	uint8_t log_head, nlog;
+	uint32_t log_serial;
 	aprs_dedup_t dedup_gate, dedup_digi, dedup_is;
 	afsk_demod_t demod;
 	bool rx_running;
