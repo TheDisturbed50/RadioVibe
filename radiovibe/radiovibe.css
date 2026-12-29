@@ -167,3 +167,9 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 [data-theme="terminal"] h1 { font:34px "VT323", ui-monospace, monospace; }
 [data-theme="terminal"] button, [data-theme="terminal"] .theme label { font-family:"VT323", ui-monospace, monospace; font-size:19px; }
 [data-theme="terminal"] #log { font:18px/1.3 "VT323", ui-monospace, monospace; }
+
+/* the experimental software notice: a window over the dimmed page */
+.rv-dialog { max-width:620px; width:calc(100% - 32px); padding:0; color:var(--ink); }
+.rv-dialog::backdrop { background:rgba(0,0,0,.6); }
+.rv-dialog .body p { margin:0 0 12px; line-height:1.45; }
+.rv-dialog a, #exp-open { color:var(--ink); }
