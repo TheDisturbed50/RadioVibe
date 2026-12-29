@@ -107,10 +107,15 @@
     <div class="body">
       <p>The HA2 is a solid foundation for radio hardware, and I hope this software can help prove that, and add value
         to your experience as a radio operator!</p>
-      <p><b>AI disclosure:</b> Yep, this software is <i>vibe</i>-coded. But this isn't just the raw output of a prompt:
-        I used Claude in the role of the dev team, and we the users are the project managers (as well as the client).
-        This allows changes to be made rapidly, but we have to take these changes one at a time and do some due
-        diligence through testing.</p>
+      <p><b>Early success:</b> This firmware already feels <i>faster</i> than OEM. And we are able to add features easily
+        with the RadioFoundry engine running the device.</p>
+      <p><b>Low risk to try:</b> The bootloader on the HA2 is isolated by design, so it will always exist as a fallback for
+        OEM or other firmware flashes. The OEM memory is also kept intact and isolated to a read-only rule for
+        RadioVibe, so device calibration and fallback to OEM has a codeplug in place.</p>
+      <p><b>AI disclosure:</b> Yep, this software is <i>vibe</i>-coded. I know, I know, you're seeing a lot of this
+        lately... But this isn't just the raw output of a prompt: I used Claude in the role of the dev team, and we the
+        users are the project managers (as well as the client). This allows changes to be made rapidly, concisely, and
+        with purpose, but we have to take these changes one at a time and do some due diligence through testing.</p>
       <p class="warn">RadioVibe is a hobby project tested on one radio. Keep a backup of your stock firmware and
         codeplug. The firmware transmits across the stock firmware's wide range (136–174 and 400–480 MHz), and you are
         responsible for transmitting only where you are licensed to.</p>
