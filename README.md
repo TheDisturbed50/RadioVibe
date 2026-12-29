@@ -56,7 +56,6 @@ the MCU's flash and only reads the stock EEPROM (for calibration); it never writ
 The AMSAT button on the Satellites page needs the local launcher (`Start RadioVibe Web.py` in RadioVibe Web's zip);
 on the hosted page, paste TLEs instead.
 
-
 ## Building
 
 ```sh
