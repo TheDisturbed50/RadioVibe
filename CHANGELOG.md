@@ -20,7 +20,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
-Nothing yet.
+- **RadioVibe Web**: the Firmware page offers only the latest release (or your own file). Every page's footer links
+  the GitHub repository, the README's Contributing section and the Ko-fi button.
 
 ## Bringup 67 (v26.12.67) — Dec 29 — KISS TNC over Bluetooth (experimental)
 

@@ -175,3 +175,8 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 .rv-dialog::backdrop { background:rgba(0,0,0,.6); }
 .rv-dialog .body p { margin:0 0 12px; line-height:1.45; }
 .rv-dialog a, #exp-open { color:var(--ink); }
+
+/* every page's footer: the repository, Contributing, Ko-fi */
+.rv-footer { text-align:center; margin-top:18px; color:var(--muted); }
+.rv-footer a { color:inherit; }
+.rv-footer img { display:inline-block; vertical-align:middle; }

@@ -34,8 +34,18 @@ SKIN = os.path.join(ROOT, "site", "radiovibe")
 RADIO = "ha2"
 REPO = "TheDisturbed50/RadioVibe"
 PAGES_URL = "https://thedisturbed50.github.io/RadioVibe/"
-# the releases the site carries, newest first (all of them stay in releases/<radio>/ in the repository)
-SITE_RELEASES = 5
+# the releases the site carries: the newest only (all of them stay in releases/<radio>/ in the repository)
+SITE_RELEASES = 1
+
+
+def footer(up, credit):
+    """Every page's footer: the repository, the README's Contributing section and its Ko-fi button"""
+    return ('<footer class="rv-footer wrap small muted">'
+            '<p><a href="https://github.com/%s">RadioVibe on GitHub</a> &middot; '
+            '<a href="https://github.com/%s#contributing">Contributing</a> &middot; '
+            'based on RadioFoundry\'s %s (MIT).</p>'
+            '<p><a href="https://ko-fi.com/thedisturbed50" target="_blank" rel="noopener">'
+            '<img src="%sradiovibe/buy-me-a-coffee.svg" height="40" alt="Buy me a coffee"></a></p></footer>' % (REPO, REPO, credit, up))
 
 LAUNCHER = '''#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
@@ -183,8 +193,7 @@ def skin_page(html, mark, current, title, credit):
         html = re.sub(r'(<section class="wrap section satellite-tle".*?</section>)',
                       r'<div class="win rv-editor-win"><div class="bar"><span>SATELLITE TLES</span></div><div class="body">\1</div></div>',
                       html, count=1, flags=re.S)
-    html = re.sub(r"<footer class=\"site-footer\">.*?</footer>",
-                  '<footer class="rv-footer wrap small muted"><p>RadioVibe, based on RadioFoundry\'s %s (MIT).</p></footer>' % credit,
+    html = re.sub(r"<footer class=\"site-footer\">.*?</footer>", lambda m: footer(PAGES[current][0], credit),
                   html, count=1, flags=re.S)
     html = re.sub(r'<link rel="alternate"[^>]*>\s*', "", html)
     # RadioVibe's mark as the page icon
@@ -306,7 +315,7 @@ def bundle(site, out):
     patch(out, "static/js/support.js", '"not a RadioFoundry release image', '"not a RadioVibe release image')
     # RadioVibe's own pages and assets
     os.makedirs(os.path.join(out, "radiovibe"))
-    for f in ("radiovibe.css", "editor-skin.css", "firmware.js", "ymodem.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"):
+    for f in ("radiovibe.css", "editor-skin.css", "firmware.js", "ymodem.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "buy-me-a-coffee.svg"):
         shutil.copy(os.path.join(SKIN, f), os.path.join(out, "radiovibe", f))
     # the ready-made boot pictures, the splash in each RadioVibe theme (tests/host/uiSim --geom 160x128 --script
     # "theme:<theme> splash:art"): kept in the editor, offered on the Radio tab, written to the radio when chosen

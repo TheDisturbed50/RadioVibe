@@ -7,7 +7,7 @@ the newest releases and writes the selected one to the radio, with no file to do
 the update after it reads a radio running an older build.
 
 The release store is `releases/ha2/` on `main`: `releases.json`, plus one image (`.bin`) and one set of notes (`.md`)
-per release. The site carries the newest five; older ones stay in the repository.
+per release. The site carries only the newest (a user can still write their own file); older ones stay in the repository.
 
 ## Making a release
 

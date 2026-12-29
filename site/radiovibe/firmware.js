@@ -133,7 +133,7 @@ async function pickRelease(r) {
 }
 $("release").addEventListener("change", () => pickRelease(relOf($("release").value)));
 
-// The releases this site carries, newest first; the newest is chosen at once
+// The release this site carries (the newest only); chosen at once, or the user's own file
 async function loadReleases() {
 	const sel = $("release");
 	try {
