@@ -10,7 +10,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 - **APRS messaging**: reply from the packet page, threaded message view, CSMA and ACK/retry handling like the stock
   beta firmware, NOCALL fallback, third-party packet unwrap.
-- **KISS over Bluetooth**: the HA2's module takes AT commands; build on RadioFoundry's Bluetooth stack.
+- **Bluetooth, next steps**: KISS to phone apps over the module's data link (its format is the next thing to learn
+  with the Bluetooth console), headset audio (the module's audio path to the radio), the module's name.
 - **Audio over the Programming Cable**.
 - **Real-time tracking** of a station's position.
 - **Terminal theme font**: a VT323-style option.
@@ -21,6 +22,14 @@ Ideas in rough priority order. Nothing here is promised.
 ## Unreleased
 
 Nothing yet.
+
+## Bringup 66 (v26.12.66) — Dec 28 — Bluetooth bring-up (experimental)
+
+- **Bluetooth on the HA2**, built on RadioFoundry's shared Bluetooth stack (merged from upstream): Settings >
+  Connections > Bluetooth turns the module on and off (its supply follows), pairs a PTT button or a headset, lists
+  paired devices, and a paired device's PTT button keys the radio. Headset audio stays on the radio for now.
+- **Bluetooth console** on the Firmware page (under the log): send one AT command to the module and read its replies,
+  to work out the rest of its command set together.
 
 ## Bringup 65 (v26.12.65) — Dec 28 — UH power, beacon key, storage page
 
