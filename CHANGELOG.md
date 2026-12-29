@@ -8,8 +8,6 @@ Firmware builds are called *bringups* while the port is young. Releases install 
 
 Ideas in rough priority order. Nothing here is promised.
 
-- **APRS decoder gain**: halve the software gain on the HA2's AFSK input (on-air reports show the samples clipping).
-  Queued for the next update batch.
 - **APRS messaging**: reply from the packet page, threaded message view, CSMA and ACK/retry handling like the stock
   beta firmware, NOCALL fallback, third-party packet unwrap.
 - **KISS over Bluetooth**: the HA2's module takes AT commands; build on RadioFoundry's Bluetooth stack.
@@ -18,15 +16,28 @@ Ideas in rough priority order. Nothing here is promised.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–64.
+- On-air checks of bringups 56–65.
 
 ## Unreleased
 
+Nothing yet.
+
+## Bringup 65 (v26.12.65) — Dec 28 — UH power, beacon key, storage page
+
+- **Ultra High shows as "UH"**, and it is never a default: Settings > Talk & listen > Default power offers Low,
+  Medium and High (High by default, was Low), so a channel set to Default never transmits on Ultra High. A channel
+  or the Power quick tile can still choose UH.
+- **Send APRS beacon** is a key function (Settings > Keys and the editor's side keys), as Tools > APRS > Send position
+  now.
+- **Settings > Advanced > Storage**: a bar of the flash (boot, firmware, free room, data), then channels, zones and
+  satellites against what the radio can hold.
+- **APRS receive gain halved** (x8, was x16): on-air reports showed strong packets clipping.
 - Web: the RadioVibe mark as the page icon, and a Theme drop-down in the page headers.
 - Web: an Experimental Software notice (with the AI disclosure) when the Firmware page first opens, and again from a link under the log.
 - Web: the Firmware page installs releases straight from the page: the latest is selected when the page opens, with
   its summary and notes, and earlier releases are in the same list. After a read, the codeplug editor offers an update
   when the radio runs an older build. The page names RadioVibe throughout and links to this repository.
+
 
 ## Bringup 64 (v26.12.64) — Dec 28 — upstream fixes
 
