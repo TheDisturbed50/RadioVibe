@@ -416,7 +416,7 @@ export function decodeGeneral(b) {
 		bootImage: decodeBootImage(b),
 		// the Custom theme's record (editor/themes.js), null when absent
 		customTheme: decodeTheme(getValue(kv, THEME_KEY)),
-		// the beacon alerts' mute list (key 0x001E: 10-byte NUL padded callsigns) as "N0CALL, KL5YY-7"
+		// the beacon alerts' mute list (key 0x001E: 10-byte NUL padded callsigns) as "N0CALL, N0CALL-7"
 		aprsMute: decodeMuteList(getValue(kv, MUTE_KEY)),
 		// the radio's other Settings rows (kv.js getMenuKeys): {key: value}
 		menuKeys: getMenuKeys(kv),
