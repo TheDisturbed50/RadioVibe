@@ -65,6 +65,12 @@ button.primary { background:var(--title); color:var(--title-ink); font:15px "Sil
 button:disabled { opacity:.55; cursor:default; }
 button:focus-visible, .theme input:focus-visible + label, input[type=file]:focus-visible { outline:2px dotted var(--ink); outline-offset:2px; }
 input[type=file] { font:inherit; color:var(--ink); }
+select { font:inherit; color:var(--ink); background:var(--win); border:2px solid; border-color:var(--lo) var(--hi) var(--hi) var(--lo);
+  min-height:36px; padding:4px 8px; max-width:100%; }
+select:focus-visible, summary:focus-visible { outline:2px dotted var(--ink); outline-offset:2px; }
+#rel-notes { color:var(--ink); }
+details summary { cursor:pointer; color:var(--muted); margin:6px 0; }
+details[open] summary { color:var(--ink); }
 .theme { display:flex; gap:4px; border:0; margin:0; padding:0; }
 .theme legend { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 .theme input { position:absolute; opacity:0; width:1px; height:1px; }

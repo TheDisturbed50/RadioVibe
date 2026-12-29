@@ -1,3 +1,21 @@
 {
- "releases": []
+ "format": "radiovibe-releases/1",
+ "releases": [
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.64",
+   "bringup": 64,
+   "title": "Bringup 64",
+   "summary": "Upstream fixes: a channel's own squelch, Deg min positions, fixed altitude, APRS ack/rej texts",
+   "date": "2026-12-28",
+   "git": "633924f1",
+   "git_time": 1798511593,
+   "file": "RadioVibe_HA2_bringup64.bin",
+   "notes": "RadioVibe_HA2_bringup64.md",
+   "size": 313512,
+   "sha256": "b598958a8feadefc8abdb54d2cdda47554cf32f7b156868364506a063a505b6a",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  }
+ ]
 }

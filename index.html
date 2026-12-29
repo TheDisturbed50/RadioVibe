@@ -54,9 +54,16 @@
   <div class="grid">
     <section class="win"><div class="body">
       <h2>1. FIRMWARE</h2>
-      <label for="file">RadioVibe image (.bin)</label>
-      <input type="file" id="file" accept=".bin">
-      <p id="info" class="muted">No file chosen.</p>
+      <label for="release">Release</label>
+      <select id="release" disabled><option>Loading releases...</option></select>
+      <p id="rel-summary" class="muted"></p>
+      <p><a id="rel-notes" href="#" target="_blank" rel="noopener" hidden>Release notes</a></p>
+      <details id="own-file">
+        <summary>Use a file instead</summary>
+        <label for="file">RadioVibe image (.bin)</label>
+        <input type="file" id="file" accept=".bin">
+      </details>
+      <p id="info" class="muted">No firmware selected.</p>
     </div></section>
     <section class="win"><div class="body">
       <h2>2. RADIO</h2>

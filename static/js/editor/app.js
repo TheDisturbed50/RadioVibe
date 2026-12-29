@@ -1436,11 +1436,11 @@ async function offerUpdate(c) {
 	const has = String(c.transport.probe.features || "").split(",");
 	const gains = UPDATE_GAINS.filter((f) => String(rel.features || "").split(",").includes(f) && !has.includes(f));
 	diag.note("update offered", { running: v.release || v.git, release: rel.version, gains });
-	const body = [h("p", {}, t("editor.update.text", { radio: c.radio.name, version: rel.version, running }))];
+	const body = [h("p", {}, t("editor.update.text", { radio: c.radio.name, version: rel.title || rel.version, running }))];
 	if (gains.length) body.push(h("p", {}, t("editor.update.gains")), h("ul", {}, ...gains.map((f) => h("li", {}, t(`editor.update.gain.${f}`)))));
 	dialog(t("editor.update.title"), body, t("editor.update.go"), async (close) => {
 		// the flasher's tab needs the port: this one lets go of it (opened first, in the click, so no popup blocker stops it)
-		window.open(`${HOME}flash/index.html#update`, "_blank", "noopener");
+		window.open(`${HOME}index.html#update`, "_blank", "noopener");
 		close();
 		if (S.conn === c) await dropConnection();
 	}, () => {}, { cancel: t("editor.update.later") });

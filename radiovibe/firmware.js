@@ -46,6 +46,7 @@ const refresh = () => {
 	$("pick").disabled = S.busy || !("serial" in navigator);
 	$("query").disabled = S.busy || !S.port;
 	$("file").disabled = S.busy;
+	$("release").disabled = S.busy || !$("release").options.length;
 	for (const b of [$("tab-live"), $("tab-boot")]) b.disabled = S.busy;
 };
 if (!("serial" in navigator)) $("nosupport").hidden = false;
@@ -70,27 +71,98 @@ function bigRow() { $("moved-row").hidden = !(S.mode === "boot" && big()); }
 $("tab-live").addEventListener("click", () => setMode("live"));
 $("tab-boot").addEventListener("click", () => setMode("boot"));
 
-$("file").addEventListener("change", async (e) => {
-	const f = e.target.files[0];
+// The firmware to write: a release from this site (data/releases.json, the image in firmware/), or a file
+async function useImage(data, name, from) {
 	S.img = null;
-	if (!f) return refresh();
-	const data = new Uint8Array(await f.arrayBuffer());
 	try {
 		const v = checkImage(data);
 		S.img = data;
-		S.name = f.name;
+		S.name = name;
 		S.kind = v.kind;
 		const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), (b) => b.toString(16).padStart(2, "0")).join("");
+		if (from?.sha256 && from.sha256 !== sha) throw new Error("the downloaded release does not match its checksum. Reload this page and try again");
 		$("info").className = "ok";
-		$("info").textContent = `${f.name}: ${v.kind === "stock" ? "stock HA2 firmware (Update mode only)" : "RadioVibe HA2"}, ${data.length} bytes, SP 0x${v.sp.toString(16)}, reset 0x${v.reset.toString(16)}`;
+		$("info").textContent = from ? `${from.title} (${from.version}), ${data.length} bytes, ready to write` :
+			`${name}: ${v.kind === "stock" ? "stock HA2 firmware (Update mode only)" : "RadioVibe HA2"}, ${data.length} bytes, SP 0x${v.sp.toString(16)}, reset 0x${v.reset.toString(16)}`;
 		bigRow();
-		log(`file ${f.name}, sha256 ${sha}`);
+		log(`${from ? "release " + from.title : "file " + name}, sha256 ${sha}`);
 	} catch (err) {
+		S.img = null;
 		$("info").className = "err";
 		$("info").textContent = "Refused: " + err.message;
 	}
 	refresh();
+}
+
+$("file").addEventListener("change", async (e) => {
+	const f = e.target.files[0];
+	if (!f) {
+		S.img = null;
+		return refresh();
+	}
+	$("release").value = "";
+	showRelease(null);
+	await useImage(new Uint8Array(await f.arrayBuffer()), f.name, null);
 });
+
+S.releases = [];
+const relOf = (v) => S.releases.find((r) => r.version === v) || null;
+function showRelease(r) {
+	$("rel-summary").textContent = r ? `${r.date}: ${r.summary}` : "";
+	$("rel-notes").hidden = !r?.notes;
+	if (r?.notes) $("rel-notes").href = `https://github.com/TheDisturbed50/RadioVibe/blob/main/releases/ha2/${r.notes}`;
+}
+async function pickRelease(r) {
+	showRelease(r);
+	if (!r) return;
+	$("file").value = "";
+	$("info").className = "muted";
+	$("info").textContent = `Loading ${r.title} ...`;
+	try {
+		const res = await fetch("firmware/" + r.file, { cache: "no-cache" });
+		if (!res.ok) throw new Error(`the release image could not be loaded (HTTP ${res.status})`);
+		await useImage(new Uint8Array(await res.arrayBuffer()), r.file, r);
+	} catch (e) {
+		S.img = null;
+		$("info").className = "err";
+		$("info").textContent = "Refused: " + e.message;
+		refresh();
+	}
+}
+$("release").addEventListener("change", () => pickRelease(relOf($("release").value)));
+
+// The releases this site carries, newest first; the newest is chosen at once
+async function loadReleases() {
+	const sel = $("release");
+	try {
+		const list = (await (await fetch("data/releases.json", { cache: "no-cache" })).json()).releases || [];
+		S.releases = list.filter((r) => r.board === "ha2").sort((a, b) => b.bringup - a.bringup);
+	} catch (e) { S.releases = []; }
+	sel.replaceChildren();
+	for (const [i, r] of S.releases.entries()) sel.append(new Option(`${r.title} (${r.date})${i === 0 ? ", latest" : ""}`, r.version));
+	sel.append(new Option("Your own file", ""));
+	sel.disabled = false;
+	if (S.releases.length) {
+		sel.value = S.releases[0].version;
+		await pickRelease(S.releases[0]);
+	} else {
+		sel.value = "";
+		$("own-file").open = true;
+		$("info").textContent = "No releases on this page. Choose a file.";
+	}
+}
+
+// The release a radio runs, by its commit, and whether the newest release is newer (by commit time)
+function releaseNote(p) {
+	const git = String(p.git || "").slice(0, 8), t = Number(p.version?.git_time) || 0;
+	const runs = git && S.releases.find((r) => r.git && (r.git.startsWith(git) || git.startsWith(r.git)));
+	const latest = S.releases[0];
+	const name = runs ? `${runs.title} (${runs.version})` : p.version?.release || (git ? `build ${git}` : "unknown");
+	if (!latest) return { name, text: "" };
+	if (runs === latest) return { name, text: "up to date" };
+	if (t && latest.git_time > t) return { name, text: `${latest.title} is available` };
+	return { name, text: t ? "newer than the latest release" : "" };
+}
 
 $("pick").addEventListener("click", async () => {
 	try {
@@ -121,7 +193,9 @@ function showRadio(p) {
 		dl.append(dt, dd);
 	};
 	row("Radio", p.board || "?");
-	row("Firmware", [p.version?.version, p.git].filter(Boolean).join(" ") || "?");
+	const rel = releaseNote(p);
+	row("Firmware", rel.name);
+	if (rel.text) row("Update", rel.text);
 	dl.hidden = false;
 }
 
@@ -252,6 +326,8 @@ async function queryDevice() {
 		log(`radio: ${p.board}, display ${p.display || "?"}`);
 		const built = v.git_time ? new Date(Number(v.git_time) * 1000).toLocaleString() : "?";
 		log(`firmware: ${p.git || "?"} (${v.source || "?"}), built ${built}`);
+		const rel = releaseNote(p);
+		log(`release: ${rel.name}${rel.text ? ", " + rel.text : ""}`);
 		if (v.uptime_ms) log(`on for ${age(v.uptime_ms)}`);
 		log(`features: ${p.features || "?"}`);
 		if (p.chip) log(`chip: ID ${hex(p.chip.idcode, 8)}, ${p.chip.flashKb} KB flash, UID ${p.chip.uid}`);
@@ -318,3 +394,5 @@ $("save").addEventListener("click", () => {
 
 setMode("live");
 refresh();
+// #update (the codeplug editor's update offer): the newest release, written to a radio running RadioVibe
+loadReleases().then(() => { if (location.hash === "#update") status("The latest release is selected. Choose the port, then select Write to Radio."); });
