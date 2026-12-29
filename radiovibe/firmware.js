@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioVibe Authors
+// The RadioVibe firmware page: an image written to an HA2 over its programming cable, one of two ways.
+//   Running RadioVibe: the firmware hands over to the AT32F403A flash stub (stub/at32f403a) over the debug link, the
+//     stub writes only the 4 KB sectors that changed, each checked by CRC, the first word last, and restarts the radio
+//     (RadioFoundry's loader route: static/js/flasher/f4stub.js, as tools/ha2_update.py does it from a terminal).
+//   Update mode: the vendor bootloader (PTT + PF1 at power-on) takes the image over YMODEM (ymodem.js), for the
+//     stock firmware or a radio that doesn't start.
+// The vendor bootloader at 0x08000000-0x08003FFF is never written either way.
+
+import { SerialStream, Link, probe, CMD } from "../static/js/flasher/link.js";
+import { F4Stub, f4Image, f4StubEntry } from "../static/js/flasher/f4stub.js";
+import { keepWriting } from "../static/js/flasher/stub.js";
+import { fetchSettings, keepSettings, settingsDiff } from "../static/js/codeplug/menusettings.js";
+import { checkImage, flashHA2, BLOCK, OLD_MAX } from "./ymodem.js";
+
+const $ = (id) => document.getElementById(id);
+const THEMES = ["vapor", "desktop95", "xp", "obsidian", "terminal", "pager"];
+// the names the HA2 gives on the debug link (radios.json codeplug.names)
+const HA2_NAMES = ["HA2", "ha2"];
+
+function setTheme(t) {
+	if (!THEMES.includes(t)) t = "vapor";
+	document.documentElement.dataset.theme = t;
+	$("th-" + t).checked = true;
+	try { localStorage.setItem("radiovibe-theme", t); } catch (e) { /* storage refused */ }
+}
+let saved = null;
+try { saved = localStorage.getItem("radiovibe-theme"); } catch (e) { /* storage refused */ }
+setTheme(saved || "vapor");
+for (const r of document.querySelectorAll('input[name="theme"]')) r.addEventListener("change", () => setTheme(r.value));
+
+const S = { img: null, name: "", port: null, busy: false, mode: "live", logText: "" };
+const log = (s, cls) => {
+	S.logText += s + "\n";
+	const e = document.createElement("div");
+	if (cls) e.className = cls;
+	e.textContent = s;
+	$("log").appendChild(e);
+	$("log").scrollTop = 1e9;
+};
+const status = (s, cls = "muted") => { $("status").className = cls; $("status").textContent = s; };
+const progress = (done, todo, text) => { $("prog").max = todo || 1; $("prog").value = done; if (text) status(text); };
+const refresh = () => {
+	$("flash").disabled = S.busy || !S.img || !S.port;
+	$("pick").disabled = S.busy || !("serial" in navigator);
+	$("query").disabled = S.busy || !S.port;
+	$("file").disabled = S.busy;
+	for (const b of [$("tab-live"), $("tab-boot")]) b.disabled = S.busy;
+};
+if (!("serial" in navigator)) $("nosupport").hidden = false;
+
+function setMode(m) {
+	S.mode = m;
+	$("tab-live").setAttribute("aria-selected", String(m === "live"));
+	$("tab-boot").setAttribute("aria-selected", String(m === "boot"));
+	$("how-live").hidden = m !== "live";
+	$("how-boot").hidden = m !== "boot";
+	$("reboot-row").hidden = m !== "boot";
+	bigRow();
+	$("radio").hidden = true;
+}
+// An image past 0x08050000 runs into where bringup 32 and older keep the settings and codeplug: it goes only to a radio
+// that has moved them to the top of the flash (bringup 33's first start). Running RadioVibe says so (features
+// STORE_TOP); in update mode nothing answers, so the person says it
+const big = () => S.img != null && S.img.length > OLD_MAX;
+const OLD_END = 0x08050000;
+const STORE_WHY = "this file is larger than 304 KB, and on a radio still running bringup 32 or older it would overwrite the settings and codeplug. Install bringup 33 first (it moves them up on its first start), then this file";
+function bigRow() { $("moved-row").hidden = !(S.mode === "boot" && big()); }
+$("tab-live").addEventListener("click", () => setMode("live"));
+$("tab-boot").addEventListener("click", () => setMode("boot"));
+
+$("file").addEventListener("change", async (e) => {
+	const f = e.target.files[0];
+	S.img = null;
+	if (!f) return refresh();
+	const data = new Uint8Array(await f.arrayBuffer());
+	try {
+		const v = checkImage(data);
+		S.img = data;
+		S.name = f.name;
+		S.kind = v.kind;
+		const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), (b) => b.toString(16).padStart(2, "0")).join("");
+		$("info").className = "ok";
+		$("info").textContent = `${f.name}: ${v.kind === "stock" ? "stock HA2 firmware (Update mode only)" : "RadioVibe HA2"}, ${data.length} bytes, SP 0x${v.sp.toString(16)}, reset 0x${v.reset.toString(16)}`;
+		bigRow();
+		log(`file ${f.name}, sha256 ${sha}`);
+	} catch (err) {
+		$("info").className = "err";
+		$("info").textContent = "Refused: " + err.message;
+	}
+	refresh();
+});
+
+$("pick").addEventListener("click", async () => {
+	try {
+		S.port = await navigator.serial.requestPort();
+		const i = S.port.getInfo();
+		$("portinfo").textContent = i.usbVendorId ? `USB ${i.usbVendorId.toString(16).padStart(4, "0")}:${(i.usbProductId || 0).toString(16).padStart(4, "0")}` : "port chosen";
+	} catch (e) { /* the chooser was closed */ }
+	refresh();
+});
+
+let dataCache = null;
+async function siteData() {
+	if (!dataCache) {
+		const get = async (n) => (await fetch(`data/${n}`)).json();
+		const [stubJson, boards] = await Promise.all([get("f4-stub.json"), get("flash-boards.json")]);
+		dataCache = { stubJson, board: boards.f4stub.boards.ha2 };
+	}
+	return dataCache;
+}
+
+function showRadio(p) {
+	const dl = $("radio");
+	dl.replaceChildren();
+	const row = (k, v) => {
+		const dt = document.createElement("dt"), dd = document.createElement("dd");
+		dt.textContent = k;
+		dd.textContent = v;
+		dl.append(dt, dd);
+	};
+	row("Radio", p.board || "?");
+	row("Firmware", [p.version?.version, p.git].filter(Boolean).join(" ") || "?");
+	dl.hidden = false;
+}
+
+// Running RadioVibe: probe, hand over to the stub, write what changed, restart
+async function liveUpdate() {
+	if (S.kind === "stock") throw new Error("this is the stock firmware: install it from the Update mode tab (a live update writes RadioVibe images only). Nothing was written");
+	const { stubJson, board } = await siteData();
+	let s = await SerialStream.open(S.port, 115200);
+	let stub = null;
+	try {
+		const link = new Link(s);
+		const p = await probe(link);
+		if (!p) throw new Error("the radio doesn't answer on this port. Is it on and running RadioVibe (bringup 14 or later), and is this the programming cable's port? A radio in update mode or on the stock firmware: use the Update mode tab");
+		showRadio(p);
+		log(`radio: ${p.board}, firmware ${p.git || "?"}`);
+		if (!HA2_NAMES.includes(p.board)) throw new Error(`this radio says it is a ${p.board}, not an HA2: nothing was written`);
+		// A radio on bringup 32 or older keeps its settings and codeplug from 0x08050000, in what this layout gives the
+		// application, and an install blanks the owned flash where the image has nothing: so on such a radio the
+		// firmware owns only what is below 0x08050000 this time, and that flash is protected as well
+		const moved = String(p.features || "").split(",").includes("STORE_TOP");
+		if (big() && !moved) throw new Error(`${STORE_WHY}. Nothing was written`);
+		const owned = moved ? board.owned : board.owned.map(([lo, hi]) => [lo, Math.min(hi, OLD_END)]);
+		const guarded = moved ? board : { ...board, protect: [...(board.protect || []), { mem: "progmem", start: OLD_END - 0x08000000, end: 0x100000, what: "the settings and codeplug of bringup 32 and older" }] };
+		log(moved ? "storage at the top of the flash (bringup 33 or later)" : "storage below the top (bringup 32 or older): writing below 0x08050000 only");
+		stub = new F4Stub(s, { log, reopen: async () => (s = await SerialStream.open(S.port, 115200)), board: guarded });
+		progress(0, 1, "handing over to the loader ...");
+		await stub.enterFromRFoundry(f4Image(stubJson, stub.t.key), (d, n) => progress(d, n, `sending the loader: ${d} / ${n} bytes`), { entry: f4StubEntry(stubJson, stub.t.key).run });
+		await stub.configure();
+		progress(0, 1, "comparing the radio's flash with the image ...");
+		const t0 = Date.now();
+		const r = await keepWriting(stub, () => stub.writeImage(owned, [[board.app_base, S.img]], {
+			progress: (done, todo) => progress(done, todo, `writing: sector step ${done} of ${todo}`),
+		}), { log });
+		const secs = ((Date.now() - t0) / 1000).toFixed(0);
+		log(r.written ? `${r.written} sectors written, ${r.same} already the same, ${secs} s` : "the radio already holds this image: nothing written", "ok");
+		try {
+			await stub.restartFirmware();
+			log("the radio restarts into the new firmware");
+		} catch (e) {
+			log(`the radio was not restarted (${e.message}): switch it off and on`);
+		}
+		return r;
+	} catch (e) {
+		// The loader still runs once it was entered: an install that stopped part way carries on with Write again
+		if (stub?.jumped && stub.mayBeIncomplete?.()) e.message += ". The loader still runs: leave the radio on and click Write again";
+		throw e;
+	} finally {
+		try { await (stub?.s || s).close?.(); } catch (e) { /* gone */ }
+	}
+}
+
+// Update mode: the vendor bootloader's YMODEM download
+async function bootUpdate() {
+	if (big() && !$("moved").checked) throw new Error(`${STORE_WHY}. If it already runs bringup 33 or later, tick the box above. Nothing was written`);
+	await S.port.open({ baudRate: 115200, dataBits: 8, parity: "none", stopBits: 1, flowControl: "none", bufferSize: 4096 });
+	try {
+		try { await S.port.setSignals({ dataTerminalReady: false, requestToSend: true }); } catch (e) { log("note: could not set RTS/DTR"); }
+		const n = await flashHA2(S.port, S.img, S.name, { log, reboot: $("reboot").checked,
+			progress: (d, t, s) => progress(d, t, `${d} / ${t} blocks, ${s.toFixed(0)} s`) });
+		log(`${n} blocks of ${BLOCK} bytes written`, "ok");
+	} finally {
+		try { await S.port.close(); } catch (e) { /* gone */ }
+	}
+}
+
+$("flash").addEventListener("click", async () => {
+	S.busy = true;
+	refresh();
+	$("prog").value = 0;
+	status("writing ...");
+	try {
+		if (S.mode === "live") await liveUpdate();
+		else await bootUpdate();
+		status("Done.", "ok");
+		log("done", "ok");
+	} catch (e) {
+		status("Failed: " + e.message, "err");
+		log("failed: " + e.message, "err");
+	} finally {
+		S.busy = false;
+		refresh();
+	}
+});
+
+// Query device: the cable's USB interface, then what the radio says about itself over the RadioVibe link (version,
+// chip, storage, memory), all in the log. Read only: nothing on the radio changes. In update mode or on the stock
+// firmware nothing answers, which the log says
+const USB_CHIPS = { "1a86": "WCH CH340 / CH341", "10c4": "Silicon Labs CP210x", "067b": "Prolific PL2303", "0403": "FTDI",
+	"2e8a": "Raspberry Pi RP2040", "0483": "STMicroelectronics" };
+const hex = (v, n) => (v >>> 0).toString(16).toUpperCase().padStart(n, "0");
+const kb = (b) => `${(Number(b) / 1024).toFixed(1)} KB`;
+function age(ms) {
+	const s = Math.floor(Number(ms) / 1000);
+	return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min`;
+}
+function parseKvText(bytes) {
+	const kv = {};
+	for (const line of new TextDecoder().decode(bytes).split("\n")) {
+		const i = line.indexOf("=");
+		if (i > 0) kv[line.slice(0, i)] = line.slice(i + 1);
+	}
+	return kv;
+}
+
+async function queryDevice() {
+	log("--- query device " + new Date().toLocaleString());
+	const i = S.port.getInfo();
+	if (i.usbVendorId !== undefined) {
+		const vid = hex(i.usbVendorId, 4), pid = hex(i.usbProductId || 0, 4);
+		log(`USB interface: ${vid}:${pid} ${USB_CHIPS[vid.toLowerCase()] || "(unknown USB-serial chip)"}`);
+	} else {
+		log("USB interface: not a USB device (a built-in or Bluetooth serial port)");
+	}
+	let s = null;
+	try {
+		s = await SerialStream.open(S.port, 115200);
+		log("port opened at 115200 baud");
+		const link = new Link(s);
+		const p = await probe(link);
+		if (!p) {
+			log("no answer from RadioVibe: the radio is off, in update mode, on the stock firmware, or this isn't the programming cable's port", "err");
+			return;
+		}
+		showRadio(p);
+		const v = p.version || {};
+		const isHa2 = HA2_NAMES.includes(p.board);
+		log(isHa2 ? "running RadioVibe: yes" : `running RadioFoundry firmware for a ${p.board}, not the HA2`, isHa2 ? "ok" : "err");
+		log(`radio: ${p.board}, display ${p.display || "?"}`);
+		const built = v.git_time ? new Date(Number(v.git_time) * 1000).toLocaleString() : "?";
+		log(`firmware: ${p.git || "?"} (${v.source || "?"}), built ${built}`);
+		if (v.uptime_ms) log(`on for ${age(v.uptime_ms)}`);
+		log(`features: ${p.features || "?"}`);
+		if (p.chip) log(`chip: ID ${hex(p.chip.idcode, 8)}, ${p.chip.flashKb} KB flash, UID ${p.chip.uid}`);
+		try {
+			const st = await link.storageInfo();
+			if (st) log(`storage: ${st.region === "ours" ? "RadioVibe's, ready" : st.region}${st.pending ? ", a save pending" : ""}` +
+				(st.settings ? `, settings at 0x${hex(st.settings.addr, 8)}` : ""), st.region === "ours" ? "" : "err");
+		} catch (e) { log("storage: no answer (" + e.message + ")"); }
+		try {
+			const view = parseKvText(await link.request(CMD.GET_VIEW));
+			if (view["tasks.heap_free"] !== undefined) {
+				const low = Number(view["tasks.min_free"]);
+				log(`memory: heap ${kb(view["tasks.heap_free"])} free (lowest ${kb(view["tasks.heap_min_free"])}), ` +
+					`interrupt stack ${kb(view["tasks.irq_free"])} free`);
+				const tasks = Object.keys(view).filter((k) => k.startsWith("tasks.free.")).map((k) => `${k.slice(11)} ${view[k]}`);
+				log(`task stacks, least free bytes: ${tasks.join(", ")}`);
+				log(low < 128 ? `memory check: a task stack is down to ${low} bytes, report this` : "memory check: OK", low < 128 ? "err" : "ok");
+			} else {
+				log("memory: this firmware doesn't report it");
+			}
+			if (view.battery_pct !== undefined) log(`battery: ${view.battery_pct} %, ${(Number(view.battery_mv) / 1000).toFixed(2)} V (${view.battery})`);
+			if (view.state !== undefined) log(`radio state: ${view.state}, ${view.mode || "?"}`);
+		} catch (e) { log("memory: no answer (" + e.message + ")"); }
+		// the Settings rows the codeplug editor can set (DL_CMD_SETTINGS), against this page's build
+		const rows = await fetchSettings(link);
+		if (!rows) {
+			log("CPS settings: this firmware doesn't list them (older than bringup 54)");
+		} else {
+			keepSettings(rows);
+			let build = [];
+			try { build = (await (await fetch("data/radios.json")).json()).radios?.[0]?.settings || []; } catch (e) { /* offline file */ }
+			const d = settingsDiff(rows, build);
+			log(`CPS settings: the radio lists ${rows.length} menu rows the editor can set` +
+				(d.onlyA.length || d.onlyB.length ? `; differs from this page's build (radio only: ${d.onlyA.map((r) => r.name).join(", ") || "none"};` +
+					` page only: ${d.onlyB.map((r) => r.name).join(", ") || "none"}), the editor follows the radio` : ", the same as this page's build"),
+				d.onlyA.length ? "" : "ok");
+		}
+	} finally {
+		try { await s?.close?.(); } catch (e) { /* gone */ }
+	}
+}
+
+$("query").addEventListener("click", async () => {
+	S.busy = true;
+	refresh();
+	try {
+		await queryDevice();
+		status("Query done: see the log", "ok");
+	} catch (e) {
+		status("Query failed: " + e.message, "err");
+		log("query failed: " + e.message, "err");
+	} finally {
+		S.busy = false;
+		refresh();
+	}
+});
+
+$("save").addEventListener("click", () => {
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(new Blob([S.logText], { type: "text/plain" }));
+	a.download = "radiovibe_flash_" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".log";
+	a.click();
+});
+
+setMode("live");
+refresh();

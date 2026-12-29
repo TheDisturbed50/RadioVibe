@@ -1,0 +1,238 @@
+/* SPDX-License-Identifier: MIT
+   Copyright (c) 2026 The RadioVibe Authors
+   RadioFoundry's Codeplug Editor in RadioVibe's colors: the site's tokens (static/css/tokens.css) set for each of the
+   five themes, the header as on the firmware page. Tables and forms keep the site's own fonts, for reading. */
+
+html:root[data-theme="vapor"] {
+	color-scheme: dark;
+	--bg: #1a0633; --surface: #2b0a47; --surface-2: #3b0a57; --text: #f3e8ff; --muted: #d4b8f0; --faint: #8a6aa8;
+	--border: #5a2a7a; --accent: #ff3d9a; --accent-text: #14052a; --accent-soft: #4a1250; --link: #7ff7ff;
+	--focus: #00d5ff; --code-bg: #14052a; --ok: #3dffb0; --ok-soft: #12352c; --warn: #ffd640; --warn-soft: #3a2f14;
+	--bad: #ff8095; --bad-soft: #3d1a27; --info-soft: #1a2a4a; --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 14px rgb(0 0 0 / 30%);
+	--rv-logo-font: "Audiowide"; --rv-hi: #ff3d9a; --rv-lo: #0d0220; --rv-title: #00d5ff; --rv-title-ink: #14052a; --rv-logo: #7ff7ff;
+}
+html[data-theme="vapor"] { background: #6a1466; }
+html[data-theme="vapor"] body { background: linear-gradient(180deg, #1a0633 0%, #3b0a57 70%, #6a1466 100%) fixed; min-height: 100vh; }
+html:root[data-theme="desktop95"] {
+	color-scheme: light;
+	--bg: #008080; --surface: #c0c0c0; --surface-2: #d4d0c8; --text: #000; --muted: #303030; --faint: #606060;
+	--border: #808080; --accent: #000080; --accent-text: #fff; --accent-soft: #c8d0f0; --link: #000080; --focus: #000080;
+	--code-bg: #fff; --ok: #006400; --ok-soft: #d6f0d6; --warn: #7a5200; --warn-soft: #f7ecd0; --bad: #a00000;
+	--bad-soft: #f4d6d6; --info-soft: #dde4f4; --radius: 0; --radius-sm: 0; --shadow: none;
+	--rv-logo-font: "Press Start 2P"; --rv-hi: #fff; --rv-lo: #404040; --rv-title: #000080; --rv-title-ink: #fff; --rv-logo: #000080;
+}
+html:root[data-theme="xp"] {
+	color-scheme: light;
+	--bg: #3a7ee6; --surface: #ece9d8; --surface-2: #f4f2e8; --text: #0d1b3e; --muted: #46546e; --faint: #6c7890;
+	--border: #a9a595; --accent: #0a52d8; --accent-text: #fff; --accent-soft: #d6e6fb; --link: #0b4fd1; --focus: #0a52d8;
+	--code-bg: #fff; --ok: #1d6b12; --ok-soft: #dff2d6; --warn: #7a5200; --warn-soft: #fff4d6; --bad: #b00000;
+	--bad-soft: #f8dcdc; --info-soft: #e3edfb; --radius: 4px; --radius-sm: 3px; --shadow: 0 8px 24px rgb(0 20 80 / 35%);
+	--rv-logo-font: "PT Sans"; --rv-hi: #fff; --rv-lo: #a9a595; --rv-title: #0a52d8; --rv-title-ink: #fff; --rv-logo: #0a3fa6;
+}
+html[data-theme="xp"] { background: #4e9a2c; }
+html[data-theme="xp"] body { background: linear-gradient(180deg, #5a9df0 0%, #3a7ee6 62%, #79b646 62.2%, #4e9a2c 100%) fixed; min-height: 100vh; }
+html:root[data-theme="obsidian"] {
+	color-scheme: dark;
+	--bg: #030206; --surface: #0d0915; --surface-2: #140e1f; --text: #ece2fa; --muted: #b9a6d8; --faint: #7a6a96;
+	--border: #2c1f44; --accent: #3c1474; --accent-text: #fff; --accent-soft: #1f1036; --link: #c8a8ff; --focus: #b078ff;
+	--code-bg: #07050c; --ok: #5fe0a0; --ok-soft: #12301f; --warn: #ffd058; --warn-soft: #34290e; --bad: #ff7a8a;
+	--bad-soft: #3a1420; --info-soft: #1e1a3a; --radius: 4px; --radius-sm: 3px;
+	--shadow: 0 0 0 1px #000, 0 10px 28px rgb(60 12 120 / 40%);
+	--rv-logo-font: "PT Sans"; --rv-hi: #6a3eac; --rv-lo: #000; --rv-title: #3c1474; --rv-title-ink: #fff; --rv-logo: #d8c2ff;
+}
+html[data-theme="obsidian"] { background: #030206; }
+html[data-theme="obsidian"] body { background: radial-gradient(ellipse at 50% -10%, #24093f 0%, #0e0519 45%, #030206 100%) fixed; min-height: 100vh; }
+html:root[data-theme="terminal"] {
+	color-scheme: dark;
+	--bg: #000c03; --surface: #001606; --surface-2: #002a0c; --text: #30ff60; --muted: #18b840; --faint: #106024;
+	--border: #106024; --accent: #30ff60; --accent-text: #000; --accent-soft: #00300e; --link: #80ffa0; --focus: #80ffa0;
+	--code-bg: #000600; --ok: #30ff60; --ok-soft: #00300e; --warn: #ffd040; --warn-soft: #2a2000; --bad: #ff6a4d;
+	--bad-soft: #3a1408; --info-soft: #002410; --shadow: none;
+	--rv-logo-font: "VT323";
+	--rv-hi: #106024; --rv-lo: #000600; --rv-title: #30ff60; --rv-title-ink: #000; --rv-logo: #30ff60;
+}
+html:root[data-theme="pager"] {
+	color-scheme: dark;
+	--bg: #000; --surface: #1c1300; --surface-2: #2a1d00; --text: #ffb000; --muted: #d99600; --faint: #7a5600;
+	--border: #5a4100; --accent: #ffb000; --accent-text: #000; --accent-soft: #3a2a00; --link: #ffd060; --focus: #ffd060;
+	--code-bg: #0a0700; --ok: #33ff66; --ok-soft: #0e2a14; --warn: #ffd060; --warn-soft: #2a2000; --bad: #ff6a4d;
+	--bad-soft: #3a1408; --info-soft: #1a1608; --shadow: none;
+	--rv-logo-font: "Press Start 2P";
+	--rv-hi: #5a4100; --rv-lo: #0a0700; --rv-title: #ffb000; --rv-title-ink: #000; --rv-logo: #ffb000;
+}
+
+/* The firmware page's look (radiovibe.css): VT323 text, beveled windows and buttons, Silkscreen headings and title bars */
+body { font: 15px/1.45 "IBM Plex Mono", ui-monospace, Consolas, monospace; }
+main#main { max-width: 1240px; margin: 0 auto; padding: 0 16px 28px; }
+.wrap { max-width: none; }
+.win { background: var(--surface); border-top: 3px solid var(--rv-hi); border-left: 3px solid var(--rv-hi);
+	border-right: 3px solid var(--rv-lo); border-bottom: 3px solid var(--rv-lo); }
+.win .bar { background: var(--rv-title); color: var(--rv-title-ink); font: 14px "Silkscreen", ui-monospace, monospace;
+	padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.win .body { padding: 14px 18px; }
+
+/* the header: a window like the firmware page's first, with the mark, the name, the pages and the theme switch */
+.rv-top { margin: 28px var(--gutter) 18px; }
+.rv-top .body { display: flex; align-items: center; gap: 12px 26px; flex-wrap: wrap; }
+.rv-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.rv-brand .mark { width: 64px; height: 62px; flex: none; }
+.rv-brand b { font: 28px var(--rv-logo-font), ui-monospace, monospace; color: var(--rv-logo); font-weight: normal; }
+html[data-theme="vapor"] .rv-brand b { font-style: italic; text-shadow: 3px 3px 0 #14052a; }
+html[data-theme="vapor"] .rv-brand .w1 { color: #00d5ff; }
+html[data-theme="vapor"] .rv-brand .w2 { color: #ff3d9a; }
+html[data-theme="pager"] .rv-brand b { text-shadow: 0 0 8px rgba(255, 176, 0, .55); }
+.rv-top p { flex: 1 1 280px; margin: 0; }
+.mark .s1 { fill: #ffd640; } .mark .s2 { fill: #ff8040; } .mark .s3 { fill: #ff3d9a; } .mark .floor { fill: #46186e; }
+.mark .grid-lines rect { fill: #00d5ff; } .mark .radio rect, .mark .radio polygon { fill: #10061c; }
+.mark .radio .scr { fill: #46186e; } .mark .grid-lines path { stroke: #00d5ff; stroke-width: 24; fill: none; }
+.rv-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.rv-nav a, .rv-theme label { font: 15px "Silkscreen", ui-monospace, monospace; color: var(--text); text-decoration: none; padding: 6px 12px;
+	background: var(--surface); border-top: 2px solid var(--rv-hi); border-left: 2px solid var(--rv-hi);
+	border-right: 2px solid var(--rv-lo); border-bottom: 2px solid var(--rv-lo); cursor: pointer; }
+.rv-nav a[aria-current="page"], .rv-theme input:checked + label { background: var(--rv-title); color: var(--rv-title-ink);
+	border-top-color: var(--rv-lo); border-left-color: var(--rv-lo); border-right-color: var(--rv-hi); border-bottom-color: var(--rv-hi); }
+.rv-theme { display: flex; gap: 4px; border: 0; margin: 0; padding: 0; }
+.rv-theme legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.rv-theme input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rv-theme label { font: 500 14px "IBM Plex Mono", ui-monospace, Consolas, monospace; padding: 2px 10px; color: var(--rv-title-ink); background: transparent; }
+.rv-theme input:checked + label { background: var(--surface); color: var(--text); }
+.rv-theme input:focus-visible + label, .rv-nav a:focus-visible { outline: 2px dotted var(--text); outline-offset: 2px; }
+
+/* the editor in a window of its own */
+.page-head { display: none; }
+.rv-editor-win > .body { padding: 16px 18px; }
+h2, h3, h4, .ed-tabs button { font-family: "Silkscreen", ui-monospace, monospace; font-weight: normal; }
+h3 { color: var(--rv-logo); font-size: 15px; }
+.btn, .ed-tabs button, select, input, textarea { border-radius: 0; }
+.btn { font: 500 15px "IBM Plex Mono", ui-monospace, Consolas, monospace; background: var(--surface); color: var(--text);
+	border-top: 2px solid var(--rv-hi); border-left: 2px solid var(--rv-hi); border-right: 2px solid var(--rv-lo); border-bottom: 2px solid var(--rv-lo); }
+.btn:active { border-top-color: var(--rv-lo); border-left-color: var(--rv-lo); border-right-color: var(--rv-hi); border-bottom-color: var(--rv-hi); }
+.btn-primary { background: var(--rv-title); color: var(--rv-title-ink); font: 15px "Silkscreen", ui-monospace, monospace; }
+.btn-quiet { border-color: transparent; background: transparent; }
+.ed-tabs { border-bottom: 3px solid var(--rv-lo); gap: 4px; }
+.ed-tabs button { font-size: 14px; border: 2px solid transparent; border-bottom: 0; padding: 6px 12px; color: var(--muted); }
+.ed-tabs button[aria-selected="true"] { background: var(--rv-title); color: var(--rv-title-ink); border-color: var(--rv-hi) var(--rv-lo) transparent var(--rv-hi); }
+.grid-wrap { border-radius: 0; border-top: 2px solid var(--rv-lo); border-left: 2px solid var(--rv-lo); border-right: 2px solid var(--rv-hi);
+	border-bottom: 2px solid var(--rv-hi); background: var(--code-bg); }
+.notice, .sig-card, .sig-roll svg rect.sig-r-bg, dialog, .form-grid input { border-radius: 0; }
+input, select, textarea { font: 15px "IBM Plex Mono", ui-monospace, Consolas, monospace; background: var(--code-bg); color: var(--text); }
+.rv-footer { text-align: center; margin-top: 18px; color: var(--muted); }
+
+/* Write to Radio in red: it changes the radio */
+.ed-toolbar .btn-primary { background: #d01f2f; border-color: #ff6b75 #6a0a12 #6a0a12 #ff6b75; color: #fff; }
+.ed-toolbar .btn-primary:hover { background: #e52a3a; filter: none; }
+html:root[data-theme="pager"] .ed-toolbar .btn-primary { background: #c0281a; border-color: #ff6a4d #3a0a04 #3a0a04 #ff6a4d; }
+/* a tab's count: a bright chip in the theme's colors, readable on the selected tab too */
+.ed-count { background: var(--accent); color: var(--accent-text); font-weight: 600; border-radius: 0; }
+.ed-tabs button[aria-selected="true"] .ed-count { background: var(--rv-title-ink); color: var(--rv-title); }
+html:root[data-theme="vapor"] .ed-count { background: #ff3d9a; color: #14052a; }
+html:root[data-theme="vapor"] .ed-tabs button[aria-selected="true"] .ed-count { background: #14052a; color: #7ff7ff; }
+/* the Radio tab's preference groups */
+.pref-title { margin: 14px 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+/* the boot picture: shown at twice the panel's size, pixels kept sharp */
+.boot-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.boot-preview { width: 320px; height: 256px; image-rendering: pixelated; border-top: 2px solid var(--rv-lo); border-left: 2px solid var(--rv-lo);
+	border-right: 2px solid var(--rv-hi); border-bottom: 2px solid var(--rv-hi); background: #000; }
+.boot-actions { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+/* the side keys: a key a row, its press and its long press side by side */
+.keys-form { grid-template-columns: repeat(2, minmax(0, 320px)); }
+/* the boot picture's choices: cards with a thumbnail, the chosen one pressed */
+.boot-cards { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.boot-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; cursor: pointer;
+	font: 500 13px "IBM Plex Mono", ui-monospace, monospace; color: var(--text); background: var(--surface);
+	border-top: 2px solid var(--rv-hi); border-left: 2px solid var(--rv-hi); border-right: 2px solid var(--rv-lo); border-bottom: 2px solid var(--rv-lo); }
+.boot-card[aria-pressed="true"] { background: var(--rv-title); color: var(--rv-title-ink);
+	border-top-color: var(--rv-lo); border-left-color: var(--rv-lo); border-right-color: var(--rv-hi); border-bottom-color: var(--rv-hi); }
+.boot-card:focus-visible { outline: 2px dotted var(--focus); outline-offset: 2px; }
+.boot-thumb { width: 160px; height: 128px; image-rendering: pixelated; background: #000; display: flex; align-items: center;
+	justify-content: center; color: #aaa; font-size: 13px; text-align: center; }
+.boot-logo-thumb { border: 1px dashed var(--border); background: var(--code-bg); color: var(--muted); }
+.boot-row { margin-bottom: 18px; }
+/* Desktop XP: rounded windows and a glossy blue title bar, rounded buttons with a sheen, tabs with an orange edge, Write
+   to Radio a glossy red key */
+html[data-theme="xp"] body { font: 16px/1.45 "PT Sans", Tahoma, Verdana, sans-serif; }
+html[data-theme="xp"] .win { border: 1px solid #0a3fa6; border-radius: 10px 10px 4px 4px; overflow: hidden; box-shadow: var(--shadow); }
+html[data-theme="xp"] .win .bar { background: linear-gradient(180deg, #3d8bf5 0%, #1c63e0 8%, #0a52d8 45%, #0848c4 55%, #0d5ee8 90%, #2a73ee 100%);
+	font: 700 16px "PT Sans", Tahoma, sans-serif; text-shadow: 1px 1px 0 #0a2c80; padding: 6px 10px 6px 14px; }
+html[data-theme="xp"] .rv-brand b { font: 700 30px "PT Sans", Tahoma, Verdana, sans-serif; }
+html[data-theme="xp"] .rv-brand .w2 { color: #3c9a2a; }
+html[data-theme="xp"] h2, html[data-theme="xp"] h3, html[data-theme="xp"] h4, html[data-theme="xp"] .ed-tabs button {
+	font-family: "PT Sans", Tahoma, sans-serif; }
+html[data-theme="xp"] h3 { font-weight: 700; font-size: 17px; }
+html[data-theme="xp"] .btn, html[data-theme="xp"] .boot-card { font: 15px "PT Sans", Tahoma, sans-serif;
+	color: #0d1b3e; border: 1px solid #003c74; border-radius: 4px; background: linear-gradient(180deg, #fff 0%, #f1efe6 60%, #dcd8c8 100%); }
+html[data-theme="xp"] .btn:hover { box-shadow: inset 0 -2px 0 #f6b93b, inset 0 2px 0 #fde3a7; filter: none; }
+html[data-theme="xp"] .btn:active { background: linear-gradient(180deg, #dcd8c8 0%, #ebe8dc 100%); }
+html[data-theme="xp"] .btn-primary { border-color: #2d6b1d; border-radius: 10px; color: #fff; font: 700 15px "PT Sans", Tahoma, sans-serif;
+	text-shadow: 1px 1px 0 #24561a; background: linear-gradient(180deg, #8fd170 0%, #49a52f 48%, #3c9a2a 52%, #5cb83f 100%); }
+html[data-theme="xp"] .btn-quiet { border-color: transparent; background: transparent; }
+html[data-theme="xp"] .ed-toolbar .btn-primary { border-color: #8a1d08; text-shadow: 1px 1px 0 #6e1a08;
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%); background: linear-gradient(180deg, #f6a088 0%, #e0532f 48%, #d2391a 52%, #e5603c 100%); }
+html[data-theme="xp"] .rv-nav a { font: 15px "PT Sans", Tahoma, sans-serif; color: #0d1b3e; border: 1px solid #919b9c; border-bottom: 0;
+	border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #fefefe, #e3e0d0); }
+html[data-theme="xp"] .rv-nav a[aria-current="page"] { background: #fff; color: #0d1b3e; font-weight: 700; box-shadow: inset 0 3px 0 #f6b93b; }
+html[data-theme="xp"] .rv-theme label { font: 14px "PT Sans", Tahoma, sans-serif; color: #fff; border: 1px solid #fff; border-radius: 3px;
+	background: linear-gradient(180deg, #5c9cf7, #1f5fd6); text-shadow: none; }
+html[data-theme="xp"] .rv-theme input:checked + label { background: #fff; color: #0a3fa6; font-weight: 700; }
+html[data-theme="xp"] .ed-tabs { border-bottom: 1px solid #919b9c; }
+html[data-theme="xp"] .ed-tabs button { font-size: 15px; color: #0d1b3e; border: 1px solid #919b9c; border-bottom: 0; border-radius: 6px 6px 0 0;
+	background: linear-gradient(180deg, #fefefe, #e3e0d0); }
+html[data-theme="xp"] .ed-tabs button[aria-selected="true"] { background: #fff; color: #0d1b3e; font-weight: 700; box-shadow: inset 0 3px 0 #f6b93b;
+	border-color: #919b9c; }
+html[data-theme="xp"] .ed-count { background: #0a52d8; color: #fff; border-radius: 8px; }
+html[data-theme="xp"] .ed-tabs button[aria-selected="true"] .ed-count { background: #0a52d8; color: #fff; }
+html[data-theme="xp"] .grid-wrap { border: 1px solid #7f9db9; border-radius: 3px; }
+html[data-theme="xp"] input, html[data-theme="xp"] select, html[data-theme="xp"] textarea { border-radius: 3px; }
+html[data-theme="xp"] .boot-card[aria-pressed="true"] { background: #d6e6fb; color: #0a3fa6; border-color: #3d8bf5; box-shadow: inset 0 0 0 1px #3d8bf5; }
+html[data-theme="xp"] .boot-preview { border: 1px solid #7f9db9; }
+html[data-theme="xp"] .rv-footer { color: #fff; text-shadow: 1px 1px 0 #24561a; }
+/* Obsidian: Desktop XP's gloss in black and violet; Write to Radio a glossy magenta key */
+html[data-theme="obsidian"] body { font: 16px/1.45 "PT Sans", Tahoma, Verdana, sans-serif; }
+html[data-theme="obsidian"] .win { border: 1px solid #4a2484; border-radius: 10px 10px 4px 4px; overflow: hidden; box-shadow: var(--shadow); }
+html[data-theme="obsidian"] .win .bar { background: linear-gradient(180deg, #7a4cc0 0%, #4e1c96 8%, #3c1474 45%, #300e62 55%, #3e1678 90%, #5428a0 100%);
+	font: 700 16px "PT Sans", Tahoma, sans-serif; text-shadow: 1px 1px 0 #200840; padding: 6px 10px 6px 14px; }
+html[data-theme="obsidian"] .rv-brand b { font: 700 30px "PT Sans", Tahoma, Verdana, sans-serif; text-shadow: 0 0 12px rgb(160 100 255 / 55%); }
+html[data-theme="obsidian"] .rv-brand .w2 { color: #e070d8; }
+html[data-theme="obsidian"] h2, html[data-theme="obsidian"] h3, html[data-theme="obsidian"] h4, html[data-theme="obsidian"] .ed-tabs button {
+	font-family: "PT Sans", Tahoma, sans-serif; }
+html[data-theme="obsidian"] h3 { font-weight: 700; font-size: 17px; }
+html[data-theme="obsidian"] .btn, html[data-theme="obsidian"] .boot-card { font: 15px "PT Sans", Tahoma, sans-serif; color: #ece2fa;
+	border: 1px solid #5a3a8a; border-radius: 4px; background: linear-gradient(180deg, #271c38 0%, #171024 55%, #0d0916 100%);
+	box-shadow: inset 0 1px 0 rgb(220 190 255 / 18%); }
+html[data-theme="obsidian"] .btn:hover { border-color: #b078ff; box-shadow: inset 0 1px 0 rgb(220 190 255 / 25%), 0 0 8px rgb(176 120 255 / 45%); filter: none; }
+html[data-theme="obsidian"] .btn:active { background: linear-gradient(180deg, #0d0916 0%, #171024 100%); }
+html[data-theme="obsidian"] .btn-primary, html[data-theme="obsidian"] .ed-toolbar .btn-primary { border-color: #7a1068; border-radius: 10px;
+	color: #fff; font: 700 15px "PT Sans", Tahoma, sans-serif; text-shadow: 1px 1px 0 #4a0840; box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+	background: linear-gradient(180deg, #c060b0 0%, #8e1a7c 48%, #781468 52%, #962888 100%); }
+html[data-theme="obsidian"] .btn-quiet { border-color: transparent; background: transparent; box-shadow: none; }
+html[data-theme="obsidian"] .rv-nav a { font: 15px "PT Sans", Tahoma, sans-serif; color: #c8b4e8; border: 1px solid #4a2a7a; border-bottom: 0;
+	border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #1c1428, #0c0814); }
+html[data-theme="obsidian"] .rv-nav a[aria-current="page"] { background: #171024; color: #fff; font-weight: 700; box-shadow: inset 0 3px 0 #b078ff; }
+html[data-theme="obsidian"] .rv-theme label { font: 14px "PT Sans", Tahoma, sans-serif; color: #fff; border: 1px solid #c8a8ff; border-radius: 3px;
+	background: linear-gradient(180deg, #56309a, #300e62); text-shadow: none; }
+html[data-theme="obsidian"] .rv-theme input:checked + label { background: #ece2fa; color: #3a1070; font-weight: 700; }
+html[data-theme="obsidian"] .ed-tabs { border-bottom: 1px solid #4a2a7a; }
+html[data-theme="obsidian"] .ed-tabs button { font-size: 15px; color: #c8b4e8; border: 1px solid #4a2a7a; border-bottom: 0; border-radius: 6px 6px 0 0;
+	background: linear-gradient(180deg, #1c1428, #0c0814); }
+html[data-theme="obsidian"] .ed-tabs button[aria-selected="true"] { background: #171024; color: #fff; font-weight: 700; box-shadow: inset 0 3px 0 #b078ff;
+	border-color: #4a2a7a; }
+html[data-theme="obsidian"] .ed-count { background: #3c1474; color: #fff; border-radius: 8px; }
+html[data-theme="obsidian"] .ed-tabs button[aria-selected="true"] .ed-count { background: #3c1474; color: #fff; }
+html[data-theme="obsidian"] .grid-wrap { border: 1px solid #4a2a7a; border-radius: 3px; }
+html[data-theme="obsidian"] input, html[data-theme="obsidian"] select, html[data-theme="obsidian"] textarea { border-radius: 3px; }
+html[data-theme="obsidian"] .boot-card[aria-pressed="true"] { background: #1f1036; color: #fff; border-color: #9a64e8; box-shadow: inset 0 0 0 1px #b078ff; }
+html[data-theme="obsidian"] .boot-preview { border: 1px solid #4a2a7a; }
+html[data-theme="obsidian"] .rv-footer { color: #b9a6d8; }
+
+/* Terminal: green phosphor on VT323 with a glow, and faint scan lines over the page (clicks pass through) */
+html[data-theme="terminal"] body { font: 18px/1.35 "VT323", "IBM Plex Mono", ui-monospace, monospace; }
+html[data-theme="terminal"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+	background: repeating-linear-gradient(180deg, transparent 0, transparent 2px, rgba(0, 0, 0, .22) 2px, rgba(0, 0, 0, .22) 3px); }
+html[data-theme="terminal"] .rv-brand b { font-size: 36px; text-shadow: 0 0 8px rgba(48, 255, 96, .55); }
+html[data-theme="terminal"] h1, html[data-theme="terminal"] h2, html[data-theme="terminal"] h3 { text-shadow: 0 0 6px rgba(48, 255, 96, .4); }
+html[data-theme="terminal"] input, html[data-theme="terminal"] select, html[data-theme="terminal"] textarea,
+html[data-theme="terminal"] button { font-family: "VT323", ui-monospace, monospace; font-size: 18px; }
+
+/* A select as wide as its longest choice (the theme's "Current visual theme (...)") stays in its own column */
+.form-grid > .form-row { min-width: 0; }
+.form-grid > .form-row select, .form-grid > .form-row input { max-width: 100%; min-width: 0; }

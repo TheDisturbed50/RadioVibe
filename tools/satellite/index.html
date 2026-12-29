@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RadioVibe - Satellites (HA2)</title>
+<meta name="description" content="Open-source multi-mode firmware for digital radios.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RadioFoundry">
+<meta property="og:title" content="Satellite TLE Update · RadioFoundry">
+<meta property="og:description" content="Open-source multi-mode firmware for digital radios.">
+<meta property="og:url" content="https://radiofoundry.org/tools/satellite/">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://radiofoundry.org/static/img/social.png?v=b626e9c238">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="The radios RadioFoundry runs on, each showing a different screen.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="generator" content="site/build.py f47ffeea">
+<link rel="icon" href="../../static/img/icon.svg?v=b626e9c238" type="image/svg+xml">
+<link rel="icon" href="../../static/img/icon-32.png?v=b626e9c238" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../../static/img/apple-touch-icon.png?v=b626e9c238">
+<link rel="stylesheet" href="../../static/css/tokens.css?v=b626e9c238">
+<link rel="stylesheet" href="../../static/css/site.css?v=b626e9c238">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Audiowide&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../radiovibe/editor-skin.css">
+<script>try{var t=localStorage.getItem("radiovibe-theme");document.documentElement.dataset.theme=["vapor","desktop95","xp","obsidian","terminal","pager"].indexOf(t)>=0?t:"vapor"}catch(e){document.documentElement.dataset.theme="vapor"}</script>
+</head>
+<body class="page-tools" data-root="../../" data-home="../../" data-gl-more="More">
+<a class="skip" href="#main">Skip to content</a>
+
+<main id="main">
+<div class="win rv-top"><div class="bar"><span>RadioVibe - HA2</span><fieldset class="rv-theme"><legend>Theme</legend><input type="radio" name="rv-theme" id="rv-th-vapor" value="vapor"><label for="rv-th-vapor">Vapor</label><input type="radio" name="rv-theme" id="rv-th-desktop95" value="desktop95"><label for="rv-th-desktop95">Desktop 95</label><input type="radio" name="rv-theme" id="rv-th-xp" value="xp"><label for="rv-th-xp">Desktop XP</label><input type="radio" name="rv-theme" id="rv-th-obsidian" value="obsidian"><label for="rv-th-obsidian">Obsidian</label><input type="radio" name="rv-theme" id="rv-th-terminal" value="terminal"><label for="rv-th-terminal">Terminal</label><input type="radio" name="rv-theme" id="rv-th-pager" value="pager"><label for="rv-th-pager">Pager</label></fieldset></div><div class="body"><a class="rv-brand" href="../../index.html"><svg class="mark" viewBox="0 0 1024 1000" aria-hidden="true">
+          <defs><clipPath id="sun"><circle cx="512" cy="452" r="400"/></clipPath></defs>
+          <g clip-path="url(#sun)" class="sun">
+            <rect class="s1" x="0" y="0" width="1024" height="260"/><rect class="s2" x="0" y="260" width="1024" height="210"/>
+            <rect class="s3" x="0" y="470" width="1024" height="50"/><rect class="s3" x="0" y="548" width="1024" height="42"/>
+            <rect class="s3" x="0" y="626" width="1024" height="26"/>
+          </g>
+          <path class="floor" d="M112 724 L912 724 L992 1000 L32 1000 Z"/>
+          <g class="grid-lines">
+            <rect x="32" y="700" width="960" height="24"/>
+            <path d="M512 712 V1000 M512 712 L682 1000 M512 712 L342 1000 M512 712 L872 1000 M512 712 L152 1000
+                     M80 760 H944 M60 830 H964 M40 930 H984"/>
+          </g>
+          <g class="radio">
+            <polygon points="611,104 572,104 572,267 565,380 560,381 558,389 554,388 551,382 542,380 548,375 546,326 521,321 496,323 491,327 490,377 475,376 475,348 469,343 424,343 417,348 416,375 407,376 405,390 398,398 393,399 393,477 399,486 399,496 407,511 405,640 410,647 406,663 410,689 406,706 412,730 407,762 407,838 409,855 414,865 425,875 436,879 601,879 614,874 623,866 630,847 630,749 626,737 626,711 629,692 636,685 645,683 646,662 645,655 637,655 640,535 629,525 627,506 645,475 645,400 638,398 634,391 627,391 625,382 619,380 611,257"/>
+            <rect class="scr" x="449" y="601" width="140" height="115" rx="6"/>
+          </g>
+        </svg><b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a><p>Satellite tracking for the Ailunce HA2: pick the FM satellites to follow and send their orbits (TLEs) and frequencies to the radio. Then on the radio: Tools > Satellite.</p><nav class="rv-nav" aria-label="Pages"><a href="../../index.html">Firmware</a><a href="../../codeplug/index.html">Codeplug</a><a href="../../tools/satellite/index.html" aria-current="page">Satellites</a></nav></div></div>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioFoundry Authors -->
+<div class="win rv-editor-win"><div class="bar"><span>SATELLITE TLES</span></div><div class="body"><section class="wrap section satellite-tle" id="satellite-tle">
+	<div class="tle-source-actions">
+		<button class="btn" type="button" id="tle-amsat">Use AMSAT daily TLE bulletin</button>
+		<label class="btn tle-browse">
+			Browse for TLE file
+			<input type="file" id="satellite-tle-file" accept=".txt,.tle,.3le,text/plain">
+		</label>
+	</div>
+	<label class="tle-provider">
+		<span>TLE source URL</span>
+		<input id="tle-provider" type="url" value="https://www.amsat.org/tle/daily-bulletin.txt" required>
+	</label>
+	<fieldset class="tle-selection">
+		<legend>AMSAT FM satellites</legend>
+		<p class="small muted">Choose up to 10 FM satellites. Non-FM objects from the TLE source are not shown.</p>
+		<label class="tle-search">
+			<span>Filter by name or NORAD ID</span>
+			<input id="satellite-tle-search" type="search" autocomplete="off">
+		</label>
+		<div id="satellite-tle-options" class="tle-profile-list"></div>
+	</fieldset>
+	<div class="tle-submit-actions">
+		<button class="btn" type="button" id="satellite-tle-push" disabled>Push to radio over USB/serial</button>
+		<button class="btn btn-secondary" type="button" id="satellite-tle-build" disabled>Create TLE bundle</button>
+	</div>
+	<p id="satellite-tle-status" class="small muted" role="status" aria-live="polite">Load a TLE bulletin to check availability.</p>
+</section></div></div>
+
+</main>
+<footer class="rv-footer wrap small muted"><p>RadioVibe, based on RadioFoundry's Satellite TLE page (MIT).</p></footer>
+<script type="module" src="../../static/js/site.js?v=b626e9c238"></script>
+<script type="application/json" id="i18n">{"tools.title": "Tools", "tools.satellite.title": "Satellite TLE Update", "tools.satellite.text": "Choose up to 10 FM satellites from a TLE catalog. Non-FM objects are omitted. Frequencies come from AMSAT's live FM table. Push the selection directly to a connected radio or create a bundle.", "tools.satellite.card_text": "Select up to 10 FM satellites and push their TLE and frequency data to a radio.", "tools.satellite.amsat": "Use AMSAT daily TLE bulletin", "tools.satellite.browse": "Browse for TLE file", "tools.satellite.provider": "TLE source URL", "tools.satellite.capacity": "Choose up to 10 FM satellites. Non-FM objects from the TLE source are not shown.", "tools.satellite.selection": "AMSAT FM satellites", "tools.satellite.option": "NORAD {id} · RX {rx} MHz · TX {tx} MHz", "tools.satellite.search": "Filter by name or NORAD ID", "tools.satellite.no_matches": "No satellites match this filter.", "tools.satellite.push": "Push to radio over USB/serial", "tools.satellite.build": "Create TLE bundle", "tools.satellite.status.pick": "Load a TLE bulletin to check availability.", "tools.satellite.status.none": "Select at least one satellite.", "tools.satellite.status.ready": "Ready to sync {n} selected satellites.", "tools.satellite.status.limit": "Select no more than 10 satellites.", "tools.satellite.status.fetching": "Fetching the AMSAT daily bulletin…", "tools.satellite.status.fetch_failed": "Could not fetch the AMSAT bulletin: {status}", "tools.satellite.status.api_not_found": "The AMSAT API route was not found. For a local preview, run site/build.py --serve; a plain static server cannot fetch the bulletin.", "tools.satellite.status.too_large": "The TLE source exceeds the 1 MB size limit.", "tools.satellite.status.missing": "The bulletin is missing selected catalog IDs: {ids}.", "tools.satellite.status.invalid": "Selected TLE data is invalid: {error}", "tools.satellite.status.read_failed": "Could not read the TLE bulletin: {error}", "tools.satellite.status.done": "Created {name}.", "tools.satellite.status.push_failed": "Radio sync failed: {error}", "tools.satellite.status.profile_version": "Syncing more than four satellites requires radio satellite protocol version 6 or newer.", "tools.satellite.status.alpha5_version": "Catalog numbers above 99999 ({ids}) require radio satellite protocol version 8 or newer. Update the radio firmware, then sync again.", "tools.satellite.status.single_band": "This single-band radio cannot use the selected satellite frequency profiles. Use a dual-band radio, or run satellite_tle.py sync to install TLE data without frequency profiles.", "tools.satellite.status.band_error": "The radio's supported bands do not cover the selected satellite frequency profiles.", "tools.satellite.status.radio_connecting": "Choose and connect the radio over USB/serial…", "tools.satellite.status.radio_checking": "Checking the selected radio…", "tools.satellite.status.radio_writing": "Writing the selected TLE records…", "tools.satellite.status.radio_committing": "Committing TLE and frequency data…", "tools.satellite.status.radio_verifying": "Verifying radio readback…", "tools.satellite.status.radio_done": "TLE and frequency profiles synced. The codeplug was not changed.", "tools.satellite.status.radio_not_found": "That port did not respond as a RadioFoundry radio. Check the radio and cable, then try again.", "flash.err.no_serial": "This browser cannot communicate with the radio. Use Chrome or Edge."}</script><script type="module" src="../../static/js/tletool.js?v=b626e9c238"></script>
+<script>
+(function(){var cur=document.documentElement.dataset.theme;
+for(var r of document.querySelectorAll('input[name="rv-theme"]')){if(r.value===cur)r.checked=true;
+r.addEventListener("change",function(e){document.documentElement.dataset.theme=e.target.value;
+try{localStorage.setItem("radiovibe-theme",e.target.value)}catch(x){}});}})();
+</script>
+</body>
+</html>
