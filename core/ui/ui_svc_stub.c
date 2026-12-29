@@ -278,3 +278,9 @@ WEAK bool ui_svc_sig_fm_set(uint8_t ev, uint8_t out, const uint16_t *hz, const u
 	return true;
 }
 #endif
+
+// Without the settings store (ui_svc_storage.c): nothing to follow
+WEAK void ui_svc_setting_follow(void) { }
+// Without APRS (ui_svc_aprs.c): Tools > APRS's settings don't exist (the host tests: sim/aprs_settings_none.c)
+WEAK int32_t ui_svc_aprs_setting_get(uint8_t id) { (void)id; return INT32_MIN; }
+WEAK bool ui_svc_aprs_setting_set(uint8_t id, int32_t value) { (void)id; (void)value; return false; }

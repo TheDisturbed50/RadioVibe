@@ -792,31 +792,6 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "Spostato in "
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_1_MIN"
-msgid "1 min"
-msgstr "1 min"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_2_MIN"
-msgid "2 min"
-msgstr "2 min"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_5_MIN"
-msgid "5 min"
-msgstr "5 min"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_10_MIN"
-msgid "10 min"
-msgstr "10 min"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_30_MIN"
-msgid "30 min"
-msgstr "30 min"
-
 #: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
 msgctxt "VALUE_NONE"
 msgid "None"
@@ -952,7 +927,7 @@ msgctxt "APRS_ROW_SEND_NOW"
 msgid "Send position now"
 msgstr "Invia posizione ora"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_BEACONS"
 msgid "Automatic beacons"
 msgstr "Beacon automatici"
@@ -972,12 +947,12 @@ msgctxt "APRS_LABEL_PATH"
 msgid "Path"
 msgstr "Percorso"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_INTERVAL"
 msgid "Interval"
 msgstr "Intervallo"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_SMARTBEACONING"
 msgid "SmartBeaconing"
 msgstr "SmartBeaconing"
@@ -987,7 +962,7 @@ msgctxt "APRS_LABEL_SEND_VIA"
 msgid "Send via"
 msgstr "Invia via"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_KISS_ON_USB"
 msgid "KISS on USB"
 msgstr "KISS su USB"
@@ -997,7 +972,7 @@ msgctxt "APRS_ROW_STATIONS_HEARD"
 msgid "Stations heard"
 msgstr "Stazioni sentite"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_MUTE"
 msgid "Mute APRS audio"
 msgstr "Silenzia APRS"
@@ -3573,6 +3548,21 @@ msgid "Per site"
 msgstr "Per sito"
 
 #: core/ui/ui_menus.c
+msgctxt "VALUE_2_MIN"
+msgid "2 min"
+msgstr "2 min"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_5_MIN"
+msgid "5 min"
+msgstr "5 min"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_10_MIN"
+msgid "10 min"
+msgstr "10 min"
+
+#: core/ui/ui_menus.c
 msgctxt "ROAM_WHY_CHANNELS_NOT_VFO"
 msgid "Roaming works on channels, not the VFO."
 msgstr "Il roaming funziona sui canali, non sul VFO."
@@ -4013,6 +4003,11 @@ msgid "Pink"
 msgstr "Rosa"
 
 #: core/ui/ui_menus.c
+msgctxt "VALUE_1_MIN"
+msgid "1 min"
+msgstr "1 min"
+
+#: core/ui/ui_menus.c
 msgctxt "VALUE_3_MIN"
 msgid "3 min"
 msgstr "3 min"
@@ -4121,6 +4116,11 @@ msgstr "Canale"
 msgctxt "SET_VALUE_KNOB_SQUELCH"
 msgid "Squelch"
 msgstr "Squelch"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_30_MIN"
+msgid "30 min"
+msgstr "30 min"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
@@ -4691,6 +4691,26 @@ msgstr "Toni di Segnalazione"
 msgctxt "SET_ROW_ADVANCED"
 msgid "Advanced"
 msgstr "Avanzate"
+
+#: core/ui/ui_menus.c
+msgctxt "POS_LABEL_FIXED_LAT"
+msgid "Fixed latitude"
+msgstr "Latitudine fissa"
+
+#: core/ui/ui_menus.c
+msgctxt "POS_LABEL_FIXED_LON"
+msgid "Fixed longitude"
+msgstr "Longitudine fissa"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_GROUP_TOOLS_APRS"
+msgid "Tools > APRS"
+msgstr "Strumenti > APRS"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_GROUP_FIXED_POSITION"
+msgid "Location > Fixed position"
+msgstr "Posizione > Posizione fissa"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_NOT_ON_THIS_RADIO"

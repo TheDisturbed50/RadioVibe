@@ -461,6 +461,8 @@ int32_t ui_svc_setting_get(uint8_t id)
 		return key_get(id);
 	}
 #endif
+	if (id >= UI_SET_APRS_FIRST && id <= UI_SET_APRS_LAST)
+		return ui_svc_aprs_setting_get(id);	// INT32_MIN without APRS
 	int32_t val = setting_get_radio(id);
 	return val != INT32_MIN ? val : setting_get_flash(id);
 }
@@ -475,6 +477,8 @@ static bool setting_set(uint8_t id, int32_t value)
 		return key_set(id, value);
 	}
 #endif
+	if (id >= UI_SET_APRS_FIRST && id <= UI_SET_APRS_LAST)
+		return ui_svc_aprs_setting_set(id, value);	// Tools > APRS's rows: the APRS engine keeps them
 	switch (id) {
 	case UI_SET_KEY_TONES:
 	case UI_SET_TONE_VOLUME:
@@ -2127,6 +2131,44 @@ static void mirror_follow_job(void *ctx)
 		save_failed(TRN(STORE_ERR_CODEPLUG_WRITE, "Couldn't write the codeplug: not saved"));
 	keys_seen = codeplug_kv_serial();	// our own write: nothing to take back
 	mirror_seen = keys_seen;
+}
+
+// Every Settings row's key the codeplug has, brought up to the radio's value (ui_svc_setting_follow): for a setting
+// changed off ui_svc_setting_set's path, or two at once (Save GPS position). Not while a codeplug change waits for the
+// UI to take it (mirror_take): the editor's new value would be overwritten with the radio's old one
+static void mirror_sweep_job(void *ctx)
+{
+	(void)ctx;
+	if (codeplug_kv_serial() != mirror_seen)
+		return;
+	bool wrote = false;
+	for (uint8_t i = 0; i < ui_setkeys_n; i++) {
+		const ui_setkey_t *k = &ui_setkeys[i];
+		uint8_t v[4];
+		int len = codeplug_kv_get(k->key, v, sizeof v);
+		if (len <= 0)
+			continue;
+		int32_t value = ui_svc_setting_get(k->id);
+		if (value == INT32_MIN || mirror_value(v, len) == value)
+			continue;
+		for (int b = 0; b < 4; b++)
+			v[b] = (uint8_t)((uint32_t)value >> (8 * b));
+		if (!codeplug_kv_set(k->key, v, sizeof v)) {
+			save_failed(TRN(STORE_ERR_CODEPLUG_WRITE, "Couldn't write the codeplug: not saved"));
+			break;
+		}
+		wrote = true;
+	}
+	if (wrote) {
+		keys_seen = codeplug_kv_serial();	// our own writes: nothing to take back
+		mirror_seen = keys_seen;
+	}
+}
+
+void ui_svc_setting_follow(void)
+{
+	if (!job_busy())
+		(void)storage_job_post(mirror_sweep_job, NULL);
 }
 
 static bool mirror_follow(uint8_t id, int32_t value)

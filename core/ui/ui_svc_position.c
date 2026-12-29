@@ -34,7 +34,10 @@ bool ui_svc_position(ui_position_t *out)
 #if CONFIG_GPS && CONFIG_POSITION && CONFIG_SATELLITE_TLE
 bool ui_svc_position_save_gps(void)
 {
-	return board_has_gps() && position_save_gps(hal_millis());
+	if (!board_has_gps() || !position_save_gps(hal_millis()))
+		return false;
+	ui_svc_setting_follow();	// both coordinates at once: the codeplug's keys for them, where it has them
+	return true;
 }
 #endif
 // The status strip's GPS icon: what the position service was last told, so a change from the debug link counts too

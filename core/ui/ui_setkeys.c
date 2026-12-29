@@ -56,5 +56,13 @@ const ui_setkey_t ui_setkeys[] = {
 	{ UI_SET_TPT_VOLUME, 0x006Fu },
 	{ UI_SET_SCANLINES, 0x0070u },
 	{ UI_SET_APRS_POPUP_S, 0x0071u },
+	{ UI_SET_APRS_BEACONS, 0x0072u },
+	{ UI_SET_APRS_POWER, 0x0073u },
+	{ UI_SET_APRS_INTERVAL, 0x0074u },
+	{ UI_SET_APRS_SMART, 0x0075u },
+	{ UI_SET_APRS_KISS, 0x0076u },
+	{ UI_SET_APRS_MUTE, 0x0077u },
+	{ UI_SET_POS_FIXED_LAT, 0x0078u },
+	{ UI_SET_POS_FIXED_LON, 0x0079u },
 };
 const uint8_t ui_setkeys_n = (uint8_t)(sizeof ui_setkeys / sizeof ui_setkeys[0]);

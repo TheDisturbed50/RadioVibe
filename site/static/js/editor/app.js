@@ -769,9 +769,15 @@ function radioTab(section = "radio") {
 			// a number the build names (the power levels): the build's names for its values
 			const named = (radio?.settings || []).find((b) => b.key === r.key && b.type === "list");
 			if (r.type === "number" && named && named.choices.length === r.max - r.min + 1) r = { ...r, type: "list", choices: named.choices };
+			// a number kept in fixed point (the fixed position, 1e-7 degree): the build says its scale and unit
+			const built = (radio?.settings || []).find((b) => b.key === r.key);
+			const scale = r.scale ?? built?.scale ?? 0;
+			if (scale && !r.unit && built?.unit) r = { ...r, unit: built.unit };
+			const div = 10 ** scale;
+			const shown = (v) => (scale ? (v / div).toFixed(scale) : String(v));
 			let opts = r.type === "toggle" ? [[1, t("editor.general.on")], [0, t("editor.general.off")]]
 				: r.type === "list" ? r.choices
-				: (r.max - r.min) / r.step <= 80 ? range(r.min, r.max, r.step, r.unit ? ` ${r.unit.trim()}` : "") : null;
+				: !scale && (r.max - r.min) / r.step <= 80 ? range(r.min, r.max, r.step, r.unit ? ` ${r.unit.trim()}` : "") : null;
 			let input;
 			if (opts) {
 				if (now != null && !opts.some(([v]) => v === now)) opts = [[now, String(now)], ...opts];
@@ -780,23 +786,23 @@ function radioTab(section = "radio") {
 				input.value = now == null ? "" : String(now);
 				input.addEventListener("change", () => put(r.key, input.value === "" ? null : Number(input.value)));
 			} else {
-				input = h("input", { type: "number", id, min: String(r.min), max: String(r.max), step: String(r.step),
-					value: now == null ? "" : String(now), placeholder: t("editor.general.not_set") });
+				input = h("input", { type: "number", id, min: shown(r.min), max: shown(r.max), step: scale ? String(1 / div) : String(r.step),
+					value: now == null ? "" : shown(now), placeholder: t("editor.general.not_set") });
 				input.addEventListener("change", () => {
-					const v = input.value.trim() === "" ? null : Number(input.value);
+					const v = input.value.trim() === "" ? null : Math.round(Number(input.value) * div);
 					if (v !== null && !(Number.isInteger(v) && v >= r.min && v <= r.max)) {
-						input.value = now == null ? "" : String(now);
-						return say(t("editor.err.range", { min: r.min, max: r.max }), "warn");
+						input.value = now == null ? "" : shown(now);
+						return say(t("editor.err.range", { min: shown(r.min), max: shown(r.max) }), "warn");
 					}
 					put(r.key, v);
 				});
 			}
-			const onRadio = S.conn?.settings && r.value != null ? (opts?.find(([v]) => v === r.value)?.[1] ?? String(r.value)) : null;
+			const onRadio = S.conn?.settings && r.value != null ? (opts?.find(([v]) => v === r.value)?.[1] ?? `${shown(r.value)}${r.unit ? ` ${r.unit.trim()}` : ""}`) : null;
 			// the radio's own value: the build's list has it (tools/settings_keys.py DEFAULTS)
 			const def = r.default ?? (radio?.settings || []).find((b) => b.key === r.key)?.default;
 			const unit = r.unit ? ` ${r.unit.trim()}` : "";
 			const defText = def == null ? null : t("editor.general.default_is",
-				{ value: opts?.find(([v]) => v === def)?.[1] ?? `${def}${unit}` });
+				{ value: opts?.find(([v]) => v === def)?.[1] ?? `${shown(def)}${unit}` });
 			const note = [defText, onRadio != null ? t("editor.menu.on_radio", { value: onRadio }) : null].filter(Boolean).join(" ");
 			return h("div", { class: "form-row" }, h("label", { for: id }, r.name), input,
 				note ? h("span", { class: "small muted" }, note) : null);

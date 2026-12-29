@@ -38,7 +38,51 @@ void ui_svc_aprs_set_cfg(const aprs_cfg_t *c)
 	aprs_set_cfg(c, hal_millis());
 	if (c->path != old.path || c->ssid != old.ssid || c->region != old.region || c->freq_hz != old.freq_hz) {
 		(void)storage_job_post(codeplug_job, NULL);	// busy with another job: the codeplug keeps its own
+	} else if (c->tx_on != old.tx_on || c->power != old.power || c->interval_s != old.interval_s ||
+		   c->smart != old.smart || c->kiss != old.kiss || c->mute != old.mute) {
+		ui_svc_setting_follow();	// the codeplug's keys of Tools > APRS's rows, where it has them
 	}
+}
+
+// Tools > APRS's rows as settings (UI_SET_APRS_*): the codeplug's keys for them (ui_setkeys.c) and the editor
+int32_t ui_svc_aprs_setting_get(uint8_t id)
+{
+	aprs_cfg_t c;
+	aprs_get_cfg(&c);
+	switch (id) {
+	case UI_SET_APRS_BEACONS: return c.tx_on;
+	case UI_SET_APRS_POWER: return c.power;
+	case UI_SET_APRS_INTERVAL: return c.interval_s;
+	case UI_SET_APRS_SMART: return c.smart;
+	case UI_SET_APRS_KISS: return c.kiss;
+	case UI_SET_APRS_MUTE: return c.mute;
+	default: return INT32_MIN;
+	}
+}
+
+bool ui_svc_aprs_setting_set(uint8_t id, int32_t value)
+{
+	aprs_cfg_t c;
+	aprs_get_cfg(&c);
+	switch (id) {
+	case UI_SET_APRS_BEACONS: c.tx_on = value != 0; break;
+	case UI_SET_APRS_POWER:
+		if (value < 0 || value > board.power_count)
+			return false;
+		c.power = (uint8_t)value;
+		break;
+	case UI_SET_APRS_INTERVAL:
+		if (value < 0 || value > 3600)
+			return false;
+		c.interval_s = (uint16_t)value;
+		break;
+	case UI_SET_APRS_SMART: c.smart = value != 0; break;
+	case UI_SET_APRS_KISS: c.kiss = value != 0; break;
+	case UI_SET_APRS_MUTE: c.mute = value != 0; break;
+	default: return false;
+	}
+	(void)aprs_set_cfg_only(&c, hal_millis());	// in use at once, and saved; none of the identity's fields changed
+	return true;
 }
 
 bool ui_svc_aprs_send_now(void)

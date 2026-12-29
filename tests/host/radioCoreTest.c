@@ -32,6 +32,7 @@ extern board_t board;	// what the core's inline helpers read (ref_trim.h): the w
 #include "dmr/dmr_data_api.h"
 #include "dmr/dmr_emergency.h"
 #include "ui/ui_svc.h"
+#include "ui/ui_setkeys.h"
 #include "storage/storage.h"
 #include "codeplug/codeplug_kv.h"
 #include "dmr/dmrPrivacy.h"
@@ -768,7 +769,8 @@ static bool kv_set(uint16_t key, const uint8_t *v, uint16_t len)
 	}
 	if (kv_is_tone(key) && len == 1) {
 		kv_tone[key - CODEPLUG_KEY_CALL_END_TONE] = v[0];
-	} else if (key >= CODEPLUG_KEY_THEME && key <= CODEPLUG_KEY_MIC_GAIN && len >= 1 && len <= 8) {
+	} else if (((key >= CODEPLUG_KEY_THEME && key <= CODEPLUG_KEY_MIC_GAIN) || (key >= 0x0040 && key <= 0x00FF)) &&
+		   len >= 1 && len <= 8) {
 		kv_t3_set(key, v, (uint8_t)len);	// the radio's preferences: kept with the record keys (it moves the serial)
 		return true;
 	} else if (key == CODEPLUG_KEY_ARS_SERVER && len == 4) {
@@ -782,7 +784,11 @@ static bool kv_set(uint16_t key, const uint8_t *v, uint16_t len)
 }
 uint8_t codeplug_kv_serial(void) { return kv_serial; }
 // The tag layer's writes (codeplug_tag.c): none in these tests
-bool codeplug_kv_set(uint16_t key, const void *value, uint16_t len) { (void)key; (void)value; (void)len; return false; }
+bool codeplug_kv_set(uint16_t key, const void *value, uint16_t len)
+{
+	// the Settings rows' keys (ui_setkeys.c, 0x0040-0x00FF), as the tag layer writes them
+	return key >= 0x0040 && key <= 0x00FF && kv_set(key, value, len);
+}
 bool codeplug_kv_remove(uint16_t key) { (void)key; return false; }
 // The walk: c->at the next single key to try, up to CODEPLUG_KEY_TX_DENY_TONE, then the Tier III keys in order
 void codeplug_kv_begin(codeplug_kv_cursor_t *c, uint16_t lo, uint16_t hi)
@@ -6126,6 +6132,37 @@ static void test_ui_glue(void)
 		CHECK(codeplug_kv_get(CODEPLUG_KEY_MIC_GAIN, v, sizeof v) < 0 && ui_svc_setting_get(UI_SET_MIC_GAIN) == 6);
 		kv_t3_clear();
 		CHECK(ui_svc_prefs_take(ch) == 0 && ui_svc_setting_get(UI_SET_TZ) == 22);	// gone: the radio keeps the last
+#if CONFIG_POSITION
+		// The fixed position's keys (a screen's rows, ui_menus.c tool_groups): taken as the other rows'; a change off
+		// ui_svc_setting_set's path (Save GPS position: both at once) catches up through ui_svc_setting_follow, but not
+		// over an editor's change the radio hasn't taken yet
+		uint16_t klat = ui_setkey_of(UI_SET_POS_FIXED_LAT), klon = ui_setkey_of(UI_SET_POS_FIXED_LON);
+		CHECK(klat >= 0x0040 && klon >= 0x0040 && klat != klon);
+		int32_t lat = 612295788, lon = -1498617661;
+		kv_t3_set(klat, &lat, 4);
+		kv_t3_set(klon, &lon, 4);
+		CHECK(ui_svc_prefs_take(ch) == 2 && ui_svc_setting_get(UI_SET_POS_FIXED_LAT) == lat &&
+		      ui_svc_setting_get(UI_SET_POS_FIXED_LON) == lon);
+		position_cfg_t pc;
+		position_get_cfg(&pc);
+		pc.fix_lat = 100000000;
+		pc.fix_lon = 200000000;
+		position_set_cfg(&pc, now);
+		ui_svc_setting_follow();
+		CHECK(storage_job_busy());
+		storage_job_poll();
+		int32_t got = 0;
+		CHECK(codeplug_kv_get(klat, &got, 4) == 4 && got == 100000000);
+		CHECK(codeplug_kv_get(klon, &got, 4) == 4 && got == 200000000 && ui_svc_prefs_take(ch) == 0);
+		lat = 300000000;
+		kv_t3_set(klat, &lat, 4);	// the editor's, not taken yet
+		ui_svc_setting_follow();
+		storage_job_poll();
+		CHECK(codeplug_kv_get(klat, &got, 4) == 4 && got == 300000000);
+		CHECK(ui_svc_prefs_take(ch) == 1 && ui_svc_setting_get(UI_SET_POS_FIXED_LAT) == 300000000);
+		kv_t3_clear();
+		ui_svc_prefs_take(ch);
+#endif
 	}
 
 	// Messages: delete through the data service

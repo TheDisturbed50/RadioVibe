@@ -7447,6 +7447,48 @@ static const set_group_t groups[] = {
 };
 #define GROUPS	(sizeof groups / sizeof groups[0])
 
+// Rows of other screens that hold a setting (Tools > APRS, Settings > Location > Fixed position): not in the Settings
+// list, but described here as its rows are, so the codeplug gives each a key (tools/settings_keys.py) and the editor
+// shows it (DL_CMD_SETTINGS, the release's settings manifest). A screen's row that holds a setting has its row here
+// (ui_aprs.c ap_setting checks Tools > APRS's at compile time)
+const int16_t ui_aprs_intervals[] = { 0, 60, 120, 300, 600, 1800 };
+const tr_id_t ui_aprs_interval_names[] = { TRN(VALUE_OFF, "Off"), TRN(VALUE_1_MIN, "1 min"), TRN(VALUE_2_MIN, "2 min"),
+	TRN(VALUE_5_MIN, "5 min"), TRN(VALUE_10_MIN, "10 min"), TRN(VALUE_30_MIN, "30 min") };
+const uint8_t ui_aprs_interval_count = sizeof ui_aprs_intervals / sizeof ui_aprs_intervals[0];
+_Static_assert(sizeof ui_aprs_intervals / sizeof ui_aprs_intervals[0] ==
+	       sizeof ui_aprs_interval_names / sizeof ui_aprs_interval_names[0], "a name per interval");
+#if CONFIG_APRS
+static const set_item_t s_tool_aprs[] = {
+	TOGGLE(TRN(APRS_LABEL_BEACONS, "Automatic beacons"), NULL, UI_SET_APRS_BEACONS),
+#if CONFIG_APRS_AFSK
+	NUMBER(TRN(LABEL_POWER, "Power"), NULL, UI_SET_APRS_POWER, 0, 0, 1, NULL),	// 0 the channel's, then each level
+#endif
+	LIST(TRN(APRS_LABEL_INTERVAL, "Interval"), NULL, UI_SET_APRS_INTERVAL, ui_aprs_intervals, ui_aprs_interval_names),
+	TOGGLE(TRN(APRS_LABEL_SMARTBEACONING, "SmartBeaconing"), NULL, UI_SET_APRS_SMART),
+	TOGGLE(TRN(APRS_LABEL_KISS_ON_USB, "KISS on USB"), NULL, UI_SET_APRS_KISS),
+#if CONFIG_APRS_RX
+	TOGGLE(TRN(APRS_LABEL_MUTE, "Mute APRS audio"), NULL, UI_SET_APRS_MUTE),
+#endif
+};
+#endif
+#if CONFIG_POSITION
+// Fixed position's two rows, in 1e-7 degree (set_range gives the range: a row's own is 16 bits)
+static const set_item_t s_tool_fixed[] = {
+	NUMBER(TRN(POS_LABEL_FIXED_LAT, "Fixed latitude"), NULL, UI_SET_POS_FIXED_LAT, 0, 0, 1, NULL),
+	NUMBER(TRN(POS_LABEL_FIXED_LON, "Fixed longitude"), NULL, UI_SET_POS_FIXED_LON, 0, 0, 1, NULL),
+};
+#endif
+static const set_group_t tool_groups[] = {
+#if CONFIG_APRS
+	GROUP(TRN(SET_GROUP_TOOLS_APRS, "Tools > APRS"), s_tool_aprs),
+#endif
+#if CONFIG_POSITION
+	GROUP(TRN(SET_GROUP_FIXED_POSITION, "Location > Fixed position"), s_tool_fixed),
+#endif
+	{ TR_NONE, TR_NONE, NULL, 0 },	// never empty
+};
+#define TOOL_GROUPS	(sizeof tool_groups / sizeof tool_groups[0] - 1u)
+
 uint8_t ui_set_group_count(void) { return GROUPS; }
 tr_id_t ui_set_group_name(uint8_t g) { return g < GROUPS ? groups[g].name : TR_NONE; }
 
@@ -8135,32 +8177,50 @@ static void set_range(const set_item_t *s, int32_t *lo, int32_t *hi)
 		*lo = 0;
 		*hi = board.power_count > 0 ? board.power_count - 1 : 0;
 	}
+	if (s->type == ST_NUMBER && s->id == UI_SET_APRS_POWER) {	// the channel's, then the board's levels
+		*lo = 0;
+		*hi = board.power_count;
+	}
+	if (s->type == ST_NUMBER && (s->id == UI_SET_POS_FIXED_LAT || s->id == UI_SET_POS_FIXED_LON)) {
+		*hi = s->id == UI_SET_POS_FIXED_LAT ? 900000000 : 1800000000;	// 1e-7 degree
+		*lo = -*hi;
+	}
 }
 
 // The Settings rows for the codeplug editor (ui_setrows.h, DL_CMD_SETTINGS): every row this radio shows, in order,
 // counted across the groups, with its type, range or choices and English name
-static const set_item_t *set_flat(uint16_t i, uint8_t *group)
+static const set_item_t *set_flat(uint16_t i, const set_group_t **group)
 {
 	for (uint8_t g = 0; g < GROUPS; g++) {
 		uint8_t n = ui_set_item_count(g);
 		if (i < n) {
-			*group = g;
+			*group = &groups[g];
 			return set_nth(g, i);
 		}
 		i -= n;
+	}
+	for (uint8_t g = 0; g < TOOL_GROUPS; g++) {	// then the other screens' rows (tool_groups)
+		for (uint8_t k = 0; k < tool_groups[g].count; k++) {
+			if (set_hidden(&tool_groups[g].items[k]))
+				continue;
+			if (i-- == 0) {
+				*group = &tool_groups[g];
+				return &tool_groups[g].items[k];
+			}
+		}
 	}
 	return NULL;
 }
 
 bool ui_set_row(uint16_t i, ui_set_row_t *r)
 {
-	uint8_t g;
+	const set_group_t *g;
 	const set_item_t *s = set_flat(i, &g);
 	if (s == NULL)
 		return false;
 	int32_t lo, hi;
 	set_range(s, &lo, &hi);
-	r->group = tr_en(groups[g].name);
+	r->group = tr_en(g->name);
 	r->name = set_name(s, true);
 	r->unit = s->type == ST_NUMBER ? s->unit : NULL;
 	r->type = s->type == ST_TOGGLE ? UI_SET_ROW_TOGGLE : s->type == ST_LIST ? UI_SET_ROW_LIST :
@@ -8175,7 +8235,7 @@ bool ui_set_row(uint16_t i, ui_set_row_t *r)
 
 const char *ui_set_row_choice(uint16_t i, uint8_t k, int16_t *value)
 {
-	uint8_t g;
+	const set_group_t *g;
 	const set_item_t *s = set_flat(i, &g);
 	if (s == NULL || s->type != ST_LIST || k >= s->n)
 		return NULL;

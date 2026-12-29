@@ -512,8 +512,22 @@ typedef enum {
 	UI_SET_TPT_VOLUME,	// the FM talk permit tone's own volume: -1 as Tone volume, 0-10 (Settings > Sound)
 	UI_SET_SCANLINES,	// scan lines: SETTINGS_SCAN_* (Settings > Display; color panels)
 	UI_SET_APRS_POPUP_S,	// Monitor Mode's packet page: seconds open, 0 a toast only, SETTINGS_APRS_POPUP_UNTIL until Back
+	// Tools > APRS's own rows, the APRS engine's (aprs_cfg_t; ui_svc_aprs_setting_get/set), so the codeplug can hold
+	// them as it holds the Settings rows: automatic beacons 0/1, power (0 the channel's, n level n - 1), interval s,
+	// SmartBeaconing 0/1, KISS on the host port 0/1, the speaker off on the APRS frequency 0/1
+	UI_SET_APRS_BEACONS, UI_SET_APRS_POWER, UI_SET_APRS_INTERVAL, UI_SET_APRS_SMART, UI_SET_APRS_KISS,
+	UI_SET_APRS_MUTE,
 	UI_SET_COUNT
 } ui_setting_t;
+_Static_assert(UI_SET_COUNT <= 255, "a setting's id is a byte (ui_set_row_t.id, the codeplug key registry)");
+#define UI_SET_APRS_FIRST	UI_SET_APRS_BEACONS
+#define UI_SET_APRS_LAST	UI_SET_APRS_MUTE
+// The APRS engine's settings above (ui_svc_aprs.c; false / INT32_MIN without APRS)
+int32_t ui_svc_aprs_setting_get(uint8_t id);
+bool ui_svc_aprs_setting_set(uint8_t id, int32_t value);
+// A setting changed other than by ui_svc_setting_set (the APRS screen, Save GPS position): the codeplug keys that hold
+// settings are brought up to the radio's values (only those it has; ui_svc_storage.c)
+void ui_svc_setting_follow(void);
 
 // The value of UI_SET_SIG_STEP: the frequency in bits 0-11, the length in 10 ms units in 12-18, the step in 19-22, the event in 23-24
 #define UI_SIG_STEP(ev, k, hz, ms)	((int32_t)(((hz) & 0xFFFu) | ((((ms) / 10u) & 0x7Fu) << 12) | (((k) & 15u) << 19) | (((ev) & 3u) << 23)))

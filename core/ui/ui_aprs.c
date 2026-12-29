@@ -72,16 +72,33 @@ static const uint8_t rows[] = {
 };
 #define N_ROWS	((uint16_t)(sizeof(rows) / sizeof(rows[0])))
 
+// Where each row's value lives, so none is left out of the codeplug editor (ui_menus.c tool_groups; settings_keys.py
+// --check reads this table): a setting with a codeplug key (UI_SET_*), the codeplug's APRS record (the APRS tab: SSID,
+// path, frequency), or no value (an action, a list). A new row fails the build until it has its entry here
+#define AP_RECORD	0xFEu	// the codeplug's APRS record 1
+#define AP_NONE		0xFFu	// an action or a screen: nothing to keep
+static const uint8_t ap_setting[] = {
+	[AP_SEND] = AP_NONE, [AP_AUTO] = UI_SET_APRS_BEACONS, [AP_FREQ] = AP_RECORD, [AP_POWER] = UI_SET_APRS_POWER,
+	[AP_PATH] = AP_RECORD, [AP_SSID] = AP_RECORD, [AP_INTERVAL] = UI_SET_APRS_INTERVAL,
+	[AP_SMART] = UI_SET_APRS_SMART, [AP_VIA] = AP_NONE /* DMR builds: the APRS record's own */, [AP_KISS] = UI_SET_APRS_KISS,
+	[AP_HEARD] = AP_NONE, [AP_MUTE] = UI_SET_APRS_MUTE, [AP_MONITOR] = UI_SET_APRS_HEARD_ALERT,
+	[AP_POPUP] = UI_SET_APRS_POPUP_S, [AP_LOG] = AP_NONE,
+};
+_Static_assert(sizeof ap_setting == AP_COUNT, "Tools > APRS: each row says where its value lives (ap_setting)");
+
 // Beacons go out on RF only: no DMR backend, or the setting says so
 static bool rf_only(const aprs_cfg_t *c)
 {
 	return !(CONFIG_APRS && CONFIG_DMR) || c->via == APRS_VIA_RF;
 }
 
-static const uint16_t intervals[] = { 0, 60, 120, 300, 600, 1800 };
-static const tr_id_t interval_names[] = { TRN(VALUE_OFF, "Off"), TRN(VALUE_1_MIN, "1 min"), TRN(VALUE_2_MIN, "2 min"),
-	TRN(VALUE_5_MIN, "5 min"), TRN(VALUE_10_MIN, "10 min"), TRN(VALUE_30_MIN, "30 min") };
-#define N_INTERVALS	(sizeof(intervals) / sizeof(intervals[0]))
+// The interval's choices: Tools > APRS > Interval's row in ui_menus.c's tool rows (the codeplug editor's list too)
+extern const int16_t ui_aprs_intervals[];
+extern const tr_id_t ui_aprs_interval_names[];
+extern const uint8_t ui_aprs_interval_count;
+#define intervals	ui_aprs_intervals
+#define interval_names	ui_aprs_interval_names
+#define N_INTERVALS	ui_aprs_interval_count
 // aprs_path_t order; the text is aprs_path_text()'s, kept here so the page builds without APRS (the simulator)
 static const tr_id_t path_names[APRS_PATH_COUNT] = { TRN(VALUE_NONE, "None"), TRX(APRS_VALUE_WIDE1_1, "WIDE1-1"),
 	TRX(APRS_VALUE_WIDE1_1_WIDE2_1, "WIDE1-1,WIDE2-1"), TRX(APRS_VALUE_WIDE2_1, "WIDE2-1"),
@@ -234,7 +251,7 @@ static const char *aprs_hint(void)
 static uint8_t interval_index(uint16_t s)
 {
 	for (uint8_t i = 0; i < N_INTERVALS; i++) {
-		if (intervals[i] >= s) {
+		if (intervals[i] >= (int32_t)s) {
 			return i;
 		}
 	}
@@ -402,7 +419,7 @@ static void aprs_select(uint16_t i, bool hold)
 		}
 		c.ssid = (uint8_t)((c.ssid + (hold ? 15u : 1u)) % 16u);	// 0-15, wrapping; hold steps back
 		break;
-	case AP_INTERVAL: c.interval_s = intervals[(interval_index(c.interval_s) + 1u) % N_INTERVALS]; break;
+	case AP_INTERVAL: c.interval_s = (uint16_t)intervals[(interval_index(c.interval_s) + 1u) % N_INTERVALS]; break;
 	case AP_SMART: c.smart = !c.smart; break;
 	case AP_VIA: c.via = (uint8_t)((c.via + 1u) % APRS_VIA_COUNT); break;
 	case AP_KISS: c.kiss = !c.kiss; break;

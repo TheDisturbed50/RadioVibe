@@ -61,6 +61,8 @@ uint32_t hal_millis(void) { return now; }	// ui_svc_aprs.c
 static ui_event_t last_ev;
 static int n_ev;
 bool ui_notify(const ui_event_t *ev) { last_ev = *ev; n_ev++; return true; }
+static int follows;	// ui_svc_setting_follow: the codeplug's keys asked to catch up
+void ui_svc_setting_follow(void) { follows++; }
 static char frames[8][AX25_TNC2_MAX];	// what went out, decoded from the tones
 static int nframes;
 
@@ -1467,6 +1469,33 @@ static void test_station_lookup(void)
 // The packet log (Monitor Mode's popup and Tools > APRS > Packet log): every packet heard, newest first, kept as heard
 // with its decode on demand: its sender, kind, position with the range and bearing from ours, its text, path and raw
 // line; a message for us is marked; it keeps the last APRS_LOG, and a serial finds one while newer ones come in
+// Tools > APRS's rows as settings (UI_SET_APRS_*, the codeplug editor's keys 0x0072-0x0077): read and set through the
+// engine's configuration, out-of-range refused; a change from the APRS screen (ui_svc_aprs_set_cfg) asks the codeplug's
+// keys to follow, a change of the APRS record's own fields doesn't (its own job writes the record)
+static void test_aprs_settings(void)
+{
+	reset();
+	aprs_cfg_t c;
+	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_INTERVAL, 120) && ui_svc_aprs_setting_get(UI_SET_APRS_INTERVAL) == 120);
+	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_BEACONS, 1) && ui_svc_aprs_setting_get(UI_SET_APRS_BEACONS) == 1);
+	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_SMART, 0) && ui_svc_aprs_setting_get(UI_SET_APRS_SMART) == 0);
+	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_KISS, 1) && ui_svc_aprs_setting_get(UI_SET_APRS_KISS) == 1);
+	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_MUTE, 1) && ui_svc_aprs_setting_get(UI_SET_APRS_MUTE) == 1);
+	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_POWER, board.power_count) &&
+	      ui_svc_aprs_setting_get(UI_SET_APRS_POWER) == board.power_count);
+	CHECK(!ui_svc_aprs_setting_set(UI_SET_APRS_POWER, board.power_count + 1));
+	CHECK(!ui_svc_aprs_setting_set(UI_SET_APRS_INTERVAL, -1) && !ui_svc_aprs_setting_set(UI_SET_APRS_INTERVAL, 3601));
+	CHECK(ui_svc_aprs_setting_get(UI_SET_SQUELCH) == INT32_MIN && !ui_svc_aprs_setting_set(UI_SET_SQUELCH, 1));
+	aprs_get_cfg(&c);
+	CHECK(c.interval_s == 120 && c.tx_on && !c.smart && c.kiss && c.mute);
+	int was = follows;
+	c.smart = true;
+	ui_svc_aprs_set_cfg(&c);
+	CHECK(follows == was + 1);
+	ui_svc_aprs_set_cfg(&c);	// nothing changed
+	CHECK(follows == was + 1);
+}
+
 static void test_packet_log(void)
 {
 	static ui_aprs_packet_t p;
@@ -2707,6 +2736,7 @@ int main(void)
 	test_station_lookup();
 	test_station_range();
 	test_packet_log();
+	test_aprs_settings();
 #endif
 	printf("# aprsRadioTest: %d checks, %s\n", checks, failures ? "FAILED" : "PASSED");
 	return failures ? 1 : 0;

@@ -243,6 +243,9 @@ void aprs_get_view(aprs_view_t *v);
 void aprs_get_cfg(aprs_cfg_t *c);
 // Settings in effect now and saved (core/settings)
 void aprs_set_cfg(const aprs_cfg_t *c, uint32_t now_ms);
+// The same without reading the identity again: for a change of none of the SSID, region and frequency (true when one
+// of them did change: then aprs_set_cfg is the call)
+bool aprs_set_cfg_only(const aprs_cfg_t *c, uint32_t now_ms);
 // "Send now": a position beacon at once (on the configured paths)
 bool aprs_send_now(void);
 // Message options. Position appends a coordinate snapshot to the text; ACK adds a message number and retries.

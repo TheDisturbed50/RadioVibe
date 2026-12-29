@@ -109,6 +109,28 @@ def registry():
     return keys, retired
 
 
+APRS_UI = os.path.join(ROOT, "core", "ui", "ui_aprs.c")
+
+
+def screen_problems():
+    """Rows of other screens that hold a setting: Tools > APRS's ap_setting table (ui_aprs.c) names every AP_* row,
+    and each setting it names has a codeplug key (own or registry), so the editor has it."""
+    text = open(APRS_UI, encoding="utf-8").read()
+    m = re.search(r"enum\s*\{\s*(AP_SEND[^}]*)\}", text)
+    rows = [x.strip() for x in m.group(1).split(",") if x.strip() and x.strip() != "AP_COUNT"] if m else []
+    t = re.search(r"ap_setting\[\]\s*=\s*\{(.*?)\};", text, re.S)
+    table = dict(re.findall(r"\[(AP_\w+)\]\s*=\s*(\w+)", re.sub(r"/\*.*?\*/", "", t.group(1), flags=re.S))) if t else {}
+    keys, _ = registry()
+    own = own_keys()
+    out = []
+    for r in rows:
+        if r not in table:
+            out.append("ui_aprs.c ap_setting: %s has no entry" % r)
+        elif table[r].startswith("UI_SET_") and table[r] not in keys and table[r] not in own:
+            out.append("ui_aprs.c %s: %s has no codeplug key (add its row to ui_menus.c tool_groups)" % (r, table[r]))
+    return out
+
+
 def wanted():
     own = own_keys()
     seen, out = set(), []
@@ -290,6 +312,8 @@ DEFAULTS = {
     "UI_SET_KNOB_WHEN_LOCKED": 1, "UI_SET_POS_FORMAT": 0, "UI_SET_POS_SEND_S": 0, "UI_SET_POS_SOURCE": 0,
     "UI_SET_HOTSPOT_AUTO": 1, "UI_SET_LONG_PRESS_MS": 600, "UI_SET_REPEAT_MS": 120, "UI_SET_UPDOWN_HOME": 0,
     "UI_SET_RX_EXT": 0, "UI_SET_VIBRATE": 1, "UI_SET_SCANLINES": 0, "UI_SET_APRS_POPUP_S": 15, "UI_SET_ACCENT": 0,
+    "UI_SET_APRS_BEACONS": 0, "UI_SET_APRS_POWER": 0, "UI_SET_APRS_INTERVAL": 600, "UI_SET_APRS_SMART": 1,
+    "UI_SET_APRS_KISS": 0, "UI_SET_APRS_MUTE": 0, "UI_SET_POS_FIXED_LAT": 0, "UI_SET_POS_FIXED_LON": 0,
 }
 
 
@@ -316,7 +340,8 @@ def manifest(board):
     text = preprocess(board)
     keys, _ = registry()
     own = own_keys()
-    groups = array(text, "groups") or []
+    # the Settings groups, then the other screens' rows that hold a setting (ui_menus.c tool_groups)
+    groups = (array(text, "groups") or []) + (array(text, "tool_groups") or [])
     enums = enum_values(text)
     rows = []
     for g in groups:
@@ -342,13 +367,22 @@ def manifest(board):
                     row["unit"] = c_string(unit)
                 if None in (row["min"], row["max"], row["step"]):
                     raise SystemExit("settings_keys: %s (%s): its range can't be read" % (sid, row["name"]))
+                full = {"L": "Low", "M": "Medium", "H": "High", "U": "Ultra"}
                 if sid == "UI_SET_MASTER_POWER":	# the board's levels (ui_menus.c set_range)
                     names = power_names(board)
                     if names:
-                        full = {"L": "Low", "M": "Medium", "H": "High", "U": "Ultra"}
                         row.update(type="list", choices=[[i, full.get(n, n)] for i, n in enumerate(names)])
                         for k in ("min", "max", "step", "unit"):
                             row.pop(k, None)
+                elif sid == "UI_SET_APRS_POWER":	# the channel's power, then the board's levels (set_range)
+                    names = power_names(board) or []
+                    row.update(type="list", choices=[[0, "Channel's power"]] +
+                               [[i + 1, full.get(n, n)] for i, n in enumerate(names)])
+                    for k in ("min", "max", "step", "unit"):
+                        row.pop(k, None)
+                elif sid in ("UI_SET_POS_FIXED_LAT", "UI_SET_POS_FIXED_LON"):	# 1e-7 degree (set_range)
+                    hi = 900000000 if sid.endswith("LAT") else 1800000000
+                    row.update(min=-hi, max=hi, step=1, scale=7, unit="\u00b0")
             elif kind == "ST_LIST":
                 vals = dict(re.findall(r"\.(values|names)\s*=\s*(\w+)", x[5]))
                 raw = array(text, vals.get("values", "")) or []
@@ -411,7 +445,12 @@ def main(argv=None):
             print("settings_keys: a key whose Settings row is gone: %s" % e)
         print("settings_keys: run python3 tools/settings_keys.py --fix (then rebuild the firmware and RadioVibe Web)")
         return 1
-    print("settings_keys: %d rows, every one with its key" % len(keys))
+    bad = screen_problems()
+    for e in bad:
+        print("settings_keys: " + e)
+    if bad:
+        return 1
+    print("settings_keys: %d rows, every one with its key; every Tools > APRS row placed" % len(keys))
     return 0
 
 

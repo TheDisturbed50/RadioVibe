@@ -341,7 +341,10 @@ void aprs_get_cfg(aprs_cfg_t *c)
 	UNLOCK();
 }
 
-void aprs_set_cfg(const aprs_cfg_t *c, uint32_t now_ms)
+// The configuration in use and saved; true when who we are (the SSID) or where RF sends (the frequency) changed, which
+// the identity reads again (aprs_set_cfg). Without that read: a setting from the codeplug's keys (Tools > APRS's
+// rows, taken deep in the UI task's tick) changes none of these, and the identity's reads would not fit there
+bool aprs_set_cfg_only(const aprs_cfg_t *c, uint32_t now_ms)
 {
 	aprs_cfg_t v = *c;
 	if (v.ssid > 15) {
@@ -355,6 +358,7 @@ void aprs_set_cfg(const aprs_cfg_t *c, uint32_t now_ms)
 	settings_end(now_ms);
 	LOCK();
 	bool was_on = aprs_s.cfg.tx_on;
+	bool ident = v.ssid != aprs_s.cfg.ssid || v.region != aprs_s.cfg.region || v.freq_hz != aprs_s.cfg.freq_hz;
 	aprs_s.cfg = v;
 	apply_cfg();
 	if (v.tx_on && !was_on) {
@@ -362,6 +366,12 @@ void aprs_set_cfg(const aprs_cfg_t *c, uint32_t now_ms)
 	}
 	aprs_changed();
 	UNLOCK();
+	return ident;
+}
+
+void aprs_set_cfg(const aprs_cfg_t *c, uint32_t now_ms)
+{
+	(void)aprs_set_cfg_only(c, now_ms);
 	aprs_ax25_identity();
 }
 

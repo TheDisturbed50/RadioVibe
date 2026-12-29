@@ -360,6 +360,27 @@ to a radio it sends (`areaForWrite`):
 The merge baseline applies only to the radio connection that supplied it. Opening a file or draft clears that
 association. A successful write establishes a new baseline; a different or unknown chip UID clears it.
 
+### 7.1 Every menu setting in the editor (RadioVibe)
+
+Every radio menu row that holds a value is in the codeplug editor. Rows without a key of their own get a key from
+0x0040 up (`core/ui/ui_setkeys.c`). The editor lists them under More radio settings, from the radio
+(`DL_CMD_SETTINGS`) or from the release's manifest (`tools/settings_keys.py --manifest`, `radios.json` `settings`).
+Rows outside Settings are covered too: Tools > APRS's rows and Settings > Location > Fixed position are described in
+`ui_menus.c` `tool_groups`.
+
+When a menu changes:
+
+1. A new `TOGGLE`, `LIST` or `NUMBER` row in `ui_menus.c` (Settings, or `tool_groups` for another screen's row)
+   needs `python3 tools/settings_keys.py --fix`, which gives it the next key. Its factory value goes in
+   `DEFAULTS`. The host tests run `--check`, which fails on a row without a key, a key whose row is gone, or a
+   Tools > APRS row missing from `ui_aprs.c` `ap_setting`.
+2. A new Tools > APRS row fails the firmware build until it has an entry in `ap_setting`: a setting, the APRS
+   record, or nothing (an action).
+3. The manifest stops on a row whose choices, range or default it can't read. It never drops a row quietly.
+4. A setting changed off `ui_svc_setting_set`'s path (the APRS screen, Save GPS position) calls
+   `ui_svc_setting_follow()`. That writes back every key the codeplug holds whose value differs from the radio's,
+   except while an editor change hasn't been taken yet.
+
 ## 8. The native codeplug
 
 The native codeplug ([codeplug-native.md](codeplug-native.md) 4) carries these keys, with the same numbers, value

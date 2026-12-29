@@ -794,31 +794,6 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "已移至 "
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_1_MIN"
-msgid "1 min"
-msgstr "1 分钟"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_2_MIN"
-msgid "2 min"
-msgstr "2 分钟"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_5_MIN"
-msgid "5 min"
-msgstr "5 分钟"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_10_MIN"
-msgid "10 min"
-msgstr "10 分钟"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_30_MIN"
-msgid "30 min"
-msgstr "30 分钟"
-
 #: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
 msgctxt "VALUE_NONE"
 msgid "None"
@@ -954,7 +929,7 @@ msgctxt "APRS_ROW_SEND_NOW"
 msgid "Send position now"
 msgstr "立即发送位置"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_BEACONS"
 msgid "Automatic beacons"
 msgstr "自动信标"
@@ -974,12 +949,12 @@ msgctxt "APRS_LABEL_PATH"
 msgid "Path"
 msgstr "路径"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_INTERVAL"
 msgid "Interval"
 msgstr "间隔"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_SMARTBEACONING"
 msgid "SmartBeaconing"
 msgstr "智能信标"
@@ -989,7 +964,7 @@ msgctxt "APRS_LABEL_SEND_VIA"
 msgid "Send via"
 msgstr "发送方式"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_KISS_ON_USB"
 msgid "KISS on USB"
 msgstr "USB KISS"
@@ -999,7 +974,7 @@ msgctxt "APRS_ROW_STATIONS_HEARD"
 msgid "Stations heard"
 msgstr "收到的台站"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "APRS_LABEL_MUTE"
 msgid "Mute APRS audio"
 msgstr "APRS静音"
@@ -3575,6 +3550,21 @@ msgid "Per site"
 msgstr "按站点"
 
 #: core/ui/ui_menus.c
+msgctxt "VALUE_2_MIN"
+msgid "2 min"
+msgstr "2 分钟"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_5_MIN"
+msgid "5 min"
+msgstr "5 分钟"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_10_MIN"
+msgid "10 min"
+msgstr "10 分钟"
+
+#: core/ui/ui_menus.c
 msgctxt "ROAM_WHY_CHANNELS_NOT_VFO"
 msgid "Roaming works on channels, not the VFO."
 msgstr "漫游仅用于信道，不用于 VFO。"
@@ -4015,6 +4005,11 @@ msgid "Pink"
 msgstr "粉"
 
 #: core/ui/ui_menus.c
+msgctxt "VALUE_1_MIN"
+msgid "1 min"
+msgstr "1 分钟"
+
+#: core/ui/ui_menus.c
 msgctxt "VALUE_3_MIN"
 msgid "3 min"
 msgstr "3 分钟"
@@ -4123,6 +4118,11 @@ msgstr "信道"
 msgctxt "SET_VALUE_KNOB_SQUELCH"
 msgid "Squelch"
 msgstr "静噪"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_30_MIN"
+msgid "30 min"
+msgstr "30 分钟"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
@@ -4693,6 +4693,26 @@ msgstr "信令音"
 msgctxt "SET_ROW_ADVANCED"
 msgid "Advanced"
 msgstr "高级"
+
+#: core/ui/ui_menus.c
+msgctxt "POS_LABEL_FIXED_LAT"
+msgid "Fixed latitude"
+msgstr "Fixed latitude"
+
+#: core/ui/ui_menus.c
+msgctxt "POS_LABEL_FIXED_LON"
+msgid "Fixed longitude"
+msgstr "Fixed longitude"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_GROUP_TOOLS_APRS"
+msgid "Tools > APRS"
+msgstr "Tools > APRS"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_GROUP_FIXED_POSITION"
+msgid "Location > Fixed position"
+msgstr "Location > Fixed position"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_NOT_ON_THIS_RADIO"
