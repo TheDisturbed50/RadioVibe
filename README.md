@@ -13,6 +13,7 @@ Programming Cable. Nothing to install; your files never leave your computer.
 **[Changelog](CHANGELOG.md)** · **[RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/)**
 
 <p><img src="docs/radiovibe/images/themes.png" width="640" alt="Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Terminal and Pixel Pager on the HA2's home screen"></p>
+<p><img src="docs/radiovibe/images/screens.png" width="640" alt="FM receive, airband AM in dual watch, the APRS packet page with its compass, and Tools > APRS"></p>
 
 > ⚠️ **Experimental firmware.** RadioVibe is a hobby project tested on one radio. Keep a backup of your stock
 > firmware and codeplug. The default build transmits across the stock firmware's wide range (136–174 and
