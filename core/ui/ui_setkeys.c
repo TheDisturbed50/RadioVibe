@@ -48,7 +48,6 @@ const ui_setkey_t ui_setkeys[] = {
 	{ UI_SET_ZONE_OFFERS, 0x0067u },
 	{ UI_SET_USB_BOOT_NET, 0x0068u },
 	{ UI_SET_PC_ENDPOINT, 0x0069u },
-	{ UI_SET_BLUETOOTH, 0x006Au },
 	{ UI_SET_LONG_PRESS_MS, 0x006Bu },
 	{ UI_SET_REPEAT_MS, 0x006Cu },
 	{ UI_SET_UPDOWN_HOME, 0x006Du },
@@ -67,3 +66,4 @@ const ui_setkey_t ui_setkeys[] = {
 	{ UI_SET_POS_FIXED_ALT, 0x007Au },
 };
 const uint8_t ui_setkeys_n = (uint8_t)(sizeof ui_setkeys / sizeof ui_setkeys[0]);
+// retired 0x006A UI_SET_BLUETOOTH
