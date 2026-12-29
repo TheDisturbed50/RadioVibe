@@ -384,13 +384,14 @@ static void theme_colors(uint8_t theme)
 // The scan lines: Auto is Terminal's background (its own darker green), none in the other themes; Background and All
 // in any theme, its background at half brightness on the dark rows. All dims everything else on those rows to 70 %
 static uint8_t ui_scan;		// SETTINGS_SCAN_*
+static bool scan_quiet;		// a screen read for its text is up (the APRS packet page): none, whatever the setting
 
 static void scan_apply(void)
 {
 	uint8_t m = ui_scan;
 	if (m == SETTINGS_SCAN_AUTO)
 		m = ui_theme == UI_THEME_TERMINAL ? SETTINGS_SCAN_BACKGROUND : SETTINGS_SCAN_OFF;
-	if (gfx_bpp() == 1 || m == SETTINGS_SCAN_OFF) {
+	if (gfx_bpp() == 1 || m == SETTINGS_SCAN_OFF || scan_quiet) {
 		gfx_set_scanlines(0, 0, false);
 		return;
 	}
@@ -411,6 +412,15 @@ void ui_theme_set(uint8_t theme)
 void ui_scanlines_set(uint8_t mode)
 {
 	ui_scan = mode <= SETTINGS_SCAN_ALL ? mode : SETTINGS_SCAN_AUTO;
+	scan_apply();
+}
+
+
+void ui_scanlines_quiet(bool quiet)
+{
+	if (quiet == scan_quiet)
+		return;
+	scan_quiet = quiet;
 	scan_apply();
 }
 
@@ -3964,8 +3974,17 @@ static size_t label_len(const char *t)
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
 {
+	return ui_draw_text_page_big(v, s, title, text, first, labels, false, 0, NULL);
+}
+
+// big: the medium font (8x16 on a 160 px panel) for a page read at a glance, at arm's length (APRS Monitor Mode's
+// packet page); else the smallest, for as many lines as fit. head_px > 0: a picture above the text that scrolls with
+// it (head draws it at y, head_px tall, clipped to the text's area)
+int ui_draw_text_page_big(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, bool labels, bool big, int head_px, void (*head)(int y, int h))
+{
 	const ui_layout_t *L = &ui_layout;
-	const font_t *f = L->tiny;
+	const font_t *f = big && L->medium != NULL ? L->medium : L->tiny;
 	int w = gfx_width();
 	char line[64];
 	gfx_clear(ui_col.bg);
@@ -3976,14 +3995,20 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	int rows = (y_end - y) / f->h;
 	if (rows < 1)
 		rows = 1;
-	int total = 0;
+	int head_rows = head != NULL && head_px > 0 ? (head_px + f->h - 1) / f->h : 0;	// the picture's lines
+	int total = head_rows;
 	for (const char *t = text; *t; total++)
 		t = wrap_line(f, t, w, line, sizeof line);
 	int max_first = total > rows ? total - rows : 0;
 	if (*first > max_first)
 		*first = (uint16_t)max_first;
+	if (head_rows > 0 && *first < head_rows) {
+		gfx_clip(0, y, w, rows * f->h);
+		head(y - *first * f->h, head_rows * f->h);
+		gfx_clip_off();
+	}
 	const char *t = text;
-	for (int i = 0; *t; i++) {
+	for (int i = head_rows; *t; i++) {
 		// a label only where a line of the text starts, never on a wrapped value's next line
 		bool starts = t == text || t[-1] == '\n';
 		size_t lab = starts && labels ? label_len(t) : 0;

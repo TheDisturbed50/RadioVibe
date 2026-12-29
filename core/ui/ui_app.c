@@ -3066,6 +3066,7 @@ void ui_app_draw(void)
 	dirty = false;
 	draws++;
 	uint32_t hints = ui_hint_draws;
+	ui_scanlines_quiet(stack[sp].scr == SCR_APRS_PACKET);	// the packet page is read: no scan lines across its text
 	draw_screen();
 	volbar_top = ui_hint_draws == hints;
 	if (ui_st.volbar >= 0 && stack[sp].scr != SCR_VOLUME)

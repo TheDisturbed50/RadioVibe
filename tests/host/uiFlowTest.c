@@ -1279,12 +1279,14 @@ static const flow_t flows[] = {
 	{ "A Monitor popup shows its default", "ok 6 8", "up up up", "focus=Monitor_popup aprs_popup=15", 3, false },
 	{ "A Monitor popup steps up", "ok 6 8 up up up", "ok", "aprs_popup=20", 1, false },
 	{ "A packet log lists the packets", "ok 6 8", "up up ok", "screen=aprs-log count=3 shows=Q4WABC-15", 3, false },
-	{ "A packet log opens a packet's page", "ok 6 8 up up ok", "ok", "screen=aprs-packet shows=Distance shows=NE",
+	{ "A packet log opens a packet's page", "ok 6 8 up up ok", "ok", "screen=aprs-packet shows=14.5_km shows=NE",
 	  1, false },
-	{ "A packet page ends with the raw packet", "ok 6 8 up up ok ok", "down down down down down down down down down",
-	  "shows=Raw", 9, false },
-	{ "A packet page shows a message to someone else", "ok 6 8 up up ok down", "ok",
-	  "screen=aprs-packet shows=Q4KLM shows=Meet", 1, false },
+	// the page's text is the medium font (read at arm's length): the raw packet is a few pages down
+	{ "A packet page ends with the raw packet", "ok 6 8 up up ok ok",
+	  "down down down down down down down down down down down down down down down down down down down down down down down "
+	  "down down down down down down down down", "shows=road", 31, false },
+	{ "A packet page shows a message to someone else", "ok 6 8 up up ok down ok", "down down down",
+	  "screen=aprs-packet shows=Q4KLM shows=Meet", 3, false },
 	{ "A packet page shows an object", "ok 6 8 up up ok down down", "ok", "screen=aprs-packet shows=SHELTER1", 1,
 	  false },
 	// Monitor Mode on, at Home: a packet heard opens its page, which closes on its own 15 s after it opened or after the
@@ -1304,6 +1306,11 @@ static const flow_t flows[] = {
 	{ "A packet with Monitor Mode off: no wake", "", "aprs:packet", "wake=0 screen=home", 0, false },
 	{ "A an APRS message lights the screen", "", "aprs:msgfrom", "wake=1", 0, false },
 #undef MON_ON
+	// its top: the sender, how far and which way, and a compass pointing at it; none without a position to point at
+	{ "A packet page opens on its compass", "ok 6 8 up up ok", "ok", "screen=aprs-packet shows=14.5_km shows=40",
+	  1, false },
+	{ "A packet page without a position has no compass", "ok 6 8 up up ok down", "ok",
+	  "screen=aprs-packet hides=14.5_km shows=From", 1, false },
 	{ "A packet page without our position", "aprs:nopos ok 6 8 up up ok", "ok", "shows=Distance hides=Bearing", 1,
 	  false },
 	// SSID: the last row (set once); OK steps up and wraps, a long OK steps back

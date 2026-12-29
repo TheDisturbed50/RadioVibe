@@ -15,6 +15,7 @@
 #include "config.h"
 #include "board.h"
 #include "settings/settings.h"
+#include "ui_screens.h"
 
 // The services when APRS isn't built (and in the UI simulator): nothing there
 #define WEAK __attribute__((weak))
@@ -807,10 +808,144 @@ static void packet_enter(void)
 	pkt_first = 0;
 }
 
+// The compass at the page's top: the sender, how far and which way, and an arrow on a compass card pointing at it
+// (north up). The packet's own position, else the station's last one (a message carries none)
+static struct {
+	bool on, last;		// a range to show; from the station's last position, not this packet
+	uint32_t m;
+	uint16_t deg;
+} head;
+
+static void head_find(void)
+{
+	head.on = pkt.range_ok;
+	head.last = false;
+	head.m = pkt.range_m;
+	head.deg = pkt.bearing;
+	if (!head.on && pkt.call[0]) {
+		static aprs_station_t st;	// the UI task's stack is small
+		uint32_t m;
+		uint16_t deg;
+		if (ui_svc_aprs_station_find(pkt.call, &st) && ui_svc_aprs_range(&st, &m, &deg)) {
+			head = (typeof(head)){ true, true, m, deg };
+		}
+	}
+}
+
+// sin x 256 of a whole degree, from a 6 degree table (as the GPS sky view's)
+static int isin(int deg)
+{
+	static const uint16_t q[16] = { 0, 27, 53, 79, 104, 128, 150, 171, 190, 207, 222, 234, 243, 250, 255, 256 };
+	deg %= 360;
+	if (deg < 0)
+		deg += 360;
+	int sign = deg >= 180 ? -1 : 1;
+	deg %= 180;
+	if (deg > 90)
+		deg = 180 - deg;
+	int i = deg / 6, r = deg % 6;
+	return sign * (q[i] + (i < 15 ? (q[i + 1] - q[i]) * r / 6 : 0));
+}
+
+static void ring(int cx, int cy, int r, color_t c)
+{
+	int x = r, y = 0, e = 1 - r;
+	while (x >= y) {
+		gfx_pixel(cx + x, cy + y, c); gfx_pixel(cx - x, cy + y, c);
+		gfx_pixel(cx + x, cy - y, c); gfx_pixel(cx - x, cy - y, c);
+		gfx_pixel(cx + y, cy + x, c); gfx_pixel(cx - y, cy + x, c);
+		gfx_pixel(cx + y, cy - x, c); gfx_pixel(cx - y, cy - x, c);
+		y++;
+		if (e < 0) {
+			e += 2 * y + 1;
+		} else {
+			x--;
+			e += 2 * (y - x) + 1;
+		}
+	}
+}
+
+// A filled triangle, row by row
+static void tri(int x0, int y0, int x1, int y1, int x2, int y2, color_t c)
+{
+	int lo = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+	int hi = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+	const int px[3] = { x0, x1, x2 }, py[3] = { y0, y1, y2 };
+	for (int y = lo; y <= hi; y++) {
+		int a = 32767, b = -32768;
+		for (int k = 0; k < 3; k++) {
+			int ax = px[k], ay = py[k], bx = px[(k + 1) % 3], by = py[(k + 1) % 3];
+			if ((y < ay && y < by) || (y > ay && y > by))
+				continue;
+			int x = ay == by ? (ax < bx ? ax : bx) : ax + (bx - ax) * (y - ay) / (by - ay);
+			int x2b = ay == by ? (ax > bx ? ax : bx) : x;
+			if (x < a)
+				a = x;
+			if (x2b > b)
+				b = x2b;
+		}
+		if (a <= b)
+			gfx_fill(a, y, b - a + 1, 1, c);
+	}
+}
+
+static void head_draw(int y, int h)
+{
+	const ui_layout_t *L = &ui_layout;
+	const font_t *f = L->medium != NULL ? L->medium : L->small, *t = L->tiny, *pf = L->small != NULL ? L->small : t;
+	int w = gfx_width();
+	int r = (h - 4) / 2;
+	if (r > w / 4)
+		r = w / 4;
+	int cx = w - r - 3, cy = y + h / 2;
+	// the card: a ring, the four points on it (north stands out), the arrow from the middle towards the station
+	ring(cx, cy, r, ui_col.line);
+	ring(cx, cy, r - 1, ui_col.line);
+	static const char *const pts[4] = { "N", "E", "S", "W" };
+	for (int k = 0; k < 4; k++) {
+		int px = cx + (k == 1 ? r : k == 3 ? -r : 0), py = cy + (k == 0 ? -r : k == 2 ? r : 0);
+		int tw = gfx_text_width(pf, pts[k]);
+		gfx_fill(px - tw / 2 - 1, py - pf->h / 2, tw + 2, pf->h, ui_col.bg);
+		gfx_text(pf, px - tw / 2, py - pf->h / 2, pts[k], k == 0 ? ui_col.warn : ui_col.fg);
+	}
+	int a = r - pf->h / 2 - 2;	// the arrow inside the points
+	int s = isin(head.deg), c = isin(head.deg + 90);
+	int tx = cx + a * s / 256, ty = cy - a * c / 256;
+	int b = a * 5 / 10;
+	int s1 = isin(head.deg + 145), c1 = isin(head.deg + 235), s2 = isin(head.deg + 215), c2 = isin(head.deg + 305);
+	int lx = cx + b * s1 / 256, ly = cy - b * c1 / 256, rx = cx + b * s2 / 256, ry = cy - b * c2 / 256;
+	tri(tx, ty, lx, ly, cx, cy, ui_col.fg);
+	tri(tx, ty, rx, ry, cx, cy, gfx_bpp() == 1 ? ui_col.fg : ui_col.dim);	// a shaded half, as a needle
+	// beside it: who, how far, which way
+	char line[24];
+	sbuf_t sb;
+	int x = 2, ty0 = y + (h - 4 * f->h) / 2;
+	if (ty0 < y)
+		ty0 = y;
+	gfx_text(f, x, ty0, pkt.call, ui_col.fg);
+	sb_init(&sb, line, sizeof line);
+	sb_range(&sb, head.m, head.deg);
+	char *sp = strrchr(line, ' ');	// the distance alone: the bearing has its own line
+	if (sp != NULL)
+		*sp = '\0';
+	gfx_text(f, x, ty0 + f->h, line, ui_col.fg);
+	sb_init(&sb, line, sizeof line);
+	sb_u32(&sb, head.deg, 1);
+	sb_str(&sb, GLYPH_DEGREE " ");
+	sb_compass(&sb, head.deg);
+	gfx_text(f, x, ty0 + 2 * f->h, line, ui_col.fg);
+	gfx_text(t, x, ty0 + 3 * f->h + (f->h - t->h) / 2,
+		 head.last ? TR(APRS_HEAD_LAST_POS, "last position") : type_name(pkt.type), ui_col.dim);
+}
+
 static void packet_draw(void)
 {
-	pkt_max = (uint16_t)ui_draw_text_page(ui_view(), &ui_st, TR(APRS_TITLE_PACKET, "Packet"), packet_text(),
-		&pkt_first, true);
+	const char *text = packet_text();	// reads the packet
+	head_find();
+	const ui_layout_t *L = &ui_layout;
+	const font_t *f = L->medium != NULL ? L->medium : L->small;
+	pkt_max = (uint16_t)ui_draw_text_page_big(ui_view(), &ui_st, TR(APRS_TITLE_PACKET, "Packet"), text,
+		&pkt_first, true, true, head.on ? 4 * f->h : 0, head_draw);
 }
 
 static bool packet_key(const input_event_t *ev)

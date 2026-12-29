@@ -281,6 +281,12 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 // status strip only while the radio isn't idle. Returns the largest *first (0: all fits)
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels);
+// The same in the medium font when big (APRS Monitor Mode's packet page), with a picture of head_px above the text
+// that scrolls with it (head draws it), none when head is NULL
+int ui_draw_text_page_big(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, bool labels, bool big, int head_px, void (*head)(int y, int h));
+// No scan lines while quiet (a screen read for its text), whatever Settings > Display > Scan lines says
+void ui_scanlines_quiet(bool quiet);
 // Rows that fit below the title (and header) on this display, for paging
 int ui_list_rows(const ui_list_t *l);
 // The list's body fits above its rows as ui_draw_list draws it, without being shortened
