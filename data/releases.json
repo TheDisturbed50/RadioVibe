@@ -48,6 +48,22 @@
    "size": 332116,
    "sha256": "20bca9c0bca053044557d9108139441af3fcf165215698b30e6c2e56f8f3fe65",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.67",
+   "bringup": 67,
+   "title": "Bringup 67",
+   "summary": "KISS TNC over Bluetooth (experimental): a phone APRS app uses the radio as its TNC through the module",
+   "date": "2026-12-29",
+   "git": "d0c93b6a",
+   "git_time": 1798558479,
+   "file": "RadioVibe_HA2_bringup67.bin",
+   "notes": "RadioVibe_HA2_bringup67.md",
+   "size": 332440,
+   "sha256": "72c35406339ba3d2162b1f60ff259fb8024c81517fc9750499a4e76c434b24aa",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
