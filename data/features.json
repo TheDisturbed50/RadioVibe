@@ -1262,16 +1262,59 @@
    "notes": "Needs a vibration motor (hal_power_t.vibrate): none of these radios has one RadioFoundry drives. On for the DM-1801 Pro. Measured with CONFIG_SNMP=n; 236 B with LTO"
   },
   {
-   "name": "BT_PTT",
-   "title": "Bluetooth PTT and keys: the module's PTT button and its hand mic",
+   "name": "BT",
+   "title": "Bluetooth: pairing, the paired list, and PTT and keys of a PTT button, speaker mic or headset (Settings > Connections > Bluetooth)",
    "group": "Radio and voice",
-   "help": "Bluetooth PTT and keys: the radio's Bluetooth module on a UART, its PTT button and its hand mic's PTT and keys (drivers/input/bt_at, hal_input_t.bt_stats; docs/spec/radio-features.md 3.8). Audio stays with the module and isn't written. On for radios with such a module (their config.mk)",
+   "help": "Bluetooth: the radio's Bluetooth module on a UART as one service (drivers/bluetooth, board.bt, core/bt; docs/spec/ bluetooth.md): pairing, the paired list, PTT and keys of a PTT button, a speaker mic or a headset, and Settings > Connections > Bluetooth. On for radios with such a module (their config.mk)",
    "needs": {
     "all": [],
     "any": []
    },
    "bytes": {},
-   "notes": "Needs a Bluetooth module on a UART (build-config)"
+   "notes": "Needs a Bluetooth module on a UART (bluetooth)"
+  },
+  {
+   "name": "BT_AUDIO",
+   "title": "Bluetooth audio: received audio to a headset, its microphone on PTT",
+   "group": "Radio and voice",
+   "help": "its hands-free audio: received audio to a headset or headphones, a headset's microphone on PTT (the module's audio commands and the board's audio path, bluetooth.md 5; needs BT)",
+   "needs": {
+    "all": [
+     "BT"
+    ],
+    "any": []
+   },
+   "bytes": {},
+   "notes": "Needs BT and an audio path the board can switch to the module"
+  },
+  {
+   "name": "BT_HOSTLINK",
+   "title": "Bluetooth host link: the debug link, CPS, KISS TNC and PPP over the module's serial link",
+   "group": "Radio and voice",
+   "help": "the host link over Bluetooth: a phone or computer paired over the module's serial link gets the same host link as the USB cable (debug link, CPS, KISS TNC, PPP; bluetooth.md 6). Anyone paired gets every debug link command but STUB: off by default (needs BT and HOSTLINK). About 3 KB RAM",
+   "needs": {
+    "all": [
+     "BT",
+     "HOSTLINK"
+    ],
+    "any": []
+   },
+   "bytes": {},
+   "notes": "Needs BT and the host link. Off by default: anyone paired gets the host link"
+  },
+  {
+   "name": "BT01",
+   "title": "BT01 speaker microphone: its link, PTT, keys and screen",
+   "group": "Radio and voice",
+   "help": "the BT01 speaker microphone over Bluetooth: its link, PTT and keys (drivers/accessory/bt01.h, bluetooth.md 8; needs BT). About 20 bytes of RAM",
+   "needs": {
+    "all": [
+     "BT"
+    ],
+    "any": []
+   },
+   "bytes": {},
+   "notes": "Needs BT"
   },
   {
    "name": "GPS",

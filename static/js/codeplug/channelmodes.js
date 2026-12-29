@@ -15,10 +15,10 @@
 // fields, raw}], secret (the module's fields, {raw} for a type without, null for none), flagsRaw, raw}.
 // m.modeSettings: {kind id: the module's fields}.
 
-import { decodeArea, getValue, setValue, deleteValue, dedupe, putArea, KV_ADDR, KV_SIZE, KV_HDR, KEYS } from "./kv.js?v=c14fbc0d90";
-import { getName, putName } from "./fields.js?v=c14fbc0d90";
-import { KINDS, kindRow, typeRow, radioRuns } from "./modes.js?v=c14fbc0d90";
-import { u16, u32, put16, put32, sameBytes, sameValue, nameCheck } from "./modebytes.js?v=c14fbc0d90";
+import { decodeArea, getValue, setValue, deleteValue, dedupe, putArea, KV_ADDR, KV_SIZE, KV_HDR, KEYS } from "./kv.js?v=d4cacf5006";
+import { getName, putName } from "./fields.js?v=d4cacf5006";
+import { KINDS, kindRow, typeRow, radioRuns } from "./modes.js?v=d4cacf5006";
+import { u16, u32, put16, put32, sameBytes, sameValue, nameCheck } from "./modebytes.js?v=d4cacf5006";
 
 export const MODE_KEY = { system: 0x0100, entry: 0x0200, secret: 0x0300, tag: 0x0400, setting: 0x0A00, traffic: 0x1900 };
 export const MODE_LIMITS = { systems: 255, entries: 256, tags: 1024, traffic: 1024, name: 16 };

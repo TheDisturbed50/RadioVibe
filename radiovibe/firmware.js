@@ -45,6 +45,8 @@ const refresh = () => {
 	$("flash").disabled = S.busy || !S.img || !S.port;
 	$("pick").disabled = S.busy || !("serial" in navigator);
 	$("query").disabled = S.busy || !S.port;
+	$("bt-send").disabled = S.busy || !S.port || !$("bt-line").value.trim();
+	$("bt-read").disabled = S.busy || !S.port;
 	$("file").disabled = S.busy;
 	$("release").disabled = S.busy || !$("release").options.length;
 	for (const b of [$("tab-live"), $("tab-boot")]) b.disabled = S.busy;
@@ -384,6 +386,64 @@ $("query").addEventListener("click", async () => {
 		refresh();
 	}
 });
+
+// The Bluetooth module's bring-up (debug link BT, debuglink.md 3.32): one AT line sent as typed, then the module's raw
+// log of lines both ways, read until it stays the same for a while
+S.btSeq = 0;
+async function btConsole(line) {
+	let s = null;
+	try {
+		s = await SerialStream.open(S.port, 115200);
+		const link = new Link(s);
+		const p = await probe(link);
+		if (!p) throw new Error("the radio doesn't answer: is it on, running RadioVibe, and is this the programming cable's port?");
+		if (line) {
+			const text = new TextEncoder().encode(line);
+			try {
+				await link.request(CMD.BT, new Uint8Array([0, ...text]));
+			} catch (e) {
+				if (e.status === 4) throw new Error("this firmware has no Bluetooth console (bringup 66 or later), or Bluetooth is off");
+				if (e.status === 3) throw new Error("the module is still sending the line before: try again in a moment");
+				throw e;
+			}
+			log(`bt > ${line}`);
+		}
+		const deadline = Date.now() + (line ? 2500 : 300);
+		do {
+			await new Promise((r) => setTimeout(r, 250));
+			const from = S.btSeq;
+			const req = new Uint8Array([1, from & 255, (from >> 8) & 255, (from >> 16) & 255, (from >>> 24) & 255]);
+			const kv = parseKvText(await link.request(CMD.BT, req));
+			const seq = Number(kv["bt.raw_seq"] || 0);
+			if (seq < from) S.btSeq = 0;	// the radio restarted: its log starts again
+			for (let n = Math.max(from, seq - 8); n < seq; n++) {
+				const l = kv[`bt.raw.${n}`];
+				if (l !== undefined) log(`bt ${l.startsWith("> ") ? "" : "< "}${l}`, l.startsWith("> ") ? "" : "ok");
+			}
+			S.btSeq = seq;
+		} while (Date.now() < deadline);
+	} finally {
+		try { await s?.close?.(); } catch (e) { /* gone */ }
+	}
+}
+async function btRun(line) {
+	S.busy = true;
+	refresh();
+	try {
+		await btConsole(line);
+		status("Bluetooth: see the log", "ok");
+	} catch (e) {
+		status("Bluetooth console: " + e.message, "err");
+		log("bluetooth console: " + e.message, "err");
+	} finally {
+		S.busy = false;
+		refresh();
+	}
+}
+$("bt-line").addEventListener("input", refresh);
+$("bt-line").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("bt-send").disabled) $("bt-send").click(); });
+$("bt-send").addEventListener("click", () => btRun($("bt-line").value.trim()));
+$("bt-read").addEventListener("click", () => btRun(""));
 
 $("save").addEventListener("click", () => {
 	const a = document.createElement("a");

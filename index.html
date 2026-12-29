@@ -97,6 +97,13 @@
   <section class="win"><div class="body">
     <div class="row" style="justify-content:space-between"><h2>LOG</h2><button id="save">Save log</button></div>
     <div id="log" role="log" aria-live="polite"></div>
+    <details id="bt-console">
+      <summary>Bluetooth console (bring-up)</summary>
+      <p class="muted">Sends one command to the radio's Bluetooth module and shows the module's last lines. The radio
+        must run RadioVibe with Bluetooth on (Settings &gt; Connections &gt; Bluetooth).</p>
+      <div class="row"><input id="bt-line" type="text" maxlength="45" placeholder="AT+GMR?" spellcheck="false"
+        autocomplete="off"><button id="bt-send" disabled>Send</button><button id="bt-read" disabled>Read lines</button></div>
+    </details>
     <p class="muted"><a href="#" id="exp-open">About this experimental software</a></p>
     <p class="muted">If a live update stops part way, the radio stays in its loader with the screen frozen: leave it
       on and click Write again. If it was switched off, use update mode.</p>

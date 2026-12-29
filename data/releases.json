@@ -32,6 +32,22 @@
    "size": 314928,
    "sha256": "49399ef72e22f8c644f74075d71b271a30e57b604813fb5a0b94e65acdaec5db",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.66",
+   "bringup": 66,
+   "title": "Bringup 66",
+   "summary": "Bluetooth bring-up (experimental): PTT buttons and headset buttons, Settings > Connections > Bluetooth, Bluetooth console",
+   "date": "2026-12-28",
+   "git": "8b26b178",
+   "git_time": 1798525703,
+   "file": "RadioVibe_HA2_bringup66.bin",
+   "notes": "RadioVibe_HA2_bringup66.md",
+   "size": 332116,
+   "sha256": "20bca9c0bca053044557d9108139441af3fcf165215698b30e6c2e56f8f3fe65",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
