@@ -7,6 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RadioVibe - Firmware (HA2)</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Audiowide&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="radiovibe/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="radiovibe/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="radiovibe/apple-touch-icon.png">
 <link rel="stylesheet" href="radiovibe/radiovibe.css">
 <script>try{var t=localStorage.getItem("radiovibe-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -14,14 +17,7 @@
 <main>
   <div class="win">
     <div class="bar"><span>RadioVibe - HA2</span>
-      <fieldset class="theme"><legend>Theme</legend>
-        <input type="radio" name="theme" id="th-vapor" value="vapor" checked><label for="th-vapor">Vapor</label>
-        <input type="radio" name="theme" id="th-desktop95" value="desktop95"><label for="th-desktop95">Desktop 95</label>
-        <input type="radio" name="theme" id="th-xp" value="xp"><label for="th-xp">Desktop XP</label>
-        <input type="radio" name="theme" id="th-obsidian" value="obsidian"><label for="th-obsidian">Obsidian</label>
-        <input type="radio" name="theme" id="th-terminal" value="terminal"><label for="th-terminal">Terminal</label>
-        <input type="radio" name="theme" id="th-pager" value="pager"><label for="th-pager">Pager</label>
-      </fieldset>
+      <label class="theme" for="theme">Theme: <select id="theme"><option value="vapor">Vapor Chrome</option><option value="desktop95">Desktop 95</option><option value="xp">Desktop XP</option><option value="obsidian">Obsidian</option><option value="terminal">Terminal</option><option value="pager">Pixel Pager</option></select></label>
     </div>
     <div class="body row" style="gap:12px 26px">
       <div class="brand">

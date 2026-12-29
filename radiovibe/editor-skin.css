@@ -91,7 +91,12 @@ html[data-theme="pager"] .rv-brand b { text-shadow: 0 0 8px rgba(255, 176, 0, .5
 	border-right: 2px solid var(--rv-lo); border-bottom: 2px solid var(--rv-lo); cursor: pointer; }
 .rv-nav a[aria-current="page"], .rv-theme input:checked + label { background: var(--rv-title); color: var(--rv-title-ink);
 	border-top-color: var(--rv-lo); border-left-color: var(--rv-lo); border-right-color: var(--rv-hi); border-bottom-color: var(--rv-hi); }
-.rv-theme { display: flex; gap: 4px; border: 0; margin: 0; padding: 0; }
+.rv-theme { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; color: var(--rv-title-ink);
+  font: 500 14px "IBM Plex Mono", ui-monospace, Consolas, monospace; }
+html[data-theme="xp"] .rv-theme, html[data-theme="obsidian"] .rv-theme { font: 14px "PT Sans", Tahoma, sans-serif; color: #fff; }
+.rv-theme select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border, currentColor);
+  padding: 2px 6px; min-height: 0; width: auto; }
+.rv-theme select:focus-visible { outline: 2px dotted var(--rv-title-ink); outline-offset: 2px; }
 .rv-theme legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .rv-theme input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .rv-theme label { font: 500 14px "IBM Plex Mono", ui-monospace, Consolas, monospace; padding: 2px 10px; color: var(--rv-title-ink); background: transparent; }

@@ -71,7 +71,8 @@ select:focus-visible, summary:focus-visible { outline:2px dotted var(--ink); out
 #rel-notes { color:var(--ink); }
 details summary { cursor:pointer; color:var(--muted); margin:6px 0; }
 details[open] summary { color:var(--ink); }
-.theme { display:flex; gap:4px; border:0; margin:0; padding:0; }
+.theme { display:flex; align-items:center; gap:8px; margin:0; padding:0; color:var(--title-ink); font-size:14px; }
+.theme select { min-height:0; padding:2px 6px; font-size:14px; }
 .theme legend { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 .theme input { position:absolute; opacity:0; width:1px; height:1px; }
 .theme label { font-size:14px; min-height:0; padding:2px 10px; color:var(--title-ink); background:transparent; }
