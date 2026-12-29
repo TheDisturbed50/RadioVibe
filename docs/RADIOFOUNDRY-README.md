@@ -1,8 +1,8 @@
-> RadioFoundry's own README, kept here for credit. RadioVibe's is [the top-level README](../README.md); links below are relative to the repository root.
+> RadioFoundry's own README, kept here for credit. RadioVibe's is [the top-level README](../README.md).
 
 # RadioFoundry
 
-**English** · [简体中文](README.zh.md)
+**English** · [简体中文](RADIOFOUNDRY-README.zh.md)
 
 **Free, MIT-licensed multi-mode firmware for affordable digital radios: DMR, P25, NXDN and FM.** One shared core runs the digital voice stacks, the UI, the codeplug and
 the host tools; each radio adds a thin board layer. It brings the features low-cost stock firmware leaves
@@ -14,28 +14,28 @@ out, with a UI designed from first principles. Anyone can use it for anything, c
 (Chrome, Edge), plug in the radio and use the [web installer](https://radiofoundry.org/flash/index.html) to back up,
 install, update and restore, and the [Codeplug Editor](https://radiofoundry.org/codeplug/index.html) for channels, zones,
 contacts and the DMR ID database. Nothing to install, and your files never leave your computer. The command line tools
-and the [manual steps](docs/user/02-installing.md) are for scripting and for browsers that can't talk to a radio.
+and the [manual steps](../docs/user/02-installing.md) are for scripting and for browsers that can't talk to a radio.
 
-**[Install](docs/user/02-installing.md)** · **[User manual](docs/user/README.md)** · **[Radios](#radios-and-status)** ·
-**[Features](#features)** · **[Developer docs](docs/dev/README.md)**
+**[Install](../docs/user/02-installing.md)** · **[User manual](../docs/user/README.md)** · **[Radios](#radios-and-status)** ·
+**[Features](#features)** · **[Developer docs](../docs/dev/README.md)**
 
 <p>
-<img src="docs/ux/screens/240x320i10x5/boot.png" width="200" alt="Boot screen">
-<img src="docs/ux/screens/240x320i10x5/home_dual_two_rx.png" width="200" alt="Dual watch with both channels receiving">
-<img src="docs/ux/screens/240x320i10x5/tools.png" width="200" alt="Tools: scan, position, hotspot, USB network, repeater, roaming, APRS">
-<img src="docs/ux/screens/240x320i10x5/zone_offer.png" width="200" alt="A zone shared by another radio, offered for import">
+<img src="../docs/ux/screens/240x320i10x5/boot.png" width="200" alt="Boot screen">
+<img src="../docs/ux/screens/240x320i10x5/home_dual_two_rx.png" width="200" alt="Dual watch with both channels receiving">
+<img src="../docs/ux/screens/240x320i10x5/tools.png" width="200" alt="Tools: scan, position, hotspot, USB network, repeater, roaming, APRS">
+<img src="../docs/ux/screens/240x320i10x5/zone_offer.png" width="200" alt="A zone shared by another radio, offered for import">
 </p>
 <p>
-<img src="docs/ux/screens/160x120i5/rx_group.png" width="200" alt="A group call with the caller's name and location">
-<img src="docs/ux/screens/160x120i5/message_view.png" width="200" alt="A text message with quick replies">
-<img src="docs/ux/screens/160x120i5/zone_offer_preview.png" width="200" alt="Previewing a shared zone's channels">
-<img src="docs/ux/screens/160x120i5/emergency.png" width="200" alt="An emergency call">
+<img src="../docs/ux/screens/160x120i5/rx_group.png" width="200" alt="A group call with the caller's name and location">
+<img src="../docs/ux/screens/160x120i5/message_view.png" width="200" alt="A text message with quick replies">
+<img src="../docs/ux/screens/160x120i5/zone_offer_preview.png" width="200" alt="Previewing a shared zone's channels">
+<img src="../docs/ux/screens/160x120i5/emergency.png" width="200" alt="An emergency call">
 </p>
 <p>
-<img src="docs/ux/screens/128x64/home_fm.png" width="200" alt="Home screen on an FM channel">
-<img src="docs/ux/screens/128x64/tx.png" width="200" alt="Transmitting">
-<img src="docs/ux/screens/128x64/contacts.png" width="200" alt="Contacts">
-<img src="docs/ux/screens/128x64/zones.png" width="200" alt="Zones">
+<img src="../docs/ux/screens/128x64/home_fm.png" width="200" alt="Home screen on an FM channel">
+<img src="../docs/ux/screens/128x64/tx.png" width="200" alt="Transmitting">
+<img src="../docs/ux/screens/128x64/contacts.png" width="200" alt="Contacts">
+<img src="../docs/ux/screens/128x64/zones.png" width="200" alt="Zones">
 </p>
 
 <sub>Top to bottom: DM-32UV (240x320 color), DM-1701 (160x120 color) and DM-1801 Pro (128x64 mono) screens, rendered
@@ -46,17 +46,17 @@ by the UI simulator (`make -C tests/host ui-gallery`).</sub>
 <!-- generated: tools/boards.py docs radios; edit boards/*/board.toml [status] and docs/spec/radios.md -->
 | Radio | Builds | Host tests | On the radio | Support |
 |---|:---:|:---:|:---:|---|
-| [Baofeng DM-32UV](docs/testing/dm32-bringup.md) | ● | ● | ● | FM and DMR voice both ways, CTCSS/DCS, APRS both ways, GPS data, the hotspot and each split duplex half work on air. Open: FM deviation at 12.5 kHz and an outdoor GPS fix. |
-| [Baofeng DM-1701](docs/spec/hardware-dm1701.md), Retevis RT84 | ● | ● | ● | FM, DMR voice and data, text messages, alerts, emergency, scan, the hotspot, single frequency repeating, each split duplex half and the USB network services work on air. Open: standalone SFR and a two-radio split duplex pair. |
-| [Baofeng DM-1801 Pro](docs/testing/dm1801pro-bringup.md) | ● | ● | ● | FM with CTCSS/DCS, DMR voice with the radio's own codec, DMR data and text, the hotspot, single frequency repeating, the PPP network services and each split duplex half work on air. Open: VHF transmit and VOX. |
-| [Radioddity DB25-D PRO](docs/spec/hardware-db25d.md), Kydera CDR-300UV (mobile) | ● | ● | ● | FM and DMR voice both ways, the hotspot, the DMR VFO, the PPP network services, cable programming and settings storage work on the radio. The older FD6818 batches run the same image, untested on a radio. Open: the Retevis RT73. |
-| [TYT MD-380](docs/testing/md380-bringup.md), MD-390, Retevis RT3 | ● | ● | ● | FM with CTCSS both ways, DMR voice and SMS in simplex and through a repeater or hotspot on either slot, and codeplug and ID database programming work on a UHF radio. Open: DCS, the tone deviation and the untested VHF image. |
-| [TYT MD-UV380](docs/testing/mduv380-bringup.md), MD-UV390, Retevis RT3S, MD-UV390 Plus 5 W, MD-UV390 Plus 10 W | ● | ● | ● | Built on the UV380 family code, with the MD-UV380's keys, display, power tables and GPS. Run on radios by community testers. |
-| [TYT MD-9600](docs/spec/hardware-md9600.md), Retevis RT90 (mobile) | ● | ● | ● | One image serves every board revision. On a V1-V3 radio, FM and DMR on both bands, DMR voice and data, text messages, roaming, scan, dual watch, APRS, the hotspot, each split duplex half and the USB network services work on air, with every power level measured on both bands. V4A/V5 boards are detected; on older boards the radio asks for the revision once. Open: V4 boards have not run on a radio, one V4A/V5 report has DMR transmit dropping out (#750), and SFR loses inbound voice frames. |
+| [Baofeng DM-32UV](../docs/testing/dm32-bringup.md) | ● | ● | ● | FM and DMR voice both ways, CTCSS/DCS, APRS both ways, GPS data, the hotspot and each split duplex half work on air. Open: FM deviation at 12.5 kHz and an outdoor GPS fix. |
+| [Baofeng DM-1701](../docs/spec/hardware-dm1701.md), Retevis RT84 | ● | ● | ● | FM, DMR voice and data, text messages, alerts, emergency, scan, the hotspot, single frequency repeating, each split duplex half and the USB network services work on air. Open: standalone SFR and a two-radio split duplex pair. |
+| [Baofeng DM-1801 Pro](../docs/testing/dm1801pro-bringup.md) | ● | ● | ● | FM with CTCSS/DCS, DMR voice with the radio's own codec, DMR data and text, the hotspot, single frequency repeating, the PPP network services and each split duplex half work on air. Open: VHF transmit and VOX. |
+| [Radioddity DB25-D PRO](../docs/spec/hardware-db25d.md), Kydera CDR-300UV (mobile) | ● | ● | ● | FM and DMR voice both ways, the hotspot, the DMR VFO, the PPP network services, cable programming and settings storage work on the radio. The older FD6818 batches run the same image, untested on a radio. Open: the Retevis RT73. |
+| [TYT MD-380](../docs/testing/md380-bringup.md), MD-390, Retevis RT3 | ● | ● | ● | FM with CTCSS both ways, DMR voice and SMS in simplex and through a repeater or hotspot on either slot, and codeplug and ID database programming work on a UHF radio. Open: DCS, the tone deviation and the untested VHF image. |
+| [TYT MD-UV380](../docs/testing/mduv380-bringup.md), MD-UV390, Retevis RT3S, MD-UV390 Plus 5 W, MD-UV390 Plus 10 W | ● | ● | ● | Built on the UV380 family code, with the MD-UV380's keys, display, power tables and GPS. Run on radios by community testers. |
+| [TYT MD-9600](../docs/spec/hardware-md9600.md), Retevis RT90 (mobile) | ● | ● | ● | One image serves every board revision. On a V1-V3 radio, FM and DMR on both bands, DMR voice and data, text messages, roaming, scan, dual watch, APRS, the hotspot, each split duplex half and the USB network services work on air, with every power level measured on both bands. V4A/V5 boards are detected; on older boards the radio asks for the revision once. Open: V4 boards have not run on a radio, one V4A/V5 report has DMR transmit dropping out (#750), and SFR loses inbound voice frames. |
 | Radioddity GD-88, Kydera DR-880UV | ● | ● | ◐ | Analog FM, DMR voice and data, P25 Phase 1+2 and NXDN voice, dual watch on the second receiver, transmit, saved settings and the host link work on the radio. Open: a wattmeter check of the power levels. |
 | AnyTone AT-D578UV, AT-D578UV PRO, AT-D578UV PLUS (mobile) | ● | ● | ◐ | FM, DMR voice, text messages and positions, P25 and NXDN voice, dual watch, GPS and the flash stub work on the GD32F303 radios. Open: air band AM on a radio with the KTMicro receiver. The AT32 radios take the d578uva beta build. |
-| [Retevis RT10](docs/spec/hardware-rt10.md) | ● | ● | ● | Boots from the boot ROM with the host link, stub entry, the watchdog and the crash log. FM receive with CTCSS/DCS decode, FM transmit, DMR transmit and receive with the radio's own codec, P25 (conventional, and trunked transmit) and NXDN at 4800 bit/s on stored channels, and APRS transmit work on the radio. |
-| [Baofeng DM-36](docs/spec/hardware-dm36.md), DM36UV, DM36PRO, DM36 PLUS, DM36Ultra, MD36UV, AT36D, GT36D | ● | ● | ◐ | Boot and debug link verified over the programming cable. Two-way FM and DMR voice checks are pending on this build. |
+| [Retevis RT10](../docs/spec/hardware-rt10.md) | ● | ● | ● | Boots from the boot ROM with the host link, stub entry, the watchdog and the crash log. FM receive with CTCSS/DCS decode, FM transmit, DMR transmit and receive with the radio's own codec, P25 (conventional, and trunked transmit) and NXDN at 4800 bit/s on stored channels, and APRS transmit work on the radio. |
+| [Baofeng DM-36](../docs/spec/hardware-dm36.md), DM36UV, DM36PRO, DM36 PLUS, DM36Ultra, MD36UV, AT36D, GT36D | ● | ● | ◐ | Boot and debug link verified over the programming cable. Two-way FM and DMR voice checks are pending on this build. |
 | AnyTone AT-D878UV, AT-D878UV Plus, AT-D878UVII Plus, AT-D868UV v2b (96 KB RAM) | ◐ | ◐ | ◐ | In progress ([#391](https://github.com/radiofoundry/radiofoundry/pull/391)). FM, DMR, GPS, APRS, display, keys, settings, codeplug, USB programming and beeps work on the AT-D878UV; AT-D868UV v2b is untested. Open: Bluetooth. |
 | Radioddity GD-77 / GD-77S, TYT MD-760, Baofeng DM-1801 (2018-2021) / DM-860, RD-5R | ◐ | ◐ | ◐ | In progress ([#111](https://github.com/radiofoundry/radiofoundry/pull/111)). 128x64 UI, keys, power, FM receive and DMR data work. Open: transmit, codec and update path on a radio (the DM-1801 v2 / DR-1801UV and the DM-1801 Pro are different hardware). |
 | TYT MD-2017 / Retevis RT82 | ◐ | ◐ | ○ | In progress ([#297](https://github.com/radiofoundry/radiofoundry/pull/297)). Builds on the UV380 family with the MD-2017's pins, keys, navigation ring and second AT1846S; second receiver rests. Open: every function on air. |
@@ -70,34 +70,34 @@ by the UI simulator (`make -C tests/host ui-gallery`).</sub>
 ● done&nbsp;&nbsp; ◐ partly, or only in the linked pull request so far&nbsp;&nbsp; ○ not yet
 
 - **Releases** carry firmware for the supported radios (without the codec), `rfoundry` for Windows, macOS and Linux,
-  and the user manual as a PDF. Nothing to build: install with the [web installer](https://radiofoundry.org/flash/index.html), or see [Installing](docs/user/02-installing.md).
-- **What has been checked on the air**, per feature and per radio: [on-air coverage](docs/testing/on-air-coverage.md)
-  and the [feature matrix](docs/feature-matrix.md#checked-on-each-radio). "Host-tested" means it works against
+  and the user manual as a PDF. Nothing to build: install with the [web installer](https://radiofoundry.org/flash/index.html), or see [Installing](../docs/user/02-installing.md).
+- **What has been checked on the air**, per feature and per radio: [on-air coverage](../docs/testing/on-air-coverage.md)
+  and the [feature matrix](../docs/feature-matrix.md#checked-on-each-radio). "Host-tested" means it works against
   simulated chips, not yet on air.
 - **Check TX frequency** against an external reference (counter, service monitor or MMDVMCal) before relying on it:
   accuracy comes from each radio's factory calibration, and one MD-380 measured 1.9 kHz high
   ([#108](https://github.com/radiofoundry/radiofoundry/issues/108)).
-- The chips in each radio and the planned port order: [docs/spec/radios.md](docs/spec/radios.md).
+- The chips in each radio and the planned port order: [docs/spec/radios.md](../docs/spec/radios.md).
 
 ## Features
 
 | Feature | What it does |
 |---|---|
-| **DMR voice** | Group and private calls, talker alias, basic privacy ([dmr-voice](docs/spec/dmr-voice.md)) |
-| **DMR data** | Text messages, wireless zone & channel sharing, ARS, LRRP, call alert, radio check ([dmr-data](docs/spec/dmr-data.md), [zone-share](docs/spec/zone-share.md)) |
-| **Emergency** | Alarm, emergency call with hot mic, alerts ([dmr-emergency](docs/spec/dmr-emergency.md)) |
-| **FM** | CTCSS/DCS, roger beep, 1750 Hz burst ([radio-features](docs/spec/radio-features.md)) |
-| **Dual watch, scan, VFO** | Two channels at once; zone, VFO and dual watch scan that stops for DMR calls in progress; any frequency by hand in FM or DMR ([radio-features](docs/spec/radio-features.md)) |
-| **Roaming** | Moves to the strongest repeater of a zone, surveying sites during idle beacons ([dmr-roaming](docs/spec/dmr-roaming.md)) |
-| **APRS** | Position, status and messages on FM, positions over DMR to an APRS gateway, KISS TNC ([aprs](docs/spec/aprs.md)) |
-| **Hotspot** | The radio is an MMDVM modem over USB, including MMDVM single frequency repeating ([mmdvm-protocol](docs/spec/mmdvm-protocol.md), [sfr](docs/spec/sfr.md)) |
-| **USB network** | The radio is a USB network adapter that routes IP over DMR, with a status page, rigctld, KISS over TCP, APRS-IS, mDNS, TFTP and SNMP on the link ([usb-network](docs/spec/usb-network.md), [tcp-services](docs/spec/tcp-services.md)) |
-| **Split duplex repeater** | Experimental: two radios on one MMDVM host as a full duplex repeater ([split-duplex](docs/spec/split-duplex.md)) |
-| **Programming** | The Codeplug Editor on the web site, or qdmr ([cps-protocol](docs/spec/cps-protocol.md)) |
-| **UI** | Designed from first principles, the same on a 128x64 mono LCD or a 240x320 color panel, keypad or knob, with press budgets checked by the host tests ([principles](docs/ux/principles.md), [screens](docs/ux/screens/)) |
+| **DMR voice** | Group and private calls, talker alias, basic privacy ([dmr-voice](../docs/spec/dmr-voice.md)) |
+| **DMR data** | Text messages, wireless zone & channel sharing, ARS, LRRP, call alert, radio check ([dmr-data](../docs/spec/dmr-data.md), [zone-share](../docs/spec/zone-share.md)) |
+| **Emergency** | Alarm, emergency call with hot mic, alerts ([dmr-emergency](../docs/spec/dmr-emergency.md)) |
+| **FM** | CTCSS/DCS, roger beep, 1750 Hz burst ([radio-features](../docs/spec/radio-features.md)) |
+| **Dual watch, scan, VFO** | Two channels at once; zone, VFO and dual watch scan that stops for DMR calls in progress; any frequency by hand in FM or DMR ([radio-features](../docs/spec/radio-features.md)) |
+| **Roaming** | Moves to the strongest repeater of a zone, surveying sites during idle beacons ([dmr-roaming](../docs/spec/dmr-roaming.md)) |
+| **APRS** | Position, status and messages on FM, positions over DMR to an APRS gateway, KISS TNC ([aprs](../docs/spec/aprs.md)) |
+| **Hotspot** | The radio is an MMDVM modem over USB, including MMDVM single frequency repeating ([mmdvm-protocol](../docs/spec/mmdvm-protocol.md), [sfr](../docs/spec/sfr.md)) |
+| **USB network** | The radio is a USB network adapter that routes IP over DMR, with a status page, rigctld, KISS over TCP, APRS-IS, mDNS, TFTP and SNMP on the link ([usb-network](../docs/spec/usb-network.md), [tcp-services](../docs/spec/tcp-services.md)) |
+| **Split duplex repeater** | Experimental: two radios on one MMDVM host as a full duplex repeater ([split-duplex](../docs/spec/split-duplex.md)) |
+| **Programming** | The Codeplug Editor on the web site, or qdmr ([cps-protocol](../docs/spec/cps-protocol.md)) |
+| **UI** | Designed from first principles, the same on a 128x64 mono LCD or a 240x320 color panel, keypad or knob, with press budgets checked by the host tests ([principles](../docs/ux/principles.md), [screens](../docs/ux/screens/)) |
 
-What each radio supports is in the [feature matrix](docs/feature-matrix.md). Every feature that costs flash has a
-build switch ([build-config](docs/build-config.md)).
+What each radio supports is in the [feature matrix](../docs/feature-matrix.md). Every feature that costs flash has a
+build switch ([build-config](../docs/build-config.md)).
 
 ## Interoperability
 
@@ -116,19 +116,19 @@ modems (HR_C5000, HR_C6000, HR_C7000) and four RF chips (AT1846S, BK4819, FD6818
 | Privacy and encryption | Motorola Basic Privacy, Anytone 16-bit Basic Privacy | ARC4 and AES-256 per the DMR Association interoperability profiles |
 | Programming | The Codeplug Editor on the web site: every RadioFoundry radio over USB or the programming cable, CSV and qdmr YAML import and export, DMR ID database and contacts from RadioID.net. qdmr, over its open-firmware codeplug protocol | an open, published native codeplug format with its own qdmr driver |
 | Hotspot and network | MMDVM modem protocol (MMDVMHost, Pi-Star, WPSD and the networks behind them); IP over DMR with the radio as a USB network adapter (confirmed data, SAP 3 compressed UDP headers, control station mode for dispatch software); HTTP status, Hamlib rigctld, KISS over TCP, APRS-IS, mDNS, TFTP and SNMPv2c on the USB link; two radios as one full duplex repeater (experimental, build switch; each half passes on air, one pair checked on the bench) | the split duplex host side (`tools/split_duplex_host.py` is a test host) |
-| Audio to a computer | | USRP over UDP (AllStarLink, DVSwitch), USB sound card with serial-line PTT ([usb-audio](docs/spec/usb-audio.md)) |
+| Audio to a computer | | USRP over UDP (AllStarLink, DVSwitch), USB sound card with serial-line PTT ([usb-audio](../docs/spec/usb-audio.md)) |
 
 "Supported now" means built and passing its tests; [Radios and status](#radios-and-status) says what is checked on air.
-Every format is specified in [docs/spec](docs/spec), so other projects can implement the same thing.
+Every format is specified in [docs/spec](../docs/spec), so other projects can implement the same thing.
 
 ## The AMBE codec
 
 DMR voice needs DVSI's proprietary AMBE+2 vocoder. RadioFoundry never ships it, in this repository or in any binary.
 
-Each radio runs the codec from its own stock firmware. [rfoundry](tools/rfoundry/README.md) takes it from the stock
+Each radio runs the codec from its own stock firmware. [rfoundry](../tools/rfoundry/README.md) takes it from the stock
 firmware file you downloaded, on your machine, checks that file by SHA-256 and writes the codec with RadioFoundry. If the radio
 already holds the right codec, it writes only RadioFoundry's own sectors. Without a codec the firmware runs FM only. Details
-and supported stock files: [the codec](docs/dev/codec.md).
+and supported stock files: [the codec](../docs/dev/codec.md).
 
 ## Building
 
@@ -142,15 +142,15 @@ make -C tests/host          # host tests
 tools/ci.sh                 # everything a pull request must pass
 ```
 
-Toolchains, make targets and each radio's flashing route: [building](docs/dev/building.md).
+Toolchains, make targets and each radio's flashing route: [building](../docs/dev/building.md).
 
 ## Documentation
 
 | | |
 |---|---|
-| [User manual](docs/user/README.md) | Installing, keys and screens, FM, DMR, messages, hotspot, settings, troubleshooting (also a PDF in each release) |
-| [Developer docs](docs/dev/README.md) | Architecture, building, adding a radio, testing, the debug link, CPS, the codec, contributing, releases |
-| [Specs](docs/spec/README.md), [UX](docs/ux/), [Testing](docs/testing/README.md) | Behavior, hardware and protocols; UI design; test procedures. Everything: [docs/README.md](docs/README.md) |
+| [User manual](../docs/user/README.md) | Installing, keys and screens, FM, DMR, messages, hotspot, settings, troubleshooting (also a PDF in each release) |
+| [Developer docs](../docs/dev/README.md) | Architecture, building, adding a radio, testing, the debug link, CPS, the codec, contributing, releases |
+| [Specs](../docs/spec/README.md), [UX](../docs/ux/), [Testing](../docs/testing/README.md) | Behavior, hardware and protocols; UI design; test procedures. Everything: [docs/README.md](../docs/README.md) |
 
 ## How it's tested
 
@@ -159,11 +159,11 @@ Toolchains, make targets and each radio's flashing route: [building](docs/dev/bu
 | Unit | Single pieces (error correction, encoders, the settings format) against answers from the standards or real radios |
 | Software in the loop | The real firmware code, built for the host, runs whole features (calls, messages, codeplug writes) against simulated chips |
 | UI simulator | Draws the real screens at every display size, walks the menus with scripted keys, and renders every screenshot here |
-| Hardware in the loop | The same kind of scripts against a radio on USB over the [debug link](docs/spec/debuglink.md), with an SDR bench as the other station ([tests/hil](tests/hil/README.md)) |
+| Hardware in the loop | The same kind of scripts against a radio on USB over the [debug link](../docs/spec/debuglink.md), with an SDR bench as the other station ([tests/hil](../tests/hil/README.md)) |
 
 `tools/ci.sh` builds every radio with each feature switch on and off, checks that every image fits, and runs the
 license and clean-room checks. CI runs the host tests (also under ASan and UBSan) and every default build on each
-push, and the full matrix nightly ([CI](docs/dev/ci.md), [testing](docs/dev/testing.md)).
+push, and the full matrix nightly ([CI](../docs/dev/ci.md), [testing](../docs/dev/testing.md)).
 
 ## FAQ
 
@@ -189,9 +189,9 @@ useful in commercial service and to hams alike.
 Any way you can:
 
 - **Test and report.** Run RadioFoundry on your radio and [report what breaks](https://github.com/radiofoundry/radiofoundry/issues/new?template=bug_report.yml). If the radio restarted,
-  include the crash log from **Settings > Advanced > Crash log** ([settings](docs/user/17-settings.md#crash-log)).
+  include the crash log from **Settings > Advanced > Crash log** ([settings](../docs/user/17-settings.md#crash-log)).
 - **Ask.** [Request a feature](https://github.com/radiofoundry/radiofoundry/issues/new?template=feature_request.yml) or [a radio](https://github.com/radiofoundry/radiofoundry/issues/new?template=radio_request.yml) you'd like supported.
-- **Contribute.** Send pull requests for code or docs ([contributing](docs/dev/contributing.md)).
+- **Contribute.** Send pull requests for code or docs ([contributing](../docs/dev/contributing.md)).
 - **Donate or lend a radio.** This helps the most, especially older models that are hard to find now, because every
   port needs the hardware on the bench.
 
@@ -201,7 +201,7 @@ Yes, including commercial and closed-source products. The license has one condit
 license notices in the code you copy and with the firmware you ship. We also ask that you give your project its
 own name. If you're adding a feature, we'd be glad to have it here, credited to you, on every radio whose
 hardware can run it: start a [discussion](https://github.com/radiofoundry/radiofoundry/discussions) or send a pull
-request. Details: [using RadioFoundry in your project](FORKING.md).
+request. Details: [using RadioFoundry in your project](../FORKING.md).
 
 **Was this project AI-generated?**
 
@@ -211,15 +211,15 @@ support for additional radios and to make the project's ambitious scope possible
 
 ## Clean room and licensing
 
-RadioFoundry is MIT licensed ([LICENSE](LICENSE)) and a clean-room project: code is written from prose specs, datasheets and
+RadioFoundry is MIT licensed ([LICENSE](../LICENSE)) and a clean-room project: code is written from prose specs, datasheets and
 public standards, independent of earlier radio firmwares. No GPL code, no non-commercial code, no vendor SDKs. The
-rules and checks: [docs/CLEANROOM.md](docs/CLEANROOM.md). Third-party code in `third_party/` (FreeRTOS, TinyUSB, ST's
-HAL and CMSIS) keeps its own permissive license ([LICENSES/](LICENSES/)). So do the few files in the tree ported from
+rules and checks: [docs/CLEANROOM.md](../docs/CLEANROOM.md). Third-party code in `third_party/` (FreeRTOS, TinyUSB, ST's
+HAL and CMSIS) keeps its own permissive license ([LICENSES/](../LICENSES/)). So do the few files in the tree ported from
 permissively licensed code, each under its original notice: the full-rate voice decoder's dequantizer and tables come
 from mbelib (ISC). One file is under a stricter license: the SCT3258 boot block
-([drivers/modem/sct/sct3258_boot.c](drivers/modem/sct/sct3258_boot.c), BSD-3-Clause-Attribution): every copy, source
+([drivers/modem/sct/sct3258_boot.c](../drivers/modem/sct/sct3258_boot.c), BSD-3-Clause-Attribution): every copy, source
 or binary, carries its notice and acknowledgment. To build on RadioFoundry in
-another project: [using RadioFoundry in your project](FORKING.md).
+another project: [using RadioFoundry in your project](../FORKING.md).
 
 ## Acknowledgements
 
@@ -240,10 +240,10 @@ And to the author of mbelib, whose ISC-licensed decoder the full-rate voice deco
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [docs/CLEANROOM.md](docs/CLEANROOM.md) first, keep radio-specific code out
+Issues and pull requests are welcome. Read [docs/CLEANROOM.md](../docs/CLEANROOM.md) first, keep radio-specific code out
 of `core/`, put anything that costs flash behind a `CONFIG_` switch, and make sure `tools/ci.sh` passes. Details:
-[contributing](docs/dev/contributing.md). Building something on RadioFoundry in your own project? Read
-[FORKING.md](FORKING.md): what the license asks, and why we'd rather have your feature here.
+[contributing](../docs/dev/contributing.md). Building something on RadioFoundry in your own project? Read
+[FORKING.md](../FORKING.md): what the license asks, and why we'd rather have your feature here.
 
 ## Layout
 

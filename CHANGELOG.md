@@ -1,8 +1,8 @@
 # RadioVibe changelog
 
-Firmware builds are called *bringups* while the port is young. Each one is a
-[GitHub Release](https://github.com/TheDisturbed50/RadioVibe/releases) with its own notes; this file is the running
-summary. Dates are 2026. "Web" marks changes to [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/).
+Firmware builds are called *bringups* while the port is young. Releases install straight from the Firmware page of
+[RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/); the images and their notes are in
+[releases/ha2](releases/ha2/). This file is the running summary. Dates are 2026. "Web" marks changes to [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/).
 
 ## Planned
 
@@ -22,9 +22,11 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
-Nothing yet.
+- Web: the Firmware page installs releases straight from the page: the latest is selected when the page opens, with
+  its summary and notes, and earlier releases are in the same list. After a read, the codeplug editor offers an update
+  when the radio runs an older build. The page names RadioVibe throughout and links to this repository.
 
-## Bringup 64 — Dec 28 — upstream fixes
+## Bringup 64 (v26.12.64) — Dec 28 — upstream fixes
 
 - From RadioFoundry: APRS texts starting with "ack"/"rej" kept (#2179); a stale GPS fix is forgotten (#1505);
   degrees and decimal minutes position format (#1901); fixed position altitude (#1640); six-digit satellite catalog

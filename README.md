@@ -7,10 +7,11 @@ with a 90s look: Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Terminal, Pixel
 ### 🌐 [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/)
 
 Install and update firmware and edit the radio's codeplug from a Chromium browser (Chrome, Edge) over the
-Programming Cable. Nothing to install; your files never leave your computer.
+Programming Cable. The latest release is built in, so there is nothing to download, and your files never leave your
+computer.
 
-**[Download firmware](https://github.com/TheDisturbed50/RadioVibe/releases)** ·
-**[Changelog](CHANGELOG.md)** · **[RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/)**
+**[RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/)** · **[Changelog](CHANGELOG.md)** ·
+**[Release images](releases/ha2/)**
 
 <p><img src="docs/radiovibe/images/themes.png" width="640" alt="Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Terminal and Pixel Pager on the HA2's home screen"></p>
 <p><img src="docs/radiovibe/images/screens.png" width="640" alt="FM receive, airband AM in dual watch, the APRS packet page with its compass, and Tools > APRS"></p>
@@ -37,10 +38,11 @@ DMR, P25 and NXDN are part of RadioFoundry but the HA2's hardware is FM only; P2
 ## Installing
 
 1. Open [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/) in Chrome or Edge.
-2. Connect the radio with the Programming Cable and follow the **Firmware** page. It refuses images not built for the
-   HA2, and never writes the vendor bootloader (0x08000000–0x08003FFF).
-3. Firmware files are on the [Releases](https://github.com/TheDisturbed50/RadioVibe/releases) page, each with its
-   own notes.
+2. On the **Firmware** page the latest release is already selected. Connect the radio with the Programming Cable,
+   choose the port, then select **Write to Radio**. A radio on the stock firmware goes through the **Update mode** tab
+   once; after that, updates run on the radio as it is, with no key combination.
+3. The page never writes the vendor bootloader (0x08000000–0x08003FFF), and it refuses files not built for the HA2.
+   Earlier releases are in the same list, and **Use a file instead** takes an image of your own.
 
 To go back to stock, flash the Ailunce firmware through the radio's own update mode. RadioVibe keeps its settings in
 the MCU's flash and only reads the stock EEPROM (for calibration); it never writes it.
@@ -55,11 +57,12 @@ make BOARD=ha2 -j2                    # build/ha2/rfoundry_ha2.bin
 make BOARD=ha2 stack-check            # task stack headroom
 make -C tests/host run                # host tests and UI flow tests
 python3 tools/radiovibe_web.py --out build/radiovibe-web --zip build/radiovibe-web.zip
-tools/publish_pages.sh                # rebuild the web tools and push them to the gh-pages branch
+tools/publish_pages.sh                # rebuild the web tools, with the releases, and publish them on Pages
 ```
 
 Needs `arm-none-eabi-gcc` and Python 3. Board code is in `boards/ha2/`, the AT32F403A platform in
-`platform/at32f403a/`, the web tools in `site/radiovibe/`.
+`platform/at32f403a/`, the web tools in `site/radiovibe/`. Making a release:
+[docs/radiovibe/releasing.md](docs/radiovibe/releasing.md).
 
 ## Upstream and credits
 

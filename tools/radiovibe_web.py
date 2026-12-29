@@ -20,6 +20,7 @@ the browser.
     python3 tools/radiovibe_web.py --out build/radiovibe-web --zip build/radiovibe-web.zip
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -31,6 +32,10 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIN = os.path.join(ROOT, "site", "radiovibe")
 RADIO = "ha2"
+REPO = "TheDisturbed50/RadioVibe"
+PAGES_URL = "https://thedisturbed50.github.io/RadioVibe/"
+# the releases the site carries, newest first (all of them stay in releases/<radio>/ in the repository)
+SITE_RELEASES = 5
 
 LAUNCHER = '''#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
@@ -110,7 +115,7 @@ def build_site(out):
     """RadioFoundry's site, built into out (site/build.py)"""
     sys.path.insert(0, os.path.join(ROOT, "site"))
     from rfoundrysite.build import Site
-    Site(out, "https://github.com/radiofoundry/radiofoundry", "main").build()
+    Site(out, "https://github.com/%s" % REPO, "main").build()
 
 
 PAGES = {"codeplug": ("../", "Channels, zones, APRS and settings for the Ailunce HA2, read from and written to the radio or a file."),
@@ -145,8 +150,21 @@ try{localStorage.setItem("radiovibe-theme",e.target.value)}catch(x){}});}})();
 </script>'''
 
 
+def rename(text):
+    """RadioFoundry's name, where it means the firmware on the radio, as RadioVibe"""
+    return text.replace("RadioFoundry", "RadioVibe")
+
+
 def skin_page(html, mark, current, title, credit):
     """A page of the site with RadioVibe's header, colors and theme, and nothing that leads elsewhere"""
+    # the page's text (its i18n table) and its link preview name RadioVibe and this site
+    html = re.sub(r'(<script type="application/json" id="i18n">)(.*?)(</script>)',
+                  lambda m: m.group(1) + rename(m.group(2)) + m.group(3), html, count=1, flags=re.S)
+    path = {"codeplug": "codeplug/", "satellite": "tools/satellite/"}[current]
+    html = re.sub(r'<meta property="og:url" content="[^"]*">', '<meta property="og:url" content="%s%s">' % (PAGES_URL, path), html)
+    html = re.sub(r'<meta property="og:image(?::[a-z]+)?" content="[^"]*">\s*', "", html)
+    html = re.sub(r'<meta name="twitter:card"[^>]*>\s*', "", html)
+    html = re.sub(r'(<meta property="og:(?:site_name|title)" content="[^"]*)RadioFoundry', r"\1RadioVibe", html)
     html = re.sub(r"<title>.*?</title>", "<title>RadioVibe - %s (HA2)</title>" % title, html, count=1, flags=re.S)
     html = re.sub(r'<script>try\{var t=localStorage\.getItem\("rfoundry-theme"\).*?</script>', THEME_SCRIPT, html, count=1, flags=re.S)
     html = re.sub(r"<header class=\"site-header\">.*?</header>", "", html, count=1, flags=re.S)
@@ -201,6 +219,33 @@ def build_features():
     return found[0].decode("ascii").strip(",")
 
 
+def patch(out, rel, old, new):
+    """One change to a file of the site; fails when the site no longer has the text"""
+    p = os.path.join(out, rel)
+    text = open(p, encoding="utf-8").read()
+    if text.count(old) != 1:
+        raise SystemExit("radiovibe_web: %s: %r found %d times, not once" % (rel, old, text.count(old)))
+    open(p, "w", encoding="utf-8").write(text.replace(old, new))
+
+
+def releases(out):
+    """The newest releases (tools/radiovibe_release.py) on the site: their images and notes in firmware/, the list in
+    data/releases.json (RadioFoundry's format, which the codeplug editor's update offer reads, plus RadioVibe's fields)"""
+    src = os.path.join(ROOT, "releases", RADIO)
+    idx = json.load(open(os.path.join(src, "releases.json"), encoding="utf-8")) if os.path.exists(os.path.join(src, "releases.json")) else {"releases": []}
+    rels = sorted(idx["releases"], key=lambda r: r["bringup"], reverse=True)[:SITE_RELEASES]
+    os.makedirs(os.path.join(out, "firmware"), exist_ok=True)
+    for r in rels:
+        data = open(os.path.join(src, r["file"]), "rb").read()
+        if hashlib.sha256(data).hexdigest() != r["sha256"]:
+            raise SystemExit("radiovibe_web: %s does not match releases.json" % r["file"])
+        shutil.copy(os.path.join(src, r["file"]), os.path.join(out, "firmware", r["file"]))
+        if r.get("notes"):
+            shutil.copy(os.path.join(src, r["notes"]), os.path.join(out, "firmware", r["notes"]))
+    json.dump({"format": "radiovibe-releases/1", "releases": sorted(rels, key=lambda r: r["bringup"])},
+              open(os.path.join(out, "data", "releases.json"), "w", encoding="utf-8"), indent=1)
+
+
 def bundle(site, out):
     if os.path.exists(out):
         shutil.rmtree(out)
@@ -210,6 +255,9 @@ def bundle(site, out):
                     ignore=lambda d, names: [n for n in names if (os.path.basename(d) == "img" and n in ("screens", "social.png"))
                                              or (os.path.basename(d) == "radios" and not n.startswith(RADIO))])
     shutil.copytree(os.path.join(site, "data"), os.path.join(out, "data"))
+    # RadioFoundry's installer page (and its build and flash-report service) is not part of RadioVibe Web: the firmware
+    # page uses only the flasher's link and loader modules
+    os.remove(os.path.join(out, "static", "js", "flasher", "app.js"))
     # the HA2 alone: the editor and the flasher's data name only it
     p = os.path.join(out, "data", "radios.json")
     radios = json.load(open(p, encoding="utf-8"))
@@ -237,7 +285,15 @@ def bundle(site, out):
     p = os.path.join(out, "data", "site.json")
     meta = json.load(open(p, encoding="utf-8"))
     meta.setdefault("reports", {})["sentry_dsn"] = ""   # nothing leaves the page
+    # RadioVibe's repository (the report dialog's issue link), and none of RadioFoundry's community links
+    meta.update(repo="https://github.com/%s" % REPO, community="", discord="")
     json.dump(meta, open(p, "w", encoding="utf-8"))
+    releases(out)
+    # the editor's update offer opens RadioVibe's firmware page and names the release as the firmware page does
+    patch(out, "static/js/editor/app.js", "`${HOME}flash/index.html#update`", "`${HOME}index.html#update`")
+    patch(out, "static/js/editor/app.js", "version: rel.version, running", "version: rel.title || rel.version, running")
+    patch(out, "static/js/support.js", '"RadioFoundry support info"', '"RadioVibe support info"')
+    patch(out, "static/js/support.js", '"not a RadioFoundry release image', '"not a RadioVibe release image')
     # RadioVibe's own pages and assets
     os.makedirs(os.path.join(out, "radiovibe"))
     for f in ("radiovibe.css", "editor-skin.css", "firmware.js", "ymodem.js"):

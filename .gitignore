@@ -12,6 +12,8 @@ stock/
 # Build output and images (images can contain a merged codec)
 build/
 *.bin
+# RadioVibe's own release images (tools/radiovibe_release.py checks each is a RadioVibe HA2 build)
+!releases/*/RadioVibe_*.bin
 *.sgl
 *.elf
 *.map
