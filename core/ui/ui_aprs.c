@@ -894,10 +894,10 @@ static void head_draw(int y, int h)
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->medium != NULL ? L->medium : L->small, *t = L->tiny, *pf = L->small != NULL ? L->small : t;
 	int w = gfx_width();
-	int r = (h - 4) / 2;
+	int r = (h - pf->h) / 2 - 1;	// the points sit on the ring: room for half a letter above and below
 	if (r > w / 4)
 		r = w / 4;
-	int cx = w - r - 3, cy = y + h / 2;
+	int cx = w - r - pf->w / 2 - 2, cy = y + h / 2;
 	// the card: a ring, the four points on it (north stands out), the arrow from the middle towards the station
 	ring(cx, cy, r, ui_col.line);
 	ring(cx, cy, r - 1, ui_col.line);
@@ -908,7 +908,7 @@ static void head_draw(int y, int h)
 		gfx_fill(px - tw / 2 - 1, py - pf->h / 2, tw + 2, pf->h, ui_col.bg);
 		gfx_text(pf, px - tw / 2, py - pf->h / 2, pts[k], k == 0 ? ui_col.warn : ui_col.fg);
 	}
-	int a = r - pf->h / 2 - 2;	// the arrow inside the points
+	int a = r - 4;	// the arrow nearly to the ring (a point letter may cover its tip only on that point)
 	int s = isin(head.deg), c = isin(head.deg + 90);
 	int tx = cx + a * s / 256, ty = cy - a * c / 256;
 	int b = a * 5 / 10;
