@@ -4715,6 +4715,11 @@ msgid "Fixed longitude"
 msgstr "Fixed longitude"
 
 #: core/ui/ui_menus.c
+msgctxt "POS_LABEL_FIXED_ALT"
+msgid "Fixed altitude"
+msgstr "Fixed altitude"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_GROUP_TOOLS_APRS"
 msgid "Tools > APRS"
 msgstr "Tools > APRS"

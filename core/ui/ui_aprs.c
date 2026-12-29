@@ -709,6 +709,12 @@ static const char *type_name(uint8_t type)
 	}
 }
 
+static uint8_t pos_fmt(void)
+{
+	int32_t f = ui_svc_setting_get(UI_SET_POS_FORMAT);
+	return f >= 0 && f < POS_FMT_COUNT ? (uint8_t)f : POS_FMT_DEGREES;
+}
+
 // The page: who and what, how far and which way, where, the text, the path, then the packet as heard
 static const char *packet_text(void)
 {
@@ -748,9 +754,10 @@ static const char *packet_text(void)
 			sb_str(&b, "\n");
 		}
 		sb_str(&b, TR(APRS_LINE_POSITION, "Position: "));
-		sb_degrees(&b, pkt.lat);
-		sb_chr(&b, ' ');
-		sb_degrees(&b, pkt.lon);
+		uint8_t pf = pos_fmt();	// Settings > Location > Position format
+		sb_position(&b, pkt.lat, 'N', 'S', pf);
+		sb_chr(&b, pf == POS_FMT_DEGREES || pf == POS_FMT_GRID ? ' ' : '\n');	// the longer forms: a line each
+		sb_position(&b, pkt.lon, 'E', 'W', pf);
 		sb_str(&b, "\n");
 		if (pkt.speed_kn != APRS_SPEED_NONE) {
 			sb_str(&b, TR(APRS_LINE_SPEED, "Speed: "));

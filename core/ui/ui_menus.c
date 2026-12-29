@@ -7482,6 +7482,7 @@ static const set_item_t s_tool_aprs[] = {
 static const set_item_t s_tool_fixed[] = {
 	NUMBER(TRN(POS_LABEL_FIXED_LAT, "Fixed latitude"), NULL, UI_SET_POS_FIXED_LAT, 0, 0, 1, NULL),
 	NUMBER(TRN(POS_LABEL_FIXED_LON, "Fixed longitude"), NULL, UI_SET_POS_FIXED_LON, 0, 0, 1, NULL),
+	NUMBER(TRN(POS_LABEL_FIXED_ALT, "Fixed altitude"), NULL, UI_SET_POS_FIXED_ALT, -500, 9999, 1, " m"),	// Not set: none
 };
 #endif
 static const set_group_t tool_groups[] = {

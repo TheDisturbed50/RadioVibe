@@ -6169,11 +6169,11 @@ static void test_ui_glue(void)
 		kv_t3_set(CODEPLUG_KEY_BRIGHTNESS, (const uint8_t[]){ 40 }, 1);
 		kv_t3_set(CODEPLUG_KEY_TZ, (const uint8_t[]){ 0xDC }, 1);		// -36: UTC-09:00
 		kv_t3_set(CODEPLUG_KEY_SQUELCH, (const uint8_t[]){ 12 }, 1);	// out of range: as if absent
-		uint8_t sq = (uint8_t)ui_svc_setting_get(UI_SET_SQUELCH);
+		uint8_t sq_was = (uint8_t)ui_svc_setting_get(UI_SET_SQUELCH);
 		uint8_t n = ui_svc_prefs_take(ch);
 		CHECK(n == 2 && ch[0].id == UI_SET_BRIGHTNESS && ch[0].value == 40 && ch[1].id == UI_SET_TZ && ch[1].value == -36);
 		CHECK(ui_svc_setting_get(UI_SET_BRIGHTNESS) == 40 && ui_svc_setting_get(UI_SET_TZ) == -36);
-		CHECK(ui_svc_setting_get(UI_SET_SQUELCH) == sq && ui_svc_prefs_take(ch) == 0);
+		CHECK(ui_svc_setting_get(UI_SET_SQUELCH) == sq_was && ui_svc_prefs_take(ch) == 0);
 		CHECK(ui_svc_setting_set(UI_SET_BRIGHTNESS, 70) && storage_job_busy());
 		storage_job_poll();
 		uint8_t v[8];

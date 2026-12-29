@@ -313,7 +313,7 @@ DEFAULTS = {
     "UI_SET_HOTSPOT_AUTO": 1, "UI_SET_LONG_PRESS_MS": 600, "UI_SET_REPEAT_MS": 120, "UI_SET_UPDOWN_HOME": 0,
     "UI_SET_RX_EXT": 0, "UI_SET_VIBRATE": 1, "UI_SET_SCANLINES": 0, "UI_SET_APRS_POPUP_S": 15, "UI_SET_ACCENT": 0,
     "UI_SET_APRS_BEACONS": 0, "UI_SET_APRS_POWER": 0, "UI_SET_APRS_INTERVAL": 600, "UI_SET_APRS_SMART": 1,
-    "UI_SET_APRS_KISS": 0, "UI_SET_APRS_MUTE": 0, "UI_SET_POS_FIXED_LAT": 0, "UI_SET_POS_FIXED_LON": 0,
+    "UI_SET_APRS_KISS": 0, "UI_SET_APRS_MUTE": 0, "UI_SET_POS_FIXED_LAT": 0, "UI_SET_POS_FIXED_LON": 0, "UI_SET_POS_FIXED_ALT": None,	# Not set
 }
 
 
@@ -398,7 +398,8 @@ def manifest(board):
             if sid == "UI_SET_MASTER_POWER":
                 row["default"] = board_power_default(board)
             elif sid in DEFAULTS:
-                row["default"] = DEFAULTS[sid]
+                if DEFAULTS[sid] is not None:	# None: the radio's own is "Not set", no value to name
+                    row["default"] = DEFAULTS[sid]
             else:
                 raise SystemExit("settings_keys: %s (%s) has no factory default: add it to DEFAULTS" % (sid, row["name"]))
             rows.append(row)
