@@ -22,13 +22,13 @@ const HA2_NAMES = ["HA2", "ha2"];
 function setTheme(t) {
 	if (!THEMES.includes(t)) t = "vapor";
 	document.documentElement.dataset.theme = t;
-	$("th-" + t).checked = true;
+	$("theme").value = t;
 	try { localStorage.setItem("radiovibe-theme", t); } catch (e) { /* storage refused */ }
 }
 let saved = null;
 try { saved = localStorage.getItem("radiovibe-theme"); } catch (e) { /* storage refused */ }
 setTheme(saved || "vapor");
-for (const r of document.querySelectorAll('input[name="theme"]')) r.addEventListener("change", () => setTheme(r.value));
+$("theme").addEventListener("change", (e) => setTheme(e.target.value));
 
 const S = { img: null, name: "", port: null, busy: false, mode: "live", logText: "" };
 const log = (s, cls) => {

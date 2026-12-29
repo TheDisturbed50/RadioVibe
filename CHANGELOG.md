@@ -22,6 +22,7 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- Web: the RadioVibe mark as the page icon, and a Theme drop-down in the page headers.
 - Web: the Firmware page installs releases straight from the page: the latest is selected when the page opens, with
   its summary and notes, and earlier releases are in the same list. After a read, the codeplug editor offers an update
   when the radio runs an older build. The page names RadioVibe throughout and links to this repository.

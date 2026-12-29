@@ -129,24 +129,23 @@ def header(mark, current):
     up, line = PAGES[current]
     def link(href, text, page):
         return '<a href="%s"%s>%s</a>' % (up + href, ' aria-current="page"' if page == current else "", text)
-    themes = "".join('<input type="radio" name="rv-theme" id="rv-th-%s" value="%s"><label for="rv-th-%s">%s</label>' % (v, v, v, t)
-                     for v, t in (("vapor", "Vapor"), ("desktop95", "Desktop 95"), ("xp", "Desktop XP"), ("obsidian", "Obsidian"),
-                                  ("terminal", "Terminal"), ("pager", "Pager")))
+    themes = "".join('<option value="%s">%s</option>' % (v, t) for v, t in THEMES)
     return ('<div class="win rv-top"><div class="bar"><span>RadioVibe - HA2</span>'
-            '<fieldset class="rv-theme"><legend>Theme</legend>%s</fieldset></div>'
+            '<label class="rv-theme" for="rv-theme">Theme: <select id="rv-theme">%s</select></label></div>'
             '<div class="body"><a class="rv-brand" href="%sindex.html">%s<b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a>'
             '<p>%s</p><nav class="rv-nav" aria-label="Pages">%s%s%s</nav></div></div>'
             % (themes, up, mark, line, link("index.html", "Firmware", "firmware"), link("codeplug/index.html", "Codeplug", "codeplug"),
                link("tools/satellite/index.html", "Satellites", "satellite")))
 
 
+THEMES = (("vapor", "Vapor Chrome"), ("desktop95", "Desktop 95"), ("xp", "Desktop XP"), ("obsidian", "Obsidian"),
+          ("terminal", "Terminal"), ("pager", "Pixel Pager"))
 THEME_SCRIPT = ('<script>try{var t=localStorage.getItem("radiovibe-theme");document.documentElement.dataset.theme='
                 '["vapor","desktop95","xp","obsidian","terminal","pager"].indexOf(t)>=0?t:"vapor"}catch(e){document.documentElement.dataset.theme="vapor"}</script>')
 THEME_SWITCH = '''<script>
-(function(){var cur=document.documentElement.dataset.theme;
-for(var r of document.querySelectorAll('input[name="rv-theme"]')){if(r.value===cur)r.checked=true;
-r.addEventListener("change",function(e){document.documentElement.dataset.theme=e.target.value;
-try{localStorage.setItem("radiovibe-theme",e.target.value)}catch(x){}});}})();
+(function(){var sel=document.getElementById("rv-theme");sel.value=document.documentElement.dataset.theme;
+sel.addEventListener("change",function(){document.documentElement.dataset.theme=sel.value;
+try{localStorage.setItem("radiovibe-theme",sel.value)}catch(x){}});})();
 </script>'''
 
 
@@ -188,6 +187,12 @@ def skin_page(html, mark, current, title, credit):
                   '<footer class="rv-footer wrap small muted"><p>RadioVibe, based on RadioFoundry\'s %s (MIT).</p></footer>' % credit,
                   html, count=1, flags=re.S)
     html = re.sub(r'<link rel="alternate"[^>]*>\s*', "", html)
+    # RadioVibe's mark as the page icon
+    up_ = PAGES[current][0]
+    html = re.sub(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>\s*', "", html)
+    html = html.replace("</title>", '</title>\n<link rel="icon" href="%sradiovibe/favicon.svg" type="image/svg+xml">'
+                        '\n<link rel="icon" href="%sradiovibe/favicon-32.png" type="image/png" sizes="32x32">'
+                        '\n<link rel="apple-touch-icon" href="%sradiovibe/apple-touch-icon.png">' % (up_, up_, up_), 1)
     fonts = ('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700'
              '&family=Audiowide&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">')
     up = PAGES[current][0]
@@ -301,7 +306,7 @@ def bundle(site, out):
     patch(out, "static/js/support.js", '"not a RadioFoundry release image', '"not a RadioVibe release image')
     # RadioVibe's own pages and assets
     os.makedirs(os.path.join(out, "radiovibe"))
-    for f in ("radiovibe.css", "editor-skin.css", "firmware.js", "ymodem.js"):
+    for f in ("radiovibe.css", "editor-skin.css", "firmware.js", "ymodem.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"):
         shutil.copy(os.path.join(SKIN, f), os.path.join(out, "radiovibe", f))
     # the ready-made boot pictures, the splash in each RadioVibe theme (tests/host/uiSim --geom 160x128 --script
     # "theme:<theme> splash:art"): kept in the editor, offered on the Radio tab, written to the radio when chosen
