@@ -6,8 +6,12 @@ with a 90s look: Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Terminal, Pixel
 
 The HA2 is a solid foundation for Radio Hardware, and I hope this software can help prove that - and add value to your experience as a radio operator!
 
+**Early Success** - This firmware already feels *faster* than OEM. And we are able to add features easily with the RadioFoundry engine running the device.
+
+**Low Risk to Try** - Bootloader on the HA2 is isolated by design, so it will always exist as a fallback for OEM or other firmware flashes. The OEM memory is also kept in tact and isolated to a read-only rule for RadioVibe, so device calibration and fallback to OEM has a codeplug in place.
+
 **AI Disclosure**:
-Yep, this software is *vibe*-coded. But this isn't just the raw output of a prompt - I used Claude in the role of the Dev Team, and we the users are the Project Managers (as well as the client). This allows changes to be made rapidly, but we have to take these changes one at a time and do some due diligence through testing.
+Yep, this software is *vibe*-coded. I know, I know, you're seeing a lot of this lately... But this isn't just the raw output of a prompt - I used Claude in the role of the Dev Team, and we the users are the Project Managers (as well as the client). This allows changes to be made rapidly, concisely, and with purpose. but we have to take these changes one at a time and do some due diligence through testing.
 
 ### 🌐 [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/)
 
