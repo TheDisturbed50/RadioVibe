@@ -4114,6 +4114,11 @@ msgctxt "KEYFN_VALUE_TG_NAME_NUMBER"
 msgid "TG name / number"
 msgstr "TG 名称/号码"
 
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_APRS_BEACON"
+msgid "Send APRS beacon"
+msgstr "发送 APRS 信标"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_EMERGENCY"
 msgid "Emergency"
@@ -4623,6 +4628,11 @@ msgstr "恢复出厂设置"
 msgctxt "SET_ROW_CRASH_LOG"
 msgid "Crash log"
 msgstr "崩溃日志"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_STORAGE"
+msgid "Storage"
+msgstr ""
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_RX_PAST_BANDS"
@@ -6353,6 +6363,56 @@ msgstr "此固件可能用于本电台的其他版本"
 msgctxt "DIAG_HINT"
 msgid "* more  Back"
 msgstr "* 更多  返回"
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_PART_FIRMWARE"
+msgid "Firmware"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_PART_FREE"
+msgid "Free"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_PART_DATA"
+msgid "Data"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_PART_BOOT"
+msgid "Boot"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_TITLE"
+msgid "Storage"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_FLASH"
+msgid "Flash "
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_CHANNELS"
+msgid "Channels"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_ZONES"
+msgid "Zones"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_SATELLITES"
+msgid "Satellites"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_HINT"
+msgid "Back"
+msgstr ""
 
 #: core/ui/ui_svc_storage.c
 msgctxt "STORE_ERR_CODEPLUG_WRITE"

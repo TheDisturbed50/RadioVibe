@@ -4112,6 +4112,11 @@ msgctxt "KEYFN_VALUE_TG_NAME_NUMBER"
 msgid "TG name / number"
 msgstr "Nombre / número TG"
 
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_APRS_BEACON"
+msgid "Send APRS beacon"
+msgstr "Enviar baliza APRS"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_EMERGENCY"
 msgid "Emergency"
@@ -4621,6 +4626,11 @@ msgstr "Restablecer"
 msgctxt "SET_ROW_CRASH_LOG"
 msgid "Crash log"
 msgstr "Log de fallos"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_STORAGE"
+msgid "Storage"
+msgstr ""
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_RX_PAST_BANDS"
@@ -6351,6 +6361,56 @@ msgstr "Este firmware puede ser para otra versión de esta radio"
 msgctxt "DIAG_HINT"
 msgid "* more  Back"
 msgstr "* más  Atrás"
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_PART_FIRMWARE"
+msgid "Firmware"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_PART_FREE"
+msgid "Free"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_PART_DATA"
+msgid "Data"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_PART_BOOT"
+msgid "Boot"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_TITLE"
+msgid "Storage"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_FLASH"
+msgid "Flash "
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_CHANNELS"
+msgid "Channels"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_ZONES"
+msgid "Zones"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_SATELLITES"
+msgid "Satellites"
+msgstr ""
+
+#: core/ui/ui_storage.c
+msgctxt "STORAGE_HINT"
+msgid "Back"
+msgstr ""
 
 #: core/ui/ui_svc_storage.c
 msgctxt "STORE_ERR_CODEPLUG_WRITE"

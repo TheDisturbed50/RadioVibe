@@ -2516,6 +2516,11 @@ void ui_app_key(const input_event_t *ev)
 			ui_rooms_open();
 			return;
 #endif
+#if CONFIG_APRS_AFSK
+		case ACT_APRS_BEACON:
+			ui_aprs_beacon_now();
+			return;
+#endif
 #if CONFIG_DMR
 		case ACT_TALK_LABEL:
 			// Saved like Settings > Display > Talkgroup name first, so the choice survives a power cycle

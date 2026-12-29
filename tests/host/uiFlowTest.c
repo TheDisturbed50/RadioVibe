@@ -451,6 +451,11 @@ static const flow_t flows[] = {
 	  "quick 1 expect:power=1 1 expect:power=3 1 back", "power=0 screen=home", 5, false },
 	{ "9 power default=hi uses 2nd", "powercfg:3,2 power:0",
 	  "quick 1 expect:power=1 1 expect:power=2 1 back", "power=0 screen=home", 5, false },
+	// a level above power_default_levels (the HA2's Ultra High) is never the default power
+	{ "9 default power stops below the levels kept for channels", "powercfg:4,2,3 ok 7 3 down down down ok",
+	  "up up up up up ok", "shows=500mW hides=750mW", 6, false },
+	{ "9 default power reaches the top level without the limit", "powercfg:4,2 ok 7 3 down down down ok",
+	  "up up up up up ok", "shows=750mW", 6, false },
 	{ "9 power count=2 stays 2 steps", "powercfg:2,0 power:0",
 	  "quick 1 expect:power=1 1 back", "power=0 screen=home", 4, false },
 	{ "9 squelch 2 steps (FM)", "down", "quick 2 up up back", "sq=7 screen=home", 5, false },
@@ -1374,6 +1379,9 @@ static const flow_t flows[] = {
 	  "sent=1 aprs_to=Q4WAB-9 text=OK", 1, false },
 	{ "A not in this build", "aprs:off", "ok 6 8 2", "toast=APRS:_not aprs_auto=0", 4, false },
 	// The crash log and its report (docs/spec/crash-log.md): Settings > Advanced > Crash log, after the restart
+	// Settings > Advanced > Storage: the flash bar's parts and the stored data against its room
+	{ "Storage page from Advanced", "", "ok 7 up ok down down down " ADV_BELOW_DIAG "down down ok",
+	  "screen=storage shows=Flash shows=Channels shows=40/1024 shows=Zones", 10 + ADV_BELOW_DIAG_N, false },
 	{ "C crash log from Advanced", "crash:on", "ok 7 up ok down down down " ADV_BELOW_DIAG "down ok", "screen=crash shows=Fault_3 shows=Crash_Log crash_seen=1",
 	  9 + ADV_BELOW_DIAG_N, false },
 	{ "C crash: Off neither asks nor sends", "crash:on wait:2500", "", "screen=home crash_sends=0 crash_seen=0", 0, false },
@@ -1649,14 +1657,22 @@ static const flow_t flows_k[] = {
 	{ "K top key hold: call back last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=12 shows=Call_back",
 	  1, false },
 #if CONFIG_YSF
-	// (Rooms is the last function in a build with YSF)
-	{ "K top key hold: Rooms last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=23 shows=Rooms",
+	// (Rooms is the last function in a build with YSF, then Send APRS beacon in one that sends APRS)
+	{ "K top key hold: Rooms after call back", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=23 shows=Rooms",
 	  1, false },
-	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
-	  false },
+#if CONFIG_APRS_AFSK
+	{ "K top key hold: Send APRS beacon last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=24 shows=Send_APRS_beacon",
+	  1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
 #else
-	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
-	  false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
+#endif
+#elif CONFIG_APRS_AFSK
+	{ "K top key hold: Send APRS beacon last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=24 shows=Send_APRS_beacon",
+	  1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
+#else
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
 #endif
 	{ "K top key hold: TG name / number after call back", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
 	  "set47=19 shows=TG_name", 1, false },

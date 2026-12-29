@@ -53,8 +53,12 @@ static const band_t bands[] = {
 };
 #endif
 
+// The AT32F403A's 1 MB: the vendor bootloader (16 KB, never written), the firmware's room (the linker script's), then
+// RadioVibe's storage, the top 300 KB (flash_ha2.c DATA_BASE)
+static const board_flash_layout_t ha2_flash_layout = { 0x08000000u, 0x08004000u, 0x080B5000u, 0x08100000u };
+
 // Ailunce's power levels for the HA2 (low, middle, high, ultra), driven from the factory calibration (powercal_ha2.c)
-static const char *const power_names[] = { "L", "M", "H", "U" };	// U: stock's Ultra High, scaled
+static const char *const power_names[] = { "L", "M", "H", "UH" };	// UH: stock's Ultra High, scaled
 
 #if CONFIG_DMR_EMERGENCY
 #define TK_ACTION	ACT_EMERGENCY
@@ -106,7 +110,8 @@ const board_t board = {
 	.band_count = sizeof(bands) / sizeof(bands[0]),
 	.power_count = sizeof(power_names) / sizeof(power_names[0]),
 	.power_names = power_names,
-	.power_default = 0,
+	.power_default = 2,		// High
+	.power_default_levels = 3,	// Ultra High only where a channel or the quick tile asks for it
 	.power_cycle_all = true,	// the quick tile steps through all four, Ultra included
 	.display = &ha2_display,
 	.input = &ha2_input,
@@ -126,6 +131,7 @@ const board_t board = {
 	.lock_label = "#",
 	.radio = &ha2_radio,
 	.power = &ha2_power,
+	.flash_layout = &ha2_flash_layout,
 #if CONFIG_APRS_AFSK
 	.afsk = &ha2_afsk,	// APRS: the BK4819's tone generator, PA6's receive audio (radio_ha2.c)
 #endif

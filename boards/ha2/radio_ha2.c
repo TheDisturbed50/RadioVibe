@@ -1054,7 +1054,9 @@ static uint16_t afsk_rx_read(int16_t *buf, uint16_t max)
 			}
 			ha2_afsk_cap.pos++;
 		}
-		int32_t v = (raw - afsk_rx_dc) >> 4;	// Q8 to Q15: x16 on the 12-bit swing
+		// Q8 to Q15 at x8 on the 12-bit swing: x16 put about 14 % of a strong packet's samples on the rails
+		// (on-air reports of bringups 58 and 63), and a clipped tone pair loses the decoder bits
+		int32_t v = (raw - afsk_rx_dc) >> 5;
 		buf[n++] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
 	}
 	afsk_rx_samples += n;

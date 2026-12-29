@@ -271,7 +271,7 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 	}
 	case UI_SET_MASTER_POWER: {
 		uint8_t power = SETTINGS_FIELD(master_power);
-		return power < board.power_count ? power : board.power_default;
+		return power < board_power_default_count() ? power : board.power_default;
 	}
 #if CONFIG_RX_EXT
 	case UI_SET_RX_EXT:
@@ -708,7 +708,7 @@ static bool setting_set(uint8_t id, int32_t value)
 		if (board.power_count == 0)
 			return false;
 		st = settings_begin();
-		st->master_power = (uint8_t)clamp16(value, 0, board.power_count - 1);
+		st->master_power = (uint8_t)clamp16(value, 0, board_power_default_count() - 1);
 		settings_end(hal_millis());
 		radio_req_reload();	// so is the power of channels set to the radio's
 		return true;

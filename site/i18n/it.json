@@ -2713,6 +2713,7 @@
  "editor.keyfn.21": "Monitor fisso",
  "editor.keyfn.22": "Diretto/Inverso",
  "editor.keyfn.23": "Stanze",
+ "editor.keyfn.24": "Invia beacon APRS",
  "editor.boot.title": "Immagine di avvio",
  "editor.boot.help": "Mostrata al posto del logo all'accensione della radio, {w} × {h} pixel. Un'immagine di altre proporzioni viene ritagliata per riempire lo schermo.",
  "editor.boot.pick": "Scegli immagine",

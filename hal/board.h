@@ -84,6 +84,11 @@ typedef struct {
 	const char *const *names;	// power_count labels, lowest first
 } board_power_band_t;
 
+// The program flash's parts (board_t.flash_layout): addresses, each part from the end of the one before
+typedef struct {
+	uint32_t base, boot_end, app_end, flash_end;
+} board_flash_layout_t;
+
 typedef struct {
 	const char *name;
 	uint32_t caps;
@@ -102,6 +107,9 @@ typedef struct {
 	const board_power_band_t *power_bands;
 	uint8_t power_band_count;
 	uint8_t power_default;
+	// Optional: how many levels, lowest first, Settings' default power may name (0 = all of them). A level above them
+	// is used only where a channel or the quick tile chooses it, never for a channel set to the radio's default
+	uint8_t power_default_levels;
 	bool power_cycle_all;	// the Power quick tile steps through every level, not low / default / high
 	// Optional, where a firmware change gave the radio another level count and the channels' saved power bytes would
 	// name other powers now: the count they were saved under, and power_legacy[i], the level now nearest in power to
@@ -229,6 +237,11 @@ typedef struct {
 	// offer, a length it refuses, or no answer. May wait for the chip (up to a few hundred ms). NULL: none
 	int (*chip_reg_bytes)(uint8_t chip, uint8_t page, uint8_t reg, const uint8_t *data, uint8_t n, uint8_t *out,
 			      uint8_t cap);
+
+	// Optional: the program flash's layout, for Settings > Advanced > Storage (NULL: that page shows the stored data
+	// alone). From base: a factory bootloader below boot_end, the firmware's room up to app_end, the radio's own data
+	// store from there to flash_end. The image in use is board.system->image()'s
+	const board_flash_layout_t *flash_layout;
 
 	// Optional: hardware options a person states because software can't read them (hal_hwopt.h): Settings >
 	// Advanced > Hardware and the debug link's HWOPT. NULL / 0 = none. Only in a build whose board.mk says
@@ -391,6 +404,13 @@ static inline const char *board_power_name(uint8_t level, uint32_t tx_hz)
 		}
 	}
 	return board.power_names != NULL ? board.power_names[level] : "?";
+}
+
+// How many levels Settings' default power may name (power_default_levels, else every level)
+static inline uint8_t board_power_default_count(void)
+{
+	uint8_t n = board.power_default_levels;
+	return n > 0 && n < board.power_count ? n : board.power_count;
 }
 
 static inline bool board_offset_carries(uint32_t old_rx, uint32_t new_rx, uint32_t new_tx)

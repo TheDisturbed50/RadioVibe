@@ -498,6 +498,8 @@ static const uint8_t sim_image[4096] = { 0x52, 0x46 };
 static void s_read(uint32_t addr, void *dst, size_t n) { memcpy(dst, sim_image + (addr - 0x0800C000u), n); }
 static void s_image(uint32_t *addr, uint32_t *len) { *addr = 0x0800C000u; *len = sizeof sim_image; }
 static const hal_system_t sim_system = { .chip = s_chip, .read = s_read, .image = s_image };
+// Settings > Advanced > Storage's bar: a 1 MB part with a 48 KB loader below the image and 300 KB of data at the top
+static const board_flash_layout_t sim_flash_layout = { 0x08000000u, 0x0800C000u, 0x080B5000u, 0x08100000u };
 static bool s_hw_line(uint8_t i, uint8_t *role, char *buf, uint8_t len)
 {
 	static const char *const v[] = { "HR_C6000", "AT1846S" };
@@ -512,7 +514,7 @@ static bool s_hw_line(uint8_t i, uint8_t *role, char *buf, uint8_t len)
 board_t board = {
 	.name = "Simulator", .bands = bands, .band_count = 3, .power_count = 9, .power_names = power_names,
 	.power_default = 4, .display = &disp, .power = &power, .afsk = &afsk, .vocoder = &vocoder,
-	.system = &sim_system, .hw_line = s_hw_line,
+	.system = &sim_system, .hw_line = s_hw_line, .flash_layout = &sim_flash_layout,
 };
 
 static uint32_t now_ms = 1000;
@@ -2879,6 +2881,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	board.band_count = sizeof bands / sizeof bands[0];
 	board.power_count = sizeof power_names / sizeof power_names[0];
 	board.power_default = 4;
+	board.power_default_levels = 0;
 	power.supply_mv = NULL;
 	board.variant_mismatch = NULL;
 	// The MD-9600's panel names its QUICK and CONTEXT keys in the hints
@@ -4381,11 +4384,12 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
-	if (strcmp(t, "powercfg") == 0 && arg != NULL) {	// powercfg:<count>,<default>
-		unsigned n = 0, d = 0;
-		if (sscanf(arg, "%u,%u", &n, &d) == 2 && n > 0 && n <= sizeof power_names / sizeof power_names[0]) {
+	if (strcmp(t, "powercfg") == 0 && arg != NULL) {	// powercfg:<count>,<default>[,<default levels>]
+		unsigned n = 0, d = 0, top = 0;
+		if (sscanf(arg, "%u,%u,%u", &n, &d, &top) >= 2 && n > 0 && n <= sizeof power_names / sizeof power_names[0]) {
 			board.power_count = (uint8_t)n;
 			board.power_default = (uint8_t)d;
+			board.power_default_levels = (uint8_t)top;
 			return true;
 		}
 	}

@@ -63,6 +63,7 @@ extern const ui_scr_def_t ui_aprs_log_screen, ui_aprs_packet_screen;
 extern const ui_scr_def_t ui_fixed_pos_screen;	// ui_position.c
 #endif
 extern const ui_scr_def_t ui_gps_screen;	// ui_gps.c
+extern const ui_scr_def_t ui_storage_screen;	// ui_storage.c
 #if CONFIG_SATELLITE_TLE
 extern const ui_scr_def_t ui_satellite_screen;	// ui_satellite.c
 extern const ui_scr_def_t ui_satellite_passes_screen;	// ui_satellite.c
@@ -6873,7 +6874,8 @@ static const ui_scr_def_t tools_screen = {
 typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
 	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE,	// signaling tone steps, by sig_event_t
-	SA_TPT };	// the FM talk permit tone's presets (tpt_*)
+	SA_TPT,		// the FM talk permit tone's presets (tpt_*)
+	SA_STORAGE };
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -6976,6 +6978,9 @@ static const int16_t v_keyfn_press[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_MONITO
 #if CONFIG_YSF
 					 KEYFN_YSF_ROOMS,
 #endif
+#if CONFIG_APRS_AFSK
+					 KEYFN_APRS_BEACON,
+#endif
 };
 static const tr_id_t n_keyfn_press[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN_VALUE_NOTHING, "Nothing"),
 	TRN(KEYFN_VALUE_MONITOR, "Monitor"), TRN(KEYFN_VALUE_TALK_TARGET, "Talk target"),
@@ -7002,6 +7007,9 @@ static const tr_id_t n_keyfn_press[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYF
 #if CONFIG_YSF
 					     TRN(WX_TITLE, "Rooms"),
 #endif
+#if CONFIG_APRS_AFSK
+					     TRN(KEYFN_VALUE_APRS_BEACON, "Send APRS beacon"),
+#endif
 };
 static const int16_t v_keyfn_hold[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_TALK_TARGET, KEYFN_POWER, KEYFN_ZONE_UP,
 					KEYFN_ZONE_DOWN, KEYFN_SCAN, KEYFN_SCAN_SKIP, KEYFN_MONITOR_TOGGLE,
@@ -7021,6 +7029,9 @@ static const int16_t v_keyfn_hold[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_TALK_TA
 #endif
 #if CONFIG_YSF
 					KEYFN_YSF_ROOMS,
+#endif
+#if CONFIG_APRS_AFSK
+					KEYFN_APRS_BEACON,
 #endif
 };
 static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN_VALUE_NOTHING, "Nothing"),
@@ -7046,6 +7057,9 @@ static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN
 #endif
 #if CONFIG_YSF
 					    TRN(WX_TITLE, "Rooms"),
+#endif
+#if CONFIG_APRS_AFSK
+					    TRN(KEYFN_VALUE_APRS_BEACON, "Send APRS beacon"),
 #endif
 };
 #endif
@@ -7415,6 +7429,7 @@ static const set_item_t s_advanced[] = {
 #if CONFIG_CRASH_SCREEN
 	ACTION(TRN(SET_ROW_CRASH_LOG, "Crash log"), "crash report fault debug", SA_CRASH),
 #endif
+	ACTION(TRN(SET_ROW_STORAGE, "Storage"), "flash memory free space used channels", SA_STORAGE),
 #if CONFIG_RX_EXT
 	TOGGLE(TRN(SET_LABEL_RX_PAST_BANDS, "RX past bands"), "extended out of band receive range", UI_SET_RX_EXT),
 #endif
@@ -8180,9 +8195,9 @@ static void set_range(const set_item_t *s, int32_t *lo, int32_t *hi)
 		*lo = 0;
 		*hi = 65535;
 	}
-	if (s->id == UI_SET_MASTER_POWER) {	// the board's levels, lowest first
+	if (s->id == UI_SET_MASTER_POWER) {	// the board's levels a default may name, lowest first
 		*lo = 0;
-		*hi = board.power_count > 0 ? board.power_count - 1 : 0;
+		*hi = board_power_default_count() > 0 ? board_power_default_count() - 1 : 0;
 	}
 	if (s->type == ST_NUMBER && s->id == UI_SET_APRS_POWER) {	// the channel's, then the board's levels
 		*lo = 0;
@@ -8346,6 +8361,7 @@ static void group_select(uint16_t i, bool hold)
 			break;
 		case SA_FIRMWARE: ui_push(SCR_ABOUT, 0); break;
 		case SA_CODEPLUG: ui_push(SCR_INFO, INFO_CODEPLUG); break;
+		case SA_STORAGE: ui_push(SCR_STORAGE, 0); break;
 		case SA_MY_RADIO: ui_push(SCR_DMR_ID, 0); break;
 		case SA_RESET: ui_push(SCR_CONFIRM, 0); break;
 		case SA_LANGUAGE: ui_push(SCR_LANGUAGE, 0); break;
@@ -8967,6 +8983,7 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #endif
 #if CONFIG_GPS_SKY
 	[SCR_GPS] = &ui_gps_screen,
+	[SCR_STORAGE] = &ui_storage_screen,
 #endif
 #if CONFIG_SATELLITE_TLE
 	[SCR_SATELLITE_PASSES] = &ui_satellite_passes_screen,

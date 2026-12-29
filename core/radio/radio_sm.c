@@ -447,7 +447,7 @@ static uint8_t default_power(void)
 	if (board.power_count == 0) {
 		return 0;
 	}
-	if (master_power < board.power_count) {
+	if (master_power < board_power_default_count()) {
 		return master_power;
 	}
 	return board.power_default < board.power_count ? board.power_default : board.power_count - 1;

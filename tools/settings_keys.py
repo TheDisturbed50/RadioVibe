@@ -323,6 +323,15 @@ def board_power_default(board):
     return int(m.group(1)) if m else 0
 
 
+def power_default_count(board):
+    """How many levels Settings' default power offers (board_t.power_default_levels, 0 or absent: all)"""
+    names = power_names(board) or []
+    p = os.path.join(ROOT, "boards", board, "board.c")
+    m = re.search(r"\.power_default_levels\s*=\s*(\d+)", open(p, encoding="utf-8").read()) if os.path.exists(p) else None
+    n = int(m.group(1)) if m else 0
+    return n if 0 < n < len(names) else len(names)
+
+
 def power_names(board):
     p = os.path.join(ROOT, "boards", board, "board.c")
     if not os.path.exists(p):
@@ -367,11 +376,11 @@ def manifest(board):
                     row["unit"] = c_string(unit)
                 if None in (row["min"], row["max"], row["step"]):
                     raise SystemExit("settings_keys: %s (%s): its range can't be read" % (sid, row["name"]))
-                full = {"L": "Low", "M": "Medium", "H": "High", "U": "Ultra"}
+                full = {"L": "Low", "M": "Medium", "H": "High", "U": "Ultra", "UH": "Ultra High"}
                 if sid == "UI_SET_MASTER_POWER":	# the board's levels (ui_menus.c set_range)
                     names = power_names(board)
                     if names:
-                        row.update(type="list", choices=[[i, full.get(n, n)] for i, n in enumerate(names)])
+                        row.update(type="list", choices=[[i, full.get(n, n)] for i, n in enumerate(names[:power_default_count(board)])])
                         for k in ("min", "max", "step", "unit"):
                             row.pop(k, None)
                 elif sid == "UI_SET_APRS_POWER":	# the channel's power, then the board's levels (set_range)
