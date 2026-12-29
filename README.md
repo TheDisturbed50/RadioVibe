@@ -56,46 +56,6 @@ the MCU's flash and only reads the stock EEPROM (for calibration); it never writ
 The AMSAT button on the Satellites page needs the local launcher (`Start RadioVibe Web.py` in RadioVibe Web's zip);
 on the hosted page, paste TLEs instead.
 
-## How RadioVibe differs
-
-### From the stock (OEM) firmware
-
-| | Stock V1.00.07 | RadioVibe |
-|---|---|---|
-| Squelch closing | Long tail after a signal drops (since V1.00.06) | RadioFoundry's squelch without the stock tail-detection wait; noise decides, with an adjustable UHF backstop |
-| Programming | Factory CPS on Windows | RadioVibe Web in the browser: codeplug, every menu setting, side keys, boot picture, themes |
-| Firmware updates | Key combination at power-on, full rewrite | Live over the Programming Cable, only the changed sectors; the latest release is built into the page |
-| APRS | Beacons and messages | Adds Monitor Mode: a full-screen packet page with compass, distance and bearing, a packet log, alerts and a mute list |
-| Extras | | Satellite tracking, airband AM receive, scaled Ultra power, remappable keys, six themes plus Custom, crash report |
-| Kept from stock | | The factory calibration (read from the EEPROM, never written) and the vendor bootloader, so stock can always go back on |
-| Not yet in RadioVibe | Bluetooth, voice prompts, languages other than English | |
-
-### From RadioFoundry
-
-- **One radio.** RadioVibe targets only the HA2 and drops what its FM-only hardware can't use: DMR, P25 and NXDN
-  stay in the tree but are not built.
-- **New platform and board.** The Artery AT32F403A platform, the HA2 board (display, keypad, BK4819 receive and
-  transmit paths, GPS, charging) and a flash loader for live updates were written for this port.
-- **HA2 features.** Ultra power level, UHF squelch backstop, APRS Monitor Mode and its packet page, scan lines,
-  charge-only mode.
-- **Its own look and tools.** The RadioVibe themes and boot pictures, RadioVibe Web (RadioFoundry's codeplug editor
-  and loader inside RadioVibe's own pages), and releases installed straight from GitHub Pages.
-- **Upstream fixes still come in.** The full RadioFoundry history is kept, and fixes that fit are cherry-picked (bringup 64
-  brought six).
-
-## Milestones so far
-
-| When | Milestone |
-|---|---|
-| Dec 18 | AT32F403A platform boots; images written through the vendor bootloader |
-| Dec 25 | FM receive and transmit with the factory calibration; settings in the MCU's own flash |
-| Dec 25 | Live updates over the Programming Cable, no key combination |
-| Dec 25–26 | GPS, APRS transmit, RadioVibe Web with the codeplug editor |
-| Dec 27 | Satellite tracking, APRS receive decoding real packets, airband AM, battery saver |
-| Dec 28 | Every menu setting in the editor, APRS Monitor Mode packet page, upstream fixes, public repository and web page |
-
-64 bringups in eleven days, most of them tried on the air. A session on bringup 63 decoded 31 APRS packets from seven
-stations with no crash. Details are in the [changelog](CHANGELOG.md).
 
 ## Building
 
