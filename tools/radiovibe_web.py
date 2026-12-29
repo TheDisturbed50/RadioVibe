@@ -152,7 +152,12 @@ try{localStorage.setItem("radiovibe-theme",e.target.value)}catch(x){}});}})();
 
 def rename(text):
     """RadioFoundry's name, where it means the firmware on the radio, as RadioVibe"""
-    return text.replace("RadioFoundry", "RadioVibe")
+    text = text.replace("RadioFoundry", "RadioVibe")
+    # RadioFoundry's installer is RadioVibe Web's Firmware page
+    text = text.replace("The installer updates it", "The Firmware page updates the radio")
+    text = text.replace("install RadioVibe first with the installer", "install RadioVibe first from the Firmware page")
+    return text.replace("Install it with the installer, choosing \u201cAnother open firmware\u201d as the current firmware.",
+                        "Install RadioVibe from the Firmware page, using the Update mode tab.")
 
 
 def skin_page(html, mark, current, title, credit):
