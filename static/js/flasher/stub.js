@@ -12,10 +12,10 @@
 // program flash's application area, 0xC000 up; the bootloader below it is never written, and the boot ROM is in the
 // chip, so a radio can always be loaded again whatever is in its flash.
 
-import { be32, concat, crc32, le32, sleep, u32le } from "./bytes.js?v=b626e9c238";
-import { decodeBlock } from "./lz4.js?v=b626e9c238";
-import { CableError, Link, LinkError, crc16 } from "./link.js?v=b626e9c238";
-import * as protect from "./protect.js?v=b626e9c238";
+import { be32, concat, crc32, le32, sleep, u32le } from "./bytes.js?v=c14fbc0d90";
+import { decodeBlock } from "./lz4.js?v=c14fbc0d90";
+import { CableError, Link, LinkError, crc16 } from "./link.js?v=c14fbc0d90";
+import * as protect from "./protect.js?v=c14fbc0d90";
 
 // USB-serial chips known to take the boot ROM load well (adapter.js names a cable by these)
 const GOOD_CHIPS = ["FTDI", "CP210x", "PL2303"];

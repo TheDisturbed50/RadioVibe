@@ -5,7 +5,7 @@
 // its caller and us by callsign: no contacts. The radio ID is never in the codeplug: every radio makes its own from
 // its chip (docs/spec/ysf.md 6), so this module has no field for it.
 
-import { u8, grow } from "./modebytes.js?v=b626e9c238";
+import { u8, grow } from "./modebytes.js?v=c14fbc0d90";
 
 export const DGID_MAX = 99, CALL_LEN = 10, FLAG_VW = 0x01;
 const CALL_RE = /^[0-9A-Z/-]{0,10}$/;

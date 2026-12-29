@@ -16,6 +16,22 @@
    "size": 313512,
    "sha256": "b598958a8feadefc8abdb54d2cdda47554cf32f7b156868364506a063a505b6a",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.65",
+   "bringup": 65,
+   "title": "Bringup 65",
+   "summary": "Ultra High as UH and never the default, Send APRS beacon key, Storage page, APRS receive gain halved",
+   "date": "2026-12-28",
+   "git": "d5c02813",
+   "git_time": 1798523188,
+   "file": "RadioVibe_HA2_bringup65.bin",
+   "notes": "RadioVibe_HA2_bringup65.md",
+   "size": 314928,
+   "sha256": "49399ef72e22f8c644f74075d71b271a30e57b604813fb5a0b94e65acdaec5db",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }

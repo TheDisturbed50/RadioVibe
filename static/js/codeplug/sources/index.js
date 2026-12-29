@@ -3,6 +3,6 @@
 // The contacts and channels sources the editor can draw on. Each module exports ID, its loaders and parsers; output.js
 // turns any source's users into the ID database or contacts. Repeater sources (channels and zones) come later.
 
-import * as radioid from "./radioid.js?v=b626e9c238";
+import * as radioid from "./radioid.js?v=c14fbc0d90";
 
 export const SOURCES = { [radioid.ID]: radioid };

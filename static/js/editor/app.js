@@ -4,32 +4,32 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=b626e9c238";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=b626e9c238";
-import { equal } from "../flasher/bytes.js?v=b626e9c238";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=b626e9c238";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=b626e9c238";
-import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=b626e9c238";
-import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js?v=b626e9c238";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=b626e9c238";
-import { FastError } from "../codeplug/fastlink.js?v=b626e9c238";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=b626e9c238";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=b626e9c238";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=b626e9c238";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=b626e9c238";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=b626e9c238";
-import { Grid } from "./grid.js?v=b626e9c238";
-import { History } from "./undo.js?v=b626e9c238";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=b626e9c238";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=b626e9c238";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=b626e9c238";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=b626e9c238";
-import { extensions } from "./extensions.js?v=b626e9c238";
-import "./parts.js?v=b626e9c238";
-import * as diag from "../diag.js?v=b626e9c238";
-import { initReporting, reportedLine } from "../report.js?v=b626e9c238";
-import { updateFor } from "../flasher/version.js?v=b626e9c238";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=b626e9c238";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=c14fbc0d90";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=c14fbc0d90";
+import { equal } from "../flasher/bytes.js?v=c14fbc0d90";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=c14fbc0d90";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=c14fbc0d90";
+import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=c14fbc0d90";
+import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js?v=c14fbc0d90";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=c14fbc0d90";
+import { FastError } from "../codeplug/fastlink.js?v=c14fbc0d90";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=c14fbc0d90";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=c14fbc0d90";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=c14fbc0d90";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=c14fbc0d90";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=c14fbc0d90";
+import { Grid } from "./grid.js?v=c14fbc0d90";
+import { History } from "./undo.js?v=c14fbc0d90";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=c14fbc0d90";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=c14fbc0d90";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=c14fbc0d90";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=c14fbc0d90";
+import { extensions } from "./extensions.js?v=c14fbc0d90";
+import "./parts.js?v=c14fbc0d90";
+import * as diag from "../diag.js?v=c14fbc0d90";
+import { initReporting, reportedLine } from "../report.js?v=c14fbc0d90";
+import { updateFor } from "../flasher/version.js?v=c14fbc0d90";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=c14fbc0d90";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -557,10 +557,11 @@ function radioTab(section = "radio") {
 	const has = (f) => features() === null || String(features()).split(",").includes(f);
 	// keyfn_t (core/input/keyassign.h) in the radio menu's order: a press may not raise an emergency, a long press not hold
 	// the monitor or a tone burst
-	const FN_PRESS = [0, 1, 2, 3, 4, 5, 6, 7, 20, 21, 22, 11, 13, 18, 14, 17, 12, 19, 16, 15, 23];
-	const FN_HOLD = [0, 1, 3, 4, 5, 6, 7, 20, 21, 22, 8, 11, 13, 14, 17, 12, 19, 16, 15, 23];
-	// Call back, TG name / number and Emergency only where the radio runs DMR; Rooms only with YSF
-	const fnShown = (f) => ([8, 12, 19].includes(f) ? has("DMR") : f === 23 ? has("YSF") : true);
+	const FN_PRESS = [0, 1, 2, 3, 4, 5, 6, 7, 20, 21, 22, 11, 13, 18, 14, 17, 12, 19, 16, 15, 23, 24];
+	const FN_HOLD = [0, 1, 3, 4, 5, 6, 7, 20, 21, 22, 8, 11, 13, 14, 17, 12, 19, 16, 15, 23, 24];
+	// Call back, TG name / number and Emergency only where the radio runs DMR; Rooms only with YSF; Send APRS beacon
+	// only where the radio sends APRS over FM
+	const fnShown = (f) => ([8, 12, 19].includes(f) ? has("DMR") : f === 23 ? has("YSF") : f === 24 ? has("APRS_AFSK") : true);
 	const keysPart = () => {
 		// the side keys, then the keys programmable on Home (their functions there only; Monitor and Tone burst need
 		// a key of their own), some on their hold only
