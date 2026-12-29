@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioVibe Authors
 // The "+IM_" AT dialect (docs/spec/bluetooth.md 2.3): a module that answers AT+ commands with +IM_ lines, as the one in
-// the Ailunce HA2 (115200 8N1, its supply switched by the board). The parser and the session, pure (no RTOS, no UART):
+// an Ailunce handheld (115200 8N1, its supply switched by the board). The parser and the session, pure (no RTOS, no UART):
 // bt_cmd_im.c runs them behind the device layer and the host tests run them alone.
 //
 // What is known of the dialect, from the lines it prints and the commands a radio sends it:

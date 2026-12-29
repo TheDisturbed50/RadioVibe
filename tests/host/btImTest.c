@@ -33,8 +33,8 @@ static void test_lines(void)
 	bt_im_init(&im);
 	feed(&b, "+IM_READY\r\n");
 	CHECK(b.present && im.readies == 1 && b.reply == BT_IM_R_READY);
-	feed(&b, "+IM_VERSION:HA2_BT_V1.2\r\n");
-	CHECK(strcmp(b.module_ver, "HA2_BT_V1.2") == 0 && b.reply == BT_R_VER);
+	feed(&b, "+IM_VERSION:IM_BT_V1.2\r\n");
+	CHECK(strcmp(b.module_ver, "IM_BT_V1.2") == 0 && b.reply == BT_R_VER);
 	feed(&b, "+OK\r\n");
 	CHECK(b.reply == BT_R_OK);
 	// a search: two headsets (one twice) and its end
@@ -118,10 +118,10 @@ static void test_requests(void)
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+EAR_CONN=A1B2C3D4E5F6\r\n") == 0);
 	bt_ctl_ask(&c.want, BT_IM_DO_RING_CONN);
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+RING_CONN=A1B2C3D4E5F6\r\n") == 0);
-	strcpy(c.name, "RadioVibe HA2");
+	strcpy(c.name, "RadioVibe radio");
 	bt_ctl_ask(&c.want, BT_IM_DO_NAME);
-	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+WRITE_NAME=RadioVibe HA2\r\n") == 0 &&
-	      strcmp(b.name, "RadioVibe HA2") == 0);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+WRITE_NAME=RadioVibe radio\r\n") == 0 &&
+	      strcmp(b.name, "RadioVibe radio") == 0);
 	c.mic = 7;
 	bt_ctl_ask(&c.want, BT_IM_DO_MICGAIN);
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+MICGAIN=7\r\n") == 0);
