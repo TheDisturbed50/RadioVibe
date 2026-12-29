@@ -4,6 +4,11 @@
 [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry) (MIT) to the HA2's AT32F403A MCU and BK4819 RF chip,
 with a 90s look: Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Terminal, Pixel Pager and your own Custom theme.
 
+The HA2 is a solid foundation for Radio Hardware, and I hope this software can help prove that - and add value to your experience as a radio operator!
+
+**AI Disclosure**:
+Yep, this software is *vibe*-coded. But this isn't just the raw output of a prompt - I used Claude in the role of the Dev Team, and we the users are the Project Managers (as well as the client). This allows changes to be made rapidly, but we have to take these changes one at a time and due some due diligence through testing.
+
 ### 🌐 [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/)
 
 Install and update firmware and edit the radio's codeplug from a Chromium browser (Chrome, Edge) over the
