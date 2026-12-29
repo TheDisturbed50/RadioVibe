@@ -79,9 +79,10 @@ $("file").addEventListener("change", async (e) => {
 		const v = checkImage(data);
 		S.img = data;
 		S.name = f.name;
+		S.kind = v.kind;
 		const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), (b) => b.toString(16).padStart(2, "0")).join("");
 		$("info").className = "ok";
-		$("info").textContent = `${f.name}: ${data.length} bytes, SP 0x${v.sp.toString(16)}, reset 0x${v.reset.toString(16)}`;
+		$("info").textContent = `${f.name}: ${v.kind === "stock" ? "stock HA2 firmware (Update mode only)" : "RadioVibe HA2"}, ${data.length} bytes, SP 0x${v.sp.toString(16)}, reset 0x${v.reset.toString(16)}`;
 		bigRow();
 		log(`file ${f.name}, sha256 ${sha}`);
 	} catch (err) {
@@ -126,6 +127,7 @@ function showRadio(p) {
 
 // Running RadioVibe: probe, hand over to the stub, write what changed, restart
 async function liveUpdate() {
+	if (S.kind === "stock") throw new Error("this is the stock firmware: install it from the Update mode tab (a live update writes RadioVibe images only). Nothing was written");
 	const { stubJson, board } = await siteData();
 	let s = await SerialStream.open(S.port, 115200);
 	let stub = null;

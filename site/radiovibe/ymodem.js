@@ -27,6 +27,22 @@ export function header(name, size) {
 }
 export const closing = () => packet(0, new Uint8Array(128));
 
+// Whose image this is, from the text inside it: RadioVibe's ("RadioVibe HA2", every bringup has it), the stock
+// firmware's ("Ailunce HA2", its Bluetooth name), else null. Another radio's RadioFoundry build or any other file has
+// neither, and is refused before anything is written
+const has = (img, ascii) => {
+  const t = new TextEncoder().encode(ascii);
+  for (let i = img.indexOf(t[0]); i >= 0 && i + t.length <= img.length; i = img.indexOf(t[0], i + 1)) {
+    let k = 1;
+    while (k < t.length && img[i + k] === t[k]) k++;
+    if (k === t.length) return true;
+  }
+  return false;
+};
+export function imageKind(img) {
+  return has(img, "RadioVibe HA2") ? "radiovibe" : has(img, "Ailunce HA2") ? "stock" : null;
+}
+
 export function checkImage(img) {
   if (!img.length) throw new Error("the file is empty");
   if (img.length > APP_MAX) throw new Error("the file is " + img.length + " bytes; the application area holds " + APP_MAX);
@@ -36,7 +52,9 @@ export function checkImage(img) {
   const r = reset & ~1;
   if (!(reset & 1) || r < APP_BASE || r >= APP_BASE + img.length)
     throw new Error("the reset vector 0x" + reset.toString(16) + " is not Thumb code inside the image");
-  return { sp, reset };
+  const kind = imageKind(img);
+  if (!kind) throw new Error("this file isn't built for the HA2 (neither RadioVibe HA2 nor the stock Ailunce HA2 firmware): nothing was written");
+  return { sp, reset, kind };
 }
 
 // A byte stream over any port with readable / writable streams (Web Serial, or the test double)
