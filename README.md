@@ -81,3 +81,19 @@ RadioVibe keeps RadioFoundry's full history so upstream fixes can be cherry-pick
 Licensed under the [MIT License](LICENSE), copyright the RadioFoundry Authors; see [NOTICE.md](NOTICE.md).
 
 RadioVibe is not affiliated with Ailunce, Retevis or the RadioFoundry project.
+
+## Contributing
+
+Bug reports, test results and pull requests are welcome.
+
+- **Report a problem.** [Open an issue](https://github.com/TheDisturbed50/RadioVibe/issues/new/choose) with the
+  bringup number from Settings > About, and attach a report file from RadioVibe Web's Firmware page if you can.
+- **Share test results.** Transmit power measurements and on-air reports from other HA2 radios are especially useful.
+- **Contribute code.** Fork the repository, create a branch from `main`, run `make -C tests/host run`, then open a pull
+  request that says what changed and how you tested the change. Read the
+  [contributing guide](docs/dev/contributing.md) and the [clean-room rules](docs/CLEANROOM.md) first, because code
+  from other radio firmware or GPL projects cannot be accepted.
+
+*Not a coder? You can also support the developer with a coffee.*
+
+<a href="https://ko-fi.com/thedisturbed50"><img src="docs/radiovibe/images/buy-me-a-coffee.svg" height="48" alt="Buy me a coffee"></a>
