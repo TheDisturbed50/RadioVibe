@@ -385,7 +385,7 @@ def checked_on_radio(root, boards):
 
 # file, block, source the marker names, generator(root, boards, rows)[, marker style (MARKERS), default html]
 BLOCKS = (
-    ("README.md", "radios", "boards/*/board.toml [status] and docs/spec/radios.md",
+    ("docs/RADIOFOUNDRY-README.md", "radios", "boards/*/board.toml [status] and docs/spec/radios.md",
      lambda root, boards, rows: readme_radios(root, boards, rows)),
     ("docs/user/23-radios.md", "radios", "boards/*/board.toml [status]",
      lambda root, boards, rows: manual_radios(boards, rows)),
@@ -433,6 +433,8 @@ def generate(root, boards):
     rows, problems = survey(root, boards)
     out = {}
     for rel, block, source, gen, *style in BLOCKS:
+        if not os.path.exists(os.path.join(root, rel)):
+            continue		# RadioVibe dropped RadioFoundry's GitHub templates
         text = out.get(rel) or open(os.path.join(root, rel), encoding="utf-8").read()
         out[rel] = fill(text, block, source, gen(root, boards, rows), rel, *style)
     out[SURVEY] = survey_text(open(os.path.join(root, SURVEY), encoding="utf-8").read(), boards)
@@ -486,12 +488,12 @@ def readme_claims(text):
 
 def floor(root, ref, new_readme=None):
     """Problems: a radio the README at ref lists that the README now lists lower, or not at all."""
-    r = subprocess.run(["git", "show", "%s:README.md" % ref], cwd=root, capture_output=True, text=True)
+    r = subprocess.run(["git", "show", "%s:docs/RADIOFOUNDRY-README.md" % ref], cwd=root, capture_output=True, text=True)
     if r.returncode:
         raise DocsError("git show %s:README.md: %s" % (ref, r.stderr.strip()))
     old = readme_claims(r.stdout)
     now = readme_claims(new_readme if new_readme is not None else
-                        open(os.path.join(root, "README.md"), encoding="utf-8").read())
+                        open(os.path.join(root, "docs/RADIOFOUNDRY-README.md"), encoding="utf-8").read())
     problems = []
     for code, (st, marks) in old.items():
         if code not in now:

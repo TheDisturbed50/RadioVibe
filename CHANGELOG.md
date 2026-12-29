@@ -1,0 +1,122 @@
+# RadioVibe changelog
+
+Firmware builds are called *bringups* while the port is young. Each one is a
+[GitHub Release](https://github.com/TheDisturbed50/RadioVibe/releases) with its own notes; this file is the running
+summary. Dates are 2026. "Web" marks changes to [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/).
+
+## Planned
+
+Ideas in rough priority order. Nothing here is promised.
+
+- **APRS decoder gain**: halve the software gain on the HA2's AFSK input (on-air reports show the samples clipping).
+  Queued for the next update batch.
+- **APRS messaging**: reply from the packet page, threaded message view, CSMA and ACK/retry handling like the stock
+  beta firmware, NOCALL fallback, third-party packet unwrap.
+- **KISS over Bluetooth**: the HA2's module takes AT commands; build on RadioFoundry's Bluetooth stack.
+- **Audio over the Programming Cable**.
+- **Real-time tracking** of a station's position.
+- **Terminal theme font**: a VT323-style option.
+- **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
+- **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
+- On-air checks of bringups 56–64.
+
+## Unreleased
+
+Nothing yet.
+
+## Bringup 64 — Dec 28 — upstream fixes
+
+- From RadioFoundry: APRS texts starting with "ack"/"rej" kept (#2179); a stale GPS fix is forgotten (#1505);
+  degrees and decimal minutes position format (#1901); fixed position altitude (#1640); six-digit satellite catalog
+  numbers (#1168); a channel's own squelch level (#2143).
+- Fixed altitude in the codeplug editor; the APRS packet page follows the Position format setting.
+- Web: the firmware page refuses files not built for the HA2, and a live update refuses stock images.
+
+## Bringup 63 — Dec 28 — readable packet page
+
+- APRS packet page in the medium font with no scan lines while it is open.
+- A compass card at the top of each packet: distance and bearing to the station (for a message, its last known
+  position).
+
+## Bringup 62 — Dec 28 — every setting in the editor
+
+- Tools > APRS rows and the fixed position get codeplug keys, so every menu value is in the editor.
+- A change on the radio now syncs back to the codeplug for every key (never overwriting an editor change the radio
+  hasn't taken yet). Highlight color was missing from the editor; fixed.
+
+## Bringup 61 — Dec 28 — APRS wakes the screen
+
+- Monitor Mode packets and APRS messages light the backlight; a timed popup keeps it lit while open.
+
+## Bringup 60 — Dec 28 — crash screen once
+
+- The boot crash report shows a record only once, and only a valid one (an old record was showing after every
+  update).
+
+## Bringup 59 — Dec 28 — APRS packet page and log
+
+- Monitor Mode opens a full-screen packet page (range, bearing, decoded fields, raw packet) as a timed popup
+  (Settings > Display > APRS popup, 15 s default).
+- Tools > APRS > Packet log keeps the last 16 packets.
+
+## Bringups 50–58 — Dec 28
+
+- **58** APRS receive hang fixed (at most a quarter second of audio per poll).
+- **57** Settings > Display > Scan lines: Auto, Off, Background, All.
+- **56** Terminal theme: green phosphor on black with scan lines.
+- **55** Monitor Mode replaces the beacon alert (Tools > APRS); talk permit tone volume.
+- **54** Every Settings row gets a codeplug key; Web: "More radio settings" and Query device.
+- **53** APRS beacon alert (a tick and the caller for each station) and a mute list.
+- **52** UHF squelch noise correction as a setting; stock UHF signal levels.
+- **51** Boot loop after flashing over a stock image fixed (storage found by its free zone).
+- **50** Ultra power level, remappable keys and knob function on Home, Custom theme; Web: Themes tab with JSON
+  export.
+
+## Bringups 45–49 — Dec 27–28
+
+- **45** Battery saver (receiver sleep) and airband AM receive.
+- **46–49** P25 capture experiments: raw receive audio captured at several filter and gain settings and decoded on the
+  bench. Result: not workable yet (parked).
+
+## Bringups 38–44 — Dec 27
+
+- **43–44** Obsidian theme (black and violet gloss), then darker.
+- **42** Charging with the radio switched off: a dark charge-only mode.
+- **41** APRS receive diagnostics and capture tool.
+- **40** Packets from your own call (another radio) are shown.
+- **39** APRS listens past the squelch, so a packet's start isn't lost.
+- **38** Wide transmit range (136–174, 400–480 MHz) is the default build, with an out-of-band disclaimer.
+
+## Bringups 31–37 — Dec 26–27
+
+- **37** Charge "Full" at 61% fixed; APRS receive (ADC stream) fixed.
+- **36** Satellite store fix.
+- **35** Charging LED (red flash, green when full) and battery icon bolt.
+- **34** Satellite tracking; Web: Satellites page.
+- **33** Storage moved to the top 300 KB of flash (settings copied up on first start).
+- **32** Dual watch styled for the Desktop themes.
+- **31** Desktop XP theme and shaded bevels for Desktop 95; Web: Desktop XP.
+
+## Bringups 16–30 — Dec 25–26
+
+- **30** Boot picture of your own (160×128) and side keys in the codeplug editor.
+- **29** Radio preferences (theme, brightness, backlight, tones, squelch, TOT, mic gain...) as codeplug settings.
+- **27–28** UHF squelch: stock's noise margin and glitch check, tuned from an on-air squelch log.
+- **25–26** Talk permit tone: trunking-style triple tone, then a recorded sample.
+- **21–24** RadioVibe logo: a handheld silhouette traced from the HA2.
+- **19–20** Talk permit tone options; APRS transmit (AFSK); preset save fix.
+- **18** Hints name the HA2's Menu key.
+- **16–17** GPS receiver and its menus.
+- Web: RadioVibe Web (firmware page with live update, codeplug editor, retro themes and fonts).
+
+## Bringups 1–15 — Dec 18–25 — the port
+
+- AT32F403A platform (clock, vector table) and an HA2 updater over the vendor bootloader (YMODEM).
+- HA2 board: ST7735S display, keypad, channel knob, backlight; RF bus lock hang fixed.
+- Settings and codeplug in the MCU's own flash; the stock EEPROM is read only.
+- BK4819 FM receive and transmit with the stock set-ups; microphone, speaker mic sensing, key beeps through the
+  speaker amplifier.
+- Transmit power from the radio's factory calibration.
+- RadioVibe branding and first themes (Vapor Chrome, Desktop 95, Pixel Pager).
+- Factory CPS import tool and documented stock programming protocol.
+- AT32F403A flash stub and host link on the Programming Cable (bringups 14b and 15b for the first stub installs).
