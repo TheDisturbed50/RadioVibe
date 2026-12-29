@@ -392,6 +392,17 @@ $("save").addEventListener("click", () => {
 	a.click();
 });
 
+// The experimental software notice: shown on the first visit, and again from its link under the log
+const EXP_KEY = "radiovibe-experimental-ok";
+$("exp-ok").addEventListener("click", () => {
+	try { localStorage.setItem(EXP_KEY, "1"); } catch (e) { /* storage refused: the notice comes back next visit */ }
+	$("experimental").close();
+});
+$("exp-open").addEventListener("click", (e) => { e.preventDefault(); $("experimental").showModal(); });
+let seen = false;
+try { seen = localStorage.getItem(EXP_KEY) === "1"; } catch (e) { /* storage refused */ }
+if (!seen) $("experimental").showModal();
+
 setMode("live");
 refresh();
 // #update (the codeplug editor's update offer): the newest release, written to a radio running RadioVibe

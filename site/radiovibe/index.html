@@ -97,10 +97,26 @@
   <section class="win"><div class="body">
     <div class="row" style="justify-content:space-between"><h2>LOG</h2><button id="save">Save log</button></div>
     <div id="log" role="log" aria-live="polite"></div>
+    <p class="muted"><a href="#" id="exp-open">About this experimental software</a></p>
     <p class="muted">If a live update stops part way, the radio stays in its loader with the screen frozen: leave it
       on and click Write again. If it was switched off, use update mode.</p>
   </div></section>
 </main>
+  <dialog id="experimental" class="win rv-dialog" aria-labelledby="exp-title">
+    <div class="bar"><span id="exp-title">EXPERIMENTAL SOFTWARE</span></div>
+    <div class="body">
+      <p>The HA2 is a solid foundation for radio hardware, and I hope this software can help prove that, and add value
+        to your experience as a radio operator!</p>
+      <p><b>AI disclosure:</b> Yep, this software is <i>vibe</i>-coded. But this isn't just the raw output of a prompt:
+        I used Claude in the role of the dev team, and we the users are the project managers (as well as the client).
+        This allows changes to be made rapidly, but we have to take these changes one at a time and do some due
+        diligence through testing.</p>
+      <p class="warn">RadioVibe is a hobby project tested on one radio. Keep a backup of your stock firmware and
+        codeplug. The firmware transmits across the stock firmware's wide range (136–174 and 400–480 MHz), and you are
+        responsible for transmitting only where you are licensed to.</p>
+      <div class="row" style="justify-content:flex-end"><button id="exp-ok" class="primary" autofocus>I UNDERSTAND</button></div>
+    </div>
+  </dialog>
 <script type="module" src="radiovibe/firmware.js"></script>
 </body>
 </html>
