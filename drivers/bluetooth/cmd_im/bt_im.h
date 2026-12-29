@@ -18,6 +18,12 @@
 //   +IM_BLE_PHONE_CONN / _DISCN, +IM_BT_PHONE_CONN, +IM_BT_SPP_DISCN   a phone's link (Low Energy or serial)
 //   +IM_SCO_CONN / +IM_SCO_DISCN    the module's hands-free audio link
 //   +OK                             a command taken
+//   AT+KISS_DATA=ON / OFF, AT+SPP_DATA=ON / OFF   a phone app's own lines, passed on by the module: its KISS TNC
+//                                   (Low Energy or serial) opens and closes
+// A phone's data comes through the module as it is: a KISS frame (FEND 0xC0 ... FEND) between the module's lines. The
+// stock firmware feeds every byte to its line parser and to its KISS decoder alike, and sends its KISS frames to the
+// module raw. Here a FEND where a line would start opens a frame: its bytes go to the data link (the host link's KISS
+// TNC) up to its closing FEND, none to the lines.
 // The lines name no address when a link comes up: the address is the one the last connect asked for, else none
 // (a device the module linked again by itself), and a later AT+CONN_STATE? or search fills in what it can.
 #ifndef BT_IM_H
@@ -36,11 +42,21 @@
 // bt_t reply values of this dialect (bt_t.reply)
 enum { BT_IM_R_READY = BT_R_CMDSET, BT_IM_R_LOCAL, BT_IM_R_STATE };
 
+#define BT_IM_IN_KISS		1u	// bt_t.in: a KISS frame from a phone
+#define BT_IM_FEND		0xC0u
+#define BT_IM_KISS_STALL_MS	1000u	// a frame with no byte for this long is dropped (a phone's packets come apart)
+// The phone's data link: the dialect names no address for it, so it goes by this one (locally administered), the
+// device the user allows the Computer link (one phone at a time on the module)
+static const uint8_t bt_im_phone_addr[6] = { 0x02, 0x00, 0x00, 'I', 'M', 'P' };
+
 typedef struct {
 	uint8_t want[6];	// the address the last connect asked for (the next link's), all zero none
 	uint8_t want_kind;	// its kind
 	uint8_t readies;	// +IM_READY lines (wraps)
 	bool want_set;
+	bool kiss_body;		// the frame under way has a byte that isn't a FEND
+	bool kiss_on;		// the phone app said its KISS TNC is open (AT+KISS_DATA=ON or AT+SPP_DATA=ON)
+	uint16_t kiss_frames;	// frames from a phone (wraps)
 } bt_im_t;
 
 static inline void bt_im_init(bt_im_t *m)
@@ -133,6 +149,26 @@ static inline void bt_im_ptt(bt_t *b, uint8_t kind, bool down)
 	b->key_events++;
 }
 
+// A phone's data link is up. hello: a lone FEND to the host link, so the radio's received packets go to the phone
+// before it has sent a frame (an empty KISS frame, nothing to a TNC; dropped while the cable's port is held)
+static inline void bt_im_phone(bt_t *b, bool hello)
+{
+	b->data_kind = HAL_BT_KIND_PHONE;
+	memcpy(b->data_addr, bt_im_phone_addr, 6);
+	bool was = b->data_link;
+	b->data_link = true;
+	if (hello && !was && b->data_byte != NULL) {
+		b->data_byte(BT_IM_FEND);
+	}
+}
+
+static inline void bt_im_phone_gone(bt_im_t *m, bt_t *b)
+{
+	b->data_link = false;
+	b->mic_ptt = false;
+	m->kiss_on = false;
+}
+
 // One whole line from the module
 static inline void bt_im_line(bt_im_t *m, bt_t *b, const char *s)
 {
@@ -176,10 +212,14 @@ static inline void bt_im_line(bt_im_t *m, bt_t *b, const char *s)
 	} else if (strcmp(s, "+IM_RING_PTT_KEYDOWN") == 0 || strcmp(s, "+IM_RING_PTT_KEYUP") == 0) {
 		bt_im_ptt(b, HAL_BT_KIND_PTT, strstr(s, "KEYDOWN") != NULL);
 	} else if (bt_starts(s, "+IM_BLE_PHONE_CONN") || bt_starts(s, "+IM_BT_PHONE_CONN")) {
-		b->data_kind = HAL_BT_KIND_PHONE;
+		bt_im_phone(b, true);
 	} else if (bt_starts(s, "+IM_BLE_PHONE_DISCN") || bt_starts(s, "+IM_BT_SPP_DISCN")) {
-		b->data_link = false;
-		b->mic_ptt = false;
+		bt_im_phone_gone(m, b);
+	} else if (strcmp(s, "AT+KISS_DATA=ON") == 0 || strcmp(s, "AT+SPP_DATA=ON") == 0) {
+		m->kiss_on = true;
+		bt_im_phone(b, true);
+	} else if (strcmp(s, "AT+KISS_DATA=OFF") == 0 || strcmp(s, "AT+SPP_DATA=OFF") == 0) {
+		m->kiss_on = false;
 	} else if (strcmp(s, "+IM_SCO_CONN") == 0) {
 		b->audio = true;
 	} else if (strcmp(s, "+IM_SCO_DISCN") == 0) {
@@ -187,9 +227,28 @@ static inline void bt_im_line(bt_im_t *m, bt_t *b, const char *s)
 	}
 }
 
-// A byte from the module: lines end in LF (a CR before it dropped)
+// A byte from the module: lines end in LF (a CR before it dropped); a FEND where a line would start opens a phone's
+// KISS frame, which its next FEND after a byte of the frame closes (FENDs before that are the frame's start)
 static inline void bt_im_byte(bt_im_t *m, bt_t *b, uint8_t c)
 {
+	if (b->in == BT_IM_IN_KISS) {
+		bt_data_byte(b, c);
+		if (c != BT_IM_FEND) {
+			m->kiss_body = true;
+		} else if (m->kiss_body) {
+			m->kiss_frames++;
+			b->n = 0;
+			b->in = BT_IN_LINE;
+		}
+		return;
+	}
+	if (c == BT_IM_FEND && b->n == 0) {
+		bt_im_phone(b, false);	// the link is up before the frame's first byte goes to the host link
+		b->in = BT_IM_IN_KISS;
+		m->kiss_body = false;
+		bt_data_byte(b, c);
+		return;
+	}
 	if (c == '\n') {
 		if (bt_line_end(b)) {
 			bt_im_line(m, b, b->line);
@@ -296,6 +355,7 @@ static inline bt_do_t bt_im_session_tick(bt_session_t *s, bt_im_t *m, bt_t *b, b
 			b->links = 0;
 			b->scanning = false;
 			b->data_link = false;
+			m->kiss_on = false;
 			b->link_gen++;
 			bt_session_go(s, BT_S_OFF, 0, now);
 			d.supply = 0;
@@ -303,6 +363,8 @@ static inline bt_do_t bt_im_session_tick(bt_session_t *s, bt_im_t *m, bt_t *b, b
 			s->readies = m->readies;	// it restarted by itself: its links are gone, set up again
 			bt_release(b);
 			b->links = 0;
+			b->data_link = false;
+			m->kiss_on = false;
 			b->link_gen++;
 			bt_session_go(s, BT_S_SETUP, 0, now);
 		}

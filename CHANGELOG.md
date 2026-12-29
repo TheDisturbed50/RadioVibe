@@ -10,18 +10,23 @@ Ideas in rough priority order. Nothing here is promised.
 
 - **APRS messaging**: reply from the packet page, threaded message view, CSMA and ACK/retry handling like the stock
   beta firmware, NOCALL fallback, third-party packet unwrap.
-- **Bluetooth, next steps**: KISS to phone apps over the module's data link (its format is the next thing to learn
-  with the Bluetooth console), headset audio (the module's audio path to the radio), the module's name.
+- **Bluetooth, next steps**: headset audio (the module's audio path to the radio), the module's name.
 - **Audio over the Programming Cable**.
 - **Real-time tracking** of a station's position.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–65.
+- On-air checks of bringups 56–67.
 
 ## Unreleased
 
 Nothing yet.
+
+## Bringup 67 (v26.12.67) — Dec 29 — KISS TNC over Bluetooth (experimental)
+
+- **KISS TNC over Bluetooth** (experimental): a phone app's KISS frames through the module reach the radio's KISS
+  TNC, and received packets go back to the phone. Learned from the stock firmware: the module passes KISS bytes on
+  raw. Needs APRS > KISS on, Bluetooth > Computer link on, and Computer link allowed for the phone.
 
 ## Bringup 66 (v26.12.66) — Dec 28 — Bluetooth bring-up (experimental)
 

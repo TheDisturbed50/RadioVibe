@@ -132,9 +132,23 @@ A second AT dialect (`drivers/bluetooth/cmd_im`): commands are `AT+` lines and t
 | Name | `AT+WRITE_NAME=<name>` | none known: the name shown is the one written |
 
 The link lines name no address: a link takes the address of the last connect of its kind, else the all-zero address
-(a device the module linked by itself). One headset and one PTT button link at a time. A phone's link is reported
-(`+IM_BLE_PHONE_CONN`, `+IM_BT_PHONE_CONN`) but its data isn't read yet, so the module offers no serial data link
-(`HAL_BT_CAP_DATA`) and no PIN.
+(a device the module linked by itself). One headset and one PTT button link at a time. The module offers no PIN.
+
+**A phone's KISS link.** A phone's link is reported (`+IM_BLE_PHONE_CONN`, `+IM_BT_PHONE_CONN`; `+IM_BLE_PHONE_DISCN`,
+`+IM_BT_SPP_DISCN` when it ends), and its data comes through the module as it is: KISS frames between the module's
+lines, both ways, with no header. This is what the stock firmware (V1.00.07.007) does: it gives every received byte
+to its line parser and to its KISS decoder, and sends its KISS frames to the module raw. Its phone app also sends the
+lines `AT+KISS_DATA=ON` / `OFF` (`AT+SPP_DATA=` over a classic link), which the module passes on.
+
+| Received | Here |
+|---|---|
+| A FEND (0xC0) where a line would start | A frame: its bytes go to the data link (the host link's KISS TNC) up to the FEND that closes it, none to the lines. A frame with no byte for 1 s is dropped |
+| A phone's link, or its app's `AT+KISS_DATA=ON` | The data link is up, and one FEND goes to the host link so the radio's received packets go to the phone before it sends a frame |
+| A phone's link ends | The data link is down |
+
+The dialect names no address for a phone, so its data link goes by the address `02:00:00:49:4D:50`: that is the
+device the user allows the Computer link (section 6), one phone at a time. The KISS TNC needs the APRS KISS setting
+on, Bluetooth's Computer link on, and the Computer link allowed for that device.
 
 ## 3. Devices and the paired list
 

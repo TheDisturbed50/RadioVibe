@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioVibe Authors
-// The "+IM_" command set behind the device layer (bt_cmdset.h): its parser, session and requests (bt_im.h). No serial
-// data link yet: what a phone's link carries in this dialect isn't known, so the module lacks HAL_BT_CAP_DATA. One module
-// per radio: the state is this file's
+// The "+IM_" command set behind the device layer (bt_cmdset.h): its parser, session and requests (bt_im.h). A phone's
+// data link carries KISS frames raw both ways (the host link's KISS TNC). One module per radio: the state is this
+// file's
 #include "config.h"
 #if CONFIG_BT
 #include "bt_cmd_im.h"
@@ -27,6 +27,14 @@ static int8_t im_init(bt_session_t *s, bt_t *b, bool fitted, bool on, uint8_t st
 static void im_byte(bt_t *b, uint8_t c)
 {
 	bt_im_byte(&im, b, c);
+}
+
+// A phone's frame waits longer than a line for its next byte: its packets come apart
+static void im_stall(bt_t *b, uint32_t now)
+{
+	if (bt_stalled(b, now, b->in == BT_IM_IN_KISS ? BT_IM_KISS_STALL_MS : BT_STALL_MS)) {
+		bt_error(b);
+	}
 }
 
 static bt_do_t im_tick(bt_session_t *s, bt_t *b, bool on, bool stored, uint32_t now)
@@ -82,20 +90,20 @@ static bool im_ask(bt_t *b, uint8_t what, const hal_bt_peer_t *p, uint8_t v)
 	return true;
 }
 
-// Nothing goes to a peer: no data link in this dialect yet
+// To a phone while its link is up, raw (the module passes bytes on as they are)
 static uint8_t im_data_ready(const bt_t *b)
 {
-	(void)b;
-	return BT_DATA_NONE;
+	return b->data_link ? BT_DATA_OK : BT_DATA_NONE;
 }
 
 const bt_cmdset_t bt_cmdset_im = {
-	.lacks = HAL_BT_CAP_PIN | HAL_BT_CAP_DATA,
+	.lacks = HAL_BT_CAP_PIN,
 	.audio_by_module = true,
 	.name_default = BT_IM_NAME_DEFAULT,
 	.line_end = "\r\n",
 	.init = im_init,
 	.byte = im_byte,
+	.stall = im_stall,
 	.tick = im_tick,
 	.request = im_request,
 	.ask = im_ask,

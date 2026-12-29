@@ -201,11 +201,79 @@ static void test_session(void)
 	CHECK(d.supply == 0 && d.cmd == NULL && s.state == BT_S_OFF);
 }
 
+static uint8_t got[64];
+static unsigned got_n;
+static void got_byte(uint8_t c)
+{
+	if (got_n < sizeof got) {
+		got[got_n] = c;
+	}
+	got_n++;
+}
+
+static void feed_n(bt_t *b, const uint8_t *d, unsigned n)
+{
+	for (unsigned i = 0; i < n; i++) {
+		bt_im_byte(&im, b, d[i]);
+	}
+}
+
+// A phone's KISS frames between the module's lines: to the data link whole, none to the lines; the phone's link and
+// its app's KISS lines; a frame that stalls
+static void test_kiss(void)
+{
+	bt_t b;
+	bt_init(&b);
+	bt_im_init(&im);
+	b.data_byte = got_byte;
+	got_n = 0;
+	// the phone links: its address is the dialect's, and a lone FEND says hello to the host link
+	feed(&b, "+IM_BLE_PHONE_CONN\r\n");
+	CHECK(b.data_link && b.data_kind == HAL_BT_KIND_PHONE && memcmp(b.data_addr, bt_im_phone_addr, 6) == 0);
+	CHECK(got_n == 1 && got[0] == BT_IM_FEND);
+	feed(&b, "+IM_BLE_PHONE_CONN\r\n");	// again: no second hello
+	CHECK(got_n == 1);
+	got_n = 0;
+	// a frame (leading FENDs, an escaped FEND inside), a line, another frame
+	static const uint8_t f1[] = { 0xC0, 0xC0, 0x00, 'A', 0xDB, 0xDC, 'B', 0xC0 };
+	feed_n(&b, f1, sizeof f1);
+	CHECK(got_n == sizeof f1 && memcmp(got, f1, sizeof f1) == 0 && b.in == BT_IN_LINE && im.kiss_frames == 1);
+	uint16_t lines = b.lines;
+	feed(&b, "+IM_RING_PTT_KEYDOWN\r\n");
+	CHECK(b.lines == lines + 1u && got_n == sizeof f1);	// a line after a frame is read as a line
+	static const uint8_t f2[] = { 0xC0, 0x00, '\n', '+', 0xC0 };	// a frame's LF and '+' are the frame's
+	feed_n(&b, f2, sizeof f2);
+	CHECK(got_n == sizeof f1 + sizeof f2 && b.lines == lines + 1u && im.kiss_frames == 2);
+	// the app's own lines
+	feed(&b, "AT+KISS_DATA=ON\r\n");
+	CHECK(im.kiss_on);
+	feed(&b, "AT+KISS_DATA=OFF\r\n");
+	CHECK(!im.kiss_on);
+	// a frame that stops coming: dropped after its stall, lines read again
+	static const uint8_t f3[] = { 0xC0, 0x00, 'x' };
+	feed_n(&b, f3, sizeof f3);
+	CHECK(b.in == BT_IM_IN_KISS);
+	CHECK(!bt_stalled(&b, 1000, BT_IM_KISS_STALL_MS));
+	CHECK(bt_stalled(&b, 1000 + BT_IM_KISS_STALL_MS, BT_IM_KISS_STALL_MS));
+	bt_error(&b);
+	CHECK(b.in == BT_IN_LINE);
+	feed(&b, "+IM_SCO_CONN\r\n");
+	CHECK(b.audio);
+	// the phone goes: the data link ends
+	feed(&b, "+IM_BLE_PHONE_DISCN\r\n");
+	CHECK(!b.data_link && !im.kiss_on);
+	// a frame with no phone line first still brings the data link up (a module that linked it by itself)
+	got_n = 0;
+	feed_n(&b, f1, sizeof f1);
+	CHECK(b.data_link && got_n == sizeof f1);
+}
+
 int main(void)
 {
 	test_lines();
 	test_requests();
 	test_session();
+	test_kiss();
 	printf("btImTest: %s (%d failures)\n", failures ? "FAILED" : "passed", failures);
 	return failures != 0;
 }
