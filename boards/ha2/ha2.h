@@ -78,6 +78,9 @@ bool ha2_stock_cal_present(void);
 void ha2_powercal_load(void);
 // The GNSS receiver (gps_ha2.c, CONFIG_GPS): its supply and USART1 handed to the platform's GPS driver
 void ha2_gps_init(void);
+// The Bluetooth module (bt_ha2.c, CONFIG_BT): its transport at start-up, and its PTT from the key scan
+void ha2_bt_init(void);
+uint32_t ha2_bt_scan(void);
 #if CONFIG_APRS_AFSK
 // APRS AFSK (radio_ha2.c): the BK4819's tone generator for transmit, PA6's audio for receive
 extern const hal_afsk_t ha2_afsk;

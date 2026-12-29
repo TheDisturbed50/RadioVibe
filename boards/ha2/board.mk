@@ -9,7 +9,7 @@ MCU        := at32f403a
 # (PTT + PF1 at power-on, YMODEM on the cable: tools/ha2_ymodem.py) writes the image there and never itself
 APP_BASE   := 0x08004000
 BOARD_DIRS := boards/ha2 drivers/display/st7735 drivers/input/quadrature drivers/rf/rfbus drivers/rf/bk4819 drivers/rf/subaudio \
-              platform/at32f403a/gps_uart drivers/gps/nmea_line drivers/gps/gps_rx
+              platform/at32f403a/gps_uart drivers/gps/nmea_line drivers/gps/gps_rx drivers/bluetooth drivers/bluetooth/cmd_im
 # The 160x128 panel in 16 colors: the 4 bpp frame buffer is 10240 B and 128 rows (as the other 160x128 radios)
 # The GNSS receiver talks at 115200: 11.5 bytes/ms, so its receive ring holds 90 ms (drivers/gps/gps_rx/gps_rx.h)
 MCU_DEFS   += -DGPS_RX_RING=1024u

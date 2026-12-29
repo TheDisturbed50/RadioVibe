@@ -80,8 +80,12 @@
 #define PIN_GPS_POWER		GPIOA, MCU_PIN(8)
 #define PIN_GPS_RX		GPIOA, MCU_PIN(10)
 #define PIN_GPS_TX		GPIOA, MCU_PIN(9)
-// PB4: driven from a user setting in stock (0x0802468C), low after its board set-up (0x08024FC8); held low
-#define PIN_PB4			GPIOB, MCU_PIN(4)
+// The Bluetooth module: its supply on PB4 (stock 0x0800B678, high = on; Settings > Bluetooth, low after the board set-up
+// 0x08024FC8), its AT commands on USART2 remapped to PD5 (TX) / PD6 (RX), 115200 (stock 0x0800CC60, called from
+// 0x0802468C)
+#define PIN_BT_POWER		GPIOB, MCU_PIN(4)
+#define PIN_BT_TX		GPIOD, MCU_PIN(5)
+#define PIN_BT_RX		GPIOD, MCU_PIN(6)
 
 // The programming cable: the part's USART3 on PB10 (TX) / PB11 (RX), 115200 8N1, as the stock CPS uses it
 #define PIN_HOST_TX		GPIOB, MCU_PIN(10)	// USART3 (platform USART2), the programming cable

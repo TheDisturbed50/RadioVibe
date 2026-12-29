@@ -69,6 +69,8 @@ select { font:inherit; color:var(--ink); background:var(--win); border:2px solid
   min-height:36px; padding:4px 8px; max-width:100%; }
 select:focus-visible, summary:focus-visible { outline:2px dotted var(--ink); outline-offset:2px; }
 #rel-notes { color:var(--ink); }
+#bt-line { font:inherit; color:var(--ink); background:var(--win); border:2px solid; border-color:var(--lo) var(--hi) var(--hi) var(--lo);
+  min-height:36px; padding:4px 8px; flex:1 1 180px; }
 details summary { cursor:pointer; color:var(--muted); margin:6px 0; }
 details[open] summary { color:var(--ink); }
 .theme { display:flex; align-items:center; gap:8px; margin:0; padding:0; color:var(--title-ink); font-size:14px; }

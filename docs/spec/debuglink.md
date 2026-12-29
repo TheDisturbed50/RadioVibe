@@ -122,7 +122,7 @@ All multi-byte numbers are little endian. Text is ASCII, lines end with `\n`.
 | `0x27` | DETOUR | operation u8 + arguments (7.4); `CONFIG_DEBUGLINK_DMRIP` builds, else unknown command | the deadline, the detour's state, or none (7.4) |
 | `0x28` | DMRIP | operation u8 + arguments (7.5); `CONFIG_DEBUGLINK_DMRIP` builds, else unknown command | the transport's state, or none (7.5) |
 | `0x29` | LINK_HOLD | on u8, optional watch seconds u16 (3.31) | none |
-| `0x2A` | BT | operation u8 + arguments (3.32); `CONFIG_BT_HOSTLINK` builds, else unavailable | none, or the raw log as `key=value` text (3.32) |
+| `0x2B` | BT | operation u8 + arguments (3.32); `CONFIG_BT_HOSTLINK` builds, else unavailable | none, or the raw log as `key=value` text (3.32) |
 
 ### 3.1 VERSION
 
@@ -1188,7 +1188,7 @@ without `CONFIG_CRASH_LOG` answers unavailable to a watch.
 
 ### 3.32 BT
 
-`DL_CMD_BT` (`0x2A`) brings up a radio's Bluetooth module ([bluetooth.md](bluetooth.md) 2) by hand. It is built with
+`DL_CMD_BT` (`0x2B`; RadioVibe keeps `0x2A` for SETTINGS) brings up a radio's Bluetooth module ([bluetooth.md](bluetooth.md) 2) by hand. It is built with
 `CONFIG_BT_HOSTLINK` and answers 4 (unavailable) without a module or in other builds.
 
 | Op | Payload after the op | Reply |

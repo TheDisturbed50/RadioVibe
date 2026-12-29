@@ -25,8 +25,14 @@ BOARD_UNSUPPORTED += USB	# the radio has no USB data port (its USB-C is charge o
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor
 BOARD_UNSUPPORTED += SPEAKER_SELECT	# the speaker mic's speaker is switched by its jack, not by the firmware
 # What the hardware can do but this board's glue doesn't yet: off by default and in ci's maximal configuration
-CONFIG_BT_PTT ?= n
-BOARD_NOT_WRITTEN += BT_PTT	# the Bluetooth module (AT commands, "+IM_" events, USART2) has no glue yet
+# The Bluetooth module on USART2 with its supply on PB4 (bt_ha2.c), "+IM_" dialect (drivers/bluetooth/cmd_im): PTT
+# buttons and headsets' buttons; its raw log and an AT line from the debug link (BT_HOSTLINK, the bring-up)
+CONFIG_BT ?= y
+CONFIG_BT_AUDIO ?= n
+BOARD_NOT_WRITTEN += BT_AUDIO	# the module's hands-free audio path to the radio isn't known yet
+CONFIG_BT_HOSTLINK ?= y
+CONFIG_BT01 ?= n
+BOARD_UNSUPPORTED += BT01	# Anytone's speaker microphone protocol; this module speaks another dialect
 CONFIG_BCAST_FM ?= n
 BOARD_NOT_WRITTEN += BCAST_FM	# a BK1080-like receiver on PA11 / PA12 (I2C), not confirmed or written
 # The GNSS receiver on USART1 with its supply on PA8 (gps_ha2.c), found from the stock firmware; detected at start

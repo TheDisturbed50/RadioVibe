@@ -11,6 +11,9 @@
 #include "ha2.h"
 #include "pins.h"
 #include "mcu_io.h"
+#if CONFIG_BT
+#include "bluetooth/bt_dev.h"
+#endif
 #include "hal_time.h"
 #include "hal_watchdog.h"
 #include <stdio.h>
@@ -132,6 +135,9 @@ const board_t board = {
 	.radio = &ha2_radio,
 	.power = &ha2_power,
 	.flash_layout = &ha2_flash_layout,
+#if CONFIG_BT
+	.bt = &bt_dev_hal,	// the Bluetooth module on USART2 (bt_ha2.c)
+#endif
 #if CONFIG_APRS_AFSK
 	.afsk = &ha2_afsk,	// APRS: the BK4819's tone generator, PA6's receive audio (radio_ha2.c)
 #endif

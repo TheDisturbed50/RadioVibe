@@ -135,6 +135,9 @@ static void init(void)
 	NVIC_SetPriority(EXTI3_IRQn, 6);
 	NVIC_EnableIRQ(EXTI2_IRQn);
 	NVIC_EnableIRQ(EXTI3_IRQn);
+#if CONFIG_BT
+	ha2_bt_init();
+#endif
 }
 
 static uint32_t scan(void)
@@ -152,6 +155,9 @@ static uint32_t scan(void)
 	if (!mcu_pin_read(PIN_KEY_TK)) {
 		mask |= 1u << KEY_TK;
 	}
+#if CONFIG_BT
+	mask |= ha2_bt_scan();	// a PTT button or a headset's button
+#endif
 	return mask;
 }
 

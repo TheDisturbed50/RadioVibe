@@ -115,6 +115,27 @@ payload came in, so the same code serves a peer on either. A Low Energy serial l
 and `+DISC:<address>,SPP`: these mark the data link up and down and leave other links alone. A module may report an
 address with its bytes in reverse order.
 
+### 2.3 The +IM_ module
+
+A second AT dialect (`drivers/bluetooth/cmd_im`): commands are `AT+` lines and the module answers and reports with
+`+IM_` lines. The board switches its supply; the session turns it on with the user's setting and off without it.
+
+| Step | Sent | Answer |
+|---|---|---|
+| Start | supply on | `+IM_READY` within 3 s; else `AT+GMR?` three times, then one restart, then absent |
+| Set-up | `AT+GMR?`, `AT+BLE_LOCAL?`, `AT+CONN_STATE?` | `+IM_VERSION:<text>`, `+IM_BLE_LOCAL=<address>`, `+IM_CONN_STATE:...` |
+| Search | `AT+BT_SCAN=ON` | `+IM_EARDEV:<12 hex>,<name>` per device, `+IM_BT_SCAN_STOP` |
+| PTT search | `AT+BLE_MASTER=ON`, `AT+BLE_SCANATCN=ON`, `AT+BLE_SCAN=ON` | `+IM_BLE:<12 hex>,<name>` per device, `+IM_SCAN_RING_STOP` |
+| Link | `AT+EAR_CONN=<12 hex>` or `AT+RING_CONN=<12 hex>` | `+IM_BT_EAR_CONN` or `+IM_BLE_RING_CONN` |
+| End | `AT+BT_DISCN` or `AT+BLE_DISCN` | `+IM_BT_DISCN` or `+IM_BLE_RING_DISCN` |
+| PTT | | `+IM_EAR_PTT_KEYDOWN` / `KEYUP` (headset), `+IM_RING_PTT_KEYDOWN` / `KEYUP` (PTT button) |
+| Name | `AT+WRITE_NAME=<name>` | none known: the name shown is the one written |
+
+The link lines name no address: a link takes the address of the last connect of its kind, else the all-zero address
+(a device the module linked by itself). One headset and one PTT button link at a time. A phone's link is reported
+(`+IM_BLE_PHONE_CONN`, `+IM_BT_PHONE_CONN`) but its data isn't read yet, so the module offers no serial data link
+(`HAL_BT_CAP_DATA`) and no PIN.
+
 ## 3. Devices and the paired list
 
 A device's kind (`hal_bt_kind_t`) comes from the class it advertises when found, or the profile the module names
