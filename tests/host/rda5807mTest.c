@@ -34,6 +34,9 @@ static struct {
 	bool bus_fail;
 	int lose;		// tunes the chip misses (soon after power-up): no STC, RSSI 0 until one takes
 	bool idle;		// a tune was missed
+	bool rds_ready;		// an RDS group in rds[] (RDSR while RDS_EN), gone once 0x0F is read
+	uint16_t rds[4];
+	uint8_t bler;		// 0x0B bits 3:0: BLERA, BLERB
 } chip;
 
 static uint8_t band_of(void) { return (uint8_t)((chip.reg[3] >> 2) & 3u); }
@@ -121,6 +124,7 @@ static uint16_t chip_read(uint8_t r)
 		}
 		int s = station_at(khz_of(chip.readchan));
 		return (uint16_t)((chip.stc ? RDA5807M_STC : 0) | (chip.sf ? RDA5807M_SF : 0) |
+			(chip.rds_ready && (chip.reg[2] & RDA5807M_RDS_EN) ? RDA5807M_RDSR : 0) |
 			(s >= 0 && chip.st_stereo[s] ? RDA5807M_ST : 0) | chip.readchan);
 	}
 	if (r == 0x0B) {
@@ -128,7 +132,15 @@ static uint16_t chip_read(uint8_t r)
 			return 0;
 		}
 		int s = station_at(khz_of(chip.readchan));
-		return (uint16_t)(((s >= 0 ? chip.st_rssi : 10u) << 9) | (s >= 0 ? RDA5807M_FM_TRUE : 0) | RDA5807M_FM_READY);
+		return (uint16_t)(((s >= 0 ? chip.st_rssi : 10u) << 9) | (s >= 0 ? RDA5807M_FM_TRUE : 0) | RDA5807M_FM_READY |
+			chip.bler);
+	}
+	if (r >= 0x0C && r <= 0x0F) {
+		uint16_t v = chip.rds[r - 0x0C];
+		if (r == 0x0F) {
+			chip.rds_ready = false;
+		}
+		return v;
 	}
 	return r < 0x10 ? chip.reg[r] : 0;
 }
@@ -154,7 +166,7 @@ static bool b_read(void *ctx, uint8_t reg, uint16_t *val)
 }
 static int delays;
 static void b_delay(uint32_t ms) { delays += (int)ms; }
-static const rda5807m_bus_t reg_bus = { b_write, b_read, b_delay, NULL };
+static const rda5807m_bus_t reg_bus = { b_write, b_read, b_delay, NULL, NULL };
 
 static const rda5807m_cfg_t cfg = { .clk_mode = 0, .rclk_direct = false, .de_50us = false, .seek_th = 8 };
 
@@ -489,7 +501,7 @@ static bool g_read(void *ctx, uint8_t reg, uint16_t *val)
 	*val = (uint16_t)((r[0] << 8) | r[1]);
 	return true;
 }
-static const rda5807m_bus_t gpio_bus = { g_write, g_read, NULL, NULL };
+static const rda5807m_bus_t gpio_bus = { g_write, g_read, NULL, NULL, NULL };
 
 static void test_i2c_gpio(void)
 {
@@ -602,7 +614,7 @@ static void test_hal(void)
 // The same board interface in sequential access (0x10): a chip that doesn't answer random access at 0x11 still
 // probes, powers up, tunes and reports; a later register's write doesn't start a tune again
 static const rda5807m_hal_cfg_t hal_seq_cfg = {
-	.bus = &gpio, .delay_ms = h_delay, .audio_path = h_path, .cfg = { .seek_th = 8 },
+	.bus = &gpio, .delay_ms = h_delay, .audio_path = h_path, .cfg = { .seek_th = 8, .rds = true },
 	.start_khz = 100000, .sequential = true, .seq_r06 = 0x6000, .volume_top = 11,
 };
 
@@ -636,6 +648,18 @@ static void test_hal_sequential(void)
 	CHECK(h->status(&st) && st.khz == 104700 && !st.tuning);	// the volume's write retuned nothing
 	h->audio(true);
 	CHECK(brd.path && (chip.reg[2] & RDA5807M_DMUTE));
+	// RDS: on with the power-up, a group read whole in one sequential transfer, then none until the next
+	uint16_t blk[4];
+	uint8_t err = 0xFF;
+	CHECK(chip.reg[2] & RDA5807M_RDS_EN);
+	CHECK(!h->rds(blk, &err));
+	const uint16_t grp[4] = { 0x1A2B, 0x0001, 0xE0CD, 0x4B53 };
+	memcpy(chip.rds, grp, sizeof grp);
+	chip.rds_ready = true;
+	chip.bler = 3u << RDA5807M_BLERA_SHIFT;		// block A uncorrectable, B clean
+	CHECK(h->rds(blk, &err) && memcmp(blk, grp, sizeof grp) == 0 && err == 1u);
+	CHECK(!h->rds(blk, &err));
+	chip.bler = 0;
 	CHECK(h->power(false));
 	// The chip misses the tunes written soon after power-up: the status polls write the tune again until it plays
 	chip.lose = 2;

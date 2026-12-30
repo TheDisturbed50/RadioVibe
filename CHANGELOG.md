@@ -24,6 +24,10 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **RDS station name** (first test, `CONFIG_BCAST_RDS`): the broadcast receiver's RDS decoding is switched on, and the
+  station's name replaces "Broadcast FM" on the Home screen once it has been received cleanly. The Debug page's view
+  shows `bcast_ps` (the name) and `bcast_rds` (RDS groups received: 0 on a station that sends RDS means this chip has
+  none).
 - **Broadcast FM to a headset**: confirmed on the air, so the radio's speaker now goes quiet for broadcast FM with a
   headset linked, as for other receive (unless Radio speaker too). The sound is at the hands-free link's voice
   quality: the module has no music profile (A2DP).

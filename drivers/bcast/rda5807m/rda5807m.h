@@ -27,6 +27,7 @@
 #define RDA5807M_REG_R7		0x07u
 #define RDA5807M_REG_STATUS	0x0Au
 #define RDA5807M_REG_RSSI	0x0Bu
+#define RDA5807M_REG_RDSA	0x0Cu	// RDS blocks A..D: 0x0C..0x0F
 
 // 0x02
 #define RDA5807M_DHIZ		0x8000u	// audio outputs driven (0 = high impedance)
@@ -39,6 +40,7 @@
 #define RDA5807M_SEEK		0x0100u	// starts a seek; the chip clears it when done
 #define RDA5807M_SKMODE		0x0080u	// 1 = stop at the band edge, 0 = wrap
 #define RDA5807M_CLK_SHIFT	4	// bits 6:4, reference clock: 0 = 32.768 kHz ... (datasheet table)
+#define RDA5807M_RDS_EN		0x0008u	// RDS / RBDS decoding on
 #define RDA5807M_NEW_METHOD	0x0004u
 #define RDA5807M_SOFT_RESET	0x0002u
 #define RDA5807M_ENABLE		0x0001u
@@ -63,7 +65,9 @@
 #define RDA5807M_65M_MODE	0x0200u	// band 3 = 65-76 MHz (0 = 50-76 MHz)
 #define RDA5807M_SOFTBLEND	0x0002u
 // 0x0A
+#define RDA5807M_RDSR		0x8000u	// a new RDS group is ready (0x0C..0x0F)
 #define RDA5807M_STC		0x4000u	// seek / tune complete
+#define RDA5807M_RDSS		0x1000u	// the RDS decoder is synchronized
 #define RDA5807M_SF		0x2000u	// seek failed
 #define RDA5807M_ST		0x0400u	// stereo
 #define RDA5807M_READCHAN_MASK	0x03FFu
@@ -71,6 +75,8 @@
 #define RDA5807M_RSSI_SHIFT	9	// bits 15:9, logarithmic
 #define RDA5807M_FM_TRUE	0x0100u	// the current channel is a station
 #define RDA5807M_FM_READY	0x0080u
+#define RDA5807M_BLERA_SHIFT	2	// bits 3:2, block A's errors: 0 none, 1 1-2, 2 3-5, 3 6+ (uncorrectable)
+#define RDA5807M_BLERB_MASK	0x0003u	// bits 1:0, block B's
 
 // Bands the driver uses (BAND field values) and the 50 kHz grid
 enum { RDA5807M_BAND_WORLD = 2, RDA5807M_BAND_EAST = 3 };	// 76-108 MHz, 65-76 MHz (with RDA5807M_65M_MODE)
@@ -84,6 +90,9 @@ typedef struct {
 	bool (*read)(void *ctx, uint8_t reg, uint16_t *val);
 	void (*delay_ms)(uint32_t ms);
 	void *ctx;
+	// Optional: n registers from 0x0A on in one transfer (sequential mode reads only that way), for an RDS group read
+	// whole; without it each register is read alone
+	bool (*read_n)(void *ctx, uint16_t *val, uint8_t n);
 } rda5807m_bus_t;
 
 typedef struct {
@@ -94,6 +103,7 @@ typedef struct {
 	// The chip's GPIO pins (0x04 bits 5:0, RDA5807M_GPIO_MASK) while it is on and after power-down, for a board that
 	// switches something with them; 0 leaves them high impedance
 	uint8_t gpio_on, gpio_off;
+	bool rds;		// RDS decoding on (rda5807m_rds); a family member without RDS ignores it
 } rda5807m_cfg_t;
 
 typedef struct {
@@ -132,5 +142,8 @@ bool rda5807m_seek(rda5807m_t *dev, bool up);
 bool rda5807m_volume(rda5807m_t *dev, uint8_t level);	// 0..15
 bool rda5807m_mute(rda5807m_t *dev, bool mute);
 bool rda5807m_status(rda5807m_t *dev, rda5807m_status_t *st);
+// The RDS group the chip has ready: true with blocks A..D in blk and the blocks the chip found uncorrectable in errors
+// (bit 0 A .. bit 3 D; the chip rates A and B only), false when no new group is ready (or RDS is off)
+bool rda5807m_rds(rda5807m_t *dev, uint16_t blk[4], uint8_t *errors);
 
 #endif

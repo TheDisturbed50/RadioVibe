@@ -1048,6 +1048,10 @@ static void bcast_tune(radio_sm_t *sm)
 		return;
 	}
 	bcast_power(sm, true);
+#if CONFIG_BCAST_RDS
+	rds_reset(&sm->rds);	// another frequency: another station's name
+	sm->view.bcast_ps[0] = '\0';
+#endif
 	sm->view.bcast_fault = !sm->bcast_on || !board.bcast->tune(radio_bcast_khz(sm->view.ch.rx_hz));
 }
 
@@ -1062,6 +1066,17 @@ static void bcast_status(radio_sm_t *sm, radio_status_t *st)
 	st->noise = radio_bcast_noise(rssi);
 	st->carrier = false;
 	st->tone_ok = true;
+#if CONFIG_BCAST_RDS
+	// The groups the receiver has: about 11 a second, so two a poll at most keeps up
+	uint16_t blk[4];
+	uint8_t err;
+	for (int i = 0; i < 2 && got && board.bcast->rds != NULL && board.bcast->rds(blk, &err); i++) {
+		if (rds_group(&sm->rds, blk, err)) {
+			memcpy(sm->view.bcast_ps, sm->rds.ps, sizeof sm->view.bcast_ps);
+		}
+	}
+	sm->view.bcast_rds = sm->rds.groups;
+#endif
 	uint8_t vol = radio_bcast_volume(board.radio->volume != NULL ? sm->volume_sent : -1);
 	if (sm->bcast_on && sm->bcast_volume_out != (int8_t)vol) {
 		sm->bcast_volume_out = (int8_t)vol;

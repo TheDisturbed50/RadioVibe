@@ -571,6 +571,8 @@ typedef struct {
 	bool bcast;
 	bool bcast_fault;
 	uint32_t bcast_khz;		// what the receiver reports it is tuned to, for the debug link (0 = not playing)
+	char bcast_ps[9];		// the station's RDS name (CONFIG_BCAST_RDS, radio_rds.h), "" until heard
+	uint32_t bcast_rds;		// RDS groups the receiver decoded since power-up, for the debug link
 #if CONFIG_DMR
 	radio_dmr_view_t dmr;
 #endif

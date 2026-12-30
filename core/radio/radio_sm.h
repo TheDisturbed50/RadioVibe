@@ -15,6 +15,7 @@
 #include "radio/radio_cwid.h"
 #include "radio/beep.h"	// beep_seg_t
 #include "radio/sigtone.h"	// SIG_STEPS
+#include "radio/radio_rds.h"	// rds_t (CONFIG_BCAST_RDS)
 #if CONFIG_APRS
 #include "aprs/aprs.h"
 #endif
@@ -378,6 +379,9 @@ typedef struct {
 #endif
 #if CONFIG_BCAST_FM
 	bool bcast_on;			// the broadcast receiver is powered (radio_bcast.h)
+#if CONFIG_BCAST_RDS
+	rds_t rds;			// the station name from RDS (radio_rds.h)
+#endif
 	int8_t bcast_audio_out;		// last board.bcast audio / volume sent, -1 = not yet
 	int8_t bcast_volume_out;
 #endif

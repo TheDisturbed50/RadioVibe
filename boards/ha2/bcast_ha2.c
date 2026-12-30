@@ -58,7 +58,7 @@ static const rda5807m_hal_cfg_t cfg = {
 	.enable = enable,
 	.audio_path = ha2_bcast_audio,
 	// As stock: a 32.768 kHz crystal (CLK_MODE 0), 75 us de-emphasis, seek threshold 8
-	.cfg = { .clk_mode = 0, .rclk_direct = false, .de_50us = false, .seek_th = 8 },
+	.cfg = { .clk_mode = 0, .rclk_direct = false, .de_50us = false, .seek_th = 8, .rds = CONFIG_BCAST_RDS },
 	.start_khz = 100100,
 	// The stock driver's mode (0x10, sequential) and its 0x06: with random access at 0x11 (bringup 80) the radio showed
 	// no signal at all

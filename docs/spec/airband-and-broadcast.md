@@ -126,7 +126,8 @@ From the public datasheet (RDA Microelectronics, rev 1.1; register summary check
 | 0x02 | DHIZ b15, DMUTE b14 (1 = audio), MONO, BASS, RCLK non-calibrate b11, RCLK direct b10, SEEKUP b9, SEEK b8, SKMODE b7 (0 = wrap), CLK_MODE b6:4, RDS_EN b3, NEW_METHOD b2, SOFT_RESET b1, ENABLE b0 |
 | 0x03 | CHAN b15:6, TUNE b4, BAND b3:2 (2 = 76-108, 3 = 65-76 with 0x07 b9), SPACE b1:0 (2 = 50 kHz) |
 | 0x04 / 0x05 / 0x07 | de-emphasis 50 us b11, GPIO3 b5:4, GPIO2 b3:2, GPIO1 b1:0 (00 high impedance, 10 low, 11 high) / INT_MODE, SEEKTH b11:8, LNA port b7:6, VOLUME b3:0 / soft blend threshold, 65M mode b9, soft blend b1 |
-| 0x0A / 0x0B | STC b14, SF b13, ST b10, READCHAN b9:0 / RSSI b15:9, FM_TRUE b8, FM_READY b7 |
+| 0x0A / 0x0B | RDSR b15 (a new RDS group), STC b14, SF b13, RDSS b12 (RDS synchronized), ST b10, READCHAN b9:0 / RSSI b15:9, FM_TRUE b8, FM_READY b7, BLERA b3:2, BLERB b1:0 (3 = uncorrectable) |
+| 0x0C-0x0F | RDS blocks A-D of the group RDSR announces; with `cfg.rds` the driver sets RDS_EN and reads them (`rda5807m_rds`), in one transfer from 0x0A where the bus has `read_n` |
 
 The driver tunes 65-76 and 76-108 MHz on a 50 kHz grid, keeps shadows so TUNE and SEEK are never written twice, and
 follows the chip's STC. A board that switches something with the chip's GPIO pins sets `gpio_on` and `gpio_off`
@@ -146,7 +147,8 @@ push-pull SCL, no clock stretching).
 | Steps | the VFO's step is always the broadcast step setting (4.4), whatever Settings › Talk › VFO step says: a fixed step for the other bands doesn't apply here |
 | Power | battery save is off while the receiver plays; hotspot mode powers it off |
 | Saving, mode tile | as the air band (3.2): the board lists the range as an RX-only band; the mode tile says "FM only in the broadcast band" |
-| Screen | Home's chips are "Broadcast FM" alone (no tone, width, power or squelch level). The mode word stays "FM". PTT shows "Broadcast: receive only" |
+| RDS | `CONFIG_BCAST_RDS` and a receiver with `hal_bcast_t` rds: the groups it decodes are polled with its status, two at most a poll, into `core/radio/radio_rds.h`. The station name (group 0A / 0B) counts once every two-character segment has come twice alike, so a block D the receiver can't rate can't garble it; a new programme identification (block A) starts over, as does every tune. `view.bcast_ps` holds the name, `view.bcast_rds` counts the groups (debug link `bcast_ps`, `bcast_rds`: 0 on a station that sends RDS means the receiver decodes none) |
+| Screen | Home's chips are "Broadcast FM" alone (no tone, width, power or squelch level), or the station's RDS name once heard. The mode word stays "FM". PTT shows "Broadcast: receive only" |
 | APRS | a beacon's carrier sense reads the channel receiver on the APRS frequency, as on any channel |
 
 ### 4.4 Broadcast step
@@ -198,6 +200,7 @@ the core's squelch levels (4.3) may not match it.
 |---|---|---|
 | `CONFIG_AM_RX` | on with FM; off where the receiver has no AM | `radio_am.c` in the radio core, the 8.33 kHz VFO step; needs FM |
 | `CONFIG_BCAST_FM` | on; off where there is no broadcast receiver | `radio_bcast.c` in the radio core, the board's tuner glue, the step setting |
+| `CONFIG_BCAST_RDS` | on with BCAST_FM | the RDS station name (`radio_rds.h`), the RDA5807M driver's RDS reads; needs BCAST_FM |
 
 The board must also set the capability bits; without them the code does nothing at run time. Per-board defaults:
 [feature-matrix.md](../feature-matrix.md).
@@ -208,6 +211,8 @@ The board must also set the capability bits; without them the code does nothing 
 |---|---|
 | `tests/host/radioListenBandsTest.c` | AM and broadcast channels and VFO, TX refusal, squelch, the steps, a dead receiver |
 | `tests/host/fd6818Test.c` | the AF output word for AM and back to FM |
+| `tests/host/rdsTest.c` | the RDS station name: segments confirmed twice, uncorrectable blocks, other group types, a changing name, another station, characters outside ASCII |
+| `tests/host/rda5807mTest.c` | (RDS) RDS on at power-up, a group read whole in one sequential transfer with block A's and B's ratings, none until the next |
 | `tests/host/ktamfmTest.c` | the KTMicro receiver's set-up, AM mode, AM tune word, FM mode, FM tune word and set-apart channels, level, readings and the FM station test |
 | `tests/host/uiFlowTest.c` | the FM broadcast step row on a radio with the receiver; AM in dual watch (a VFO and a channel pane, the signal line) |
 | `tests/hil/test_listen_bands.py` | the VFO at 118.0 MHz gives `am=1` (skipped with `am_fault=1`: this unit has no AM receiver); at 100.1 MHz `bcast=1` and `bcast_fault=0`. Nothing keys |

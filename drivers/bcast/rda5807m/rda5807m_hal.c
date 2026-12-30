@@ -115,7 +115,28 @@ static void reg_delay(uint32_t ms)
 	}
 }
 
-const rda5807m_bus_t rda5807m_i2c_bus = { reg_write, reg_read, reg_delay, NULL };
+// From 0x0A on, n registers: one transfer in sequential mode, one register at a time in random access
+static bool reg_read_n(void *ctx, uint16_t *val, uint8_t n)
+{
+	if (!wiring->sequential) {
+		for (uint8_t i = 0; i < n; i++) {
+			if (!reg_read(ctx, (uint8_t)(SEQ_READ_FIRST + i), &val[i])) {
+				return false;
+			}
+		}
+		return true;
+	}
+	uint8_t r[2 * 6];
+	if (n > 6u || !seq_read_n(r, n)) {
+		return false;
+	}
+	for (uint8_t i = 0; i < n; i++) {
+		val[i] = (uint16_t)(((uint16_t)r[2 * i] << 8) | r[2 * i + 1]);
+	}
+	return true;
+}
+
+const rda5807m_bus_t rda5807m_i2c_bus = { reg_write, reg_read, reg_delay, NULL, reg_read_n };
 
 void rda5807m_hal_init(const rda5807m_hal_cfg_t *cfg)
 {
@@ -242,6 +263,11 @@ static void hal_audio(bool on)
 	}
 }
 
+static bool hal_rds(uint16_t blk[4], uint8_t *errors)
+{
+	return rda5807m_rds(&dev, blk, errors);
+}
+
 const hal_bcast_t rda5807m_hal = {
 	.lo_khz = RDA5807M_LO_KHZ,
 	.hi_khz = RDA5807M_HI_KHZ,
@@ -252,4 +278,5 @@ const hal_bcast_t rda5807m_hal = {
 	.volume = hal_volume,
 	.status = hal_status,
 	.audio = hal_audio,
+	.rds = hal_rds,
 };

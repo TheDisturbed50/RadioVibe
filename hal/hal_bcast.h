@@ -39,6 +39,9 @@ typedef struct {
 	// Broadcast audio to the speaker (true) or muted (false). The core keeps hal_radio's audio() off while this is on;
 	// a board whose two paths share a switch may still let the channel win
 	void (*audio)(bool on);
+	// Optional: the RDS group the receiver has ready, blocks A..D, with the blocks it found uncorrectable in errors (bit
+	// 0 A .. bit 3 D). False: none new (or the receiver decodes no RDS). Polled with status()
+	bool (*rds)(uint16_t blk[4], uint8_t *errors);
 } hal_bcast_t;
 
 #endif

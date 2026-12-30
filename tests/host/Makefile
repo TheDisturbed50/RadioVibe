@@ -1608,6 +1608,15 @@ rda5807mTest: rda5807mTest.c $(RDA)/rda5807m.c $(RDA)/rda5807m.h $(RDA)/rda5807m
 		$(I2CG)/i2c_gpio.c $(I2CG)/i2c_gpio.h $(ROOT)/hal/hal_bcast.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ rda5807mTest.c $(RDA)/rda5807m.c $(RDA)/rda5807m_hal.c $(I2CG)/i2c_gpio.c
 
+# RDS station name decoding (core/radio/radio_rds.h, airband-and-broadcast.md 4)
+TESTS   += rdsTest
+rdsTest: rdsTest.c $(ROOT)/core/radio/radio_rds.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ rdsTest.c
+run: run-rds
+run-rds: rdsTest
+	./rdsTest
+.PHONY: run-rds
+
 # The KTMicro AM/FM receiver driver on a register file (airband-and-broadcast.md 2)
 TESTS   += ktamfmTest
 KTAMFM  := $(ROOT)/drivers/bcast/ktamfm
