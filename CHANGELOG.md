@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 90 (v26.12.90) — Dec 30 — RDS station name (first test), FM to a headset
+
 - **RDS station name** (first test, `CONFIG_BCAST_RDS`): the broadcast receiver's RDS decoding is switched on, and the
   station's name replaces "Broadcast FM" on the Home screen once it has been received cleanly. The Debug page's view
   shows `bcast_ps` (the name) and `bcast_rds` (RDS groups received: 0 on a station that sends RDS means this chip has
