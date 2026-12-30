@@ -241,6 +241,22 @@
    "size": 335200,
    "sha256": "fbf64fc840ec7cc60ab827eafafc1c8d0ab1f67f8862b6906cea09ba4b385113",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.79",
+   "bringup": 79,
+   "title": "Bringup 79",
+   "summary": "Battery saver click fix (test): lighter receiver sleep",
+   "date": "2026-12-29",
+   "git": "d1d1ae15",
+   "git_time": 1798614029,
+   "file": "RadioVibe_HA2_bringup79.bin",
+   "notes": "RadioVibe_HA2_bringup79.md",
+   "size": 335136,
+   "sha256": "9c6d4dc86ab192f47fe54beff3ed17229bd60edec62bc084f50fb80eb616f1cb",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
