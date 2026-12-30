@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 85 (v26.12.85) — Dec 30 — Broadcast FM start-up fix
+
 - **Broadcast FM start-up fix**: entering the broadcast band (from a VFO, or switching between VFO and channel mode)
   could leave the receiver silent with the meter at its floor until the next frequency change. The tuner sometimes
   misses the first tune after it powers up; the radio now checks that each tune took and writes it again if not.
