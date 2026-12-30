@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.85",
-   "bringup": 85,
-   "title": "Bringup 85",
-   "summary": "Broadcast FM start-up fix",
+   "version": "v26.12.86",
+   "bringup": 86,
+   "title": "Bringup 86",
+   "summary": "Bluetooth headset audio (first test)",
    "date": "2026-12-30",
-   "git": "57493ef7",
-   "git_time": 1798632373,
-   "file": "RadioVibe_HA2_bringup85.bin",
-   "notes": "RadioVibe_HA2_bringup85.md",
-   "size": 339076,
-   "sha256": "0ea1e2d1671daa3149b3349f77deb1200bbd9dbc6414a7853abb653904586c9f",
+   "git": "282937df",
+   "git_time": 1798633480,
+   "file": "RadioVibe_HA2_bringup86.bin",
+   "notes": "RadioVibe_HA2_bringup86.md",
+   "size": 339752,
+   "sha256": "4a33b59607c1ccf069dba26859fbec76e11fd0ea0a008ac4232e2c2721eab535",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
