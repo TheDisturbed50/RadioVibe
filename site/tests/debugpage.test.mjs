@@ -90,6 +90,20 @@ test("a frame buffer of the safe area alone goes inside the insets", () => {
 	assert.deepEqual(green, [0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0]);
 });
 
+test("smooth edges: a diagonal is filled in, flat areas and straight lines stay, no new colors", () => {
+	const pic = (rows) => {
+		const px = Uint32Array.from(rows.join(""), (c) => (c === "#" ? 0xFFFFFFFF : 0xFF000000));
+		return { w: rows[0].length, h: rows.length, data: new Uint8ClampedArray(px.buffer) };
+	};
+	const show = ({ w, h, data }) => {
+		const px = new Uint32Array(data.buffer);
+		return Array.from({ length: h }, (_, y) => [...px.subarray(y * w, y * w + w)].map((v) => ({ 0xFFFFFFFF: "#", 0xFF000000: "." })[v]).join(""));
+	};
+	assert.deepEqual(show(D.smooth2x(pic([".....", ".#...", "..#..", "...#.", "....."]))), ["..........", "..........", "..##......", "..###.....",
+		"...###....", "....###...", ".....###..", "......##..", "..........", ".........."]);
+	assert.deepEqual(show(D.smooth2x(pic([".#.", ".#.", ".#."]))), Array(6).fill("..##.."));
+});
+
 test("keys: the action, a long press, a busy radio, and no way to transmit", async () => {
 	const { radio, link } = connect();
 	radio.busy = 2;

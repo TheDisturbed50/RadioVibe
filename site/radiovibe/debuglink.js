@@ -161,6 +161,23 @@ export function pixels({ w, h, bpp, insets: [top, bottom, left, right], safe, pa
 	return { w, h, data };
 }
 
+// The picture twice its size with its diagonals and curves filled in (the Scale2x rule: a corner takes its two
+// neighbors' color where they agree and the opposite ones don't). No new colors, so text stays sharp
+export function smooth2x({ w, h, data }) {
+	const src = new Uint32Array(data.buffer, data.byteOffset, w * h), out = new Uint32Array(4 * w * h), W = 2 * w;
+	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+		const i = y * w + x, e = src[i];
+		const up = y ? src[i - w] : e, down = y < h - 1 ? src[i + w] : e;
+		const left = x ? src[i - 1] : e, right = x < w - 1 ? src[i + 1] : e;
+		const edge = up !== down && left !== right, o = 2 * (y * W + x);
+		out[o] = edge && left === up ? left : e;
+		out[o + 1] = edge && right === up ? right : e;
+		out[o + W] = edge && left === down ? left : e;
+		out[o + W + 1] = edge && right === down ? right : e;
+	}
+	return { w: W, h: 2 * h, data: new Uint8ClampedArray(out.buffer) };
+}
+
 export async function screenshot(link, tries = 4) {
 	let got = null;
 	for (let i = 0; i < tries; i++) {
