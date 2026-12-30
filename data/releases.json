@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.74",
-   "bringup": 74,
-   "title": "Bringup 74",
-   "summary": "Slimmer hand mic icon, no grille holes",
+   "version": "v26.12.75",
+   "bringup": 75,
+   "title": "Bringup 75",
+   "summary": "Speaker mic icon in the Ailunce speaker mic's shape",
    "date": "2026-12-29",
-   "git": "ab16f584",
-   "git_time": 1798609212,
-   "file": "RadioVibe_HA2_bringup74.bin",
-   "notes": "RadioVibe_HA2_bringup74.md",
+   "git": "824aa50d",
+   "git_time": 1798609716,
+   "file": "RadioVibe_HA2_bringup75.bin",
+   "notes": "RadioVibe_HA2_bringup75.md",
    "size": 333368,
-   "sha256": "ba8fe4515fa02aeccfda3236351b23034a52a9b66f67297418801afe0cbb3b75",
+   "sha256": "d1bc6f26bd2aadaa2e30568883ee698a56b1e6b23d9b808ec3b9a81e338929c7",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
