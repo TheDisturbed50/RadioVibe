@@ -4,33 +4,33 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=38a39f5999";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=38a39f5999";
-import { equal } from "../flasher/bytes.js?v=38a39f5999";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=38a39f5999";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=38a39f5999";
-import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=38a39f5999";
-import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js?v=38a39f5999";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=38a39f5999";
-import { FastError } from "../codeplug/fastlink.js?v=38a39f5999";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=38a39f5999";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=38a39f5999";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=38a39f5999";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=38a39f5999";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=38a39f5999";
-import { Grid } from "./grid.js?v=38a39f5999";
-import { History } from "./undo.js?v=38a39f5999";
-import { adoptPowers } from "../codeplug/powers.js?v=38a39f5999";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=38a39f5999";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=38a39f5999";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=38a39f5999";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=38a39f5999";
-import { extensions } from "./extensions.js?v=38a39f5999";
-import "./parts.js?v=38a39f5999";
-import * as diag from "../diag.js?v=38a39f5999";
-import { initReporting, reportedLine } from "../report.js?v=38a39f5999";
-import { updateFor } from "../flasher/version.js?v=38a39f5999";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=38a39f5999";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=ecca2a799b";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=ecca2a799b";
+import { equal } from "../flasher/bytes.js?v=ecca2a799b";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=ecca2a799b";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=ecca2a799b";
+import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=ecca2a799b";
+import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js?v=ecca2a799b";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=ecca2a799b";
+import { FastError } from "../codeplug/fastlink.js?v=ecca2a799b";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=ecca2a799b";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=ecca2a799b";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=ecca2a799b";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=ecca2a799b";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=ecca2a799b";
+import { Grid } from "./grid.js?v=ecca2a799b";
+import { History } from "./undo.js?v=ecca2a799b";
+import { adoptPowers } from "../codeplug/powers.js?v=ecca2a799b";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=ecca2a799b";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=ecca2a799b";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=ecca2a799b";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=ecca2a799b";
+import { extensions } from "./extensions.js?v=ecca2a799b";
+import "./parts.js?v=ecca2a799b";
+import * as diag from "../diag.js?v=ecca2a799b";
+import { initReporting, reportedLine } from "../report.js?v=ecca2a799b";
+import { updateFor } from "../flasher/version.js?v=ecca2a799b";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=ecca2a799b";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -397,7 +397,7 @@ function openRecord(tab, r) {
 // the same look, the Theme setting's value (codeplug-settings.md, key 0x000A). "Current visual theme" keeps following
 // the page while it is chosen: switching the page's theme changes the setting, as one undoable edit ---
 
-const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7, obsidian: 8, terminal: 10 };
+const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7, obsidian: 8 };
 const FOLLOW_KEY = "editor-theme-follow";
 function pageTheme() {
 	const v = PAGE_THEMES[document.documentElement.dataset.theme];
@@ -532,7 +532,7 @@ function radioTab(section = "radio") {
 	};
 	// Theme: the radio's themes, and, on a page with a theme of its own, the one of the same look
 	const themeRow = () => {
-		const opts = [4, 5, 7, 8, 10, 9, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
+		const opts = [4, 5, 7, 8, 9, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
 		const pv = pageTheme(), now = g.theme;
 		const page = pv !== null && followingPage() && now === pv;
 		const sel = h("select", { id: "g-theme" }, h("option", { value: "" }, t("editor.general.not_set")),

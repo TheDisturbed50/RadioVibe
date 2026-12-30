@@ -9,7 +9,7 @@ import { COMMANDS, MONITOR_COLUMNS, command, csvRow, pressKey, redact, report, s
 
 const $ = (id) => document.getElementById(id);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-const THEMES = ["vapor", "desktop95", "xp", "obsidian", "terminal", "pager"];
+const THEMES = ["vapor", "desktop95", "xp", "obsidian", "pager"];
 
 function setTheme(t) {
 	if (!THEMES.includes(t)) t = "vapor";

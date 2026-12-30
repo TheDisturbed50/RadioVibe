@@ -6,8 +6,8 @@
 // The loader starts what it wrote at a power-on when it begins with the board's first stage signature
 // (flash.first_stage, from board.mk BOOT_SIZE and BOOT_SIGNATURE).
 
-import { be32, concat, sleep } from "./bytes.js?v=38a39f5999";
-import * as protect from "./protect.js?v=38a39f5999";
+import { be32, concat, sleep } from "./bytes.js?v=ecca2a799b";
+import * as protect from "./protect.js?v=ecca2a799b";
 
 export class IapError extends Error {}
 

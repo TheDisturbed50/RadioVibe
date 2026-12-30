@@ -47,9 +47,6 @@ export const PRESETS = {
 		warn: "#ffd058", pillDarkFg: "#ffffff", idle: "#40305c", focus: "#280e54", hintBg: "#3c1474", priv: "#7cacff",
 		decoHi: "#ffffff", decoShine: "#6034a4", decoKey: "#7c1068", decoKeyShine: "#ac4098", decoEdge: "#9660e8",
 		stripBg: "#3c1474", stripWarn: "#ffe800", focusFg: "#ffffff", chnum: "#b082f5" })),
-	terminal: P("flat", false, base({ bg: "#001606", fg: "#30ff60", dim: "#18b840", line: "#106024", tx: "#e01c0e", rx: "#00c8c8",
-		warn: "#ffd040", idle: "#105020", focus: "#30ff60", hintBg: "#083010", priv: "#78c8ff",
-		stripBg: "#30ff60", stripWarn: "#000078", focusFg: "#000000", chnum: "#30ff60" })),
 	pager: P("flat", false, base({ bg: "#000000", fg: "#ffb000", dim: "#b88000", line: "#503800", tx: "#e01c0e", rx: "#30c858",
 		warn: "#ffe060", idle: "#604400", focus: "#ffb000", hintBg: "#201600", priv: "#60c8ff",
 		stripBg: "#ffb000", stripWarn: "#002898", focusFg: "#000000", chnum: "#ffb000" })),
@@ -57,8 +54,14 @@ export const PRESETS = {
 		warn: "#f0a800", idle: "#606060", focus: "#2060c8", hintBg: "#202020", priv: "#408cff" })),
 	light: P("flat", true, base({ bg: "#ffffff", fg: "#000000", dim: "#585858", line: "#b0b0b0", tx: "#c80000", rx: "#008828",
 		warn: "#b06000", idle: "#808080", focus: "#4080e8", hintBg: "#e0e0e0", priv: "#0048c8" })),
+	highContrast: P("flat", false, base({ bg: "#000000", fg: "#ffffff", dim: "#ffffff", line: "#ffffff", tx: "#ff0000", rx: "#00ff00",
+		warn: "#ffff00", idle: "#ffffff", idleFg: "#000000", focus: "#0000ff", hintBg: "#000000", priv: "#00ffff",
+		stripBg: "#ffffff" })),
+	night: P("flat", false, base({ bg: "#000000", fg: "#ff0000", dim: "#b00000", line: "#700000", tx: "#ff0000", rx: "#b00000",
+		warn: "#ff0000", idle: "#380000", idleFg: "#ff0000", pillFg: "#000000", focus: "#ff0000", focusFg: "#000000",
+		hintBg: "#380000", priv: "#b00000", stripBg: "#ff0000", stripWarn: "#000000", chnum: "#ff0000" })),
 };
-export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "terminal", "pager", "dark", "light"];
+export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "pager", "dark", "light", "highContrast", "night"];
 
 // A theme in the editor's model: {name, style, light, colors: {id: "#rrggbb"}}
 export function themeFrom(preset, name = "") {

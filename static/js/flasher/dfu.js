@@ -5,9 +5,9 @@
 // XORed with the model key (every sector starts a multiple of 1024 bytes after the application base, so each block
 // starts at key index 0). The bootloader can't read flash back (the radios are at read protection level 1).
 
-import { BLOCK, FIRST_BLOCK } from "./plan.js?v=38a39f5999";
-import * as protect from "./protect.js?v=38a39f5999";
-import { hex, le32, sha256, sleep } from "./bytes.js?v=38a39f5999";
+import { BLOCK, FIRST_BLOCK } from "./plan.js?v=ecca2a799b";
+import * as protect from "./protect.js?v=ecca2a799b";
+import { hex, le32, sha256, sleep } from "./bytes.js?v=ecca2a799b";
 
 export const KEY_LEN = 1024;
 export const EXIT_ADDR = 0x08000000;

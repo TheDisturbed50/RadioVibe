@@ -6,7 +6,7 @@
 // (FTDI AN232B-05 baud divisors, a 2-byte modem status at the start of every bulk IN packet). serialApi() is what
 // pages call in place of navigator.serial; SerialStream (link.js) takes either kind of port.
 
-import { isFtdi } from "./adapter.js?v=38a39f5999";
+import { isFtdi } from "./adapter.js?v=ecca2a799b";
 
 export const FTDI = 0x0403;
 
