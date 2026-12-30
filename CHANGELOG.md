@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 83 (v26.12.83) — Dec 30 — Clock switch, Terminal retired, FM volume
+
 - **Broadcast FM volume**: bringup 82 played (confirmed on the air: good signal strength) but a little overdriven and
   clipping. The tuner's level at the top of the scale is now 11 of 15 (`rda5807m_hal_cfg_t.volume_top`): the HA2's
   fixed level 12 plays as 9.

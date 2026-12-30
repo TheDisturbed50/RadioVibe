@@ -305,6 +305,22 @@
    "size": 338708,
    "sha256": "b5f25d973ca0e63598263eab06f11b03a86ae3a2b4e5d828ca7987a53fd9eae4",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.83",
+   "bringup": 83,
+   "title": "Bringup 83",
+   "summary": "Clock in status bar switch, Terminal theme retired, scan lines Off by default, FM volume trim",
+   "date": "2026-12-30",
+   "git": "eba9b2c0",
+   "git_time": 1798624900,
+   "file": "RadioVibe_HA2_bringup83.bin",
+   "notes": "RadioVibe_HA2_bringup83.md",
+   "size": 338720,
+   "sha256": "5bf7a23ba1c6f549ce18a52d3573920358ab8413b97973ea2b3ac88d0c77a843",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
