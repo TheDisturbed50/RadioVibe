@@ -685,12 +685,12 @@ static void mark_draw(int x, int y, const mark_size_t *z, color_t c)
 				gfx_pixel(x + k, y + r, c);
 }
 
-// A speaker microphone or headset in the jack: a hand mic, after RadioVibe's pixel-art one: its dark rounded body
-// with the PTT key on its left side, the strain relief under it and the coiled cord off its right side
-static const uint16_t mic_rows11[11] = { 0x01c, 0x03e, 0x03e, 0x07f, 0x0bf, 0x13e, 0x0be, 0x11c, 0x088, 0x048, 0x038 };
-static const uint16_t mic_rows9[9] = { 0x0c, 0x1e, 0x3f, 0x5f, 0x9e, 0x5e, 0x8c, 0x24, 0x1c };
-static const uint16_t mic_rows7[7] = { 0x0e, 0x0f, 0x1f, 0x2e, 0x14, 0x24, 0x18 };
-static const mark_size_t mic_sizes[] = { { 11, 9, mic_rows11 }, { 9, 8, mic_rows9 }, { 7, 6, mic_rows7 } };
+// A speaker microphone or headset in the jack: a hand mic as the Ailunce one looks, a rounded rectangle with two
+// slots across its grille, its cord straight down from the middle of its foot
+static const uint16_t mic_rows11[11] = { 0x7e, 0xff, 0xff, 0xc3, 0xff, 0xc3, 0xff, 0xff, 0x7e, 0x18, 0x18 };
+static const uint16_t mic_rows9[9] = { 0x3e, 0x7f, 0x63, 0x7f, 0x63, 0x7f, 0x3e, 0x08, 0x08 };
+static const uint16_t mic_rows7[7] = { 0x0e, 0x1f, 0x11, 0x1f, 0x0e, 0x04, 0x04 };
+static const mark_size_t mic_sizes[] = { { 11, 8, mic_rows11 }, { 9, 7, mic_rows9 }, { 7, 5, mic_rows7 } };
 static const strip_mark_t mic_mark = { 3, mic_sizes };
 #if CONFIG_BT
 // A Bluetooth device linked: the spine with its two pointed loops
