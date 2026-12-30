@@ -113,6 +113,22 @@
    "size": 332836,
    "sha256": "2041e402cdce458a399ce6b7645bfeaa57b55f436173aa32712fbe61c2142287",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.71",
+   "bringup": 71,
+   "title": "Bringup 71",
+   "summary": "Bluetooth mark in the top bar while a device is linked",
+   "date": "2026-12-29",
+   "git": "d3092b67",
+   "git_time": 1798605833,
+   "file": "RadioVibe_HA2_bringup71.bin",
+   "notes": "RadioVibe_HA2_bringup71.md",
+   "size": 333044,
+   "sha256": "bb9fffb4958334574122eb4b233cd6e8139cfaf8aad70edefea16f7718a64d9c",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
