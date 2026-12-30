@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.77",
-   "bringup": 77,
-   "title": "Bringup 77",
-   "summary": "Battery saver levels (Off/Low/Medium/High); smaller GPS map-pin icon",
+   "version": "v26.12.78",
+   "bringup": 78,
+   "title": "Bringup 78",
+   "summary": "Weather station data on the APRS packet page in place of the compass",
    "date": "2026-12-29",
-   "git": "f0261619",
-   "git_time": 1798611541,
-   "file": "RadioVibe_HA2_bringup77.bin",
-   "notes": "RadioVibe_HA2_bringup77.md",
-   "size": 333872,
-   "sha256": "6bd803ee17a0dc54bc9a6a1accc7bd8e8e51dbdd502d8bed3ff5805cb570e229",
+   "git": "43470ef5",
+   "git_time": 1798612652,
+   "file": "RadioVibe_HA2_bringup78.bin",
+   "notes": "RadioVibe_HA2_bringup78.md",
+   "size": 335200,
+   "sha256": "fbf64fc840ec7cc60ab827eafafc1c8d0ab1f67f8862b6906cea09ba4b385113",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
