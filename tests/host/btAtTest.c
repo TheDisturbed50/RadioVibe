@@ -563,12 +563,13 @@ static void test_ctl(void)
 	CHECK(line_is(&c, &b, "AT+AUDIO=0"));
 	CHECK(bt_at_ctl_line(&c, &b, out) == 0u);
 	// What the path should be
-	CHECK(bt_audio_want(BT_RADIO_TX, true, true, 0) == (BT_AUDIO_LINK | BT_AUDIO_MIC));
-	CHECK(bt_audio_want(BT_RADIO_TX, false, true, 0) == BT_AUDIO_LINK);
-	CHECK(bt_audio_want(BT_RADIO_RX, true, true, 0) == (BT_AUDIO_LINK | BT_AUDIO_SPK));
-	CHECK(bt_audio_want(BT_RADIO_IDLE, true, true, BT_AUDIO_HOLD_MS - 1u) == BT_AUDIO_LINK);
-	CHECK(bt_audio_want(BT_RADIO_IDLE, true, true, BT_AUDIO_HOLD_MS) == 0u);
-	CHECK(bt_audio_want(BT_RADIO_RX, false, false, 0) == 0u);
+	CHECK(bt_audio_want(BT_RADIO_TX, true, true, 0, BT_AUDIO_HOLD_MS) == (BT_AUDIO_LINK | BT_AUDIO_MIC));
+	CHECK(bt_audio_want(BT_RADIO_TX, false, true, 0, BT_AUDIO_HOLD_MS) == BT_AUDIO_LINK);
+	CHECK(bt_audio_want(BT_RADIO_RX, true, true, 0, BT_AUDIO_HOLD_MS) == (BT_AUDIO_LINK | BT_AUDIO_SPK));
+	CHECK(bt_audio_want(BT_RADIO_IDLE, true, true, BT_AUDIO_HOLD_MS - 1u, BT_AUDIO_HOLD_MS) == BT_AUDIO_LINK);
+	CHECK(bt_audio_want(BT_RADIO_IDLE, true, true, BT_AUDIO_HOLD_MS, BT_AUDIO_HOLD_MS) == 0u);
+	CHECK(bt_audio_want(BT_RADIO_RX, false, false, 0, BT_AUDIO_HOLD_MS) == 0u);
+	CHECK(bt_audio_want(BT_RADIO_IDLE, true, true, BT_AUDIO_HOLD_MS, 30000u) == BT_AUDIO_LINK);	// a longer hold
 }
 
 // The data link's buffers: payload bytes into the in ring; the radio's bytes into one chunk, sent from there after the

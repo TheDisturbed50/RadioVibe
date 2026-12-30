@@ -426,16 +426,34 @@ typedef struct {
 	uint8_t mic, spk;	// levels in the module's range
 	char name[HAL_BT_NAME_MAX + 1];
 	bool call_want;		// a headset's audio should be open (BT_ASK_AUDIO: BT_AUDIO_LINK)
-	uint8_t call_sent;	// 0 OFF, 1 ON as last sent (a module just started has none open: OFF)
+	uint8_t call_sent;	// 0 OFF, 1 ON as last asked
+	uint8_t call_tries;	// lines asked for this wish without the module's link following
+	uint32_t call_ms;	// when the last was asked
 } bt_im_ctl_t;
 
-// The radio's wish for a headset's audio, every poll: one AT+BT_CALL line when it differs from the last sent
-static inline void bt_im_ctl_audio(bt_im_ctl_t *c, uint8_t want)
+// The module's link (+IM_SCO_CONN / DISCN) is what counts, not the last line: the module or the headset can end the
+// link by itself (on the air, bringup 86: the audio came back to the radio's speaker after an over and stayed there),
+// and a line sent as the headset links can come to nothing. So while the link isn't what the radio wants, the line goes
+// again every BT_IM_CALL_RETRY_MS, BT_IM_CALL_TRIES times per wish; a module that opened the link itself is asked to
+// close it the same way
+#define BT_IM_CALL_RETRY_MS	3000u
+#define BT_IM_CALL_TRIES	3u
+static inline void bt_im_ctl_audio(bt_im_ctl_t *c, const bt_t *b, uint8_t want, uint32_t now)
 {
-	c->call_want = (want & BT_AUDIO_LINK) != 0u;
-	if (c->call_sent != (uint8_t)c->call_want) {
-		bt_ctl_ask(&c->want, BT_IM_DO_CALL);
+	bool on = (want & BT_AUDIO_LINK) != 0u;
+	if (on != c->call_want) {
+		c->call_tries = 0;	// a new wish
 	}
+	c->call_want = on;
+	if (b->audio == on || c->call_tries >= BT_IM_CALL_TRIES) {
+		return;
+	}
+	if (c->call_tries > 0u && c->call_sent == (uint8_t)on && now - c->call_ms < BT_IM_CALL_RETRY_MS) {
+		return;			// the last line's answer may still come
+	}
+	c->call_tries++;
+	c->call_ms = now;
+	bt_ctl_ask(&c->want, BT_IM_DO_CALL);
 }
 
 static inline uint8_t bt_im_ctl_line(bt_im_ctl_t *c, bt_im_t *m, bt_t *b, char *out)
@@ -482,8 +500,8 @@ static inline uint8_t bt_im_ctl_line(bt_im_ctl_t *c, bt_im_t *m, bt_t *b, char *
 		break;
 	case BT_IM_DO_STATE: k = bt_ctl_put(out, k, "AT+CONN_STATE?"); break;
 	case BT_IM_DO_CALL:
-		if (c->call_sent == (uint8_t)c->call_want) {
-			return 0;	// back as it was before the line went
+		if (b->audio == c->call_want) {
+			return 0;	// the link is as wanted by now
 		}
 		c->call_sent = c->call_want ? 1u : 0u;
 		k = bt_ctl_put(out, k, c->call_want ? "AT+BT_CALL=ON" : "AT+BT_CALL=OFF");

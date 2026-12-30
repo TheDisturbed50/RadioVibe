@@ -30,8 +30,11 @@ static void im_byte(bt_t *b, uint8_t c)
 }
 
 // A phone's frame waits longer than a line for its next byte: its packets come apart
+static uint32_t im_now;	// the poll's time, for the audio line's retries (im_ask has none)
+
 static void im_stall(bt_t *b, uint32_t now)
 {
+	im_now = now;
 	if (bt_stalled(b, now, b->in == BT_IM_IN_KISS ? BT_IM_KISS_STALL_MS : BT_STALL_MS)) {
 		bt_error(b);
 	}
@@ -83,9 +86,10 @@ static bool im_ask(bt_t *b, uint8_t what, const hal_bt_peer_t *p, uint8_t v)
 		ctl.spk = v;
 		bt_ctl_ask(&ctl.want, BT_IM_DO_SPKGAIN);
 		break;
-	case BT_ASK_AUDIO: bt_im_ctl_audio(&ctl, v); break;
+	case BT_ASK_AUDIO: bt_im_ctl_audio(&ctl, b, v, im_now); break;
 	case BT_ASK_SET_UP:
 		ctl.call_sent = 0u;	// a module set up (again) has no headset audio open
+		ctl.call_tries = 0;
 		bt_ctl_ask(&ctl.want, BT_IM_DO_STATE);
 		break;
 	default: return false;
@@ -102,6 +106,7 @@ static uint8_t im_data_ready(const bt_t *b)
 const bt_cmdset_t bt_cmdset_im = {
 	.lacks = HAL_BT_CAP_PIN | HAL_BT_CAP_LEVELS,	// no PIN; the levels' range (AT+MICGAIN, AT+SPKGAIN) isn't known
 	.audio_by_module = true,
+	.audio_hold_ms = 30000u,	// the headset's link clicks as it opens: held through a conversation's pauses
 	.name_default = BT_IM_NAME_DEFAULT,
 	.line_end = "\r\n",
 	.init = im_init,

@@ -133,13 +133,14 @@ static inline uint8_t bt_ctl_num(char *out, uint8_t k, uint8_t v)
 }
 
 // What the hands-free audio should be (BT_AUDIO_*): the radio transmitting from a device's microphone, or playing to its
-// speaker; between the two the link stays open BT_AUDIO_HOLD_MS, so a reply right after an over doesn't wait for it
+// speaker; between the two the link stays open hold_ms (BT_AUDIO_HOLD_MS unless the module asks longer, bt_cmdset_t
+// audio_hold_ms), so a reply right after an over doesn't wait for it
 #define BT_AUDIO_LINK		0x01u
 #define BT_AUDIO_SPK		0x02u
 #define BT_AUDIO_MIC		0x04u
 #define BT_AUDIO_HOLD_MS	5000u
 enum { BT_RADIO_IDLE, BT_RADIO_RX, BT_RADIO_TX };
-static inline uint8_t bt_audio_want(uint8_t radio, bool mic, bool spk, uint32_t idle_ms)
+static inline uint8_t bt_audio_want(uint8_t radio, bool mic, bool spk, uint32_t idle_ms, uint32_t hold_ms)
 {
 	if (radio == BT_RADIO_TX && mic) {
 		return BT_AUDIO_LINK | BT_AUDIO_MIC;
@@ -147,7 +148,7 @@ static inline uint8_t bt_audio_want(uint8_t radio, bool mic, bool spk, uint32_t 
 	if (radio == BT_RADIO_RX && spk) {
 		return BT_AUDIO_LINK | BT_AUDIO_SPK;
 	}
-	return (mic || spk) && idle_ms < BT_AUDIO_HOLD_MS ? BT_AUDIO_LINK : 0u;
+	return (mic || spk) && idle_ms < hold_ms ? BT_AUDIO_LINK : 0u;
 }
 
 // One part of a send: a command, or a payload's header, bytes and trailer, sent from where each sits (no copy into a
@@ -197,6 +198,8 @@ typedef struct bt_cmdset {
 	uint8_t lacks;			// what the module can't do (HAL_BT_CAP_*): the device layer answers false
 	bool audio_by_module;		// the module opens its audio link itself: the route follows bt_t audio, not the
 					// radio's audio
+	uint16_t audio_hold_ms;		// the audio link held after the radio's audio ends, 0 BT_AUDIO_HOLD_MS (a module
+					// whose link opens slowly or with a click holds it longer)
 	const char *name_default;	// how the module's own name starts (the core names the module), NULL unknown
 	const char *line_end;		// what ends a typed bring-up line (hal_bt_t at) before it is framed
 	const char *reply_end;		// what follows a payload's bytes to BT_TO_REPLY, NULL nothing

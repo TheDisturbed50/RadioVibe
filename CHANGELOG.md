@@ -24,6 +24,14 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Bluetooth headset audio fixes** (from the first test on the air):
+  - The headset's audio follows the module's link instead of the last request: when the link ends by itself (the
+    audio fell back to the radio's speaker after an over) or the first request comes to nothing (no headset audio until
+    a transmission), the radio asks again, every 3 s, 3 times per change.
+  - No more receiver hiss in the headset on an APRS channel: the packet decoder's below-squelch audio is muted while
+    the headset carries the audio.
+  - The headset's link stays open 30 s after the last audio instead of 5 s: fewer link openings, so fewer pops.
+
 ## Bringup 86 (v26.12.86) — Dec 30 — Bluetooth headset audio (first test)
 
 - **Bluetooth headset audio** (untested on the air): a linked headset now carries the radio's audio. When the

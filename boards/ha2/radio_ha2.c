@@ -128,6 +128,10 @@ static bool transmitting;
 // input, so the radio's side is only to silence its own: the speaker unless "Radio speaker too", the microphone (PC3)
 // while the headset's transmits. Stock 0x080A6360 and 0x0802B080 do the same with a headset linked
 static volatile bool bt_spk_mute, bt_mic;
+// The headset carries the received audio: the AF output (the module's input too) is muted with the squelch closed, even
+// on a packet channel whose decoder listens below the squelch, or the headset hears the receiver's hiss (bringup 86 on
+// the air). Set from the key scan, applied by the radio task (amp_settle)
+static volatile bool bt_routed;
 
 static void bus_cs(bool level)
 {
@@ -218,6 +222,7 @@ void ha2_bt_route(uint8_t path, bool local)
 {
 	bt_spk_mute = path != BT_ROUTE_NONE && !local;
 	bt_mic = path == BT_ROUTE_TX;
+	bt_routed = path != BT_ROUTE_NONE;
 	amp(amp_on);
 	if (transmitting)
 		mcu_pin_write(PIN_MIC_ON, !ha2_mic_plugged() && !bt_mic);
@@ -243,7 +248,8 @@ static void af_update(void)
 		return;			// tx() mutes it; tx_off() comes back here; the P25 capture holds its own
 	}
 	uint16_t on = am_on ? BK_AF_AM : BK_AF_FM;
-	uint16_t v = bcast_audio ? BK4819_AF_MUTE : audio_open || (afsk_listen && !amp_on) ? on : BK4819_AF_MUTE;
+	uint16_t v = bcast_audio ? BK4819_AF_MUTE : audio_open || (afsk_listen && !amp_on && !bt_routed) ? on :
+		     BK4819_AF_MUTE;
 	if (v != af_written) {
 		wr(BK4819_REG_AF, v);
 		af_written = v;
@@ -853,6 +859,9 @@ static void amp_settle(void)
 		beep_stop();
 		af_update();
 	}
+#if CONFIG_BT_AUDIO
+	af_update();	// the headset's route changes from the key scan (bt_routed): written only on a change
+#endif
 }
 
 static uint8_t beep_counts(uint8_t level)	// a level 0..100 as the sine's or the recording's amplitude in counts

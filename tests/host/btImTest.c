@@ -125,18 +125,43 @@ static void test_requests(void)
 	c.mic = 7;
 	bt_ctl_ask(&c.want, BT_IM_DO_MICGAIN);
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+MICGAIN=7\r\n") == 0);
-	// A headset's audio: AT+BT_CALL=ON while the radio wants it, OFF once it doesn't; nothing while it stays the same
-	bt_im_ctl_audio(&c, 0);
+	// A headset's audio follows the module's link (b.audio), not the last line sent
+	b.audio = false;
+	bt_im_ctl_audio(&c, &b, 0, 0);
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);	// none open: nothing to close
-	bt_im_ctl_audio(&c, BT_AUDIO_LINK | BT_AUDIO_SPK);
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 100);
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
-	bt_im_ctl_audio(&c, BT_AUDIO_LINK);
-	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);	// held open between overs
-	bt_im_ctl_audio(&c, 0);
-	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=OFF\r\n") == 0);
-	bt_im_ctl_audio(&c, BT_AUDIO_LINK);
-	bt_im_ctl_audio(&c, 0);			// back before the line went: none
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 1000);	// the answer may still come: no second line yet
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 100 + BT_IM_CALL_RETRY_MS);	// no link yet: again
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
+	b.audio = true;					// +IM_SCO_CONN
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 10000);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);	// held open between overs
+	b.audio = false;				// the module ended the link by itself: asked again
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 11000);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
+	b.audio = true;
+	bt_im_ctl_audio(&c, &b, 0, 20000);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=OFF\r\n") == 0);
+	b.audio = false;				// +IM_SCO_DISCN
+	bt_im_ctl_audio(&c, &b, 0, 20100);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);
+	b.audio = true;					// opened by the module with nothing to play: closed
+	bt_im_ctl_audio(&c, &b, 0, 30000);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=OFF\r\n") == 0);
+	// A module that never follows is asked BT_IM_CALL_TRIES times per wish, then left
+	b.audio = false;
+	int lines = 0;
+	for (uint32_t t = 40000; t < 80000; t += 500) {
+		bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, t);
+		lines += bt_im_ctl_line(&c, &im, &b, out) > 0;
+	}
+	CHECK(lines == (int)BT_IM_CALL_TRIES);
+	bt_im_ctl_audio(&c, &b, 0, 80000);
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 80500);	// a new wish: asked again
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
+	b.audio = false;
 	// The module's audio link reports
 	bt_im_line(&im, &b, "+IM_SCO_CONN");
 	CHECK(b.audio);

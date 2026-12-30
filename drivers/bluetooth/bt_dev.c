@@ -328,7 +328,8 @@ static void audio_tick(uint32_t now, bool on)
 	if (radio != BT_RADIO_IDLE) {
 		audio_ms = now;
 	}
-	uint8_t want = bt_audio_want(radio, mic, spk, now - audio_ms);
+	uint8_t want = bt_audio_want(radio, mic, spk, now - audio_ms,
+				     CS->audio_hold_ms != 0u ? CS->audio_hold_ms : BT_AUDIO_HOLD_MS);
 	(void)CS->ask(&bt, BT_ASK_AUDIO, NULL, want);	// one byte the request builder reads
 	uint8_t path = (want & BT_AUDIO_MIC) != 0u ? BT_ROUTE_TX : (want & BT_AUDIO_SPK) != 0u ? BT_ROUTE_RX : BT_ROUTE_NONE;
 	if (CS->audio_by_module) {
