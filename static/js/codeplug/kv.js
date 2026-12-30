@@ -4,8 +4,8 @@
 // for settings the open-firmware layout has no field for. Entries are {key, value: Uint8Array}, in the area's order.
 // A writer keeps the keys it doesn't know byte for byte and never writes over an area of a version it doesn't know.
 
-import { EE } from "./image.js?v=df9d6181f5";
-import { crc32 } from "../flasher/bytes.js?v=df9d6181f5";
+import { EE } from "./image.js?v=e07e03ef0e";
+import { crc32 } from "../flasher/bytes.js?v=e07e03ef0e";
 
 export const KV_ADDR = EE + 0x0E000;
 export const KV_SIZE = 0x1000;
@@ -35,7 +35,7 @@ export const KEYS = [
 	{ name: "toneVolume", key: 0x000E, type: "uint", size: 1, min: 0, max: 10, def: 5 },
 	{ name: "squelch", key: 0x000F, type: "uint", size: 1, min: 0, max: 9, def: 5 },
 	{ name: "tot", key: 0x0010, type: "uint", size: 2, min: 0, max: 3600, def: 180 },
-	{ name: "batterySaver", key: 0x0011, type: "bool", size: 1, min: 0, max: 1, def: false },
+	{ name: "batterySaver", key: 0x0011, type: "enum", size: 1, min: 0, max: 3, def: 0 },
 	{ name: "gps", key: 0x0012, type: "bool", size: 1, min: 0, max: 1, def: true },
 	{ name: "timeZone", key: 0x0013, type: "int", size: 1, min: -48, max: 56, def: 0 },
 	{ name: "autoLock", key: 0x0014, type: "uint", size: 2, min: 0, max: 3600, def: 0 },

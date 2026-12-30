@@ -6,10 +6,10 @@
 // codeplug writes restore uses (X 1-3), which the radio limits to the codeplug areas, and HWOPT SET for a hardware
 // option an install learned (origversion.js).
 
-import { be32, concat, le32, sleep, u16be, u16le, u32le, toHex } from "./bytes.js?v=df9d6181f5";
-import { wire, note } from "../diag.js?v=df9d6181f5";
-import { serialApi, usbSerialNeeded, UsbSerialPort } from "./usbserial.js?v=df9d6181f5";
-import { usbSerialChip, CABLE_FILTERS } from "./adapter.js?v=df9d6181f5";
+import { be32, concat, le32, sleep, u16be, u16le, u32le, toHex } from "./bytes.js?v=e07e03ef0e";
+import { wire, note } from "../diag.js?v=e07e03ef0e";
+import { serialApi, usbSerialNeeded, UsbSerialPort } from "./usbserial.js?v=e07e03ef0e";
+import { usbSerialChip, CABLE_FILTERS } from "./adapter.js?v=e07e03ef0e";
 
 export { serialApi };
 

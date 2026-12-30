@@ -9,8 +9,8 @@
 // itself, so the reader asks for the pair's first. Bitmaps say which zones, channels, lists and contacts exist; only
 // the channels the zones name are read, since reading all 4000 would take minutes.
 
-import { bcd } from "./fields.js?v=df9d6181f5";
-import { LIMITS, POWER_NAMES } from "./records.js?v=df9d6181f5";
+import { bcd } from "./fields.js?v=e07e03ef0e";
+import { LIMITS, POWER_NAMES } from "./records.js?v=e07e03ef0e";
 
 export const BLOCK = 0x20000;
 const VALID = [0x55, 0x55, 0xAA, 0xAA], OBSOLETE = [0xAA, 0xAA, 0x55, 0x55];
