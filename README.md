@@ -60,6 +60,9 @@ the MCU's flash and only reads the stock EEPROM (for calibration); it never writ
 The AMSAT button on the Satellites page needs the local launcher (`Start RadioVibe Web.py` in RadioVibe Web's zip);
 on the hosted page, paste TLEs instead.
 
+The [Debug page](https://thedisturbed50.github.io/RadioVibe/debug/) reads a running radio over the Programming Cable:
+a report for a problem, the screen with on-screen keys, a receiver monitor (signal, noise, squelch) and a console.
+
 ## Building
 
 ```sh
@@ -87,7 +90,7 @@ RadioVibe is not affiliated with Ailunce, Retevis or the RadioFoundry project.
 Bug reports, test results and pull requests are welcome.
 
 - **Report a problem.** [Open an issue](https://github.com/TheDisturbed50/RadioVibe/issues/new/choose) with the
-  bringup number from Settings > About, and attach a report file from RadioVibe Web's Firmware page if you can.
+  bringup number from Settings > About, and attach a report from RadioVibe Web's Debug page if you can (**Read report**, then **Save all**).
 - **Share test results.** Transmit power measurements and on-air reports from other HA2 radios are especially useful.
 - **Contribute code.** Fork the repository, create a branch from `main`, run `make -C tests/host run`, then open a pull
   request that says what changed and how you tested the change. Read the

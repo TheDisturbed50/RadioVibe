@@ -25,7 +25,10 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
-Nothing yet.
+- **RadioVibe Web, Debug page** (web only, no new firmware): over the programming cable, a report as
+  `ha2_update.py --report-only` writes it, with a health summary; the radio's screen (live view, PNG) with on-screen
+  keys and no PTT; a receiver monitor with plots and CSV; a console for the state sections, log, crash record, BK4819
+  registers and memory. Location, callsign, Bluetooth devices and chip ID are hidden from its text by default.
 
 ## Bringup 80 (v26.12.80) — Dec 29 — Broadcast FM (test)
 

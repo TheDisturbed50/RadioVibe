@@ -180,3 +180,26 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 .rv-footer { text-align:center; margin-top:18px; color:var(--muted); }
 .rv-footer a { color:inherit; }
 .rv-footer img { display:inline-block; vertical-align:middle; }
+
+/* the Debug page: output boxes, the radio's screen, its keys and the receiver plots */
+:root { --field-line:#00d5ff; }
+[data-theme="desktop95"] { --field-line:#000080; } [data-theme="xp"] { --field-line:#0a52d8; }
+[data-theme="obsidian"] { --field-line:#b078ff; } [data-theme="terminal"] { --field-line:#30ff60; }
+[data-theme="pager"] { --field-line:#ffb000; }
+.out { margin:0; height:420px; overflow:auto; white-space:pre-wrap; word-break:break-word; padding:10px; background:var(--log);
+       color:var(--log-ink); font:13px/1.4 "IBM Plex Mono", ui-monospace, Consolas, monospace; border:2px solid;
+       border-color:var(--lo) var(--hi) var(--hi) var(--lo); }
+#log.console { height:320px; word-break:break-word; }
+.out:focus-visible, .console:focus-visible, .line:focus-visible { outline:2px dotted var(--ink); outline-offset:2px; }
+.check { display:flex; align-items:center; gap:8px; }
+.check input { flex:none; width:18px; height:18px; accent-color:var(--title); }
+.line { font:inherit; color:var(--field-ink); background:var(--field); border:2px solid; border-color:var(--lo) var(--hi) var(--hi) var(--lo);
+       min-height:36px; padding:4px 8px; flex:1 1 220px; min-width:0; }
+.health { margin:0; padding-left:20px; }
+#screen { width:320px; max-width:100%; aspect-ratio:5/4; image-rendering:pixelated; background:#000; border:2px solid;
+       border-color:var(--lo) var(--hi) var(--hi) var(--lo); }
+.keys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; max-width:320px; }
+.plot { margin:0; }
+.plot figcaption { margin-bottom:4px; }
+.plot canvas { display:block; width:100%; height:150px; background:var(--field); }
+[data-theme="terminal"] .out { font:17px/1.3 "VT323", ui-monospace, monospace; }
