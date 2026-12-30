@@ -51,6 +51,8 @@
 #include "hal_time.h"
 #include "rf/rfbus/rfbus.h"
 #include "rf/bk4819/bk4819.h"
+#include "rf/subaudio/subaudio.h"	// subaudio_dcs_decode (the tone monitor)
+#include "radio/tones.h"	// tones_dcs: the codes a received DCS word may be
 #include "radio/sql_rssi.h"
 #include "codeplug/codeplug_kv.h"
 #if CONFIG_BT_AUDIO
@@ -95,6 +97,7 @@ static bool chip_ok;		// the ID read 0x4819 at start: everything below writes on
 static uint32_t rx_hz;		// the last rx(); 0 = none yet
 static radio_bw_t rx_bw = RADIO_BW_12K5;
 static subtone_t rx_tone;
+static bool tone_scan_on;	// the tone monitor looks on a channel with no RX tone (hal_radio_t tone_scan)
 static bool audio_open;		// what audio() was last asked
 static bool beeping;		// a beep plays on PA1 (beep_tone): the amplifier stays on
 static bool amp_on;		// the amplifier's state as amp() left it
@@ -385,6 +388,8 @@ static void tune(void)
 		mcu_pin_write(PIN_RX_VHF, true);
 	}
 	bk4819_set_rx_tone(&bk, bk_tone(rx_tone.type), rx_tone.value);
+	if (rx_tone.type == TONE_NONE && tone_scan_on)
+		bk4819_tone_scan(&bk, true);
 }
 
 // --- The air band in AM (CONFIG_AM_RX, docs/spec/airband-and-broadcast.md 3) ---
@@ -1289,6 +1294,43 @@ static void p25cap_poll(int16_t rssi_dbm)
 }
 #endif
 
+#if CONFIG_SUBTONE
+// The tone monitor: the chip's CTCSS / DCS scan on a channel with no RX tone. The scan's registers and its words as
+// stock V1.00.07.007 reads them (0x08009F92 starts the scan, 0x08009FBC reads 0x69 / 0x6A, then 0x68): DCS as a
+// 23-bit word, matched against every code's word at every rotation (0x08014B14), CTCSS as Hz x 10. Stock shows a DCS
+// code as "D%03oN / D%03oI": the code read and its inverted twin
+static void tone_scan(bool on)
+{
+	tone_scan_on = on;
+	if (chip_ok && !transmitting && !am_on && rx_hz != 0u && rx_tone.type == TONE_NONE)
+		bk4819_tone_scan(&bk, on);
+}
+
+static bool tone_heard(subtone_t *t, uint16_t *dcs_inv)
+{
+	if (!tone_scan_on || !chip_ok || transmitting || am_on || rx_tone.type != TONE_NONE)
+		return false;
+	uint16_t ct = 0;
+	uint32_t word = 0;
+	switch (bk4819_tone_scan_read(&bk, &ct, &word)) {
+	case BK4819_TONE_CTCSS:
+		*t = (subtone_t){ TONE_CTCSS, ct };
+		*dcs_inv = UINT16_MAX;
+		return ct >= 600u && ct <= 2600u;
+	case BK4819_TONE_DCS: {
+		uint16_t code = 0, inv = 0;
+		if (!subaudio_dcs_decode(word, tones_dcs, TONES_DCS_COUNT, &code))
+			return false;
+		*t = (subtone_t){ TONE_DCS, code };
+		*dcs_inv = subaudio_dcs_decode(~word & 0x7FFFFFu, tones_dcs, TONES_DCS_COUNT, &inv) ? inv : UINT16_MAX;
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+#endif
+
 const hal_radio_t ha2_radio = {
 	.init = init,
 	.set_mode = set_mode,
@@ -1301,6 +1343,10 @@ const hal_radio_t ha2_radio = {
 	.tx_drive_now = tx_drive_now,
 	.status = status,
 	.rx_sleep = rx_sleep,
+#if CONFIG_SUBTONE
+	.tone_scan = tone_scan,
+	.tone_heard = tone_heard,
+#endif
 #if CONFIG_AM_RX
 	.rx_am = rx_am,
 #endif

@@ -7330,6 +7330,11 @@ static const set_item_t s_talk[] = {
 	LIST(TRN(SET_LABEL_SFR_CW_ID, "SFR CW ID"), "single frequency repeater morse callsign identify",
 		UI_SET_SFR_CWID, v_sfrcwid, n_sfrcwid),
 #endif
+#if CONFIG_SUBTONE
+	// Last, so the rows above keep their places: the CTCSS tone or DCS code heard, at the bottom of every screen
+	TOGGLE(TRN(SET_LABEL_TONE_MONITOR, "Tone monitor"), "CTCSS DCS sub-audio tone scan heard code",
+		UI_SET_TONE_MONITOR),
+#endif
 };
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
 static const set_item_t s_privacy[] = {
@@ -7634,6 +7639,8 @@ static bool set_hidden(const set_item_t *s)
 #endif
 	if (s->type != ST_ACTION && s->id == UI_SET_BCAST_STEP)
 		return !(feats() & UI_FEAT_BCAST);
+	if (s->type != ST_ACTION && s->id == UI_SET_TONE_MONITOR)
+		return !(feats() & UI_FEAT_TONE_MONITOR);
 #if CONFIG_RX_EXT
 	if (s->type != ST_ACTION && s->id == UI_SET_RX_EXT)
 		return board.rx_ext_count == 0;	// a board with no measured range past its bands

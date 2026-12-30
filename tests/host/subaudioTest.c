@@ -61,9 +61,41 @@ static void test_dcs_word(void)
 	CHECK(subaudio_dcs_word(0754) == 0x20F9EC);
 }
 
+// The tone monitor's reading of a received word: the code at any rotation the receiver started at, the inverted twin
+// from the complement, nothing from a word that is no code's
+static void test_dcs_decode(void)
+{
+	static const uint16_t std[] = {
+		0023, 0025, 0026, 0031, 0032, 0036, 0043, 0047, 0051, 0053, 0054, 0065, 0071, 0072, 0073, 0074,
+		0114, 0115, 0116, 0122, 0125, 0131, 0132, 0134, 0143, 0145, 0152, 0155, 0156, 0162, 0165, 0172,
+		0174, 0205, 0212, 0223, 0225, 0226, 0243, 0244, 0245, 0246, 0251, 0252, 0255, 0261, 0263, 0265,
+		0266, 0271, 0274, 0306, 0311, 0315, 0325, 0331, 0332, 0343, 0346, 0351, 0356, 0364, 0365, 0371,
+		0411, 0412, 0413, 0423, 0431, 0432, 0445, 0446, 0452, 0454, 0455, 0462, 0464, 0465, 0466, 0503,
+		0506, 0516, 0523, 0526, 0532, 0546, 0565, 0606, 0612, 0624, 0627, 0631, 0632, 0654, 0662, 0664,
+		0703, 0712, 0723, 0731, 0732, 0734, 0743, 0754,
+	};
+#define N_STD ((unsigned)(sizeof std / sizeof std[0]))
+	int wrong = 0;
+	for (unsigned i = 0; i < N_STD; i++) {
+		uint32_t w = subaudio_dcs_word(std[i]);
+		for (int k = 0; k < 23; k++) {
+			uint16_t code = 0xFFFF;
+			if (!subaudio_dcs_decode(rot23(w, k), std, N_STD, &code) || code != std[i])
+				wrong++;
+		}
+	}
+	CHECK(wrong == 0);
+	uint16_t code = 0;
+	CHECK(subaudio_dcs_decode(subaudio_dcs_word(023) ^ 0x7FFFFFu, std, N_STD, &code) && code == 047);	// D023 inverted = D047
+	CHECK(subaudio_dcs_decode(rot23(subaudio_dcs_word(0114) ^ 0x7FFFFFu, 9), std, N_STD, &code) && code == 0712);
+	CHECK(!subaudio_dcs_decode(0x000000u, std, N_STD, &code));
+	CHECK(!subaudio_dcs_decode(0x123456u, std, N_STD, &code));
+}
+
 int main(void)
 {
 	test_dcs_word();
+	test_dcs_decode();
 	if (failures) {
 		printf("# FAILED %d\n", failures);
 		return 1;

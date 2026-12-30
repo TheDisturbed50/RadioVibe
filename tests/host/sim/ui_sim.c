@@ -53,6 +53,8 @@
 //   dlmode:fm|dmr|p25   the debug link sets the mode: the channel's for now, the VFO's own in the VFO
 //   dlvfo:<hz>          the debug link tunes the VFO to hz (it opens, as Find's Tune VFO)
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
+//   toneheard:<c1000|d065[/134]>[,a|,b]  the tone monitor heard a CTCSS tone (Hz x 10) or a DCS code (octal, the
+//                       inverted twin after a slash), on dual watch's channel A or B
 //   bcastplay[:<name>]  the broadcast receiver plays 100.1 MHz, the RDS name given; bcastrt:<text> ('_' a space) and
 //                       bcastpty:<n> (RBDS's list) add RadioText and the programme type
 //   hotspot:on|off      the host link enters / leaves hotspot mode
@@ -4495,6 +4497,25 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "softvol") == 0) {	// this radio has no volume knob: the board sets the speaker volume
 		soft_volume = true;
 		advance(200);
+		return true;
+	}
+	if (strcmp(t, "toneheard") == 0 && arg != NULL) {
+		// The tone monitor heard: c<Hz x 10> (CTCSS) or d<octal>[/<octal inverted>] (DCS), a ",a" / ",b" after it for
+		// dual watch's channel A or B
+		char *side = strchr(arg, ',');
+		view.tone_side = side == NULL ? 0xFFu : side[1] == 'b' ? 1u : 0u;
+		view.tone_heard_inv = UINT16_MAX;
+		if (arg[0] == 'c') {
+			view.tone_heard = (subtone_t){ TONE_CTCSS, (uint16_t)atoi(arg + 1) };
+		} else {
+			char *slash = strchr(arg, '/');
+			view.tone_heard = (subtone_t){ TONE_DCS, (uint16_t)strtol(arg + 1, NULL, 8) };
+			if (slash != NULL)
+				view.tone_heard_inv = (uint16_t)strtol(slash + 1, NULL, 8);
+		}
+		view.state = RS_RX;
+		changed();
+		step();
 		return true;
 	}
 	if (strcmp(t, "bcastrt") == 0 && arg != NULL) {	// RDS RadioText, '_' for a space

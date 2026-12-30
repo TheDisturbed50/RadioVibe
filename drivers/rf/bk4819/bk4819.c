@@ -519,3 +519,24 @@ void bk4819_lo_resume(bk4819_t *dev)
 	bk4819_write(dev, BK4819_REG_ENABLES, dev->idle);
 	bk4819_write(dev, BK4819_REG_ENABLES, BK4819_STATE_TX);
 }
+
+void bk4819_tone_scan(bk4819_t *dev, bool on)
+{
+	bk4819_write(dev, BK4819_REG_SUBAUDIO, on ? 0x0300u : 0x0000u);
+}
+
+bk4819_tone_t bk4819_tone_scan_read(bk4819_t *dev, uint16_t *ctcss_x10, uint32_t *dcs_word)
+{
+	uint16_t hi = bk4819_read(dev, 0x69);
+	if ((hi & 0x8000u) == 0u) {
+		uint16_t lo = bk4819_read(dev, 0x6A);
+		*dcs_word = ((uint32_t)(hi & 0xFFFu) << 12) | (lo & 0xFFFu);
+		return BK4819_TONE_DCS;
+	}
+	uint16_t ct = bk4819_read(dev, 0x68);
+	if ((ct & 0x8000u) == 0u) {
+		*ctcss_x10 = (uint16_t)(((uint32_t)(ct & 0x1FFFu) * 4843u) / 10000u);
+		return BK4819_TONE_CTCSS;
+	}
+	return BK4819_TONE_NONE;
+}

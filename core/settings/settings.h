@@ -281,7 +281,7 @@ typedef struct {
 	uint8_t bt_host;	// Bluetooth's Computer link switch, where the board keeps it (board_t bt_host_keep): 1 on
 	// The status strip's clock (appended: an older record reads 0): SETTINGS_CLOCK_*
 	uint8_t clock_mode;
-	uint8_t reserved13[1];
+	uint8_t tone_mon_off;		// the tone monitor off (radio_settings_t.tone_monitor; 0, the default, on)
 } settings_t;
 // settings_t.clock_mode: the local time in the status strip once GPS gives the time, in 12 or 24 hours, or none
 #define SETTINGS_CLOCK_12H	0u

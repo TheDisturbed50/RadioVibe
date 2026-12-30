@@ -3875,6 +3875,8 @@ void ui_draw_bottom(const ui_state_t *s, const char *hint)
 {
 	if (s->toast != NULL)
 		ui_draw_hint(s->toast, true);
+	else if (s->tone[0] != '\0')
+		ui_draw_hint(s->tone, true);	// the tone monitor, on every screen while the squelch is open
 	else if (s->hints && hint != NULL)
 		ui_draw_hint(hint, false);
 }

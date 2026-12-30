@@ -214,6 +214,7 @@ void radio_settings_default(radio_settings_t *s)
 	s->vox_level = 5;
 	s->vox_tail_ms = 1500;
 	s->rx_save = 0;		// off until the board's receiver sleep is verified on the bench
+	s->tone_monitor = true;
 	s->rx_save_idle_s = 10;
 	s->battery_off_s = 0;
 	// A radio on vehicle power leaves its screen on (the menu's "Never"): it is read at a glance while driving, and
@@ -707,6 +708,60 @@ static bool tone_needed(const radio_sm_t *sm)
 	}
 	return sm->view.ch.rx_tone.type != TONE_NONE && sm->view.ch.mode == RADIO_MODE_FM;
 }
+
+#if CONFIG_SUBTONE
+// The tone monitor (radio_settings_t.tone_monitor; radio-features.md 3.11): on an FM channel with no RX tone the
+// board's scan looks for any CTCSS tone or DCS code. While the squelch is open, a reading goes to the view once the
+// next agrees (a CTCSS tone within 1 Hz), and stays until the squelch closes
+#define RADIO_TONE_MON_POLL_MS	100u
+static bool dual_running(const radio_sm_t *sm);
+#define RADIO_TONE_MON_CTCSS_X10 10u
+static void tone_monitor(radio_sm_t *sm, uint32_t now_ms)
+{
+	if (board.radio->tone_scan == NULL || board.radio->tone_heard == NULL)
+		return;
+	bool want = sm->set.tone_monitor && sm->view.ch.mode == RADIO_MODE_FM && !sm->view.am && !sm->view.bcast &&
+		    sm->view.ch.rx_tone.type == TONE_NONE && !sm->hotspot;
+	if (want != sm->tone_scan_sent) {
+		sm->tone_scan_sent = want;
+		board.radio->tone_scan(want);
+	}
+	if (!want || sm->view.state != RS_RX) {
+		sm->tone_cand = (subtone_t){ TONE_NONE, 0 };
+		if (sm->view.tone_heard.type != TONE_NONE) {
+			sm->view.tone_heard = (subtone_t){ TONE_NONE, 0 };
+			changed(sm);
+		}
+		return;
+	}
+	if (now_ms - sm->tone_polled < RADIO_TONE_MON_POLL_MS)
+		return;
+	sm->tone_polled = now_ms;
+	subtone_t t;
+	uint16_t inv = UINT16_MAX;
+	if (!board.radio->tone_heard(&t, &inv))
+		t = (subtone_t){ TONE_NONE, 0 };
+	int diff = (int)t.value - (int)sm->tone_cand.value;
+	bool again = t.type == sm->tone_cand.type &&
+		(t.type == TONE_CTCSS ? diff <= (int)RADIO_TONE_MON_CTCSS_X10 && diff >= -(int)RADIO_TONE_MON_CTCSS_X10 :
+		 diff == 0);
+	sm->tone_cand = t;
+	if (!again || t.type == TONE_NONE)
+		return;
+	uint8_t side = 0xFF;
+#if CONFIG_SCAN
+	if (dual_running(sm))
+		side = sm->dual_at;
+#endif
+	if (t.type != sm->view.tone_heard.type || t.value != sm->view.tone_heard.value || inv != sm->view.tone_heard_inv ||
+	    side != sm->view.tone_side) {
+		sm->view.tone_heard = t;
+		sm->view.tone_heard_inv = inv;
+		sm->view.tone_side = side;
+		changed(sm);
+	}
+}
+#endif
 
 static void follow_tone(radio_sm_t *sm, bool raw)
 {
@@ -8719,6 +8774,7 @@ static void settings_to_radio(const settings_t *st, radio_settings_t *s)
 	s->vox_level = st->rs_vox_level;
 	s->vox_tail_ms = st->rs_vox_tail_ms;
 	s->rx_save = st->rs_rx_save;
+	s->tone_monitor = st->tone_mon_off == 0u;
 	s->rx_save_idle_s = st->rs_rx_save_idle_s;
 	s->battery_off_s = st->rs_battery_off_s;
 	s->backlight_dim_s = st->rs_backlight_dim_s;
@@ -8747,6 +8803,7 @@ static void radio_to_settings(const radio_settings_t *s, uint32_t now_ms)
 	st->rs_vox_level = s->vox_level;
 	st->rs_vox_tail_ms = s->vox_tail_ms;
 	st->rs_rx_save = s->rx_save;
+	st->tone_mon_off = s->tone_monitor ? 0u : 1u;
 	st->rs_rx_save_idle_s = s->rx_save_idle_s;
 	st->rs_battery_off_s = s->battery_off_s;
 	st->rs_backlight_dim_s = s->backlight_dim_s;
@@ -10911,6 +10968,9 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 		sm->rssi_published = sm->view.rssi_dbm;
 		changed(sm);
 	}
+#if CONFIG_SUBTONE
+	tone_monitor(sm, now_ms);
+#endif
 #if CONFIG_APRS_AFSK
 	if (sm->aprs_phase != APRS_RF_OFF) {
 		aprs_rf_service(sm, &st, now_ms);	// on the APRS frequency: no squelch, scan or time-out here

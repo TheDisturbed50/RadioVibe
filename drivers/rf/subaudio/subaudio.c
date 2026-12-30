@@ -18,6 +18,23 @@ uint32_t subaudio_dcs_word(uint16_t code)
 	return (rem << 12) | data;
 }
 
+bool subaudio_dcs_decode(uint32_t word, const uint16_t *codes, unsigned n, uint16_t *code)
+{
+	word &= 0x7FFFFFu;
+	for (int r = 0; r < 23; r++) {
+		if ((word & 0xE00u) == DCS_MARKER && subaudio_dcs_word((uint16_t)(word & 0x1FFu)) == word) {
+			for (unsigned i = 0; i < n; i++) {
+				if (codes[i] == (word & 0x1FFu)) {
+					*code = codes[i];
+					return true;
+				}
+			}
+		}
+		word = (word >> 1) | ((word & 1u) << 22);	// rotate right within 23 bits
+	}
+	return false;
+}
+
 // The datasheet's Hz x 2^27 / 6.5 MHz and Hz x 2^21 / 203125 as the working firmwares compute them: x 2.064888 for the
 // tone in Hz x 10 and x 10.32444, so their words come out the same (the exact ratios round a few inputs the other way)
 #define CTCSS_NUM	258111u		// 2.064888 = 258111 / 125000

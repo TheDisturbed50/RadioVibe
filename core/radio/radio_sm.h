@@ -377,6 +377,11 @@ typedef struct {
 #if CONFIG_APRS_RX
 	int8_t speaker_mute_out;	// last speaker_mute sent to the board, -1 = not yet
 #endif
+#if CONFIG_SUBTONE
+	bool tone_scan_sent;		// the tone monitor's scan as last asked of the board
+	subtone_t tone_cand;		// its last reading (two alike go to the view)
+	uint32_t tone_polled;
+#endif
 #if CONFIG_BCAST_FM
 	bool bcast_on;			// the broadcast receiver is powered (radio_bcast.h)
 #if CONFIG_BCAST_RDS

@@ -293,6 +293,7 @@ uint32_t ui_svc_feat_radio(void)
 	       (radio_bcast_capable() ? UI_FEAT_BCAST : 0) | (CONFIG_POSITION && board_has_gps() ? UI_FEAT_GPS : 0) |
 	       (ref_trim_available() ? UI_FEAT_REF_TRIM : 0) |
 	       (speaker_out_available() != 0 ? UI_FEAT_SPEAKER_SELECT : 0) |
+	       (CONFIG_SUBTONE && board.radio->tone_heard != NULL ? UI_FEAT_TONE_MONITOR : 0) |
 #if CONFIG_P25
 	       (radio_p25_fits() ? UI_FEAT_P25 : 0) |
 #endif
@@ -587,6 +588,9 @@ void ui_svc_apply(uint8_t id, int32_t value)
 		break;
 	case UI_SET_BATTERY_SAVER:
 		rs.rx_save = (uint8_t)(value < 0 ? 0 : value > 3 ? 3 : value);	// 0 off, Low, Medium, High
+		break;
+	case UI_SET_TONE_MONITOR:
+		rs.tone_monitor = value != 0;
 		break;
 	case UI_SET_REPLY_S:		// 0..30 s. The value shown for "the codeplug's" (at start-up) keeps it so
 		if (value != ui_svc_reply_shown(&rs)) {

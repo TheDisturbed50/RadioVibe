@@ -249,5 +249,13 @@ bool bk4819_tone_found(uint16_t r0c, bk4819_tone_t type);
 // The same for the channel's tone as sent on air: DCS polarity swapped when dev->rx_inverted
 bool bk4819_heard(const bk4819_t *dev, uint16_t r0c, bk4819_tone_t type);
 bool bk4819_rx_tone_ok(bk4819_t *dev, bk4819_tone_t type);
+// The chip's CTCSS / DCS scan, for a tone monitor on a channel with no RX tone: on, 0x51 = 0x0300 (the scan); off,
+// 0x51 = 0 (no sub-audio, as bk4819_set_rx_tone with none). As the stock firmware of a BK4819 radio runs it
+// (docs/spec/radio-features.md, tone monitor)
+void bk4819_tone_scan(bk4819_t *dev, bool on);
+// What the scan heard: BK4819_TONE_DCS with the received 23-bit word in *dcs_word (0x69 bit 15 clear: 0x69 bits 11:0
+// then 0x6A bits 11:0), BK4819_TONE_CTCSS with the tone in Hz x 10 in *ctcss_x10 (0x68 bit 15 clear: bits 12:0 x
+// 0.4843), BK4819_TONE_NONE for neither
+bk4819_tone_t bk4819_tone_scan_read(bk4819_t *dev, uint16_t *ctcss_x10, uint32_t *dcs_word);
 
 #endif

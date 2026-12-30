@@ -131,6 +131,7 @@ typedef struct {
 	bool accessory;		// a speaker microphone or headset is plugged in: the status strip's microphone mark
 	char clock[6];		// the status strip's clock, "8:45" or "20:45" (empty: none)
 	char clock_ap[3];	// "AM" or "PM" after a 12-hour clock where the strip has room, else empty
+	char tone[24];		// the tone monitor's text for the hint row ("A: DCS 065N"), "" none (ui_tone_text)
 	bool hints;		// the hint row is shown (Settings > Display)
 	bool large_text;	// Home shows only the channel and the talk target (Settings > Display)
 	bool privacy;		// the next DMR transmission is encrypted

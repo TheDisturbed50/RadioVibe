@@ -242,6 +242,12 @@ static const flow_t flows[] = {
 	// P25 on Home: what PTT calls on the talk line, the NAC in the chips, the caller while a call comes in
 	{ "P25 home: talk group and NAC", "dlmode:p25", "", "screen=home shows=TG_1 shows=NAC_293", 0, false },
 	{ "P25 home: the caller", "dlmode:p25", "p25rx:3101234,7", "screen=home shows=ID_3101234 shows=TG_7", 0, false },
+#if CONFIG_SUBTONE
+	// The tone monitor in the hint row, on Home and in a menu; dual watch's channel ahead of it
+	{ "Tone monitor: DCS on Home", "toneheard:d065/134", "", "shows=DCS_065N/134I", 0, false },
+	{ "Tone monitor: CTCSS in a menu", "toneheard:c1003", "ok", "shows=CTCSS_100.0", 1, false },
+	{ "Tone monitor: dual watch's channel", "toneheard:d023/047,b", "", "shows=B:_DCS_023N/047I", 0, false },
+#endif
 #if CONFIG_BCAST_RDS
 	// Broadcast FM with RDS: the station's name, programme type and RadioText where the activity was
 	{ "Broadcast home: RDS", "bcastplay:KSKA bcastpty:22 bcastrt:Morning_Edition", "",

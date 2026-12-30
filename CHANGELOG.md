@@ -24,6 +24,11 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Tone monitor** (untested on the air, Settings > Talk & listen, on by default): on an FM channel or the VFO with no
+  RX tone, the CTCSS tone or DCS code a received signal carries shows in the bottom row of every screen while the
+  squelch is open, "CTCSS 100.0" or "DCS 065N/134I" (both DCS polarities: they can't be told apart), with "A:" or "B:"
+  ahead in dual watch. The HA2's BK4819 tone scan, as the stock firmware runs it.
+
 ## Bringup 92 (v26.12.92) — Dec 30 — Broadcast FM always mono
 
 - **Broadcast FM always mono** (the HA2, `rda5807m_cfg_t` mono): one speaker, and a headset over the hands-free link.

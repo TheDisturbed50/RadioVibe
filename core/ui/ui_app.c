@@ -3008,6 +3008,53 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		}
 	}
 #endif
+#if CONFIG_SUBTONE
+	// The tone monitor's text for the hint row: "CTCSS 100.0" (the nearest standard tone within 1 Hz, else as
+	// measured) or "DCS 065N/134I" (the code as received and its inverted twin: a receiver can't tell them apart),
+	// "A: " / "B: " ahead in dual watch
+	char tone[sizeof ui_st.tone] = "";
+	if (view->tone_heard.type != TONE_NONE) {
+		sbuf_t b;
+		sb_init(&b, tone, sizeof tone);
+		if (view->tone_side <= 1u) {
+			sb_chr(&b, view->tone_side == 0u ? 'A' : 'B');
+			sb_str(&b, ": ");
+		}
+		if (view->tone_heard.type == TONE_CTCSS) {
+			uint16_t hz = view->tone_heard.value;
+			for (unsigned i = 0; i < TONES_CTCSS_COUNT; i++) {
+				int d = (int)tones_ctcss[i] - (int)view->tone_heard.value;
+				if (d <= 10 && d >= -10) {
+					hz = tones_ctcss[i];
+					break;
+				}
+			}
+			sb_str(&b, "CTCSS ");
+			sb_u32(&b, hz / 10u, 1);
+			sb_chr(&b, '.');
+			sb_u32(&b, hz % 10u, 1);
+		} else {
+			char oct[4] = { (char)('0' + ((view->tone_heard.value >> 6) & 7u)),
+					(char)('0' + ((view->tone_heard.value >> 3) & 7u)),
+					(char)('0' + (view->tone_heard.value & 7u)), '\0' };
+			sb_str(&b, "DCS ");
+			sb_str(&b, oct);
+			sb_chr(&b, 'N');
+			if (view->tone_heard_inv != UINT16_MAX) {
+				char inv[4] = { (char)('0' + ((view->tone_heard_inv >> 6) & 7u)),
+						(char)('0' + ((view->tone_heard_inv >> 3) & 7u)),
+						(char)('0' + (view->tone_heard_inv & 7u)), '\0' };
+				sb_chr(&b, '/');
+				sb_str(&b, inv);
+				sb_chr(&b, 'I');
+			}
+		}
+	}
+	if (strcmp(tone, ui_st.tone) != 0) {
+		memcpy(ui_st.tone, tone, sizeof tone);
+		dirty = true;
+	}
+#endif
 #if CONFIG_BCAST_RDS
 	// A RadioText longer than its lines moves on every 3 s (draw_rds): Home drawn again once a second
 	static uint32_t rt_drawn;

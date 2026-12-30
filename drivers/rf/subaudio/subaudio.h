@@ -10,6 +10,11 @@
 // The 23-bit DCS word for a 9-bit code: Golay(23,12) parity bits 22:12, the marker 100 in 11:9, the code in 8:0
 // (code 023 -> 0x763813, the example in both the AT1846S and the FD6818 datasheets)
 uint32_t subaudio_dcs_word(uint16_t code);
+// The code of codes[] (the standard list) a received 23-bit DCS word carries: the word is a code's
+// subaudio_dcs_word() at some rotation (a receiver starts anywhere in the repeating word), so every rotation is tried.
+// Only listed codes count: a rotation of one code's word can be another, unlisted code's. False: none. The other
+// polarity is the complement's code: a code sent inverted reads as another code sent normally
+bool subaudio_dcs_decode(uint32_t word, const uint16_t *codes, unsigned n, uint16_t *code);
 
 // The BK4819 / FD6818 family's words, shared by their drivers. CTCSS (0x07) for a tone in Hz x 10: Hz x 20.64888.
 // Tone generator (0x71, 0x72) for Hz: Hz x 10.32444. Rounded to nearest, or truncated where a working firmware's words

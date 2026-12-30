@@ -511,6 +511,20 @@ restart clears the link. The link counts for `input.bt_links` and keeps the boar
 transmission. The board answers the hand mic's hello through the tunnel. The host link over the tunnel is
 [bluetooth.md](bluetooth.md) 6.
 
+### 3.11 Tone monitor (CONFIG_SUBTONE)
+
+`radio_settings_t.tone_monitor` (Settings › Talk & listen › Tone monitor, on by default): on an FM channel or the VFO
+with no RX tone, not in AM or broadcast, not in hotspot mode, the core asks the board to look for any sub-audio
+(`hal_radio_t` tone_scan) and, while the squelch is open (state RX), polls what it hears every 100 ms (tone_heard).
+
+| Item | Behavior |
+|---|---|
+| Reading | TONE_CTCSS with the tone measured (Hz x 10), or TONE_DCS with the code as received and its inverted twin (`dcs_inv`): a code sent inverted is the complement of its word, which is a rotation of another code's word, so the two can't be told apart. Only standard codes count (`subaudio_dcs_decode` with `tones_dcs`): a rotation of one code's word can be an unlisted code's |
+| Shown | once two readings in a row agree (a CTCSS tone within 1 Hz) into `view.tone_heard`, `tone_heard_inv` and `tone_side` (dual watch's channel, 0xFF without); cleared when the squelch closes or the monitor isn't looking |
+| Screen | the hint row of every screen, a toast first: "CTCSS 100.0" (the nearest standard tone within 1 Hz, else as measured), "DCS 065N/134I", "A: " or "B: " ahead in dual watch |
+| An RX tone set | its own decoder keeps the sub-audio register: no scan, nothing shown |
+| BK4819 | `bk4819_tone_scan`: 0x51 = 0x0300 starts the scan (0 stops it); `bk4819_tone_scan_read`: 0x69 bit 15 clear is DCS, the word 0x69 bits 11:0 then 0x6A bits 11:0; else 0x68 bit 15 clear is CTCSS, bits 12:0 x 0.4843 in Hz x 10. As a BK4819 radio's stock firmware runs its tone scan |
+
 ## 4. Beeps (CONFIG_BEEP)
 
 | Beep | Sound | When |

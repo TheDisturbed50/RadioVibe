@@ -131,6 +131,12 @@ typedef struct {
 	// Optional: receiver power saving. true = receiver off (no status until woken), false = receive again with the
 	// last rx() settings
 	void (*rx_sleep)(bool sleep);
+	// Optional: the tone monitor (radio_settings_t.tone_monitor). tone_scan(on) lets the receiver look for any CTCSS
+	// tone or DCS code on a channel with no RX tone (an RX tone set keeps its own decoder). tone_heard(): what it
+	// hears now, TONE_CTCSS with the tone measured (Hz x 10) or TONE_DCS with the code as received and in *dcs_inv
+	// the code the same signal reads as inverted (UINT16_MAX when none). False: nothing heard, or not looking
+	void (*tone_scan)(bool on);
+	bool (*tone_heard)(subtone_t *t, uint16_t *dcs_inv);
 	// rx_sleep also works on a DMR channel (a trunked system's power save, dmr-trunking.md 7.13): the modem keeps
 	// running, the receiver is off; waking tunes back and the core restarts the modem's receive
 	bool rx_sleep_dmr;

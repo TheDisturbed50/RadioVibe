@@ -58,6 +58,7 @@ extern radio_view_t ui_svc_view;
 #define UI_FEAT_P25		(1u << 22)	// P25 on this board (CONFIG_P25, radio_p25_fits): the VFO's mode tile offers it
 #define UI_FEAT_NXDN		(1u << 23)	// NXDN on this board (CONFIG_NXDN, radio_nxdn_fits): the same
 #define UI_FEAT_SPEAKER_SELECT	(1u << 24)	// a speaker besides the radio's own (speaker_out_available): its Sound row
+#define UI_FEAT_TONE_MONITOR	(1u << 26)	// the receiver's tone scan (hal_radio_t tone_heard): the Tone monitor setting
 #define UI_FEAT_YSF		(1u << 25)	// YSF on this board (CONFIG_YSF, radio_ysf_fits): the same
 uint32_t ui_svc_features(void);
 // The parts of it each package reports (ui_svc_features ORs them): dmr-voice / radio core, dmr-data, storage-cps,
@@ -528,6 +529,7 @@ typedef enum {
 	UI_SET_POS_FIXED_ALT,
 	UI_SET_CLOCK,		// the clock's format: SETTINGS_CLOCK_12H / _24H (Settings > Location, beside Time zone; settings_t.clock_mode)
 	UI_SET_CLOCK_SHOW,	// the clock in the status strip 0 / 1 (Settings > Display; settings_t.clock_mode SETTINGS_CLOCK_HIDE)
+	UI_SET_TONE_MONITOR,	// the tone monitor 0 / 1 (Settings > Talk & listen; radio_settings_t.tone_monitor)
 	UI_SET_COUNT
 } ui_setting_t;
 _Static_assert(UI_SET_COUNT <= 255, "a setting's id is a byte (ui_set_row_t.id, the codeplug key registry)");

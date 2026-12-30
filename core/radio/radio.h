@@ -102,6 +102,7 @@ typedef struct {
 	bool scan_beep;		// a short beep when the scan stops on a signal
 	uint16_t dual_delay_ms;	// dual watch on one receiver: after a signal ends, stay on its channel this long (the
 				// reply), looking at the other one in between
+	bool tone_monitor;	// show the CTCSS tone or DCS code heard on an FM channel with no RX tone (CONFIG_SUBTONE)
 	// Beeps (CONFIG_BEEP)
 	uint8_t beep_level;	// 0 = silent .. 100: the loudest a beep gets (it follows the volume up to this)
 	bool key_beep;		// radio_req_beep(BEEP_KEY) sounds
@@ -570,6 +571,12 @@ typedef struct {
 	// bcast_fault: the receiver didn't answer or refused the frequency
 	bool bcast;
 	bool bcast_fault;
+	// The tone monitor (radio_settings_t.tone_monitor): what the squelch-open signal carries, TONE_NONE when nothing
+	// (or not looking). CTCSS as measured (Hz x 10); DCS the code as received, tone_heard_inv its inverted twin
+	// (UINT16_MAX none). tone_side: dual watch's channel the receiver heard it on (0 A, 1 B), 0xFF without dual watch
+	subtone_t tone_heard;
+	uint16_t tone_heard_inv;
+	uint8_t tone_side;
 	uint32_t bcast_khz;		// what the receiver reports it is tuned to, for the debug link (0 = not playing)
 	// RDS (CONFIG_BCAST_RDS, radio_rds.h), "" / RDS_PTY_NONE until heard
 	char bcast_ps[9];		// the station's name
