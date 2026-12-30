@@ -137,13 +137,18 @@ The link lines name no address: a link takes the address of the last connect of 
 **A phone's KISS link.** A phone's link is reported (`+IM_BLE_PHONE_CONN`, `+IM_BT_PHONE_CONN`; `+IM_BLE_PHONE_DISCN`,
 `+IM_BT_SPP_DISCN` when it ends), and its data comes through the module as it is: KISS frames between the module's
 lines, both ways, with no header. This is what the stock firmware (V1.00.07.007) does: it gives every received byte
-to its line parser and to its KISS decoder, and sends its KISS frames to the module raw. Its phone app also sends the
-lines `AT+KISS_DATA=ON` / `OFF` (`AT+SPP_DATA=` over a classic link), which the module passes on.
+to its line parser and to its KISS decoder, and sends its KISS frames to the module raw. The module passes the
+radio's bytes on to the phone only in its pass-through, which the stock firmware turns on from its menu with
+`AT+KISS_DATA=ON` (KISS BLE mode) or `AT+SPP_DATA=ON` (KISS TNC mode, a classic serial link), and off with `=OFF` at
+its start; the module echoes the line. A phone's frames reach the radio either way (bringup 67 sent frames but
+received none).
 
 | Received | Here |
 |---|---|
 | A FEND (0xC0) where a line would start | A frame: its bytes go to the data link (the host link's KISS TNC) up to the FEND that closes it, none to the lines. A frame with no byte for 1 s is dropped |
-| A phone's link, or its app's `AT+KISS_DATA=ON` | The data link is up, and one FEND goes to the host link so the radio's received packets go to the phone before it sends a frame |
+| A phone's link (a frame with no link line before it counts as a Low Energy link) | The data link is up, and one FEND goes to the host link so the radio's received packets go to the phone before it sends a frame |
+| The phone allowed the Computer link | `AT+KISS_DATA=ON` (Low Energy) or `AT+SPP_DATA=ON` (classic) to the module, once a link |
+| Its echo, `AT+KISS_DATA=ON` / `AT+SPP_DATA=ON` | The pass-through is on (`=OFF`: off) |
 | A phone's link ends | The data link is down |
 
 The dialect names no address for a phone, so its data link goes by the address `02:00:00:49:4D:50`: that is the

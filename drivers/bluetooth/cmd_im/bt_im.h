@@ -18,11 +18,13 @@
 //   +IM_BLE_PHONE_CONN / _DISCN, +IM_BT_PHONE_CONN, +IM_BT_SPP_DISCN   a phone's link (Low Energy or serial)
 //   +IM_SCO_CONN / +IM_SCO_DISCN    the module's hands-free audio link
 //   +OK                             a command taken
-//   AT+KISS_DATA=ON / OFF, AT+SPP_DATA=ON / OFF   a phone app's own lines, passed on by the module: its KISS TNC
-//                                   (Low Energy or serial) opens and closes
+//   AT+KISS_DATA=ON / OFF, AT+SPP_DATA=ON / OFF   the module's echo of these commands: its KISS pass-through to a
+//                                   phone over Low Energy (KISS_DATA) or a classic serial link (SPP_DATA) is on / off
 // A phone's data comes through the module as it is: a KISS frame (FEND 0xC0 ... FEND) between the module's lines. The
 // stock firmware feeds every byte to its line parser and to its KISS decoder alike, and sends its KISS frames to the
-// module raw. Here a FEND where a line would start opens a frame: its bytes go to the data link (the host link's KISS
+// module raw, once it has put the module in its pass-through (AT+KISS_DATA=ON from its KISS BLE mode, AT+SPP_DATA=ON
+// from its KISS TNC mode; both OFF at its start). A phone's frames reach the radio either way; the radio's reach the
+// phone only in that mode. Here a FEND where a line would start opens a frame: its bytes go to the data link (the host link's KISS
 // TNC) up to its closing FEND, none to the lines.
 // The lines name no address when a link comes up: the address is the one the last connect asked for, else none
 // (a device the module linked again by itself), and a later AT+CONN_STATE? or search fills in what it can.
@@ -44,7 +46,8 @@ enum { BT_IM_R_READY = BT_R_CMDSET, BT_IM_R_LOCAL, BT_IM_R_STATE };
 
 #define BT_IM_IN_KISS		1u	// bt_t.in: a KISS frame from a phone
 #define BT_IM_FEND		0xC0u
-#define BT_IM_KISS_STALL_MS	1000u	// a frame with no byte for this long is dropped (a phone's packets come apart)
+#define BT_IM_KISS_STALL_MS	1000u
+enum { BT_IM_KISS_NONE, BT_IM_KISS_LE, BT_IM_KISS_SPP };	// which pass-through a phone's link takes	// a frame with no byte for this long is dropped (a phone's packets come apart)
 // The phone's data link: the dialect names no address for it, so it goes by this one (locally administered), the
 // device the user allows the Computer link (one phone at a time on the module)
 static const uint8_t bt_im_phone_addr[6] = { 0x02, 0x00, 0x00, 'I', 'M', 'P' };
@@ -55,7 +58,9 @@ typedef struct {
 	uint8_t readies;	// +IM_READY lines (wraps)
 	bool want_set;
 	bool kiss_body;		// the frame under way has a byte that isn't a FEND
-	bool kiss_on;		// the phone app said its KISS TNC is open (AT+KISS_DATA=ON or AT+SPP_DATA=ON)
+	bool kiss_on;		// the module echoed AT+KISS_DATA=ON or AT+SPP_DATA=ON: its pass-through is on
+	uint8_t kiss_want;	// the pass-through a linked phone wants: BT_IM_KISS_*
+	bool kiss_asked;	// asked for it on this link (once: a module that never echoes isn't asked over and over)
 	uint16_t kiss_frames;	// frames from a phone (wraps)
 } bt_im_t;
 
@@ -167,6 +172,24 @@ static inline void bt_im_phone_gone(bt_im_t *m, bt_t *b)
 	b->data_link = false;
 	b->mic_ptt = false;
 	m->kiss_on = false;
+	m->kiss_want = BT_IM_KISS_NONE;
+	m->kiss_asked = false;
+}
+
+// The phone's link kind (a frame from a phone with no link line before it: Low Energy, as phones link to this module)
+static inline void bt_im_phone_kind(bt_im_t *m, uint8_t kind)
+{
+	if (m->kiss_want != kind) {
+		m->kiss_want = kind;
+		m->kiss_asked = false;
+	}
+}
+
+// Whether the module's pass-through is due: a phone linked, allowed the Computer link, and the mode not yet asked
+static inline bool bt_im_kiss_due(const bt_im_t *m, const bt_t *b)
+{
+	return m->kiss_want != BT_IM_KISS_NONE && !m->kiss_on && !m->kiss_asked && b->data_link &&
+	       (bt_data_uses(b) & HAL_BT_USE_HOST) != 0u;
 }
 
 // One whole line from the module
@@ -212,6 +235,7 @@ static inline void bt_im_line(bt_im_t *m, bt_t *b, const char *s)
 	} else if (strcmp(s, "+IM_RING_PTT_KEYDOWN") == 0 || strcmp(s, "+IM_RING_PTT_KEYUP") == 0) {
 		bt_im_ptt(b, HAL_BT_KIND_PTT, strstr(s, "KEYDOWN") != NULL);
 	} else if (bt_starts(s, "+IM_BLE_PHONE_CONN") || bt_starts(s, "+IM_BT_PHONE_CONN")) {
+		bt_im_phone_kind(m, s[4] == 'B' && s[5] == 'L' ? BT_IM_KISS_LE : BT_IM_KISS_SPP);
 		bt_im_phone(b, true);
 	} else if (bt_starts(s, "+IM_BLE_PHONE_DISCN") || bt_starts(s, "+IM_BT_SPP_DISCN")) {
 		bt_im_phone_gone(m, b);
@@ -243,6 +267,9 @@ static inline void bt_im_byte(bt_im_t *m, bt_t *b, uint8_t c)
 		return;
 	}
 	if (c == BT_IM_FEND && b->n == 0) {
+		if (m->kiss_want == BT_IM_KISS_NONE) {
+			bt_im_phone_kind(m, BT_IM_KISS_LE);
+		}
 		bt_im_phone(b, false);	// the link is up before the frame's first byte goes to the host link
 		b->in = BT_IM_IN_KISS;
 		m->kiss_body = false;
@@ -355,7 +382,7 @@ static inline bt_do_t bt_im_session_tick(bt_session_t *s, bt_im_t *m, bt_t *b, b
 			b->links = 0;
 			b->scanning = false;
 			b->data_link = false;
-			m->kiss_on = false;
+			bt_im_phone_gone(m, b);
 			b->link_gen++;
 			bt_session_go(s, BT_S_OFF, 0, now);
 			d.supply = 0;
@@ -363,8 +390,7 @@ static inline bt_do_t bt_im_session_tick(bt_session_t *s, bt_im_t *m, bt_t *b, b
 			s->readies = m->readies;	// it restarted by itself: its links are gone, set up again
 			bt_release(b);
 			b->links = 0;
-			b->data_link = false;
-			m->kiss_on = false;
+			bt_im_phone_gone(m, b);
 			b->link_gen++;
 			bt_session_go(s, BT_S_SETUP, 0, now);
 		}
@@ -390,6 +416,7 @@ enum {
 	BT_IM_DO_MICGAIN,
 	BT_IM_DO_SPKGAIN,
 	BT_IM_DO_STATE,		// AT+CONN_STATE?
+	BT_IM_DO_KISS,		// AT+KISS_DATA=ON or AT+SPP_DATA=ON: the pass-through the linked phone's link takes
 	BT_IM_DO_COUNT
 };
 
@@ -401,6 +428,9 @@ typedef struct {
 
 static inline uint8_t bt_im_ctl_line(bt_im_ctl_t *c, bt_im_t *m, bt_t *b, char *out)
 {
+	if (bt_im_kiss_due(m, b)) {
+		bt_ctl_ask(&c->want, BT_IM_DO_KISS);
+	}
 	unsigned what = bt_ctl_take(&c->want, BT_IM_DO_COUNT);
 	uint8_t k = 0;
 	char hex[13];
@@ -439,6 +469,13 @@ static inline uint8_t bt_im_ctl_line(bt_im_ctl_t *c, bt_im_t *m, bt_t *b, char *
 		k = bt_ctl_num(out, k, c->spk);
 		break;
 	case BT_IM_DO_STATE: k = bt_ctl_put(out, k, "AT+CONN_STATE?"); break;
+	case BT_IM_DO_KISS:
+		if (m->kiss_want == BT_IM_KISS_NONE || m->kiss_on) {
+			return 0;	// the phone went, or the mode came, since it was asked
+		}
+		m->kiss_asked = true;
+		k = bt_ctl_put(out, k, m->kiss_want == BT_IM_KISS_LE ? "AT+KISS_DATA=ON" : "AT+SPP_DATA=ON");
+		break;
 	default: return 0;
 	}
 	out[k++] = '\r';

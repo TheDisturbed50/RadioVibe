@@ -16,10 +16,17 @@ Ideas in rough priority order. Nothing here is promised.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–67.
+- On-air checks of bringups 56–68.
 
 ## Unreleased
 
+Nothing yet.
+
+## Bringup 68 (v26.12.68) — Dec 29 — KISS over Bluetooth receive fix, web footer
+
+- **KISS TNC over Bluetooth, receive**: the radio now puts the module in its KISS pass-through
+  (`AT+KISS_DATA=ON`, or `AT+SPP_DATA=ON` over a classic link), as the stock firmware's KISS BLE mode does, so
+  received packets reach the phone. Bringup 67 sent the phone's packets but delivered none to it.
 - **RadioVibe Web**: the Firmware page offers only the latest release (or your own file). Every page's footer links
   the GitHub repository, the README's Contributing section and the Ko-fi button.
 

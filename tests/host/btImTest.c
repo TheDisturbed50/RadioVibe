@@ -244,8 +244,16 @@ static void test_kiss(void)
 	static const uint8_t f2[] = { 0xC0, 0x00, '\n', '+', 0xC0 };	// a frame's LF and '+' are the frame's
 	feed_n(&b, f2, sizeof f2);
 	CHECK(got_n == sizeof f1 + sizeof f2 && b.lines == lines + 1u && im.kiss_frames == 2);
-	// the app's own lines
-	feed(&b, "AT+KISS_DATA=ON\r\n");
+	// the module's pass-through: asked once the phone is allowed the Computer link, AT+KISS_DATA=ON over Low Energy
+	bt_im_ctl_t c;
+	memset(&c, 0, sizeof c);
+	char out[BT_CTL_LINE];
+	CHECK(im.kiss_want == BT_IM_KISS_LE && !bt_im_kiss_due(&im, &b));	// not allowed yet
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);
+	b.data_uses = HAL_BT_USE_HOST;
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+KISS_DATA=ON\r\n") == 0);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);	// once, echo or not
+	feed(&b, "AT+KISS_DATA=ON\r\n");	// its echo
 	CHECK(im.kiss_on);
 	feed(&b, "AT+KISS_DATA=OFF\r\n");
 	CHECK(!im.kiss_on);
@@ -261,6 +269,14 @@ static void test_kiss(void)
 	CHECK(b.audio);
 	// the phone goes: the data link ends
 	feed(&b, "+IM_BLE_PHONE_DISCN\r\n");
+	CHECK(!b.data_link && !im.kiss_on && im.kiss_want == BT_IM_KISS_NONE);
+	// a classic serial link: AT+SPP_DATA=ON, asked again on the new link
+	feed(&b, "+IM_BT_PHONE_CONN\r\n");
+	CHECK(im.kiss_want == BT_IM_KISS_SPP);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+SPP_DATA=ON\r\n") == 0);
+	feed(&b, "AT+SPP_DATA=ON\r\n");
+	CHECK(im.kiss_on);
+	feed(&b, "+IM_BT_SPP_DISCN\r\n");
 	CHECK(!b.data_link && !im.kiss_on);
 	// a frame with no phone line first still brings the data link up (a module that linked it by itself)
 	got_n = 0;
