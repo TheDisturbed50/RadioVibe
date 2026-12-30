@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.91",
-   "bringup": 91,
-   "title": "Bringup 91",
-   "summary": "RDS on the Home screen",
+   "version": "v26.12.93",
+   "bringup": 93,
+   "title": "Bringup 93",
+   "summary": "Tone monitor, broadcast FM always mono",
    "date": "2026-12-30",
-   "git": "811fda2d",
-   "git_time": 1798668501,
-   "file": "RadioVibe_HA2_bringup91.bin",
-   "notes": "RadioVibe_HA2_bringup91.md",
-   "size": 343328,
-   "sha256": "0fc71a6b79fe5400ac04e1c87b9ff3cb36b3332edecbb364811de95bf34ea120",
+   "git": "3d1ba35b",
+   "git_time": 1798670439,
+   "file": "RadioVibe_HA2_bringup93.bin",
+   "notes": "RadioVibe_HA2_bringup93.md",
+   "size": 344180,
+   "sha256": "c9d7fc9572b718fdef4f1c4c28d96551ca6f87474850b32cada77c3b3b00ad20",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
