@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 89 (v26.12.89) — Dec 30 — Bluetooth headset audio, OEM style
+
 - **Bluetooth headset audio follows the stock firmware further**: the radio's speaker and microphone give way to a
   linked headset whether or not its audio link is up yet, and the headset's audio closes as soon as the radio's audio
   ends (no 30 s hold).
