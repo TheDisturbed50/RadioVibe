@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.71",
-   "bringup": 71,
-   "title": "Bringup 71",
-   "summary": "Bluetooth mark in the top bar while a device is linked",
+   "version": "v26.12.72",
+   "bringup": 72,
+   "title": "Bringup 72",
+   "summary": "Speaker mic icon in the top bar while one is plugged in",
    "date": "2026-12-29",
-   "git": "d3092b67",
-   "git_time": 1798605833,
-   "file": "RadioVibe_HA2_bringup71.bin",
-   "notes": "RadioVibe_HA2_bringup71.md",
-   "size": 333044,
-   "sha256": "bb9fffb4958334574122eb4b233cd6e8139cfaf8aad70edefea16f7718a64d9c",
+   "git": "b2178d39",
+   "git_time": 1798606591,
+   "file": "RadioVibe_HA2_bringup72.bin",
+   "notes": "RadioVibe_HA2_bringup72.md",
+   "size": 333192,
+   "sha256": "b348d957853f215210f36619196c4b492885153e0b99dc5dd43a3dc972f94df9",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]

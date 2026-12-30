@@ -14,8 +14,8 @@
 // power; byte 3 bit 6 = wide, bit 2 = in
 // the scan list. Reversed DCS polarity is not seen in the sample, so it is not read.
 
-import { importRows, ChirpError } from "./chirp.js?v=f03a9160a3";
-import { DCS } from "./fields.js?v=f03a9160a3";
+import { importRows, ChirpError } from "./chirp.js?v=df9d6181f5";
+import { DCS } from "./fields.js?v=df9d6181f5";
 
 const MARK = [0x63, 0x68, 0x69, 0x72, 0x70, 0xEE, 0x69, 0x6D, 0x67, 0x00];	// "chirp", 0xEE, "img", 0
 const MEM = 0x194A;
@@ -69,7 +69,7 @@ function tone(v) {
 }
 
 // Add the image's channels to m as importChirp does a CSV's: {counts, notes}
-export function importChirpImg(m, bytes, zoneName = "CHIRP") {
+export function importChirpImg(m, bytes, zoneName = "CHIRP", features = null) {
 	const at = footerAt(bytes);
 	if (at < 0) throw new ChirpError("not_chirp");
 	const info = footer(bytes, at);
@@ -103,5 +103,5 @@ export function importChirpImg(m, bytes, zoneName = "CHIRP") {
 		});
 		if (a === null || b === null) notes.set("bad_tone", (notes.get("bad_tone") || 0) + 1);
 	}
-	return importRows(m, rows, zoneName, notes);
+	return importRows(m, rows, zoneName, notes, features);
 }

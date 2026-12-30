@@ -5,17 +5,18 @@
 // stock TYT-family codeplug, docs/spec/codeplug-stock-tyt.md, or a stock DM-32UV one, dm32-stock-codeplug.md) is
 // converted, or reported as foreign.
 
-import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=f03a9160a3";
-import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=f03a9160a3";
-import { openBundle, bundleFolder } from "../flasher/backup.js?v=f03a9160a3";
-import { unzip } from "../flasher/zip.js?v=f03a9160a3";
-import { startsWith, toHex } from "../flasher/bytes.js?v=f03a9160a3";
-import { classify } from "../codeplug/detect.js?v=f03a9160a3";
-import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=f03a9160a3";
-import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=f03a9160a3";
-import { empty, encode } from "../codeplug/model.js?v=f03a9160a3";
-import { isChirp } from "../codeplug/chirp.js?v=f03a9160a3";
-import { isChirpImg } from "../codeplug/chirp_img.js?v=f03a9160a3";
+import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=df9d6181f5";
+import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=df9d6181f5";
+import { openBundle, bundleFolder } from "../flasher/backup.js?v=df9d6181f5";
+import { unzip } from "../flasher/zip.js?v=df9d6181f5";
+import { startsWith, toHex } from "../flasher/bytes.js?v=df9d6181f5";
+import { classify } from "../codeplug/detect.js?v=df9d6181f5";
+import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=df9d6181f5";
+import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=df9d6181f5";
+import { HA2_CPS, parseHa2Cps, importHa2Cps } from "../codeplug/stock_ailunce.js?v=df9d6181f5";
+import { empty, encode } from "../codeplug/model.js?v=df9d6181f5";
+import { isChirp } from "../codeplug/chirp.js?v=df9d6181f5";
+import { isChirpImg } from "../codeplug/chirp_img.js?v=df9d6181f5";
 
 // code: the editor.err.* text; params: what the file was, for the error report (never its contents)
 export class FileError extends Error {
@@ -81,6 +82,14 @@ export async function openFile(name, bytes) {
 			throw new FileError("backup_no_codeplug", { board: meta?.radio?.board || null, parts: [...parts.keys()].slice(0, 10), spi: spi?.data.length ?? 0 });
 		}
 		return fromBytes(spi.data, meta?.radio?.board || null);
+	}
+	if (/\.json$/i.test(name)) {
+		// a factory CPS's export
+		const stock = parseHa2Cps(new TextDecoder().decode(bytes));
+		if (!stock) throw new FileError("unknown_file", fileFacts(name, bytes));
+		const model = empty();
+		const { counts, notes } = importHa2Cps(model, stock);
+		return { kind: "converted", from: HA2_CPS, model, image: encode(model), counts, notes, board: null };
 	}
 	if (/\.ya?ml$/i.test(name)) return { kind: "yaml", text: new TextDecoder().decode(bytes) };
 	if (/\.(csv|txt)$/i.test(name)) {

@@ -8,9 +8,9 @@
 // that isn't current comes from the block after it, as the radio's does (codeplug/stock_anytone.js currentBlock). stream: what anytone.js reads and
 // writes, as a SerialStream's buffer and write().
 
-import { concat } from "./bytes.js?v=f03a9160a3";
-import { AT, BLOCK, CTCSS, MAP, currentBlock } from "../codeplug/stock_anytone.js?v=f03a9160a3";
-import { HELLO, HELLO_REPLY, FINISH, ACK, NAK, DATA, CHUNK, FRAME_LEN, PROGRAM, END, READ, readReply } from "./anytone.js?v=f03a9160a3";
+import { concat } from "./bytes.js?v=df9d6181f5";
+import { AT, BLOCK, CTCSS, MAP, currentBlock } from "../codeplug/stock_anytone.js?v=df9d6181f5";
+import { HELLO, HELLO_REPLY, FINISH, ACK, NAK, DATA, CHUNK, FRAME_LEN, PROGRAM, END, READ, readReply } from "./anytone.js?v=df9d6181f5";
 
 export class FakeAnytone {
 	constructor({ model = "MODEL1", nakEvery = 0, silentAfter = null, delay = 0, memory = [], pairs = false, updateReply = Uint8Array.of(ACK), dropAtFinish = false, late = null } = {}) {
