@@ -276,6 +276,12 @@ in the file it transmits on its RX frequency, and with one the editor can't read
 Values the editor can't take are listed by row and column after the import. A channel's TX timeout rounds up to the
 next 15 s step, as the radio stores it (100 s becomes 105 s).
 
+On a radio whose channels can use an Ultra High power level, an import gives a channel High at most. Only a CSV table
+that says `Ultra High` in the Power column sets that level.
+
+A factory CPS's JSON export (`.json`) opens as a new codeplug with its channels, zones and radio name. Channels the
+export marks receive only stay receive only. Its scan lists, squelch levels, APRS and other settings are left out.
+
 A qdmr file replaces the channels, zones, contacts, DTMF contacts, RX group lists, APRS configurations and the Radio
 tab's settings other than the ARS server and IP gateway in one change, so one **Undo** reverses it. The VFOs and the DMR ID database stay as they were.
 Afterwards the editor lists what it changed or left out, such as scan lists, encryption keys and names that were

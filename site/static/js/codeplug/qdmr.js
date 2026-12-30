@@ -5,6 +5,7 @@
 // form qdmr 0.15 writes for this codeplug. Both return notes: what the other side can't hold, so the page can say what
 // was left out. The mapping was learned from qdmr's manual and from files qdmr writes and reads, never its source.
 
+import { standardPower } from "./powers.js";
 import { parse, stringify, flow, Tag } from "./yaml.js";
 import { LIMITS } from "./records.js";
 import { parseTone } from "./fields.js";
@@ -375,7 +376,7 @@ export function importQdmr(m, yamlText) {
 // --- Export ---
 
 // qdmr YAML for the model: {text, notes}
-export function exportQdmr(m) {
+export function exportQdmr(m, features = null) {
 	const notes = new Map();
 	const note = (code, n = 1) => notes.set(code, (notes.get(code) || 0) + n);
 	const g = m.general;
@@ -420,7 +421,7 @@ export function exportQdmr(m) {
 		if (c.useLocation) note("location_rounded");
 		if (c.sfr || c.sfrA || c.sfrB) note("sfr");
 		if (c.toneBurst && c.mode !== "dmr") note("tone_burst");
-		const powerName = Object.keys(POWER).find((k) => POWER[k] === c.power);
+		const powerName = Object.keys(POWER).find((k) => POWER[k] === standardPower(c.power, features));
 		if (c.power && !powerName) note("power_level");
 		const common = {
 			id: chRef(c), name: c.name, rxFrequency: frequencyText(c.rxHz), txFrequency: frequencyText(c.txHz),

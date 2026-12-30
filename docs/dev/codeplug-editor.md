@@ -24,6 +24,8 @@ use it too. Both are plain ES modules that also run in Node. The user's view is 
 | `codeplug/qdmr.js` | qdmr YAML to the model and back ([qdmr-yaml.md](../spec/qdmr-yaml.md)), with notes on what each side can't hold |
 | `codeplug/detect.js`, `codeplug/stock_tyt.js` | Telling the open-firmware layout from a vendor codeplug, and converting that to the editing model ([codeplug-stock-tyt.md](../spec/codeplug-stock-tyt.md)) |
 | `codeplug/stock_baofeng.js` | The same for a paged vendor codeplug in an HR_C7000 radio's data flash (spec in the radio's own `<id>-stock-codeplug.md`) |
+| `codeplug/stock_ailunce.js` | A factory CPS's JSON export to the model: channels, zones and the radio's name |
+| `codeplug/powers.js` | The power byte on a radio that names its own levels: the byte for each level, and imported and exported levels by name |
 | `codeplug/channelmodes.js` | The channel-mode layer ([channel-modes.md](../spec/channel-modes.md)): channel tags, systems and their entries and secrets, radio-wide mode settings, their validation. Knows no mode: records of a kind, type, class or setting it doesn't know are kept byte for byte |
 | `codeplug/modes.js` | The registry of kinds and system types, the same rows as `core/codeplug/codeplug_modes.h` (`tools/check_modes.py`), each with its mode module and the firmware feature that runs it |
 | `codeplug/mode_t3.js`, `mode_p25.js` | Mode modules: a kind's parameter block, a type's block, entry classes and secret, as fields the forms show ([adding-a-mode.md](adding-a-mode.md)) |

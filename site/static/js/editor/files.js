@@ -13,6 +13,7 @@ import { startsWith, toHex } from "../flasher/bytes.js";
 import { classify } from "../codeplug/detect.js";
 import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js";
 import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js";
+import { HA2_CPS, parseHa2Cps, importHa2Cps } from "../codeplug/stock_ailunce.js";
 import { empty, encode } from "../codeplug/model.js";
 import { isChirp } from "../codeplug/chirp.js";
 import { isChirpImg } from "../codeplug/chirp_img.js";
@@ -81,6 +82,14 @@ export async function openFile(name, bytes) {
 			throw new FileError("backup_no_codeplug", { board: meta?.radio?.board || null, parts: [...parts.keys()].slice(0, 10), spi: spi?.data.length ?? 0 });
 		}
 		return fromBytes(spi.data, meta?.radio?.board || null);
+	}
+	if (/\.json$/i.test(name)) {
+		// a factory CPS's export
+		const stock = parseHa2Cps(new TextDecoder().decode(bytes));
+		if (!stock) throw new FileError("unknown_file", fileFacts(name, bytes));
+		const model = empty();
+		const { counts, notes } = importHa2Cps(model, stock);
+		return { kind: "converted", from: HA2_CPS, model, image: encode(model), counts, notes, board: null };
 	}
 	if (/\.ya?ml$/i.test(name)) return { kind: "yaml", text: new TextDecoder().decode(bytes) };
 	if (/\.(csv|txt)$/i.test(name)) {

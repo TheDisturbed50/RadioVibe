@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { bulkColumns, channelForm, columns, parseAreaKey } from "../static/js/editor/views.js";
+import { bulkColumns, channelForm, columns, parseAreaKey, powerOptions } from "../static/js/editor/views.js";
 import { empty } from "../static/js/codeplug/model.js";
 import { KEYS } from "../static/js/codeplug/kv.js";
 import { Grid } from "../static/js/editor/grid.js";
@@ -26,6 +26,36 @@ test("channel TX timeout: a list of the radio default and the 15 s steps the rec
 	assert.deepEqual(opts.find(([v]) => v === 90), [90, "1:30 (90 s)"]);
 	// the steps only: every import rounds up to them
 	assert.ok(opts.every(([v]) => v % 15 === 0));
+});
+
+test("a radio with its own power levels: each name stores the byte the firmware reads as that level", () => {
+	const features = "FM,POWER_ULTRA";
+	// what codeplug.c power_from_byte gives for bytes 1-10 on a radio with four levels
+	const reads = ["low", "low", "middle", "middle", "middle", "high", "high", "high", "ultra", "ultra"];
+	assert.deepEqual(powerOptions(t, features), [[0, "editor.power.default"], [1, "editor.power.low"],
+		[4, "editor.power.middle"], [7, "editor.power.high"], [10, "editor.power.ultra"]]);
+	const f = channelForm(empty(), t, { features }).find((x) => x.key === "power");
+	const c = columns("channels", empty(), t, { features }).find((x) => x.key === "power");
+	for (const x of [f, c]) {
+		const name = (r) => x.options(r).find(([v]) => v === x.get(r))?.[1];
+		assert.equal(name({ power: 0 }), "editor.power.default");
+		reads.forEach((level, i) => {
+			const r = { power: i + 1 };
+			assert.equal(name(r), `editor.power.${level}`, `byte ${i + 1}`);
+			// saved with the level unchanged: the stored byte stays
+			assert.equal(x.set(r, x.get(r)), undefined);
+			assert.equal(r.power, i + 1);
+		});
+		const r = { power: 10 };
+		x.set(r, 7);
+		assert.equal(r.power, 7);
+		x.set(r, 0);
+		assert.equal(r.power, 0);
+	}
+	// any other radio: the byte as it is
+	const other = channelForm(empty(), t, { features: "FM" }).find((x) => x.key === "power");
+	assert.equal(other.get({ power: 9 }), 9);
+	assert.equal(other.options({}).length, 11);
 });
 
 test("tone fields list every standard CTCSS tone and DCS code, and still take any valid tone typed", () => {

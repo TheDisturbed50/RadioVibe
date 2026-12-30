@@ -38,7 +38,7 @@ CHANNELS_MAX = 1024
 ZONES_MAX = 68
 ZONE_MEMBERS = 80
 ZONE_SLOT = 0xB0
-POWER_LEVELS = 3                        # the HA2's L, M, H (boards/ha2/board.c)
+POWER_LEVELS = 4                        # the HA2's L, M, H, UH (boards/ha2/board.c); no stock channel has UH
 POWER_BY_NAME = {"Low": 0, "Middle": 1, "Mid": 1, "High": 2}
 HA2_BANDS = ((136.0, 174.0), (400.0, 520.0))
 
