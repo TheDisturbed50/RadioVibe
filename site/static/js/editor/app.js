@@ -34,7 +34,7 @@ import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusetti
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
-const TABS = ["radio", "themes", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
+const TABS = ["radio", "themes", "keys", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
 const TABLE_MAX = { channels: LIMITS.channels, zones: LIMITS.zones, contacts: LIMITS.contacts, rxLists: LIMITS.rxLists, dtmfContacts: LIMITS.dtmfContacts, aprs: LIMITS.aprs };
 
 const S = {
@@ -149,7 +149,7 @@ function refresh() {
 	}
 	tabs.replaceChildren(...shown.map((k) => {
 		const b = h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === k), class: k === "problems" && errors ? "has-errors" : "",
-			onclick: () => show(k) }, t(`editor.tab.${k}`), k in counts && k !== "radio" && k !== "themes" ? h("span", { class: "ed-count" }, String(counts[k])) : null);
+			onclick: () => show(k) }, t(`editor.tab.${k}`), k in counts && k !== "radio" && k !== "themes" && k !== "keys" ? h("span", { class: "ed-count" }, String(counts[k])) : null);
 		return b;
 	}));
 	const conn = S.conn ? t("editor.status.connected", { radio: S.conn.radio.name }) : "";
@@ -195,6 +195,9 @@ function renderView(p) {
 	const tab = S.tab;
 	if (tab === "radio") return view.replaceChildren(radioTab());
 	if (tab === "themes") return view.replaceChildren(radioTab("themes"));
+	if (tab === "keys") return view.replaceChildren(radioTab("keys"));
+	// APRS: the radio's APRS settings above the list, made again with every refresh (an undo, a radio read)
+	const panel = tab === "aprs" ? radioTab("aprs") : null;
 	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
 	if (tab === "systems") return view.replaceChildren(systemsTab(api(), features()));
 	if (tab === "problems") return view.replaceChildren(problemsTab(p));
@@ -204,6 +207,8 @@ function renderView(p) {
 	if (S.grid && S.grid.table === tab && S.grid.shape === shape) {
 		S.grid.g.setRows(S.model[tab]);
 		S.grid.update();
+		const old = view.querySelector(".ed-aprs-settings");
+		if (panel && old) old.replaceWith(panel);
 		return;
 	}
 	const g = new Grid({
@@ -230,7 +235,7 @@ function renderView(p) {
 	const update = () => actions.replaceChildren(...tableActions(tab, g));
 	S.grid = { table: tab, shape, g, update };
 	update();
-	view.replaceChildren(h("div", { class: "ed-bar" }, actions, filter), g.el);
+	view.replaceChildren(...(panel ? [panel] : []), h("div", { class: "ed-bar" }, actions, filter), g.el);
 }
 
 function tableActions(tab, g) {
@@ -589,13 +594,9 @@ function radioTab(section = "radio") {
 			return h("div", { class: "form-row" }, h("label", { for: sel.id }, `${names[k]} · ${t(`editor.keys.${slot}`)}`), sel,
 				def ? h("span", { class: "small muted" }, t("editor.general.default_is", { value: def })) : null);
 		};
-		// the channel knob on Home (a radio with one: its gallery's knobs)
-		const knob = radio.home_keys?.length ? choice("knobHome", t("editor.keys.knob"),
-			[0, 1, 2].map((v) => [v, t(`editor.keys.knob.${v}`)])) : null;
 		return [h("h3", {}, t("editor.keys.title")), h("p", { class: "small muted" }, t("editor.keys.help")),
 			h("div", { class: "form-grid ed-radio-form keys-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)])),
-			radio.home_keys?.length ? h("p", { class: "small muted" }, t("editor.keys.home_help")) : null,
-			knob ? h("div", { class: "form-grid ed-radio-form" }, knob) : null];
+			radio.home_keys?.length ? h("p", { class: "small muted" }, t("editor.keys.home_help")) : null];
 	};
 	// The boot picture (records.js decodeBootImage): the radio shows it in place of its logo at power-on. Ready-made
 	// pictures (data/boot-presets.json, a distribution's own: none in RadioFoundry's) live here in the editor, not on the
@@ -644,44 +645,49 @@ function radioTab(section = "radio") {
 				h("span", { class: "small muted" }, chosen === "none" ? t("editor.boot.none") : chosen === "custom" ? t("editor.boot.custom_now")
 					: t("editor.boot.preset_now", { name: presets.find((p) => p.id === chosen)?.name || "" }))))];
 	};
-	const prefs = [
-		h("h3", {}, t("editor.pref.title")),
-		h("p", { class: "small muted" }, t("editor.pref.help")),
-		...prefGroup("editor.pref.g.sound",
-			onOff("keyTones", t("editor.pref.keyTones"), null),
-			choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10))),
-		// the radio's Tools > APRS > Monitor Mode, and its mute list
-		...(has("APRS_RX") ? prefGroup("editor.pref.g.aprs",
-			onOff("aprsHeardAlert", t("editor.pref.aprsHeardAlert"), t("editor.pref.aprsHeardAlert_help")),
-			field("aprsMute", t("editor.pref.aprsMute"), 200, t("editor.pref.aprsMute_help"), (v) => muteListValid(v) ?
-				{ value: muteCalls(v).join(", ") } : { error: t("editor.pref.aprsMute_bad", { max: MUTE_MAX }) })) : []),
-		...prefGroup("editor.pref.g.talk",
-			choice("squelch", t("editor.pref.squelch"), range(0, 9)),
+	// The fields of their own (kv.js KEYS), by the id of the radio's menu row that sets the same setting
+	// (tools/settings_keys.py layout), with what the editor keeps beside a row and the radio has no row for
+	const ownRow = {
+		key_tones: () => onOff("keyTones", t("editor.pref.keyTones"), null),
+		tone_volume: () => choice("toneVolume", t("editor.pref.toneVolume"), range(0, 10)),
+		call_end_tone: () => dmrOnly(onOff("callEndTone", t("editor.general.call_end_tone"), t("editor.general.tone_help"))),
+		tot_warn_tone: () => onOff("totWarnTone", t("editor.general.tot_warn_tone"), t("editor.general.tone_help")),
+		battery_tone: () => onOff("batteryTone", t("editor.general.battery_tone"), t("editor.general.tone_help")),
+		tx_deny_tone: () => onOff("txDenyTone", t("editor.general.tx_deny_tone"), t("editor.general.tone_help")),
+		brightness: () => choice("brightness", t("editor.pref.brightness"), range(10, 100, 10, " %")),
+		backlight_s: () => choice("backlight", t("editor.pref.backlight"), [5, 10, 30, 60, 120, -10, -30, -60, -120, 0].map((v) =>
+			[v, v === 0 ? t("editor.pref.never") : v > 0 ? `${dur(v)} / ${dur(4 * v)}` : `${dur(-v)} / ${t("editor.pref.dim")}`])),
+		theme: () => themeRow(),
+		tot_s: () => choice("tot", t("editor.pref.tot"), [0, 30, 60, 120, 180, 300, 600].map((v) => [v, dur(v)])),
+		squelch: () => [choice("squelch", t("editor.pref.squelch"), range(0, 9)),
+			// the UHF squelch's correction (a radio with feature UHF_SQL): the codeplug's only, beside Default squelch
 			features() !== null && has("UHF_SQL") ? (() => {
 				const row = choice("uhfSqlOffset", t("editor.pref.uhfSqlOffset"), range(0, 15).map(([v]) => [v, `+${v}`]));
 				row.append(h("span", { class: "small muted" }, t("editor.pref.uhfSqlOffset_help")));
 				return row;
 			})() : null,
-			features() !== null && has("UHF_SQL") ? onOff("uhfSqlRssi", t("editor.pref.uhfSqlRssi"), t("editor.pref.uhfSqlRssi_help")) : null,
-			choice("tot", t("editor.pref.tot"), [0, 30, 60, 120, 180, 300, 600].map((v) => [v, dur(v)])),
-			choice("micGain", t("editor.pref.micGain"), range(0, 10)),
-			// 0 off, then the receiver asleep x1, x2, x4 between its looks (a stored 1 from the old switch reads Low)
-			choice("batterySaver", t("editor.pref.batterySaver"), [[0, t("editor.pref.off")], [1, t("editor.pref.saverLow")],
-				[2, t("editor.pref.saverMedium")], [3, t("editor.pref.saverHigh")]]),
-			// a radio with an Ultra level (its feature POWER_ULTRA): Default is the radio's own 60 %
-			features() !== null && has("POWER_ULTRA") ? (() => {
-				const row = choice("ultraPct", t("editor.pref.ultraPct"), range(0, 100, 10, " %"));
-				row.append(h("span", { class: "small muted" }, t("editor.pref.ultraPct_help")));
-				return row;
-			})() : null),
-		...prefGroup("editor.pref.g.power",
-			choice("autoLock", t("editor.pref.autoLock"), [0, 30, 60, 300].map((v) => [v, dur(v)])),
-			choice("autoOff", t("editor.pref.autoOff"), [0, 30, 60, 120].map((v) => [v, v ? `${v} min` : t("editor.pref.off")])),
-			choice("lowBattery", t("editor.pref.lowBattery"), [[0, t("editor.pref.off")], ...range(5, 30, 5, " %")])),
-		...prefGroup("editor.pref.g.location",
-			onOff("gps", t("editor.pref.gps"), null),
-			choice("timeZone", t("editor.pref.timeZone"), range(-48, 56).map(([q]) => [q, tz(q)]))),
-	];
+			features() !== null && has("UHF_SQL") ? onOff("uhfSqlRssi", t("editor.pref.uhfSqlRssi"), t("editor.pref.uhfSqlRssi_help")) : null],
+		mic_gain: () => choice("micGain", t("editor.pref.micGain"), range(0, 10)),
+		gps: () => onOff("gps", t("editor.pref.gps"), null),
+		tz: () => choice("timeZone", t("editor.pref.timeZone"), range(-48, 56).map(([q]) => [q, tz(q)])),
+		// 0 off, then the receiver asleep x1, x2, x4 between its looks (a stored 1 from the old switch reads Low)
+		battery_saver: () => choice("batterySaver", t("editor.pref.batterySaver"), [[0, t("editor.pref.off")], [1, t("editor.pref.saverLow")],
+			[2, t("editor.pref.saverMedium")], [3, t("editor.pref.saverHigh")]]),
+		auto_off_min: () => choice("autoOff", t("editor.pref.autoOff"), [0, 30, 60, 120].map((v) => [v, v ? `${v} min` : t("editor.pref.off")])),
+		low_battery: () => choice("lowBattery", t("editor.pref.lowBattery"), [[0, t("editor.pref.off")], ...range(5, 30, 5, " %")]),
+		// the channel knob on Home (a radio with one: its gallery's knobs)
+		knob_home: () => (radio?.home_keys?.length ? choice("knobHome", t("editor.keys.knob"),
+			[0, 1, 2].map((v) => [v, t(`editor.keys.knob.${v}`)])) : null),
+		auto_lock_s: () => choice("autoLock", t("editor.pref.autoLock"), [0, 30, 60, 300].map((v) => [v, dur(v)])),
+	};
+	// after a menu row: the Ultra level's place (a radio with feature POWER_ULTRA), beside Default power
+	const afterRow = {
+		master_power: () => (features() !== null && has("POWER_ULTRA") ? (() => {
+			const row = choice("ultraPct", t("editor.pref.ultraPct"), range(0, 100, 10, " %"));
+			row.append(h("span", { class: "small muted" }, t("editor.pref.ultraPct_help")));
+			return row;
+		})() : null),
+	};
 	// a signaling tone record of the settings area (kv.js RECORD_KEYS, codeplug-settings.md 3.3): Default, or Set with the
 	// outputs and the ten steps. A value out of range is the Problems tab's to say
 	const sigBlock = (row) => {
@@ -741,33 +747,15 @@ function radioTab(section = "radio") {
 						h("thead", {}, h("tr", {}, h("th", {}, t("editor.sig.step_col")), h("th", {}, t("editor.sig.hz")), h("th", {}, t("editor.sig.ms")))),
 						h("tbody", {}, ...half))))));
 	};
-	// The Themes tab: the display settings, the boot text and picture, and the Custom theme (themes.js)
-	const displayPart = () => prefGroup("editor.pref.g.display",
-		themeRow(),
-		choice("brightness", t("editor.pref.brightness"), range(10, 100, 10, " %")),
-		choice("backlight", t("editor.pref.backlight"), [5, 10, 30, 60, 120, -10, -30, -60, -120, 0].map((v) =>
-			[v, v === 0 ? t("editor.pref.never") : v > 0 ? `${dur(v)} / ${dur(4 * v)}` : `${dur(-v)} / ${t("editor.pref.dim")}`])));
-	if (section === "themes") {
-		return h("div", {},
-			h("h3", {}, t("editor.themes.title")), h("p", { class: "small muted" }, t("editor.themes.help")),
-			...displayPart(),
-			...customThemePart(g, radio),
-			h("h3", {}, t("editor.themes.boot_text")),
-			h("div", { class: "form-grid ed-radio-form" },
-				field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),
-				field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText))),
-			...bootPart());
-	}
 	// The radio's other Settings rows (menusettings.js, kv.js menu keys), grouped as its menus are: each Default (the
 	// radio keeps its own) or a value. The list comes from the radio, so a row its menus gain or lose follows
-	const menuPart = () => {
+	const menuRows = () => {
 		// the radio also lists the rows with fields of their own above (keys below 0x0040): only the others here
 		// a setting the radio shows in two menus (Settings > Power saving gathers some): once, in its own menu
 		const all = settingsRows(S.conn?.settings, radio?.settings).filter((r) => isMenuKey(r.key));
 		const home = new Map();
 		for (const r of all) if (!home.has(r.key) || home.get(r.key).group === "Power saving") home.set(r.key, r);
 		const rows = all.filter((r) => home.get(r.key) === r);
-		if (!rows.length) return [];
 		const mk = g.menuKeys || {};
 		const put = (key, v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general,
 			menuKeys: { ...(S.model.general.menuKeys || {}), [key]: v } }));
@@ -837,13 +825,71 @@ function radioTab(section = "radio") {
 			return h("div", { class: "form-row" }, h("label", { for: "g-tpt" }, t("editor.tpt.label")), sel,
 				h("span", { class: "small muted" }, `${t("editor.general.default_is", { value: t("editor.tpt.none") })} ${t("editor.tpt.help")}`));
 		};
-		const groups = [...new Set(rows.map((r) => r.group))];
-		return [h("h3", {}, t("editor.menu.title")),
-			h("p", { class: "small muted" }, t(S.conn?.settings ? "editor.menu.help_radio" : "editor.menu.help")),
-			...groups.flatMap((gname) => [h("h4", { class: "pref-title" }, gname),
-				h("div", { class: "form-grid ed-radio-form" }, ...rows.filter((r) => r.group === gname)
-					.flatMap((r) => (tptVolKey != null && r.key === tptVolKey ? [tptRow(), row(r)] : [row(r)])))])];
+		// each row's element by its key, Talk permit tone before TPT volume as on the radio
+		return { rows, el: (r) => (tptVolKey != null && r.key === tptVolKey ? [tptRow(), row(r)] : [row(r)]) };
 	};
+	// The settings laid out as the radio's menus are (radios.json settings_layout: its groups and rows in order), each
+	// group on the tab of its kind: Display on Themes, Keys and Key lock on Keys, Tools > APRS on APRS, the rest here.
+	// A row the connected radio lists that the layout doesn't name goes last in its group
+	const menu = menuRows();
+	const build = radio?.settings || [];
+	const keyOf = (id) => build.find((b) => b.id === id)?.key;
+	const groups = (radio?.settings_layout || []).map(([name, ids]) => ({ name, ids: [...ids] }));
+	for (const r of menu.rows) {
+		if (groups.some((gr) => gr.ids.some((id) => keyOf(id) === r.key))) continue;
+		let gr = groups.find((x) => x.name === r.group);
+		if (!gr) groups.push((gr = { name: r.group, ids: [] }));
+		gr.ids.push(r.key);
+	}
+	// "Location > Fixed position": right after Location, titled Fixed position
+	for (const gr of [...groups]) {
+		const k = gr.name.indexOf(" > ");
+		const parent = k > 0 ? groups.find((x) => x.name === gr.name.slice(0, k)) : null;
+		if (!parent) continue;
+		groups.splice(groups.indexOf(gr), 1);
+		groups.splice(groups.indexOf(parent) + 1, 0, { ...gr, title: gr.name.slice(k + 3), sub: true });
+	}
+	const TAB_OF = { "Display": "themes", "Keys": "keys", "Key lock": "keys", "Tools > APRS": "aprs" };
+	const rowsOf = (gr) => gr.ids.flatMap((id) => {
+		const own = typeof id === "string" ? ownRow[id] : null;
+		const key = typeof id === "string" ? keyOf(id) : id;
+		const r = key != null ? menu.rows.find((x) => x.key === key) : null;
+		return [own ? own() : r ? menu.el(r) : null, typeof id === "string" && afterRow[id] ? afterRow[id]() : null].flat();
+	}).filter(Boolean);
+	const groupPart = (gr, extra = []) => {
+		const rows = [...rowsOf(gr), ...extra].filter(Boolean);
+		return rows.length ? [gr.title === "" ? null : h("h4", { class: "pref-title" + (gr.sub ? " pref-sub" : "") }, gr.title || gr.name),
+			h("div", { class: "form-grid ed-radio-form" }, ...rows)] : [];
+	};
+	const sigPart = () => [h("h4", { class: "pref-title" }, t("editor.sig.title")),
+		h("p", { class: "small muted" }, t("editor.sig.help")), h("div", { class: "sig-grid" }, ...RECORD_KEYS.map(sigBlock))];
+	const tabGroups = (tab) => groups.filter((gr) => (TAB_OF[gr.name] || "radio") === tab);
+	if (section === "themes") {
+		return h("div", {},
+			h("h3", {}, t("editor.themes.title")), h("p", { class: "small muted" }, t("editor.themes.help")),
+			...tabGroups("themes").flatMap((gr) => groupPart(gr)),
+			...customThemePart(g, radio),
+			h("h3", {}, t("editor.themes.boot_text")),
+			h("div", { class: "form-grid ed-radio-form" },
+				field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),
+				field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText))),
+			...bootPart());
+	}
+	if (section === "keys") {
+		return h("div", {}, ...keysPart(), ...tabGroups("keys").flatMap((gr) => groupPart(gr)));
+	}
+	if (section === "aprs") {
+		// the radio's Tools > APRS settings, then Monitor Mode and its mute list, above the APRS list
+		if (!has("APRS_RX") && !tabGroups("aprs").length) return null;
+		const monitor = has("APRS_RX") ? [onOff("aprsHeardAlert", t("editor.pref.aprsHeardAlert"), t("editor.pref.aprsHeardAlert_help")),
+			field("aprsMute", t("editor.pref.aprsMute"), 200, t("editor.pref.aprsMute_help"), (v) => muteListValid(v) ?
+				{ value: muteCalls(v).join(", ") } : { error: t("editor.pref.aprsMute_bad", { max: MUTE_MAX }) })] : [];
+		const aprsGroups = tabGroups("aprs");
+		return h("details", { class: "ed-aprs-settings", open: "", style: "margin-bottom: 1em" }, h("summary", {}, t("editor.aprs.settings")),
+			...(aprsGroups.length ? aprsGroups.flatMap((gr, i) => groupPart({ ...gr, title: "" },
+				i === aprsGroups.length - 1 ? monitor : [])) : groupPart({ name: "", ids: [], title: "" }, monitor)));
+	}
+	const radioGroups = tabGroups("radio");
 	const parts = [
 		h("div", { class: "form-grid ed-radio-form" },
 			dmrOnly(field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF))),
@@ -852,17 +898,12 @@ function radioTab(section = "radio") {
 			dmrOnly(field("privateHang", t("editor.general.private_hang"), 3, t("editor.general.hang_help"), num(0, 255))),
 			dmrOnly(field("arsServer", t("editor.general.ars_server"), 8, t("editor.general.ars_server_help"), areaKey("arsServer"))),
 			dmrOnly(field("ipGateway", t("editor.general.ip_gateway"), 8, t("editor.general.ip_gateway_help"), areaKey("ipGateway"))),
-			dmrOnly(onOff("callEndTone", t("editor.general.call_end_tone"), t("editor.general.tone_help"))),
-			onOff("totWarnTone", t("editor.general.tot_warn_tone"), t("editor.general.tone_help")),
-			onOff("batteryTone", t("editor.general.battery_tone"), t("editor.general.tone_help")),
-			onOff("txDenyTone", t("editor.general.tx_deny_tone"), t("editor.general.tone_help")),
 			...modeSettingsPart(api(), features())),
-		...prefs,
-		...keysPart(),
-		...menuPart(),
-		h("h3", {}, t("editor.sig.title")),
-		h("p", { class: "small muted" }, t("editor.sig.help")),
-		h("div", { class: "sig-grid" }, ...RECORD_KEYS.map(sigBlock)),
+		h("h3", {}, t("editor.pref.title")),
+		h("p", { class: "small muted" }, t(S.conn?.settings ? "editor.menu.help_radio" : "editor.pref.help")),
+		// the groups in the radio's order, Signaling tones where the radio has it (else last)
+		...radioGroups.flatMap((gr) => (gr.name === "Signaling tones" ? [...groupPart(gr), ...sigPart()] : groupPart(gr))),
+		...(radioGroups.some((gr) => gr.name === "Signaling tones") ? [] : sigPart()),
 	];
 	if (S.conn) {
 		const p = S.conn.probe;

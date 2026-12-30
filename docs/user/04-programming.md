@@ -77,12 +77,14 @@ TFTP ([USB network](15-usb-network.md#programming-over-the-network)).
 
 | Tab | Holds |
 |---|---|
-| Radio | DMR ID, radio name (callsign), boot text, group and private call hang times, ARS server, IP gateway |
+| Radio | DMR ID, radio name (callsign), group and private call hang times, ARS server, IP gateway. Then the radio's Settings in its own groups and order (Sound, Talk & listen, Location with Fixed position, Power saving), and the signaling tones |
+| Themes | Settings > Display in the radio's order, the Custom theme, boot text and boot picture |
+| Keys | What each key does on a press and a long press, then Settings > Keys and Key lock |
 | Channels | Every channel. The pencil button opens the full form: FM, DMR, scan and power, location, single frequency repeater |
 | Zones | Zones and their channels |
 | Contacts | Talkgroups and private-call contacts |
 | RX Group Lists | The talkgroups each channel listens to |
-| DTMF Contacts, APRS | DTMF contacts and APRS configurations |
+| DTMF Contacts, APRS | DTMF contacts and APRS configurations. The APRS tab starts with the radio's Tools > APRS settings, Monitor Mode and its mute list |
 | Systems | Trunked systems and the identity of other digital modes: sites, control channels, channel plans and keys. Shown when the radio reports such a mode, or the codeplug has one ([below](#digital-modes-and-systems)) |
 | DMR ID Database | Names for DMR IDs that aren't contacts, built from RadioID.net ([below](#dmr-id-database-and-contacts-from-radioidnet)) |
 | Problems | Errors and warnings, each with a link to the record |

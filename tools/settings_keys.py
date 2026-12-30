@@ -442,6 +442,39 @@ def manifest(board):
     return [r for r in rows if home[r["key"]] is r]
 
 
+def layout(board):
+    """The radio's Settings groups in its menus' order, each with its rows' ids in order (every TOGGLE, LIST and NUMBER
+    row the board shows, those with fields of their own in the editor too), for the editor to lay its settings out as
+    the radio does. A row shown in two groups (Settings > Power saving gathers some) is listed in its own group"""
+    cfg = {}
+    for a in compile_cmd(board):
+        m = re.fullmatch(r"-D(CONFIG_\w+)=(\d+)u?", a)
+        if m:
+            cfg[m.group(1)] = int(m.group(2))
+    text = preprocess(board)
+    hidden = board_hidden(board)
+    out, seen = [], {}
+    for g in (array(text, "groups") or []) + (array(text, "tool_groups") or []):
+        f = split_top(g.strip()[1:-1])
+        if len(f) < 3 or not f[2].startswith("s_"):
+            continue
+        ids = []
+        for it in array(text, f[2]) or []:
+            x = split_top(it.strip()[1:-1])
+            if len(x) < 6 or x[2] not in ("ST_TOGGLE", "ST_LIST", "ST_NUMBER"):
+                continue
+            sid = norm(x[3])
+            if not re.fullmatch(r"UI_SET_\w+", sid) or absent(sid, cfg) or sid in hidden:
+                continue
+            ids.append(sid[len("UI_SET_"):].lower())
+        out.append([c_string(f[0]), ids])
+    for gi, (name, ids) in enumerate(out):
+        for i in ids:
+            if i not in seen or out[seen[i]][0] == "Power saving":
+                seen[i] = gi
+    return [[name, [i for i in ids if seen[i] == gi]] for gi, (name, ids) in enumerate(out)]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")

@@ -313,6 +313,8 @@ def bundle(site, out):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import settings_keys
     radios["radios"][0]["settings"] = settings_keys.manifest(RADIO)
+    # the radio's Settings groups and their rows in menu order: the editor lays its settings out as the radio does
+    radios["radios"][0]["settings_layout"] = settings_keys.layout(RADIO)
     # what each assignable key does on Default (boards/ha2/board.c keymap and ui_app.c's handling of its actions),
     # for the editor's Keys rows: a key's press, then its long press
     radios["radios"][0]["key_defaults"] = KEY_DEFAULTS

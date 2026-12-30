@@ -24,6 +24,10 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Codeplug Editor laid out like the radio**: every setting sits under the radio's own Settings group, in the radio's
+  order. Radio holds Sound, Talk & listen, Location (with Fixed position), Power saving and the signaling tones;
+  Themes holds Display; a new Keys tab holds the key assignments, Keys and Key lock; the APRS tab starts with Tools >
+  APRS, Monitor Mode and its mute list. It follows the build's menus, so a row added to the radio lands in its group.
 - **Codeplug Editor matches the radio's menus**: the editor's list of radio settings no longer offers Advanced > RX
   past bands or Key lock > Knob when locked, which the HA2 doesn't have. Settings > Power saving > Low battery warning
   on the radio now goes down to Off, as the editor already offered.
