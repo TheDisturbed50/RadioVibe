@@ -2965,6 +2965,16 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		}
 	}
 #endif
+	// The status strip's microphone mark: an accessory in the jack, once a second
+	static uint32_t acc_checked;
+	if (board.power != NULL && board.power->accessory != NULL && now - acc_checked >= 1000u) {
+		acc_checked = now;
+		bool acc = board.power->accessory();
+		if (acc != ui_st.accessory) {
+			ui_st.accessory = acc;
+			dirty = true;
+		}
+	}
 #if CONFIG_BT01
 	// a speaker microphone's screen follows the call; its backlight setting is the radio's brightness
 	uint8_t mic_bright = bt_mic_view(v, ui_st.brightness);
@@ -3157,6 +3167,7 @@ void ui_app_status(ui_app_status_t *s)
 	s->count = (d->flags & SF_LIST) && d->count != NULL ? d->count() : 0;
 	s->locked = ui_st.locked;
 	s->gps = ui_st.gps;
+	s->accessory = ui_st.accessory;
 #if CONFIG_BT
 	s->bt_linked = ui_st.bt_linked;
 #endif

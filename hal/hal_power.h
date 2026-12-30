@@ -45,6 +45,9 @@ typedef struct {
 	// tell. The core shows it on the status LED when nothing else lights it (red slowly flashing while charging, green
 	// once charged) and on the battery icon (radio_view_t.charge)
 	uint8_t (*charge)(void);
+	// Optional: a speaker microphone or headset is plugged into the accessory jack (the status strip's microphone
+	// mark); NULL on a radio that can't tell
+	bool (*accessory)(void);
 } hal_power_t;
 
 #endif

@@ -66,6 +66,7 @@
 //                       aes_key, not_dmr or data_encrypted
 //   nobattery           the board has no battery (CAP_NO_BATTERY), until the next reset
 //   variant             the board suspects the image is for another hardware version, until the next reset
+//   accessory           a speaker microphone is plugged into the jack (hal_power_t.accessory)
 //   supply:<mv>         no battery, and the board measures its DC input, which reads mv (hal_power_t.supply_mv)
 //   contacts:full       every contact number holds a talkgroup ("Long 31" ...), but every third: a list past 128
 //   contacts:<n>        the same up to contact n (a list just past 128 at 220)
@@ -457,6 +458,8 @@ static hal_display_t disp = { .width = 160, .height = 120, .bpp = 16, .init = d_
 static uint8_t battery = 84;
 static uint8_t p_battery(void) { return battery; }
 static uint16_t p_supply(void) { return 13800; }	// the sim's view carries the reading (supply:<mv>)
+static bool acc_in;
+static bool p_accessory(void) { return acc_in; }
 static hal_power_t power = { .battery_pct = p_battery };
 
 // The air band receive only, as on radios that have it (docs/spec/airband-and-broadcast.md 3.2)
@@ -3148,6 +3151,8 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	check_due = 0;
 	ptt_up_at = 0;
 	battery = 84;
+	acc_in = false;
+	power.accessory = NULL;
 	now_ms = 1000;
 	load_channel();
 	soft_volume = false;
@@ -4360,6 +4365,12 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "nobattery") == 0) {
 		board.caps |= CAP_NO_BATTERY;
+		advance(1100);
+		return true;
+	}
+	if (strcmp(t, "accessory") == 0) {
+		power.accessory = p_accessory;
+		acc_in = true;
 		advance(1100);
 		return true;
 	}

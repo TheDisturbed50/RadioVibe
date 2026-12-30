@@ -196,4 +196,5 @@ const hal_power_t ha2_power = {
 	.switch_on = switch_on,
 	.led = led,
 	.charge = charge,
+	.accessory = ha2_mic_plugged,	// PB9 low
 };

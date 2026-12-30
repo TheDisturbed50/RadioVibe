@@ -167,3 +167,5 @@ NOTICE.md RadioVibe's credits name the hardware the firmware runs on
 tools/publish_pages.sh publishes RadioVibe's web tools, which are the HA2's own
 .github/ISSUE_TEMPLATE/report.md RadioVibe's issue template asks which HA2 build
 tools/radiovibe_release.py RadioVibe's release tool: its releases are the HA2's
+site/static/js/codeplug/stock_ailunce.js reads the HA2 factory CPS file (Ailunce stock codeplug import)
+site/tests/powers.test.mjs tests the HA2 power levels and its factory CPS import
