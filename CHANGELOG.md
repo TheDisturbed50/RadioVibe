@@ -8,6 +8,9 @@ Firmware builds are called *bringups* while the port is young. Releases install 
 
 Ideas in rough priority order. Nothing here is promised.
 
+- **Next build, battery saver**: a test that puts back one step of the deeper sleep (the front end off while asleep,
+  the chip kept powered) to win back savings without the click; optionally stock's sleep times (100 / 200 / 400 ms).
+  Also: the processor asleep when idle (it runs at full clock between tasks today).
 - **APRS messaging**: reply from the packet page, threaded message view, CSMA and ACK/retry handling like the stock
   beta firmware, NOCALL fallback, third-party packet unwrap.
 - **Bluetooth, next steps**: headset audio (the module's audio path to the radio), the module's name.
