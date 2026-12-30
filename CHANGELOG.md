@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 91 (v26.12.91) — Dec 30 — RDS on the Home screen
+
 - **RDS on Home**: on broadcast FM, Home's lower area shows the station's RDS name, programme type and RadioText (the
   song or programme, a line at a time) in place of the activity, and the chips line shows Stereo or Mono. Programme
   types use RBDS's list on a receiver set up for the Americas. A station's clock time sets the status strip's clock
