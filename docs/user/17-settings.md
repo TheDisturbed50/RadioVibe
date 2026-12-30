@@ -172,7 +172,7 @@ keys work like the radio's own.
 |---|---|---|---|---|
 | Battery saver | Off, Low, Medium, High | Off | On an idle FM channel the receiver sleeps between short listening windows ([Battery and power](16-battery-and-power.md)) | Works |
 | Auto power off | Off, 30 min, 1 h, 2 h | Off | Switch off after this time without use ([Battery and power](16-battery-and-power.md#auto-power-off)) | Works |
-| Low battery warning | 5 to 30 %, steps of 5 | 15 % | Warn when the battery falls to this level ([Battery and power](16-battery-and-power.md)) | Works |
+| Low battery warning | Off, 5 to 30 %, steps of 5 | 15 % | Warn when the battery falls to this level, Off for no warning ([Battery and power](16-battery-and-power.md)) | Works |
 | Backlight Dim/Off | As in Display | 30 s, then 2 min | The same setting as Settings > Display > Backlight Dim/Off | Works |
 | GPS | On, Off | Off | The same setting as Settings > Location > GPS. Off powers the GPS receiver down. Only on radios with GPS | Works |
 | Bluetooth | On, Off | On | The same setting as Settings > Connections > Bluetooth. Off powers the module down on radios that can switch its supply; paired devices are kept | Works |

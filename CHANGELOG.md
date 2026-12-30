@@ -24,6 +24,10 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Codeplug Editor matches the radio's menus**: the editor's list of radio settings no longer offers Advanced > RX
+  past bands or Key lock > Knob when locked, which the HA2 doesn't have. Settings > Power saving > Low battery warning
+  on the radio now goes down to Off, as the editor already offered.
+
 ## Bringup 93 (v26.12.93) — Dec 30 — Tone monitor
 
 - **Tone monitor** (untested on the air, Settings > Talk & listen, on by default): on an FM channel or the VFO with no

@@ -7413,7 +7413,7 @@ static const set_item_t s_power[] = {
 	// the receiver asleep 200, 400 or 800 ms between 125 ms looks while idle on an FM channel (not while APRS listens)
 	LIST(TRN(LABEL_BATTERY_SAVER, "Battery saver"), "power rx sleep", UI_SET_BATTERY_SAVER, v_saver, n_saver),
 	LIST(TRN(SET_LABEL_AUTO_POWER_OFF, "Auto power off"), NULL, UI_SET_AUTO_OFF_MIN, v_autooff, n_autooff),
-	NUMBER(TRN(SET_LABEL_LOW_BATTERY_WARNING, "Low battery warning"), NULL, UI_SET_LOW_BATTERY, 5, 30, 5, "%"),
+	NUMBER(TRN(SET_LABEL_LOW_BATTERY_WARNING, "Low battery warning"), NULL, UI_SET_LOW_BATTERY, 0, 30, 5, "%"),	// 0: Off
 	// The parts that draw the most, gathered here as well as in their own menus (the same settings): the screen's light,
 	// the modules powered while on, and what transmits on a timer
 	LIST(TRN(SET_LABEL_BACKLIGHT_DIM_OFF, "Backlight Dim/Off"), "screen light timeout battery", UI_SET_BACKLIGHT_S,
@@ -8112,6 +8112,10 @@ static void set_value_text(const set_item_t *s, int32_t v, char *out, size_t len
 			break;
 		}
 #endif
+		if (s->id == UI_SET_LOW_BATTERY && v == 0) {	// no warning, as the codeplug editor's Off
+			sb_str(&b, TR(VALUE_OFF, "Off"));
+			break;
+		}
 		if (s->id == UI_SET_TZ) {	// UTC+05:30
 			int32_t a = v < 0 ? -v : v;
 			sb_str(&b, "UTC");

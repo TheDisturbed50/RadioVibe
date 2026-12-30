@@ -303,6 +303,26 @@ def absent(sid, cfg):
     return rules.get(sid, False)
 
 
+def board_hidden(board):
+    """Rows the radio leaves off at run time on this board (ui_menus.c set_hidden), from its board files: RX past bands
+    without a measured range (board_t.rx_ext_count), Knob when locked where the MCU doesn't read the volume knob (no
+    power volume(), or one that answers -1: radio_volume_follows_knob), the key lock rows on a radio without one"""
+    d = os.path.join(ROOT, "boards", board)
+    text = ""
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith(".c"):
+            text += open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
+    out = set()
+    if not re.search(r"\.rx_ext_count\s*=", text):
+        out.add("UI_SET_RX_EXT")
+    vol = re.search(r"\bint8_t\s+volume\s*\(\s*void\s*\)\s*\{(.*?)\n\}", text, re.S)
+    if vol is None or re.fullmatch(r"\s*return\s+-1\s*;\s*", vol.group(1)):
+        out.add("UI_SET_KNOB_WHEN_LOCKED")
+    if re.search(r"\.no_key_lock\s*=\s*(true|1)", text):
+        out |= {"UI_SET_KNOB_WHEN_LOCKED", "UI_SET_PTT_LOCKED", "UI_SET_AUTO_LOCK_S"}
+    return out
+
+
 # Each row's value on a radio reset to its factory settings (settings_defaults, radio_settings_default, ui_svc_ram_get's
 # table): the editor says it beside the row's Default. A row the board shows without one here stops --manifest, so a
 # new menu row comes with its default. MASTER_POWER is the board's power_default
@@ -350,6 +370,7 @@ def manifest(board):
     text = preprocess(board)
     keys, _ = registry()
     own = own_keys()
+    hidden = board_hidden(board)
     # the Settings groups, then the other screens' rows that hold a setting (ui_menus.c tool_groups)
     groups = (array(text, "groups") or []) + (array(text, "tool_groups") or [])
     enums = enum_values(text)
@@ -364,7 +385,7 @@ def manifest(board):
             if len(x) < 6:
                 continue
             kind, sid = x[2], norm(x[3])
-            if kind not in ("ST_TOGGLE", "ST_LIST", "ST_NUMBER") or sid not in keys or absent(sid, cfg):
+            if kind not in ("ST_TOGGLE", "ST_LIST", "ST_NUMBER") or sid not in keys or absent(sid, cfg) or sid in hidden:
                 continue
             row = {"group": gname, "name": c_string(x[0]), "id": sid.replace("UI_SET_", "").lower(), "key": keys[sid],
                    "type": kind[3:].lower()}
