@@ -181,6 +181,10 @@ typedef struct {
 	const hal_stream_t *host_port;	// the link to a host computer (MMDVM hotspot, CPS); NULL if none
 	// Optional: the Bluetooth module (CONFIG_BT; drivers/bluetooth, docs/spec/bluetooth.md). NULL: none
 	const hal_bt_t *bt;
+	// Bluetooth's Computer link switch is kept across power-on (settings_t bt_host). Else it starts off each time: a
+	// paired device on an AT+ module's tunnel gets most of the debug link. For a module whose data link carries KISS
+	// frames alone (the +IM_ module: no other byte reaches the host link)
+	bool bt_host_keep;
 	// Optional: line i of a board diagnostics page (raw readings for bench checks); false past the last line
 	bool (*diag_line)(uint8_t i, char *buf, uint8_t len);
 	// Optional: zero the counters behind diag_line (the debug link's RESET_COUNTERS)

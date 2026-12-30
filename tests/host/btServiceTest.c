@@ -37,6 +37,16 @@ uint32_t settings_read_field(size_t offset, size_t size)
 	memcpy(&v, (const uint8_t *)&set + offset, size);
 	return v;
 }
+static unsigned settings_writes;
+settings_t *settings_begin(void)
+{
+	return &set;
+}
+void settings_end(uint32_t now_ms)
+{
+	(void)now_ms;
+	settings_writes++;
+}
 
 // The fake module: its linked list, its link counter and the last settings it took
 static hal_bt_peer_t linked[3];

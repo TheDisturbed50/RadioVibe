@@ -464,6 +464,11 @@ bool bt_host_link(void)
 void bt_set_host_link(bool on)
 {
 	host_link = on;
+	if (board.bt_host_keep && SETTINGS_FIELD(bt_host) != (on ? 1u : 0u)) {
+		settings_t *st = settings_begin();
+		st->bt_host = on ? 1u : 0u;
+		settings_end(hal_millis());
+	}
 	bt_apply();
 }
 
@@ -668,6 +673,7 @@ void bt_tick(void)
 		named = bt_set_name(name[0] != '\0' ? name : "RadioFoundry");
 	}
 	if (!seen_any) {
+		host_link = host_link || (board.bt_host_keep && SETTINGS_FIELD(bt_host) == 1u);
 		bt_apply();	// the first tick: the stored settings to the module
 	}
 	bool on = st.state == HAL_BT_ON;

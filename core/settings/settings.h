@@ -278,7 +278,8 @@ typedef struct {
 	uint8_t tpt_volume;
 	// Bluetooth's levels and options (core/bt/bt.h BT_FLAG_*; appended: an older record reads 0, the defaults)
 	uint8_t bt_flags;
-	uint8_t reserved13[3];
+	uint8_t bt_host;	// Bluetooth's Computer link switch, where the board keeps it (board_t bt_host_keep): 1 on
+	uint8_t reserved13[2];
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

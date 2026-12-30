@@ -137,6 +137,7 @@ const board_t board = {
 	.flash_layout = &ha2_flash_layout,
 #if CONFIG_BT
 	.bt = &bt_dev_hal,	// the Bluetooth module on USART2 (bt_ha2.c)
+	.bt_host_keep = true,	// its data link carries KISS frames alone
 #endif
 #if CONFIG_APRS_AFSK
 	.afsk = &ha2_afsk,	// APRS: the BK4819's tone generator, PA6's receive audio (radio_ha2.c)

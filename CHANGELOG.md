@@ -16,11 +16,17 @@ Ideas in rough priority order. Nothing here is promised.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–68.
+- On-air checks of bringups 56–69.
 
 ## Unreleased
 
 Nothing yet.
+
+## Bringup 69 (v26.12.69) — Dec 29 — Bluetooth Computer link remembered
+
+- **Bluetooth Computer link stays on**: the Settings > Connections > Bluetooth > Computer link switch is now
+  remembered across power-on on the HA2 (it reset to Off each time). Safe here: the module's data link carries only
+  KISS frames, never the debug link.
 
 ## Bringup 68 (v26.12.68) — Dec 29 — KISS over Bluetooth receive fix, web footer
 
