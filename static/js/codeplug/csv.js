@@ -6,9 +6,10 @@
 // their references cleared. A file may hold only some columns: the others keep their values. Problems come back as
 // {row, column, code, params}, and the page words them.
 
-import { parseFreq, parseTone, mhz } from "./fields.js?v=f03a9160a3";
-import { LIMITS, POWER_NAMES, CALL_TYPES, validDtmf } from "./records.js?v=f03a9160a3";
-import { newChannel, newContact, remove, assignNumbers } from "./model.js?v=f03a9160a3";
+import { parseFreq, parseTone, mhz } from "./fields.js?v=df9d6181f5";
+import { ownPowers, ownPowerParse, ownPowerText, ownPowerWords } from "./powers.js?v=df9d6181f5";
+import { LIMITS, POWER_NAMES, CALL_TYPES, validDtmf } from "./records.js?v=df9d6181f5";
+import { newChannel, newContact, remove, assignNumbers } from "./model.js?v=df9d6181f5";
 
 // --- RFC 4180 ---
 
@@ -380,8 +381,24 @@ function coordText(x) {
 
 // --- Export ---
 
-export function exportTable(m, table) {
+// A table's columns for a radio with these features: one that names its own power levels has its names in the Power
+// column, and a level the file leaves unchanged keeps its stored byte
+function tableFor(table, features) {
 	const spec = TABLES[table];
+	if (table !== "channels" || !ownPowers(features)) return spec;
+	return { ...spec, columns: spec.columns.map((x) => (x.key !== "power" ? x : {
+		...x,
+		get: (r) => ownPowerText(r.power, features),
+		set: (r, s) => {
+			const v = ownPowerParse(s, features);
+			if (v === null) throw new Bad("bad_value", { value: s.trim(), allowed: ownPowerWords(features) });
+			if (ownPowerText(v, features) !== ownPowerText(r.power, features)) r.power = v;
+		},
+	})) };
+}
+
+export function exportTable(m, table, features = null) {
+	const spec = tableFor(table, features);
 	return stringify([spec.columns.map((x) => x.header), ...m[table].map((r) => spec.columns.map((x) => x.get(r, m)))]);
 }
 
@@ -422,9 +439,9 @@ export function detect(text) {
 
 // Import one table's CSV into m (changed in place). Returns {table, added, updated, removed, problems, unknown}
 // or throws Bad("not_a_table") when no table's columns match.
-export function importTable(m, text, table = detect(text)) {
+export function importTable(m, text, table = detect(text), features = null) {
 	if (!table) throw new Bad("not_a_table");
-	const spec = TABLES[table];
+	const spec = tableFor(table, features);
 	const rows = parse(text);
 	const { found, unknown } = mapHeader(spec, rows[0] || []);
 	const problems = [];
@@ -487,16 +504,16 @@ export function importTable(m, text, table = detect(text)) {
 }
 
 // Several tables (the .zip export): [{name, text}] in dependency order. Files that match no table are listed.
-export function importAll(m, files) {
+export function importAll(m, files, features = null) {
 	const results = [], skipped = [];
 	const tagged = files.map((f) => ({ ...f, table: detect(f.text) }));
-	for (const table of ORDER) for (const f of tagged.filter((x) => x.table === table)) results.push({ name: f.name, ...importTable(m, f.text, table) });
+	for (const table of ORDER) for (const f of tagged.filter((x) => x.table === table)) results.push({ name: f.name, ...importTable(m, f.text, table, features) });
 	for (const f of tagged) if (!f.table) skipped.push(f.name);
 	return { results, skipped };
 }
 
-export function exportAll(m) {
-	return ORDER.map((table) => ({ name: TABLES[table].file, data: "﻿" + exportTable(m, table) }));
+export function exportAll(m, features = null) {
+	return ORDER.map((table) => ({ name: TABLES[table].file, data: "﻿" + exportTable(m, table, features) }));
 }
 
 export { Bad as CsvError };

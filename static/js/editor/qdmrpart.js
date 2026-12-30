@@ -4,9 +4,10 @@
 // replaces the channels, zones, contacts, lists and APRS configurations as one undoable change; what neither side can
 // hold is listed afterwards.
 
-import { register } from "./extensions.js?v=f03a9160a3";
-import { importQdmr, exportQdmr, QdmrError } from "../codeplug/qdmr.js?v=f03a9160a3";
-import { datedName } from "./files.js?v=f03a9160a3";
+import { register } from "./extensions.js?v=df9d6181f5";
+import { importQdmr, exportQdmr, QdmrError } from "../codeplug/qdmr.js?v=df9d6181f5";
+import { adoptPowers } from "../codeplug/powers.js?v=df9d6181f5";
+import { datedName } from "./files.js?v=df9d6181f5";
 
 register({
 	saveItems(api) {
@@ -21,7 +22,7 @@ register({
 });
 
 function save(api) {
-	const { text, notes } = exportQdmr(api.model);
+	const { text, notes } = exportQdmr(api.model, api.features);
 	api.download(`${datedName(api.fileName)}.yaml`, new TextEncoder().encode(text));
 	if (notes.length) report(api, api.t("editor.qdmr.saved_title"), api.t("editor.qdmr.saved_notes"), notes);
 }
@@ -32,6 +33,7 @@ function open(api, name, text) {
 	api.change(t("editor.qdmr.undo", { name }), () => {
 		try {
 			result = importQdmr(api.model, text);
+			adoptPowers(api.model.channels, api.features);
 		} catch (e) {
 			if (!(e instanceof QdmrError)) throw e;
 			error = e;
