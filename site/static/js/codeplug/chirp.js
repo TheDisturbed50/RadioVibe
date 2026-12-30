@@ -9,6 +9,7 @@ import { parse } from "./csv.js";
 import { listenBand } from "./model.js";
 import { LIMITS } from "./records.js";
 import { parseTone } from "./fields.js";
+import { ownPowers, ownWatts } from "./powers.js";
 
 export class ChirpError extends Error {
 	constructor(code, params = {}) {
@@ -34,12 +35,12 @@ const mhz = (s) => {
 	return Number.isFinite(v) && v > 0 ? Math.round(v * 1e5) * 10 : null;
 };
 
-// CHIRP writes power as "5.0W" or a level name; null when there is none to use
-function power(s) {
+// CHIRP writes power as "5.0W" or a level name; 0 when there is none to use. highAt: the watts from which it is High
+function power(s, highAt) {
 	s = String(s ?? "").trim().toLowerCase();
 	if (!s) return 0;
 	const w = /^([0-9]*\.?[0-9]+)\s*w/.exec(s);
-	if (w) return Number(w[1]) <= 2 ? LOW : Number(w[1]) <= 5 ? MID : HIGH;
+	if (w) return Number(w[1]) <= 2 ? LOW : Number(w[1]) < highAt ? MID : HIGH;
 	if (/^(l|low|min)/.test(s)) return LOW;
 	if (/^(m|mid|med)/.test(s)) return MID;
 	if (/^(h|high|max)/.test(s)) return HIGH;
@@ -80,7 +81,7 @@ function tones(r, note) {
 // Replace m's channels and zones with the supported channels in zones named zoneName. Returns {counts: {channels, zones}, notes}.
 // A row that ends before the Mode column, or has a line break in a cell (a quote never closed takes in the rest of the
 // file), is counted as unreadable rather than taken for a channel in another mode
-export function importChirp(m, textIn, zoneName = "CHIRP") {
+export function importChirp(m, textIn, zoneName = "CHIRP", features = null) {
 	const rows = parse(textIn);
 	const head = (rows[0] || []).map((h) => h.trim().toLowerCase());
 	if (!REQUIRED.every((k) => head.includes(k))) throw new ChirpError("not_chirp");
@@ -91,12 +92,14 @@ export function importChirp(m, textIn, zoneName = "CHIRP") {
 		notes.set("unreadable", (notes.get("unreadable") || 0) + 1);
 		return false;
 	});
-	return importRows(m, good.map((cells) => Object.fromEntries(head.map((h, i) => [h, (cells[i] ?? "").trim()]))), zoneName, notes);
+	return importRows(m, good.map((cells) => Object.fromEntries(head.map((h, i) => [h, (cells[i] ?? "").trim()]))), zoneName, notes, features);
 }
 
 // The same for rows already split into CHIRP's columns (lower case keys), as the image reader makes them. A row can
 // carry the radio's tones directly as _tx and _rx
-export function importRows(m, rows, zoneName = "CHIRP", notes = new Map()) {
+export function importRows(m, rows, zoneName = "CHIRP", notes = new Map(), features = null) {
+	// a radio with its own levels is a portable, whose High CHIRP writes as 4 or 5 W
+	const highAt = ownPowers(features) ? 4 : 5.01;
 	const note = (code, n = 1) => notes.set(code, (notes.get(code) || 0) + n);
 	const made = [];
 	for (const r of rows) {
@@ -132,7 +135,7 @@ export function importRows(m, rows, zoneName = "CHIRP", notes = new Map()) {
 			note("shortened");
 		}
 		made.push({
-			number: null, name, rxHz, txHz, mode: "fm", power: power(r.power), tot: 0,
+			number: null, name, rxHz, txHz, mode: "fm", power: power(r.power, highAt), tot: 0,
 			rxTone: t.rx, txTone: t.tx, bw: mode === "NFM" ? 12.5 : 25, rxOnly, allSkip: r.skip === "S",
 			zoneSkip: false, vox: false, squelch: 0, colorCode: 0, timeslot: 1, contact: null, rxList: null, aprs: null,
 			dmrId: 0, noBeep: false, noEco: false, dmo: false, roam: false, aliasTs1: 0, aliasTs2: 0, useLocation: false,
@@ -195,7 +198,7 @@ function toneColumns(c) {
 }
 
 // CHIRP CSV for analog channels: {text, notes}. Report the mode the radio uses in the air band.
-export function exportChirp(m) {
+export function exportChirp(m, features = null) {
 	const notes = new Map();
 	const rows = [HEAD];
 	for (const c of m.channels) {
@@ -210,7 +213,7 @@ export function exportChirp(m) {
 		const t = toneColumns(air ? { txTone: "", rxTone: "" } : c);
 		rows.push([c.number, c.name, mhzText(c.rxHz), air || c.rxOnly ? "off" : duplex, duplex === "split" ? mhzText(c.txHz) : mhzText(Math.abs(diff)),
 			t.Tone, t.rToneFreq, t.cToneFreq, t.DtcsCode, t.DtcsPolarity, t.RxDtcsCode, t.CrossMode, mode, "5.00",
-			c.allSkip ? "S" : "", WATTS[c.power] || "", ""]);
+			c.allSkip ? "S" : "", ownWatts(c.power, features) ?? (WATTS[c.power] || ""), ""]);
 	}
 	const q = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 	return { text: rows.map((r) => r.map(q).join(",")).join("\r\n") + "\r\n", notes: [...notes].map(([code, n]) => ({ code, n })) };

@@ -69,7 +69,7 @@ function tone(v) {
 }
 
 // Add the image's channels to m as importChirp does a CSV's: {counts, notes}
-export function importChirpImg(m, bytes, zoneName = "CHIRP") {
+export function importChirpImg(m, bytes, zoneName = "CHIRP", features = null) {
 	const at = footerAt(bytes);
 	if (at < 0) throw new ChirpError("not_chirp");
 	const info = footer(bytes, at);
@@ -103,5 +103,5 @@ export function importChirpImg(m, bytes, zoneName = "CHIRP") {
 		});
 		if (a === null || b === null) notes.set("bad_tone", (notes.get("bad_tone") || 0) + 1);
 	}
-	return importRows(m, rows, zoneName, notes);
+	return importRows(m, rows, zoneName, notes, features);
 }

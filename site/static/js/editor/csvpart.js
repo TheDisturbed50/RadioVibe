@@ -23,12 +23,12 @@ register({
 
 	async openText(f, name, api) {
 		if (f.kind === "csv") {
-			run(api, name, (m) => [{ name, ...importTable(m, f.text) }]);
+			run(api, name, (m) => [{ name, ...importTable(m, f.text, undefined, api.features) }]);
 			return true;
 		}
 		if (f.kind === "csv-set") {
 			run(api, name, (m) => {
-				const { results, skipped } = importAll(m, f.files);
+				const { results, skipped } = importAll(m, f.files, api.features);
 				if (!results.length) throw new CsvError("not_a_table");
 				return [...results, ...skipped.map((n) => ({ name: n, skipped: true }))];
 			});
@@ -42,11 +42,11 @@ const base = (api) => datedName(api.fileName);
 
 function saveTable(api, table) {
 	// a byte order mark, so spreadsheet programs read the names as UTF-8
-	api.download(`${base(api)}-${TABLES[table].file}`, new TextEncoder().encode("﻿" + exportTable(api.model, table)));
+	api.download(`${base(api)}-${TABLES[table].file}`, new TextEncoder().encode("﻿" + exportTable(api.model, table, api.features)));
 }
 
 async function saveAll(api) {
-	api.download(`${base(api)}-csv.zip`, await zip(exportAll(api.model)));
+	api.download(`${base(api)}-csv.zip`, await zip(exportAll(api.model, api.features)));
 }
 
 function run(api, name, fn) {

@@ -13,6 +13,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools"))
 import cps_client  # noqa: E402
+import ha2_import  # noqa: E402
 
 failures = 0
 
@@ -165,6 +166,11 @@ def test_power_byte():
     check(img[a + 0x19] == 3, f"set_channel_power: byte {img[a + 0x19]}")
     check(cps_client.power_byte(0, 7) == 3 and cps_client.power_byte(6, 7) == 9 and cps_client.power_byte(7, 8) == 9,
           "7 and 8 levels: one byte per level, the top at 9")
+    # the factory CPS import: each of its levels by name on a radio with four, never the top one
+    for level, name in enumerate(("Low", "Middle", "High")):
+        rec = ha2_import.channel_record({"ChNum": 0, "ChannelSheetName": "T", "ReciverFre": 146.52, "LaunchFre": 146.52,
+                                         "ChannelPowerName": name}, {"rows": [], "out_of_band": []})
+        check(firmware_power(rec[0x19], 4) == level, f"factory import: {name} is byte {rec[0x19]}")
 
 
 def main():

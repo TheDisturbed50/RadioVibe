@@ -6,6 +6,7 @@
 
 import { h, button } from "../flasher/dom.js";
 import { parseFreq, parseTone, mhz, TONES } from "../codeplug/fields.js";
+import { ownPowers, powerByte, powerLevel } from "../codeplug/powers.js";
 import { LIMITS, POWER_NAMES } from "../codeplug/records.js";
 import { refNumber, listenBand, followListen } from "../codeplug/model.js";
 import { keyValid } from "../codeplug/kv.js";
@@ -154,20 +155,7 @@ export const toneCombo = (t) => () => ({
 	use: (v) => t("editor.tone.use", { tone: v || t("editor.none") }), noMatch: t("editor.tone.no_match"),
 });
 
-// A radio that names its own levels in its features (POWER_ULTRA: Low, Middle, High, Ultra) gets those, each with the
-// byte the radio writes for it; any other the qdmr names over the ten bytes
-const OWN_POWERS = { POWER_ULTRA: ["low", "middle", "high", "ultra"] };
-
-function ownPowers(features) {
-	const own = Object.keys(OWN_POWERS).find((f) => String(features ?? "").split(",").includes(f));
-	return own ? OWN_POWERS[own] : null;
-}
-
-// The scale spread over a radio's count levels (under 7), as its firmware reads and writes the power byte
-// (codeplug.c power_from_byte, power_to_byte; open-firmware-cps.md 7.3.3): level is 0-based, the byte 1-10
-export const powerLevel = (byte, count) => Math.floor((Math.min(byte - 1, 9) * (count - 1) + 4) / 9);
-export const powerByte = (level, count) => Math.floor((level * 9 + Math.floor((count - 1) / 2)) / (count - 1)) + 1;
-
+// A radio that names its own levels gets those (powers.js); any other the qdmr names over the ten bytes
 export function powerOptions(t, features = null) {
 	const opts = [[0, t("editor.power.default")]];
 	const own = ownPowers(features);

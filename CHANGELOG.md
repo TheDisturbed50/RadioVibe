@@ -23,6 +23,11 @@ Ideas in rough priority order. Nothing here is promised.
 - Web: the codeplug editor's channel power now stores the level it names. High and Ultra High were saved as values the
   radio reads as Medium, and Medium as Low. A stored value also shows as the level the radio transmits, where some
   showed as a bare number. Check channels whose power was set in the editor before this fix.
+- Web: imports (CHIRP, qdmr, CSV) take power by the level's name, and never give a channel Ultra High. High came in as
+  Ultra High, Medium as High and Low as Medium. Only a CSV table that says "Ultra High" sets that level.
+- Web: the editor opens the factory CPS's JSON export (Open File): channels, zones and the radio's name, with receive
+  only, tones, bandwidth, power and TX timeout.
+- `tools/ha2_import.py`: factory High imports as High, not Ultra High.
 
 ## Bringup 69 (v26.12.69) — Dec 29 — Bluetooth Computer link remembered
 
