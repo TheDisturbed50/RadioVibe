@@ -708,12 +708,12 @@ static void status(radio_status_t *st)
 	st->tone_ok = bk4819_rx_tone_ok(&bk, bk_tone(rx_tone.type));
 }
 
-// Battery saving (hal_radio_t.rx_sleep, the core's duty cycle while idle on an FM channel): asleep, the chip idles
-// with 0x37 at its low-power word and both receive front ends are off; awake, the same tune as a channel change
-// (0x37 on, idle, the frequency, RX, the front end), the air band's set-up again over it. The core skips the squelch
-// readings while asleep and for the first ones after waking (radio_sm.h RADIO_SAVE_SETTLE_MS)
-#define BK4819_POWER_SLEEP	0x1D00u
-
+// Battery saving (hal_radio_t.rx_sleep, the core's duty cycle while idle on an FM channel): asleep, the chip's receive
+// blocks are idle (0x30); its power (0x37), its tune and the front end stay as they are, and waking turns the receive
+// blocks on again. Bringup 77 also powered the chip down (0x37 = 0x1D00) and switched the front end off, then tuned
+// again to wake: a click from the speaker at each sleep and each wake (on the air: pairs 124 ms apart, 200 / 400 /
+// 800 ms between them by the level), most likely the supply's step reaching the audio path. The core
+// skips the squelch readings while asleep and for the first ones after waking (radio_sm.h RADIO_SAVE_SETTLE_MS)
 static void rx_sleep(bool sleep)
 {
 	if (!chip_ok || transmitting || sleep == rx_asleep || (sleep && p25cap_busy())) {
@@ -722,16 +722,8 @@ static void rx_sleep(bool sleep)
 	rx_asleep = sleep;
 	if (sleep) {
 		bk4819_set_state(&bk, BK4819_STATE_IDLE);
-		wr(0x37, BK4819_POWER_SLEEP);
-		mcu_pin_write(PIN_RX_VHF, false);
-		mcu_pin_write(PIN_RX_UHF, false);
 	} else if (rx_hz != 0u) {
-		tune();
-#if CONFIG_AM_RX
-		if (am_on) {
-			am_setup();
-		}
-#endif
+		bk4819_set_state(&bk, BK4819_STATE_RX);
 	}
 }
 
