@@ -273,6 +273,22 @@
    "size": 338232,
    "sha256": "23e07a3f41344cc5eff4a334a6120e9c567163d38bb15a659c99a8bd1f43c431",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.81",
+   "bringup": 81,
+   "title": "Bringup 81",
+   "summary": "Broadcast FM second try: the stock firmware's bus mode; 'FM receiver not found' on Home if the chip doesn't answer",
+   "date": "2026-12-29",
+   "git": "aa909557",
+   "git_time": 1798620141,
+   "file": "RadioVibe_HA2_bringup81.bin",
+   "notes": "RadioVibe_HA2_bringup81.md",
+   "size": 338644,
+   "sha256": "b647b94b1129567be9ae6b7f0894ecdb855eaa4e9cd2d792db2d3ac64713c616",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
