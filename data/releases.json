@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.89",
-   "bringup": 89,
-   "title": "Bringup 89",
-   "summary": "Bluetooth headset audio, OEM style; broadcast FM experiment",
+   "version": "v26.12.90",
+   "bringup": 90,
+   "title": "Bringup 90",
+   "summary": "RDS station name (first test), FM to a headset",
    "date": "2026-12-30",
-   "git": "07ec4ad7",
-   "git_time": 1798653639,
-   "file": "RadioVibe_HA2_bringup89.bin",
-   "notes": "RadioVibe_HA2_bringup89.md",
-   "size": 339880,
-   "sha256": "4ac6e82fdc35b790ba1392f89884571f6af571cbbe7b0b5c2d927031414fe1b2",
+   "git": "56e6d836",
+   "git_time": 1798666798,
+   "file": "RadioVibe_HA2_bringup90.bin",
+   "notes": "RadioVibe_HA2_bringup90.md",
+   "size": 340700,
+   "sha256": "12d41166897d6cecc5094aea11dd4898ae8a00d898f257ac480506083ee983f6",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]

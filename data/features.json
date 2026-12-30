@@ -1450,6 +1450,20 @@
    "notes": "Needs a second receiver chip (DM-32's RDA5807M); glue not written yet"
   },
   {
+   "name": "BCAST_RDS",
+   "title": "BCAST_RDS",
+   "group": "Other",
+   "help": "RDS / RBDS on the broadcast receiver: the station name shown while it plays (core/radio/radio_rds.h; needs BCAST_FM and a receiver that decodes RDS, hal_bcast_t rds)",
+   "needs": {
+    "all": [
+     "BCAST_FM"
+    ],
+    "any": []
+   },
+   "bytes": {},
+   "notes": ""
+  },
+  {
    "name": "APRS",
    "title": "APRS: AFSK positions, status, messages; DMR positions; KISS TNC",
    "group": "DMR data",
