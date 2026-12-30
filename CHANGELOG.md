@@ -24,6 +24,11 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Power saving switches**: Settings > Power saving gains Backlight Dim/Off, GPS, Bluetooth, Send position and APRS
+  beacons, the settings that draw the most battery, in one place. Each row is the same setting as in its own menu; GPS
+  and Bluetooth off power their modules down. The codeplug editor lists each setting once, in its own menu.
+- A list with a toast over its last rows no longer draws the "more below" mark half under it.
+
 ## Bringup 83 (v26.12.83) — Dec 30 — Clock switch, Terminal retired, FM volume
 
 - **Broadcast FM volume**: bringup 82 played (confirmed on the air: good signal strength) but a little overdriven and

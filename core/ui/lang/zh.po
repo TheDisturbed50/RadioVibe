@@ -4940,6 +4940,11 @@ msgid "Low battery warning"
 msgstr "低电量提示"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_APRS_BEACONS"
+msgid "APRS beacons"
+msgstr "APRS 信标"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_N"
 msgid "Key "
 msgstr "按键 "

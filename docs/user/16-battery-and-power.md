@@ -88,6 +88,12 @@ These stop the battery saver:
 - the APRS frequency while APRS receive is on (a sleeping receiver misses packets);
 - a channel the codeplug marks "no battery saving".
 
+## What uses the battery
+
+Besides the receiver, the largest draws are the screen's backlight, the GPS receiver, the Bluetooth module and any
+transmission on a timer (position reports and APRS beacons). **Settings > Power saving** has a row for each of them, so
+you can turn them off in one place.
+
 ## Auto power off
 
 **Settings > Power saving > Auto power off** switches the radio off after a time without use: Off, 30 min, 1 h or 2 h (Off by

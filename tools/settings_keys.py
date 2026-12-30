@@ -24,7 +24,8 @@ REGISTRY = os.path.join(ROOT, "core", "ui", "ui_setkeys.c")
 FIRST, LAST = 0x0040, 0x00FF
 
 # The radio's own, not a codeplug's: the volume knob's level, its USB address, a measured trim
-OUT = {"UI_SET_VOLUME", "UI_SET_USB_FIXED_LINK", "UI_SET_REF_TRIM"}
+OUT = {"UI_SET_VOLUME", "UI_SET_USB_FIXED_LINK", "UI_SET_REF_TRIM",
+       "UI_SET_BLUETOOTH"}	# on or off on the radio itself (Settings > Power), as the Bluetooth screen sets it
 # Held by keys of their own outside ui_key_ids: the four tone keys (0x0003-0x0006, radio_keys.h) and the signaling
 # tone records (one per event, codeplug_kv.h), which the editor already edits
 OUT |= {"UI_SET_CALL_END_TONE", "UI_SET_TOT_WARN_TONE", "UI_SET_BATTERY_TONE", "UI_SET_TX_DENY_TONE"}
@@ -412,7 +413,12 @@ def manifest(board):
             else:
                 raise SystemExit("settings_keys: %s (%s) has no factory default: add it to DEFAULTS" % (sid, row["name"]))
             rows.append(row)
-    return rows
+    # a setting shown in two menus (Settings > Power saving gathers some) is listed once, in its own menu
+    home = {}
+    for r in rows:
+        if r["key"] not in home or home[r["key"]]["group"] == "Power saving":
+            home[r["key"]] = r
+    return [r for r in rows if home[r["key"]] is r]
 
 
 def main(argv=None):

@@ -4938,6 +4938,11 @@ msgid "Low battery warning"
 msgstr "Alerte batt. faible"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_APRS_BEACONS"
+msgid "APRS beacons"
+msgstr "Balises APRS"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_N"
 msgid "Key "
 msgstr "Touche "

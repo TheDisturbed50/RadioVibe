@@ -59,6 +59,11 @@ typedef struct {
 #define TALK_BACK	"ok 7 3 down down down down down down down down down down ok long:back quick 7 ctx 3 5 ok "	// on, and A 3 / B 5
 
 static const flow_t flows[] = {
+	// Settings > Power saving gathers the battery drains, each the same setting as in its own menu
+	{ "S power saving: the backlight row", "", "ok 7 7 down down down ok", "set6=60", 7, false },
+#if CONFIG_BT
+	{ "S power saving: the Bluetooth row", "", "ok 7 7 down down down down down ok", "set162=1", 9, false },
+#endif
 #if CONFIG_SATELLITE_TLE
 	{ "Satellite asks to load TLEs when the store is empty", "satempty", "ok 6 9",
 	  "screen=satellite-passes shows=No_TLEs:_load_from_site", 4, false },

@@ -4226,7 +4226,7 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 	// Scroll marks: more above / below
 	if (top > 0)
 		gfx_fill(w - 3, y, 3, 2, ui_col.dim);
-	if (top + rows < l->count)
+	if (top + rows < l->count && s->toast == NULL)	// a toast covers the last rows: no mark half under it
 		gfx_fill(w - 3, y + rows * L->row_h - 2, 3, 2, ui_col.dim);
 	ui_draw_banner(s);
 	ui_draw_bottom(s, l->hint);

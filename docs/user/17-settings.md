@@ -172,6 +172,14 @@ keys work like the radio's own.
 | Battery saver | Off, Low, Medium, High | Off | On an idle FM channel the receiver sleeps between short listening windows ([Battery and power](16-battery-and-power.md)) | Works |
 | Auto power off | Off, 30 min, 1 h, 2 h | Off | Switch off after this time without use ([Battery and power](16-battery-and-power.md#auto-power-off)) | Works |
 | Low battery warning | 5 to 30 %, steps of 5 | 15 % | Warn when the battery falls to this level ([Battery and power](16-battery-and-power.md)) | Works |
+| Backlight Dim/Off | As in Display | 30 s, then 2 min | The same setting as Settings > Display > Backlight Dim/Off | Works |
+| GPS | On, Off | Off | The same setting as Settings > Location > GPS. Off powers the GPS receiver down. Only on radios with GPS | Works |
+| Bluetooth | On, Off | On | Off powers the Bluetooth module down; paired devices are kept. Only on radios with Bluetooth | Works |
+| Send position | Off, 1 min, 5 min, 15 min | Off | The same setting as Settings > Location > Send position. Each report is a transmission | Works |
+| APRS beacons | On, Off | Off | The same setting as Tools > APRS > Automatic beacons. Each beacon is a transmission | Works |
+
+The rows after Low battery warning gather the settings that use the most battery. Each one changes the same setting as
+its row in its own menu.
 
 ### Keys (key 8)
 

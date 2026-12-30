@@ -762,7 +762,11 @@ function radioTab(section = "radio") {
 	// radio keeps its own) or a value. The list comes from the radio, so a row its menus gain or lose follows
 	const menuPart = () => {
 		// the radio also lists the rows with fields of their own above (keys below 0x0040): only the others here
-		const rows = settingsRows(S.conn?.settings, radio?.settings).filter((r) => isMenuKey(r.key));
+		// a setting the radio shows in two menus (Settings > Power saving gathers some): once, in its own menu
+		const all = settingsRows(S.conn?.settings, radio?.settings).filter((r) => isMenuKey(r.key));
+		const home = new Map();
+		for (const r of all) if (!home.has(r.key) || home.get(r.key).group === "Power saving") home.set(r.key, r);
+		const rows = all.filter((r) => home.get(r.key) === r);
 		if (!rows.length) return [];
 		const mk = g.menuKeys || {};
 		const put = (key, v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general,

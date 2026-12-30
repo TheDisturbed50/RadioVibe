@@ -7409,6 +7409,21 @@ static const set_item_t s_power[] = {
 	LIST(TRN(LABEL_BATTERY_SAVER, "Battery saver"), "power rx sleep", UI_SET_BATTERY_SAVER, v_saver, n_saver),
 	LIST(TRN(SET_LABEL_AUTO_POWER_OFF, "Auto power off"), NULL, UI_SET_AUTO_OFF_MIN, v_autooff, n_autooff),
 	NUMBER(TRN(SET_LABEL_LOW_BATTERY_WARNING, "Low battery warning"), NULL, UI_SET_LOW_BATTERY, 5, 30, 5, "%"),
+	// The parts that draw the most, gathered here as well as in their own menus (the same settings): the screen's light,
+	// the modules powered while on, and what transmits on a timer
+	LIST(TRN(SET_LABEL_BACKLIGHT_DIM_OFF, "Backlight Dim/Off"), "screen light timeout battery", UI_SET_BACKLIGHT_S,
+		v_backlight, n_backlight),
+#if CONFIG_GPS
+	TOGGLE(TRX(WORD_GPS, "GPS"), "module battery", UI_SET_GPS),
+#endif
+#if CONFIG_BT
+	TOGGLE(TRX(WORD_BLUETOOTH, "Bluetooth"), "module battery", UI_SET_BLUETOOTH),
+#endif
+	LIST(TRN(SET_LABEL_SEND_POSITION, "Send position"), "APRS transmit battery", UI_SET_POS_SEND_S, v_possend,
+		n_possend),
+#if CONFIG_APRS
+	TOGGLE(TRN(SET_LABEL_APRS_BEACONS, "APRS beacons"), "automatic transmit battery", UI_SET_APRS_BEACONS),
+#endif
 };
 #if CONFIG_KEY_ASSIGN
 // Settings > Keys: a row pair per key the board lets the user reassign, named as on the radio ("SK1", "SK1 hold")
