@@ -659,34 +659,45 @@ static void gps_icon(int x, int y, const gps_glyph_t *g, uint8_t state, color_t 
 }
 #endif
 
-// The status strip's small marks, row by row, bit x is pixel x: 9 rows by 7, and 7 by 5 for a strip shorter than that
-static int mark_h(int room)
+// The status strip's small marks, row by row, bit x is pixel x: the tallest of a mark's sizes that fits the strip
+typedef struct {
+	uint8_t h, w;
+	const uint16_t *rows;
+} mark_size_t;
+typedef struct {
+	uint8_t n;
+	const mark_size_t *sizes;	// tallest first
+} strip_mark_t;
+
+static const mark_size_t *mark_pick(const strip_mark_t *m, int room)
 {
-	return room >= 9 ? 9 : 7;
+	for (uint8_t i = 0; i < m->n; i++)
+		if (m->sizes[i].h <= room)
+			return &m->sizes[i];
+	return &m->sizes[m->n - 1];
 }
 
-static int mark_w(int h)
+static void mark_draw(int x, int y, const mark_size_t *z, color_t c)
 {
-	return h >= 9 ? 7 : 5;
-}
-
-static void mark_draw(int x, int y, int h, const uint8_t *rows9, const uint8_t *rows7, color_t c)
-{
-	const uint8_t *rows = h >= 9 ? rows9 : rows7;
-	for (int r = 0; r < h; r++)
-		for (int k = 0; k < mark_w(h); k++)
-			if (rows[r] & (1u << k))
+	for (int r = 0; r < z->h; r++)
+		for (int k = 0; k < z->w; k++)
+			if (z->rows[r] & (1u << k))
 				gfx_pixel(x + k, y + r, c);
 }
 
-// A speaker microphone or headset in the jack: a radio speaker mic, its rounded body with the grille's slots and its
-// cord off the top corner
-static const uint8_t mic_mark9[9] = { 0x01, 0x02, 0x3c, 0x42, 0x5a, 0x42, 0x5a, 0x42, 0x3c };
-static const uint8_t mic_mark7[7] = { 0x01, 0x0e, 0x11, 0x15, 0x11, 0x15, 0x0e };
+// A speaker microphone or headset in the jack: a hand mic, after RadioVibe's pixel-art one: its dark rounded body with the
+// grille's holes and the PTT key on its left side, the strain relief under it and the coiled cord off its right side
+static const uint16_t mic_rows11[11] = { 0x07c, 0x0fe, 0x0d7, 0x1ff, 0x2d7, 0x1fe, 0x27c, 0x128, 0x238, 0x110, 0x0e0 };
+static const uint16_t mic_rows9[9] = { 0x03c, 0x07e, 0x06b, 0x0ff, 0x16b, 0x0fe, 0x13c, 0x098, 0x068 };
+static const uint16_t mic_rows7[7] = { 0x0e, 0x15, 0x31, 0x55, 0x2e, 0x44, 0x34 };
+static const mark_size_t mic_sizes[] = { { 11, 10, mic_rows11 }, { 9, 9, mic_rows9 }, { 7, 7, mic_rows7 } };
+static const strip_mark_t mic_mark = { 3, mic_sizes };
 #if CONFIG_BT
 // A Bluetooth device linked: the spine with its two pointed loops
-static const uint8_t bt_mark9[9] = { 0x08, 0x18, 0x2a, 0x1c, 0x08, 0x1c, 0x2a, 0x18, 0x08 };
-static const uint8_t bt_mark7[7] = { 0x04, 0x0c, 0x15, 0x0e, 0x15, 0x0c, 0x04 };
+static const uint16_t bt_rows9[9] = { 0x08, 0x18, 0x2a, 0x1c, 0x08, 0x1c, 0x2a, 0x18, 0x08 };
+static const uint16_t bt_rows7[7] = { 0x04, 0x0c, 0x15, 0x0e, 0x15, 0x0c, 0x04 };
+static const mark_size_t bt_sizes[] = { { 9, 7, bt_rows9 }, { 7, 5, bt_rows7 } };
+static const strip_mark_t bt_mark = { 2, bt_sizes };
 #endif
 
 // Repeat, talkaround (direct) or reverse, as the status strip and the key's toast show them
@@ -816,17 +827,18 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 			gps_icon(rx, ty + f->ascent - g->h, g, s->gps, sfg);
 		}
 #endif
-		int mh = mark_h(bh + 3);	// a little over the bars: the marks' points need the rows
-		int my = ty + f->ascent - mh + (mh - bh) / 2;
+		int room = L->strip_h - 1;	// the strip's rows but its last, which parts it from the screen
 #if CONFIG_BT
 		if (s->bt_linked) {
-			rx -= mark_w(mh) + f->w / 2;
-			mark_draw(rx, my, mh, bt_mark9, bt_mark7, sfg);
+			const mark_size_t *z = mark_pick(&bt_mark, room < bh + 3 ? room : bh + 3);
+			rx -= z->w + f->w / 2;
+			mark_draw(rx, (room - z->h + 1) / 2, z, sfg);
 		}
 #endif
 		if (s->accessory) {
-			rx -= mark_w(mh) + f->w / 2;
-			mark_draw(rx, my, mh, mic_mark9, mic_mark7, sfg);
+			const mark_size_t *z = mark_pick(&mic_mark, room);
+			rx -= z->w + f->w / 2;
+			mark_draw(rx, (room - z->h + 1) / 2, z, sfg);
 		}
 	}
 	// Icons one cell high, drawn from lines: an envelope with the unread count, a padlock while the keys are locked
