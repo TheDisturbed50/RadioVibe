@@ -24,6 +24,9 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Broadcast FM always mono** (the HA2, `rda5807m_cfg_t` mono): one speaker, and a headset over the hands-free link.
+  Stereo / Mono is gone from Home.
+
 ## Bringup 91 (v26.12.91) — Dec 30 — RDS on the Home screen
 
 - **RDS on Home**: on broadcast FM, Home's lower area shows the station's RDS name, programme type and RadioText (the

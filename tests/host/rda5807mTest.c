@@ -614,7 +614,7 @@ static void test_hal(void)
 // The same board interface in sequential access (0x10): a chip that doesn't answer random access at 0x11 still
 // probes, powers up, tunes and reports; a later register's write doesn't start a tune again
 static const rda5807m_hal_cfg_t hal_seq_cfg = {
-	.bus = &gpio, .delay_ms = h_delay, .audio_path = h_path, .cfg = { .seek_th = 8, .rds = true },
+	.bus = &gpio, .delay_ms = h_delay, .audio_path = h_path, .cfg = { .seek_th = 8, .rds = true, .mono = true },
 	.start_khz = 100000, .sequential = true, .seq_r06 = 0x6000, .volume_top = 11,
 };
 
@@ -652,6 +652,7 @@ static void test_hal_sequential(void)
 	uint16_t blk[4];
 	uint8_t err = 0xFF;
 	CHECK(chip.reg[2] & RDA5807M_RDS_EN);
+	CHECK(chip.reg[2] & RDA5807M_MONO);		// always mono where the board asks
 	CHECK(!h->rds(blk, &err));
 	const uint16_t grp[4] = { 0x1A2B, 0x0001, 0xE0CD, 0x4B53 };
 	memcpy(chip.rds, grp, sizeof grp);

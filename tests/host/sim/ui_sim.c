@@ -54,7 +54,7 @@
 //   dlvfo:<hz>          the debug link tunes the VFO to hz (it opens, as Find's Tune VFO)
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
 //   bcastplay[:<name>]  the broadcast receiver plays 100.1 MHz, the RDS name given; bcastrt:<text> ('_' a space) and
-//                       bcastpty:<n> (RBDS's list, stereo) add RadioText and the programme type
+//                       bcastpty:<n> (RBDS's list) add RadioText and the programme type
 //   hotspot:on|off      the host link enters / leaves hotspot mode
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
@@ -4506,10 +4506,9 @@ static bool run_token(char *t, char *err, size_t len)
 		step();
 		return true;
 	}
-	if (strcmp(t, "bcastpty") == 0 && arg != NULL) {	// RDS programme type n (RBDS's list), stereo
+	if (strcmp(t, "bcastpty") == 0 && arg != NULL) {	// RDS programme type n (RBDS's list)
 		view.bcast_pty = (uint8_t)atoi(arg);
 		view.bcast_rbds = true;
-		view.bcast_stereo = true;
 		changed();
 		step();
 		return true;

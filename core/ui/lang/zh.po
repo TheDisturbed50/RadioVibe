@@ -5815,16 +5815,6 @@ msgid "Broadcast FM"
 msgstr "调频广播"
 
 #: core/ui/ui_screens.c
-msgctxt "HOME_CHIP_STEREO"
-msgid "Stereo"
-msgstr "立体声"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_CHIP_MONO"
-msgid "Mono"
-msgstr "单声道"
-
-#: core/ui/ui_screens.c
 msgctxt "HW_BODY_RESTART_TO_APPLY"
 msgid "Restart to apply"
 msgstr "请重启电台"

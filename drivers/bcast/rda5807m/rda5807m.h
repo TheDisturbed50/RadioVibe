@@ -104,6 +104,7 @@ typedef struct {
 	// switches something with them; 0 leaves them high impedance
 	uint8_t gpio_on, gpio_off;
 	bool rds;		// RDS decoding on (rda5807m_rds); a family member without RDS ignores it
+	bool mono;		// always mono (0x02 MONO): a board whose audio path is mono anyway
 } rda5807m_cfg_t;
 
 typedef struct {

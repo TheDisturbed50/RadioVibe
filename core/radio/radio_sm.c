@@ -1085,9 +1085,7 @@ static void bcast_status(radio_sm_t *sm, radio_status_t *st, uint32_t now_ms)
 	}
 	sm->view.bcast_rds = sm->rds.groups;
 	sm->view.bcast_rbds = got && bs.rbds;
-#endif
-#if CONFIG_BCAST_FM
-	sm->view.bcast_stereo = got && bs.stereo;
+
 #endif
 	uint8_t vol = radio_bcast_volume(board.radio->volume != NULL ? sm->volume_sent : -1);
 	if (sm->bcast_on && sm->bcast_volume_out != (int8_t)vol) {

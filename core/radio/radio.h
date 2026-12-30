@@ -571,7 +571,6 @@ typedef struct {
 	bool bcast;
 	bool bcast_fault;
 	uint32_t bcast_khz;		// what the receiver reports it is tuned to, for the debug link (0 = not playing)
-	bool bcast_stereo;		// the station is received in stereo
 	// RDS (CONFIG_BCAST_RDS, radio_rds.h), "" / RDS_PTY_NONE until heard
 	char bcast_ps[9];		// the station's name
 	char bcast_rt[65];		// its RadioText (the song, the programme)

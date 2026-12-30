@@ -1759,11 +1759,6 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 		x = gfx_text(f, x, y, v->am ? TR(HOME_CHIP_AIR_BAND_AM, "Air Band AM") :
 			v->bcast_fault ? TR(HOME_CHIP_FM_NO_RECEIVER, "FM receiver not found") :
 			TR(HOME_CHIP_BROADCAST_FM, "Broadcast FM"), v->bcast_fault ? ui_col.warn : ui_col.fg) + f->w;
-		if (v->bcast && !v->bcast_fault) {
-			const char *st = v->bcast_stereo ? TR(HOME_CHIP_STEREO, "Stereo") : TR(HOME_CHIP_MONO, "Mono");
-			if (x + gfx_text_width(f, st) <= w)
-				gfx_text(f, x, y, st, ui_col.dim);
-		}
 		if (v->am) {
 			sb_init(&b, buf, sizeof buf);
 			sb_str(&b, "SQ");

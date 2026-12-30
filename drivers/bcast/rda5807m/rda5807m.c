@@ -70,6 +70,9 @@ bool rda5807m_power(rda5807m_t *dev, bool on, uint32_t khz)
 	if (dev->cfg.rds) {
 		r02 |= RDA5807M_RDS_EN;
 	}
+	if (dev->cfg.mono) {
+		r02 |= RDA5807M_MONO;
+	}
 	bool ok = wr(dev, RDA5807M_REG_CTRL, (uint16_t)(r02 | RDA5807M_SOFT_RESET));
 	if (dev->bus->delay_ms != NULL) {
 		dev->bus->delay_ms(RESET_MS);

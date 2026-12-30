@@ -553,7 +553,7 @@ no mode to pick and no menu: the frequency decides.
 | Tune to | You hear |
 |---|---|
 | 108 to 137 MHz | Air band, in AM. Home shows "Air Band AM" and the squelch level, and "AM" in place of "FM" |
-| The broadcast band (65 to 108 MHz on most receivers) | FM broadcast, on the radio's broadcast receiver. Home shows "Broadcast FM" and Stereo or Mono |
+| The broadcast band (65 to 108 MHz on most receivers) | FM broadcast, on the radio's broadcast receiver. Home shows "Broadcast FM" |
 
 Tune there in the VFO (type **1** **1** **8** **1**, or **0** **8** **8** **1**, and press **OK**). A DMR VFO switches
 to FM there and stays FM; DMR can't be picked in these bands. To keep a station, use **New from current** in the channel

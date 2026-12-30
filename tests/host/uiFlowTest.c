@@ -245,7 +245,7 @@ static const flow_t flows[] = {
 #if CONFIG_BCAST_RDS
 	// Broadcast FM with RDS: the station's name, programme type and RadioText where the activity was
 	{ "Broadcast home: RDS", "bcastplay:KSKA bcastpty:22 bcastrt:Morning_Edition", "",
-	  "shows=KSKA shows=Public shows=Stereo hides=No_activity_yet", 0, false },
+	  "shows=KSKA shows=Public hides=No_activity_yet hides=Stereo", 0, false },
 	{ "Broadcast home: no RDS yet", "bcastplay", "", "shows=Broadcast_FM hides=Public", 0, false },
 #endif
 	{ "P25 home: a unit call", "dlmode:p25", "p25rx:3101234,3105555,u", "shows=Private_to_3105555", 0, false },
