@@ -16,10 +16,42 @@ Ideas in rough priority order. Nothing here is promised.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–79.
+- On-air checks of bringups 56–78.
 
 ## Unreleased
 
+Nothing yet.
+
+## Bringup 79 (v26.12.79) — Dec 29 — Battery saver click fix
+
+- **Battery saver clicks**: with Battery saver on, the speaker clicked at each receiver sleep and wake (an on-air
+  video: pairs 124 ms apart, 200 / 400 / 800 ms between pairs by the level). The receiver now sleeps by idling the
+  chip's receive blocks only; the chip's power and the front end stay on. Confirmed on the air: no clicks. It saves
+  less per sleep than bringup 77's deeper sleep. The stock firmware sleeps 100 / 200 / 400 ms (1:1, 1:2, 1:4) with
+  the front end off.
+
+## Bringup 78 (v26.12.78) — Dec 29 — Weather on the packet page
+
+- **APRS weather reports**: a weather station's packet page shows its weather at the top in place of the compass:
+  temperature and humidity, wind and gust, pressure, rain. Reports with or without a position. Its wind no longer
+  shows as a course and speed in the page's text (`core/aprs/aprs_wx.h`, host-tested).
+
+## Bringup 77 (v26.12.77) — Dec 29 — Battery saver levels, smaller GPS icon
+
+- **Battery saver levels**: Off, Low, Medium or High: the receiver asleep 200, 400 or 800 ms between its 125 ms looks.
+  A radio that had it on keeps Low. Codeplug key 0x0011 is now an enum 0-3; RadioVibe Web offers the four.
+- **GPS icon**: a 7-pixel map pin (the satellite dish was up to 19): hollow while GPS is off, hollow with a dot while
+  it searches, solid with its hole once it has a fix.
+
+## Bringup 76 (v26.12.76) — Dec 29 — Clock in the status strip
+
+- **Clock**: with GPS on, the local time (GPS's time in Settings > Location > Time zone) shows in the top bar where
+  there is room. **Settings > Location > Clock**: 12-hour (the default), 24-hour or Off; RadioVibe Web shows it too.
+
+## Bringup 72-75 (v26.12.72-75) — Dec 29 — Speaker mic icon
+
+- **Speaker mic mark** in the top bar while a speaker mic or headset is plugged into the jack (`hal_power_t.accessory`),
+  in the Ailunce speaker mic's shape (75).
 - Web: the codeplug editor's channel power now stores the level it names. High and Ultra High were saved as values the
   radio reads as Medium, and Medium as Low. A stored value also shows as the level the radio transmits, where some
   showed as a bare number. Check channels whose power was set in the editor before this fix.
