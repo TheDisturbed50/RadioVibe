@@ -230,17 +230,16 @@ $("follow").addEventListener("change", async () => {
 	S.followLoop = false;
 });
 
-const PAD = [["exit", "Exit"], ["up", "Up"], ["menu", "Menu"], ["1"], ["2"], ["3"], ["4"], ["5"], ["6"], ["7"], ["8"], ["9"], ["*"], ["0"], ["#"], [null], ["down", "Down"], [null]];
-// Up and Down in the middle column, above and below the digits
-for (const [key, label = key] of PAD) {
-	if (key === null) {
-		$("keys").append(document.createElement("span"));
-		continue;
-	}
+// As on the radio: four across, * 0 # down the right side
+const PAD = [["menu", "Menu"], ["up", "\u25B2", "Up"], ["down", "\u25BC", "Down"], ["exit", "Exit"],
+	["1"], ["2"], ["3"], ["*"], ["4"], ["5"], ["6"], ["0"], ["7"], ["8"], ["9"], ["#"]];
+for (const [key, label = key, name = ""] of PAD) {
 	const b = document.createElement("button");
 	b.type = "button";
 	b.className = "live";
+	b.dataset.key = key;
 	b.textContent = label;
+	if (name) b.setAttribute("aria-label", b.title = name);
 	b.addEventListener("click", async () => {
 		try {
 			await job((link) => pressKey(link, key, $("long").checked));
