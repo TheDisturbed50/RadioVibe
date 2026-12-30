@@ -25,7 +25,9 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
-Nothing yet.
+- **Broadcast FM volume**: bringup 82 played (confirmed on the air: good signal strength) but a little overdriven and
+  clipping. The tuner's level at the top of the scale is now 11 of 15 (`rda5807m_hal_cfg_t.volume_top`): the HA2's
+  fixed level 12 plays as 9.
 
 ## Bringup 82 (v26.12.82) — Dec 29 — Broadcast FM: the tuner's supply (test)
 
@@ -47,7 +49,7 @@ Nothing yet.
   (chip ID 0x58xx) on a bit-banged I2C pair, SCL PA11 / SDA PA12, set up as stock (32.768 kHz crystal, 75 us
   de-emphasis, LNA input P). It uses RadioFoundry's shared RDA5807M driver: an FM channel or the VFO tuned to
   65-108 MHz plays on the tuner, receive only, with the BK4819's output muted and the speaker amplifier on.
-  Settings > Talk & listen > FM broadcast step (200 kHz odd tenths by default, or 100 kHz). Untested on the radio.
+  Settings > Talk & listen > FM broadcast step (200 kHz odd tenths by default, or 100 kHz). Playing since bringup 82.
 
 ## Bringup 79 (v26.12.79) — Dec 29 — Battery saver click fix
 

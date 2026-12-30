@@ -64,6 +64,9 @@ static const rda5807m_hal_cfg_t cfg = {
 	// no signal at all
 	.sequential = true,
 	.seq_r06 = 0x6000,
+	// Bringup 82 on the air: a station at the core's fixed level 12 (the knob after the amplifier) sounded overdriven
+	// and clipped a little. 12 now plays as 9
+	.volume_top = 11,
 };
 
 void ha2_bcast_init(void)

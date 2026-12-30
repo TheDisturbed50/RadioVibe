@@ -164,6 +164,10 @@ static bool hal_seek(bool up)
 
 static void hal_volume(uint8_t level)
 {
+	uint8_t top = wiring->volume_top;
+	if (top != 0u && top < BCAST_VOLUME_MAX && level > 0u) {
+		level = (uint8_t)((level * top + BCAST_VOLUME_MAX - 1u) / BCAST_VOLUME_MAX);	// never 0 from a level above 0
+	}
 	(void)rda5807m_volume(&dev, level);
 }
 

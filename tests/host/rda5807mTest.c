@@ -591,7 +591,7 @@ static void test_hal(void)
 // probes, powers up, tunes and reports; a later register's write doesn't start a tune again
 static const rda5807m_hal_cfg_t hal_seq_cfg = {
 	.bus = &gpio, .delay_ms = h_delay, .audio_path = h_path, .cfg = { .seek_th = 8 },
-	.start_khz = 100000, .sequential = true, .seq_r06 = 0x6000,
+	.start_khz = 100000, .sequential = true, .seq_r06 = 0x6000, .volume_top = 11,
 };
 
 static void test_hal_sequential(void)
@@ -616,7 +616,11 @@ static void test_hal_sequential(void)
 	CHECK(!st.tuning && st.khz == 104700 && st.station);
 	int resets = chip.resets;
 	h->volume(9);
-	CHECK((chip.reg[5] & RDA5807M_VOLUME_MASK) == 9 && !(chip.reg[3] & RDA5807M_TUNE) && chip.resets == resets);
+	CHECK((chip.reg[5] & RDA5807M_VOLUME_MASK) == 7 && !(chip.reg[3] & RDA5807M_TUNE) && chip.resets == resets);
+	h->volume(15);
+	CHECK((chip.reg[5] & RDA5807M_VOLUME_MASK) == 11);	// the board's top
+	h->volume(1);
+	CHECK((chip.reg[5] & RDA5807M_VOLUME_MASK) == 1);	// still audible
 	CHECK(h->status(&st) && st.khz == 104700 && !st.tuning);	// the volume's write retuned nothing
 	h->audio(true);
 	CHECK(brd.path && (chip.reg[2] & RDA5807M_DMUTE));

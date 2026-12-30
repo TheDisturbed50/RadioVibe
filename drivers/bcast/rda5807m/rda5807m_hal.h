@@ -22,6 +22,9 @@ typedef struct {
 	// write sends 0x02 up to the register written (the others from their shadows), a read starts at 0x0A. The chip ID
 	// is then looked for in 0x00 (past 0x0F), 0x0E or 0x0C, as variants place it
 	bool sequential;
+	// The chip's volume at the core's top level (BCAST_VOLUME_MAX), for a board whose amplifier clips the chip's full
+	// output; levels scale down to it. 0: the full 15
+	uint8_t volume_top;
 	uint16_t seq_r06;		// 0x06 in sequential writes (the driver never writes it)
 } rda5807m_hal_cfg_t;
 
