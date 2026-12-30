@@ -127,10 +127,12 @@ static bool transmitting;
 // microphone feeds the transmitter. The module's audio lines are wired to the BK4819's audio output and microphone
 // input, so the radio's side is only to silence its own: the speaker unless "Radio speaker too", the microphone (PC3)
 // while the headset's transmits. Stock 0x080A6360 and 0x0802B080 do the same with a headset linked
+static bool afsk_listen;		// APRS receive is listening (afsk_rx_start)
 static volatile bool bt_spk_mute, bt_mic;
-// The headset carries the received audio: the AF output (the module's input too) is muted with the squelch closed, even
-// on a packet channel whose decoder listens below the squelch, or the headset hears the receiver's hiss (bringup 86 on
-// the air). Set from the key scan, applied by the radio task (amp_settle)
+// The headset's link is up: the AF output (the module's input too) is muted with the squelch closed, or the headset
+// hears the receiver's hiss (bringup 86 on the air). On a packet channel the link closes as the audio ends
+// (BT_RADIO_QUIET), and the decoder has its audio below the squelch back. Set from the key scan, applied by the radio
+// task (amp_settle)
 static volatile bool bt_routed;
 
 static void bus_cs(bool level)
@@ -213,7 +215,8 @@ static void amp(bool on)
 // What the radio's audio does now, for the Bluetooth audio path (bt_port_t radio_audio)
 uint8_t ha2_radio_audio(void)
 {
-	return transmitting ? BT_RADIO_TX : audio_open ? BT_RADIO_RX : BT_RADIO_IDLE;
+	// listening for packets below the squelch: the headset's link closes at once, so the decoder keeps that audio
+	return transmitting ? BT_RADIO_TX : audio_open ? BT_RADIO_RX : afsk_listen ? BT_RADIO_QUIET : BT_RADIO_IDLE;
 }
 
 // The Bluetooth audio path (bt_port_t route): received audio to the headset (the radio's speaker too with local), or
@@ -234,7 +237,6 @@ void ha2_bt_route(uint8_t path, bool local)
 // squelch is open; while APRS receive listens it stays on with the squelch shut too, so the decoder hears a packet's
 // start before the squelch opens and through a weak signal's flutter, the amplifier off so the speaker stays quiet.
 // Muted while the amplifier plays a beep with the squelch shut: the channel's noise would come out under it
-static bool afsk_listen;		// APRS receive is listening (afsk_rx_start)
 static uint16_t af_written = 0xFFFFu;
 static bool am_on;			// the air band set-up is on (rx_am)
 static bool bcast_audio;		// the broadcast tuner plays (ha2_bcast_audio): the amplifier on, the BK4819 muted

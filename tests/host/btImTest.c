@@ -125,43 +125,37 @@ static void test_requests(void)
 	c.mic = 7;
 	bt_ctl_ask(&c.want, BT_IM_DO_MICGAIN);
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+MICGAIN=7\r\n") == 0);
-	// A headset's audio follows the module's link (b.audio), not the last line sent
+	// A headset's audio, as the stock firmware asks for it: ON as the radio's audio starts with the link down, OFF as
+	// the hold ends with the link up, never again while the module may still be opening the link
 	b.audio = false;
 	bt_im_ctl_audio(&c, &b, 0, 0);
-	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);	// none open: nothing to close
-	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 100);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);		// none open: nothing to close
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 100);			// the squelch opens
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
-	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 1000);	// the answer may still come: no second line yet
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 5000);			// still playing, no link yet: no second line
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);
-	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 100 + BT_IM_CALL_RETRY_MS);	// no link yet: again
+	b.audio = true;						// +IM_SCO_CONN
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 6000);		// held between overs
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 7000);			// the next over: the link is up
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);
+	b.audio = false;					// the module ended the link by itself
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 8000);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);		// nothing until the radio's audio starts again
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_MIC, 9000);	// a transmission: asked again
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
-	b.audio = true;					// +IM_SCO_CONN
-	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 10000);
-	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);	// held open between overs
-	b.audio = false;				// the module ended the link by itself: asked again
-	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 11000);
-	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 9500);
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 10000);			// within the gap of the last ON: not again
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);
 	b.audio = true;
-	bt_im_ctl_audio(&c, &b, 0, 20000);
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK, 12000);
+	bt_im_ctl_audio(&c, &b, 0, 40000);			// the hold is over
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=OFF\r\n") == 0);
-	b.audio = false;				// +IM_SCO_DISCN
-	bt_im_ctl_audio(&c, &b, 0, 20100);
+	bt_im_ctl_audio(&c, &b, 0, 41000);			// once
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);
-	b.audio = true;					// opened by the module with nothing to play: closed
-	bt_im_ctl_audio(&c, &b, 0, 30000);
-	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=OFF\r\n") == 0);
-	// A module that never follows is asked BT_IM_CALL_TRIES times per wish, then left
 	b.audio = false;
-	int lines = 0;
-	for (uint32_t t = 40000; t < 80000; t += 500) {
-		bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, t);
-		lines += bt_im_ctl_line(&c, &im, &b, out) > 0;
-	}
-	CHECK(lines == (int)BT_IM_CALL_TRIES);
-	bt_im_ctl_audio(&c, &b, 0, 80000);
-	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 80500);	// a new wish: asked again
+	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 50000);			// a later squelch opening
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
-	b.audio = false;
+	bt_im_ctl_audio(&c, &b, 0, 51000);
 	// The module's audio link reports
 	bt_im_line(&im, &b, "+IM_SCO_CONN");
 	CHECK(b.audio);

@@ -130,12 +130,13 @@ A second AT dialect (`drivers/bluetooth/cmd_im`): commands are `AT+` lines and t
 | End | `AT+BT_DISCN` or `AT+BLE_DISCN` | `+IM_BT_DISCN` or `+IM_BLE_RING_DISCN` |
 | PTT | | `+IM_EAR_PTT_KEYDOWN` / `KEYUP` (headset), `+IM_RING_PTT_KEYDOWN` / `KEYUP` (PTT button) |
 | Name | `AT+WRITE_NAME=<name>` | none known: the name shown is the one written |
-| Headset audio | `AT+BT_CALL=ON` while the radio wants a headset's audio (section 5) and the link is down, `AT+BT_CALL=OFF` while the link is up and not wanted: every 3 s until the link follows, 3 times per change. The link is held 30 s after the radio's audio | `+IM_SCO_CONN` when the audio link is up, `+IM_SCO_DISCN` when it ends (the module or the headset can end it by itself) |
+| Headset audio | `AT+BT_CALL=ON` once as the radio's audio starts (the squelch opens, a transmission) with the link down, not within 2 s of the last; `AT+BT_CALL=OFF` once as the hold ends with the link up. The link is held 30 s after the radio's audio, none while a packet decoder listens below the squelch (`BT_RADIO_QUIET`) | `+IM_SCO_CONN` when the audio link is up, `+IM_SCO_DISCN` when it ends (the module or the headset can end it by itself) |
 
 The module's audio lines are wired to the radio's audio output and microphone input, so the board only silences the
 radio's own speaker and microphone while the headset carries them (`bt_port_t` route, which follows `+IM_SCO_CONN`).
-The module's input takes the radio's audio output as it is, so while the headset's link carries received audio the
-board mutes that output with the squelch closed, even where a packet decoder would listen below the squelch. The
+The module's input takes the radio's audio output as it is, so while the headset's link is up the board mutes that
+output with the squelch closed. On a packet channel the link closes as the audio ends, and the decoder has its audio
+below the squelch back. The
 levels (`AT+MICGAIN`, `AT+SPKGAIN`) are not offered: their range is not known.
 
 The link lines name no address: a link takes the address of the last connect of its kind, else the all-zero address

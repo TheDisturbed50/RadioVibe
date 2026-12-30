@@ -89,7 +89,7 @@ static bool im_ask(bt_t *b, uint8_t what, const hal_bt_peer_t *p, uint8_t v)
 	case BT_ASK_AUDIO: bt_im_ctl_audio(&ctl, b, v, im_now); break;
 	case BT_ASK_SET_UP:
 		ctl.call_sent = 0u;	// a module set up (again) has no headset audio open
-		ctl.call_tries = 0;
+		ctl.call_play = false;
 		bt_ctl_ask(&ctl.want, BT_IM_DO_STATE);
 		break;
 	default: return false;

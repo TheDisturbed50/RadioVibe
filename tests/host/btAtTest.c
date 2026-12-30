@@ -570,6 +570,7 @@ static void test_ctl(void)
 	CHECK(bt_audio_want(BT_RADIO_IDLE, true, true, BT_AUDIO_HOLD_MS, BT_AUDIO_HOLD_MS) == 0u);
 	CHECK(bt_audio_want(BT_RADIO_RX, false, false, 0, BT_AUDIO_HOLD_MS) == 0u);
 	CHECK(bt_audio_want(BT_RADIO_IDLE, true, true, BT_AUDIO_HOLD_MS, 30000u) == BT_AUDIO_LINK);	// a longer hold
+	CHECK(bt_audio_want(BT_RADIO_QUIET, true, true, 0, 30000u) == 0u);	// no hold
 }
 
 // The data link's buffers: payload bytes into the in ring; the radio's bytes into one chunk, sent from there after the

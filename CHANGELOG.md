@@ -24,6 +24,13 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Bluetooth headset audio, asked for as the stock firmware does**: bringup 87's retries made the routing worse (a
+  counter that ran out after a few links, and requests repeated while the module was still opening the link). The
+  radio now asks for the headset's audio once each time its audio starts (the squelch opens, a transmission) with the
+  link down, and closes it once the 30 s hold is over.
+- **APRS channels**: the headset's link closes as soon as the audio ends, so the packet decoder keeps hearing weak
+  packets below the squelch.
+
 ## Bringup 87 (v26.12.87) — Dec 30 — Bluetooth headset audio fixes
 
 - **Bluetooth headset audio fixes** (from the first test on the air):

@@ -325,7 +325,7 @@ static void audio_tick(uint32_t now, bool on)
 		spk = spk || k->audio_out;
 	}
 	uint8_t radio = port->radio_audio != NULL ? port->radio_audio() : BT_RADIO_IDLE;
-	if (radio != BT_RADIO_IDLE) {
+	if (radio == BT_RADIO_RX || radio == BT_RADIO_TX) {
 		audio_ms = now;
 	}
 	uint8_t want = bt_audio_want(radio, mic, spk, now - audio_ms,

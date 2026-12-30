@@ -139,7 +139,9 @@ static inline uint8_t bt_ctl_num(char *out, uint8_t k, uint8_t v)
 #define BT_AUDIO_SPK		0x02u
 #define BT_AUDIO_MIC		0x04u
 #define BT_AUDIO_HOLD_MS	5000u
-enum { BT_RADIO_IDLE, BT_RADIO_RX, BT_RADIO_TX };
+// BT_RADIO_QUIET: idle, and the link isn't held (the board's audio output carries what a headset shouldn't hear, such
+// as a packet decoder's audio below the squelch)
+enum { BT_RADIO_IDLE, BT_RADIO_RX, BT_RADIO_TX, BT_RADIO_QUIET };
 static inline uint8_t bt_audio_want(uint8_t radio, bool mic, bool spk, uint32_t idle_ms, uint32_t hold_ms)
 {
 	if (radio == BT_RADIO_TX && mic) {
@@ -148,7 +150,7 @@ static inline uint8_t bt_audio_want(uint8_t radio, bool mic, bool spk, uint32_t 
 	if (radio == BT_RADIO_RX && spk) {
 		return BT_AUDIO_LINK | BT_AUDIO_SPK;
 	}
-	return (mic || spk) && idle_ms < hold_ms ? BT_AUDIO_LINK : 0u;
+	return (mic || spk) && radio != BT_RADIO_QUIET && idle_ms < hold_ms ? BT_AUDIO_LINK : 0u;
 }
 
 // One part of a send: a command, or a payload's header, bytes and trailer, sent from where each sits (no copy into a
