@@ -21,6 +21,7 @@ typedef struct {
 	bool stereo;		// stereo pilot received
 	bool station;		// the receiver judges this a station (its own threshold)
 	uint8_t rssi;		// signal strength in the chip's units (RDA5807M: 0..127, about dBuV)
+	bool rbds;		// the receiver is set up for the Americas (75 us de-emphasis): RBDS's programme types, not RDS's
 } bcast_status_t;
 
 typedef struct {

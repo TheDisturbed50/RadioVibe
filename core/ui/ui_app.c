@@ -37,6 +37,7 @@
 #if CONFIG_HOTSPOT
 #include "hotspot/hotspot.h"
 #endif
+#include "radio/radio_rds.h"	// RDS_PTY_NONE, RDS_CT_NONE (CONFIG_BCAST_RDS)
 
 #define UI_STACK_MAX		6
 #define TOAST_MS		1800
@@ -2966,7 +2967,8 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 			dirty = true;
 		}
 		// The status strip's clock: the time of the last fix GPS gave, run on by the radio's own milliseconds, in
-		// the time zone; while the GPS is on (Settings > Location > Clock)
+		// the time zone, while the GPS is on (Settings > Location > Clock); else a broadcast station's RDS clock
+		// time, run on the same way once heard
 		static uint32_t clk_hms = 0xFFFFFFFFu, clk_s, clk_ms;
 		static bool clk_have;
 		if (have && p.utc_hms != 0xFFFFFFFFu && p.utc_hms != clk_hms && p.utc_hms < 240000u) {
@@ -2977,8 +2979,15 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		}
 		int32_t mode = ui_svc_setting_get(UI_SET_CLOCK);
 		char hm[6] = "", ap[3] = "";
-		if (clk_have && ui_svc_setting_get(UI_SET_CLOCK_SHOW) && (gps == UI_GPS_SEARCH || gps == UI_GPS_FIX)) {
-			int32_t t = (int32_t)((clk_s + (now - clk_ms) / 1000u) % 86400u) + ui_svc_setting_get(UI_SET_TZ) * 900;
+		int32_t secs = -1;	// UTC seconds of the day, -1 none
+		if (clk_have && (gps == UI_GPS_SEARCH || gps == UI_GPS_FIX))
+			secs = (int32_t)((clk_s + (now - clk_ms) / 1000u) % 86400u);
+#if CONFIG_BCAST_RDS
+		else if (view->bcast_ct != RDS_CT_NONE)
+			secs = (int32_t)(((uint32_t)view->bcast_ct * 60u + (now - view->bcast_ct_ms) / 1000u) % 86400u);
+#endif
+		if (secs >= 0 && ui_svc_setting_get(UI_SET_CLOCK_SHOW)) {
+			int32_t t = secs + ui_svc_setting_get(UI_SET_TZ) * 900;
 			t = ((t % 86400) + 86400) % 86400;
 			uint32_t h = (uint32_t)t / 3600u, m = (uint32_t)t / 60u % 60u;
 			if (mode == SETTINGS_CLOCK_12H) {
@@ -2997,6 +3006,14 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 			memcpy(ui_st.clock_ap, ap, sizeof ap);
 			dirty = true;
 		}
+	}
+#endif
+#if CONFIG_BCAST_RDS
+	// A RadioText longer than its lines moves on every 3 s (draw_rds): Home drawn again once a second
+	static uint32_t rt_drawn;
+	if (view->bcast && view->bcast_rt[0] != '\0' && now - rt_drawn >= 1000u) {
+		rt_drawn = now;
+		dirty = true;
 	}
 #endif
 	// The status strip's microphone mark: an accessory in the jack, once a second

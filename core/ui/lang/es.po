@@ -5813,6 +5813,16 @@ msgid "Broadcast FM"
 msgstr "FM comercial"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_STEREO"
+msgid "Stereo"
+msgstr "Estéreo"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_MONO"
+msgid "Mono"
+msgstr "Mono"
+
+#: core/ui/ui_screens.c
 msgctxt "HW_BODY_RESTART_TO_APPLY"
 msgid "Restart to apply"
 msgstr "Reinicia para aplicar"

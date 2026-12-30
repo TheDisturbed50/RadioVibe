@@ -1049,14 +1049,15 @@ static void bcast_tune(radio_sm_t *sm)
 	}
 	bcast_power(sm, true);
 #if CONFIG_BCAST_RDS
-	rds_reset(&sm->rds);	// another frequency: another station's name
-	sm->view.bcast_ps[0] = '\0';
+	rds_reset(&sm->rds);	// another frequency: another station's name, text and type
+	sm->view.bcast_ps[0] = sm->view.bcast_rt[0] = '\0';
+	sm->view.bcast_pty = RDS_PTY_NONE;
 #endif
 	sm->view.bcast_fault = !sm->bcast_on || !board.bcast->tune(radio_bcast_khz(sm->view.ch.rx_hz));
 }
 
 // The squelch and the meter on the broadcast receiver's signal strength; its volume follows the radio's
-static void bcast_status(radio_sm_t *sm, radio_status_t *st)
+static void bcast_status(radio_sm_t *sm, radio_status_t *st, uint32_t now_ms)
 {
 	bcast_status_t bs;
 	bool got = sm->bcast_on && board.bcast->status(&bs);
@@ -1073,9 +1074,20 @@ static void bcast_status(radio_sm_t *sm, radio_status_t *st)
 	for (int i = 0; i < 2 && got && board.bcast->rds != NULL && board.bcast->rds(blk, &err); i++) {
 		if (rds_group(&sm->rds, blk, err)) {
 			memcpy(sm->view.bcast_ps, sm->rds.ps, sizeof sm->view.bcast_ps);
+			memcpy(sm->view.bcast_rt, sm->rds.rt, sizeof sm->view.bcast_rt);
+			sm->view.bcast_pty = sm->rds.pty;
+		}
+		if (sm->rds.ct_new) {
+			sm->rds.ct_new = false;
+			sm->view.bcast_ct = sm->rds.ct;
+			sm->view.bcast_ct_ms = now_ms;
 		}
 	}
 	sm->view.bcast_rds = sm->rds.groups;
+	sm->view.bcast_rbds = got && bs.rbds;
+#endif
+#if CONFIG_BCAST_FM
+	sm->view.bcast_stereo = got && bs.stereo;
 #endif
 	uint8_t vol = radio_bcast_volume(board.radio->volume != NULL ? sm->volume_sent : -1);
 	if (sm->bcast_on && sm->bcast_volume_out != (int8_t)vol) {
@@ -9196,6 +9208,10 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 #endif
 
 	memset(sm, 0, sizeof(*sm));
+#if CONFIG_BCAST_RDS
+	rds_init(&sm->rds);
+	sm->view.bcast_ct = RDS_CT_NONE;
+#endif
 #if CONFIG_DMR_AES
 	radio_aes_start(st.aes_mi_res);
 #endif
@@ -10857,7 +10873,7 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 #endif
 #if CONFIG_BCAST_FM
 	if (sm->view.bcast && own_rx)
-		bcast_status(sm, &st);
+		bcast_status(sm, &st, now_ms);
 	else
 #endif
 	board.radio->status(&st);

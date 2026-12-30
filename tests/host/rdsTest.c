@@ -30,7 +30,8 @@ static void send_name(rds_t *r, uint16_t pi, const char *eight)
 int main(void)
 {
 	rds_t r;
-	memset(&r, 0, sizeof r);
+	rds_init(&r);
+	CHECK(r.ct == RDS_CT_NONE && r.pty == RDS_PTY_NONE);
 
 	// Once round is not enough: every pair comes twice alike first
 	for (uint8_t s = 0; s < 4; s++) {
@@ -69,6 +70,57 @@ int main(void)
 	// A reset (another frequency) forgets the station, not the count
 	rds_reset(&r);
 	CHECK(r.ps[0] == '\0' && r.pi == 0 && r.groups == g + 1);
+
+	// RadioText (2A): four characters a segment, kept once each came twice, up to the carriage return
+	rds_init(&r);
+	const char *txt = "Morning Edition\r";
+	for (int round = 0; round < 2; round++) {
+		for (uint8_t seg = 0; seg < 4; seg++) {
+			const char *c = &txt[4 * seg];
+			const uint16_t g2[4] = { PI, (uint16_t)(0x2000u | (22u << 5) | seg),
+				(uint16_t)(((uint16_t)(uint8_t)c[0] << 8) | (uint8_t)c[1]),
+				(uint16_t)(((uint16_t)(uint8_t)c[2] << 8) | (uint8_t)c[3]) };
+			(void)rds_group(&r, g2, 0);
+		}
+		CHECK(round == 1 || r.rt[0] == '\0');
+	}
+	CHECK(strcmp(r.rt, "Morning Edition") == 0);
+	CHECK(r.pty == 22);					// the programme type, from the same groups
+	// The A/B flag changing: a new text, the old one gone at once
+	const uint16_t ab[4] = { PI, (uint16_t)(0x2010u | (22u << 5)), 0x4E65, 0x7773 };	// "News"
+	CHECK(rds_group(&r, ab, 0) && r.rt[0] == '\0');
+	CHECK(!rds_group(&r, ab, 0) || strcmp(r.rt, "News") == 0);
+	CHECK(strcmp(r.rt, "News") == 0);
+	// 2B: two characters a segment, block C the PI
+	rds_init(&r);
+	for (int round = 0; round < 2; round++) {
+		const uint16_t b0[4] = { PI, 0x2800u, PI, 0x4869 }, b1[4] = { PI, 0x2801u, PI, 0x210D };	// "Hi", "!\r"
+		(void)rds_group(&r, b0, 0);
+		(void)rds_group(&r, b1, 0);
+	}
+	CHECK(strcmp(r.rt, "Hi!") == 0);
+	// A programme type heard once (a bad block B the receiver missed) doesn't count
+	const uint16_t odd[4] = { PI, (uint16_t)(0x0000u | (5u << 5)), 0, 0x2020 };
+	CHECK(rds_group(&r, odd, 0) || true);
+	uint8_t before = r.pty;
+	(void)rds_group(&r, odd, 0);
+	CHECK(r.pty == 5 && before == 0);	// twice: kept
+
+	// Clock time (4A): kept once the next minute's follows; a station change keeps it
+	rds_init(&r);
+	const uint16_t ct1[4] = { PI, 0x4000u, (uint16_t)(1u), (uint16_t)((4u << 12) | (59u << 6)) };	// 20:59
+	(void)rds_group(&r, ct1, 0);
+	CHECK(r.ct == RDS_CT_NONE && !r.ct_new);
+	const uint16_t ct2[4] = { PI, 0x4000u, (uint16_t)(1u), (uint16_t)((5u << 12) | (0u << 6)) };	// 21:00
+	(void)rds_group(&r, ct2, 0);
+	CHECK(r.ct == 21 * 60 && r.ct_new);
+	const uint16_t bad[4] = { PI, 0x4000u, 1u, (uint16_t)((15u << 12) | (61u << 6)) };	// 31:61
+	r.ct_new = false;
+	(void)rds_group(&r, bad, 0);
+	CHECK(r.ct == 21 * 60 && !r.ct_new);
+	const uint16_t other_pi[4] = { 0x7777u, 0, 0, 0x2020 };
+	(void)rds_group(&r, other_pi, 0);
+	CHECK(r.ct == 21 * 60);
 
 	printf("# rdsTest: %d checks, %s\n", checks, failures ? "FAILED" : "PASSED");
 	return failures != 0;

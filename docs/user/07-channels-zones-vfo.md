@@ -553,7 +553,7 @@ no mode to pick and no menu: the frequency decides.
 | Tune to | You hear |
 |---|---|
 | 108 to 137 MHz | Air band, in AM. Home shows "Air Band AM" and the squelch level, and "AM" in place of "FM" |
-| The broadcast band (65 to 108 MHz on most receivers) | FM broadcast, on the radio's broadcast receiver. Home shows "Broadcast FM" |
+| The broadcast band (65 to 108 MHz on most receivers) | FM broadcast, on the radio's broadcast receiver. Home shows "Broadcast FM" and Stereo or Mono |
 
 Tune there in the VFO (type **1** **1** **8** **1**, or **0** **8** **8** **1**, and press **OK**). A DMR VFO switches
 to FM there and stays FM; DMR can't be picked in these bands. To keep a station, use **New from current** in the channel
@@ -574,6 +574,12 @@ and the tone burst. The Problems list warns about a DMR channel in either band.
 In the air band the squelch works as on any FM channel. A broadcast station plays whatever the squelch level, so a
 fading station isn't cut, and the screen shows it is receiving. The LED stays off: a station isn't a call. The squelch only stops a scan on a station:
 while a scan runs, the broadcast band is quiet between stations.
+
+On a radio whose broadcast receiver decodes RDS, Home's lower area shows what the station sends in place of the
+activity: its name, its programme type (News, Classic rock, Talk ...) and its RadioText, usually the song or the
+programme, a line at a time. Each piece shows once it has been received cleanly, usually within a few seconds. A
+station's clock time also sets the status strip's clock when GPS gives no time, and the clock keeps running after you
+leave the band.
 
 In the broadcast band the knob and **Up** / **Down** step 200 kHz, landing on the odd tenths (88.1, 88.3 ... 107.9)
 where stations are in the Americas. For 100 kHz steps set **Settings > Talk & listen > FM broadcast step** to 100 kHz.

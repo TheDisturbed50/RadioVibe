@@ -24,6 +24,11 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **RDS on Home**: on broadcast FM, Home's lower area shows the station's RDS name, programme type and RadioText (the
+  song or programme, a line at a time) in place of the activity, and the chips line shows Stereo or Mono. Programme
+  types use RBDS's list on a receiver set up for the Americas. A station's clock time sets the status strip's clock
+  when GPS gives no time.
+
 ## Bringup 90 (v26.12.90) — Dec 30 — RDS station name (first test), FM to a headset
 
 - **RDS station name** (first test, `CONFIG_BCAST_RDS`): the broadcast receiver's RDS decoding is switched on, and the

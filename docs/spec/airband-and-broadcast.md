@@ -147,8 +147,8 @@ push-pull SCL, no clock stretching).
 | Steps | the VFO's step is always the broadcast step setting (4.4), whatever Settings › Talk › VFO step says: a fixed step for the other bands doesn't apply here |
 | Power | battery save is off while the receiver plays; hotspot mode powers it off |
 | Saving, mode tile | as the air band (3.2): the board lists the range as an RX-only band; the mode tile says "FM only in the broadcast band" |
-| RDS | `CONFIG_BCAST_RDS` and a receiver with `hal_bcast_t` rds: the groups it decodes are polled with its status, two at most a poll, into `core/radio/radio_rds.h`. The station name (group 0A / 0B) counts once every two-character segment has come twice alike, so a block D the receiver can't rate can't garble it; a new programme identification (block A) starts over, as does every tune. `view.bcast_ps` holds the name, `view.bcast_rds` counts the groups (debug link `bcast_ps`, `bcast_rds`: 0 on a station that sends RDS means the receiver decodes none) |
-| Screen | Home's chips are "Broadcast FM" alone (no tone, width, power or squelch level), or the station's RDS name once heard. The mode word stays "FM". PTT shows "Broadcast: receive only" |
+| RDS | `CONFIG_BCAST_RDS` and a receiver with `hal_bcast_t` rds: the groups it decodes are polled with its status, two at most a poll, into `core/radio/radio_rds.h`. Each piece counts once it has come twice alike, so a block C or D the receiver can't rate can't garble it: the station name (group 0A / 0B, `view.bcast_ps`) once every two-character segment has; RadioText (group 2A / 2B, `view.bcast_rt`) segment by segment from the first up to the carriage return, cleared when the A/B flag changes; the programme type (block B bits 9:5, `view.bcast_pty`, RBDS's list when `bcast_status_t` rbds, RDS's otherwise). Clock time (group 4A) counts once the next minute's follows (`view.bcast_ct`, UTC minute of the day, and `bcast_ct_ms`). A new programme identification (block A) starts over, as does every tune, the time aside. `view.bcast_rds` counts the groups (debug link `bcast_ps`, `bcast_rds`: 0 on a station that sends RDS means the receiver decodes none) |
+| Screen | Home's chips are "Broadcast FM" with Stereo or Mono (no tone, width, power or squelch level). With RDS heard, the activity area is the station's: the name in the medium font with the programme type at the right, then the RadioText word-wrapped on the lines left, moving on a line every 3 s when longer. The status strip's clock takes the RDS time when GPS gives none, run on by the radio's milliseconds. The mode word stays "FM". PTT shows "Broadcast: receive only" |
 | APRS | a beacon's carrier sense reads the channel receiver on the APRS frequency, as on any channel |
 
 ### 4.4 Broadcast step
@@ -211,7 +211,8 @@ The board must also set the capability bits; without them the code does nothing 
 |---|---|
 | `tests/host/radioListenBandsTest.c` | AM and broadcast channels and VFO, TX refusal, squelch, the steps, a dead receiver |
 | `tests/host/fd6818Test.c` | the AF output word for AM and back to FM |
-| `tests/host/rdsTest.c` | the RDS station name: segments confirmed twice, uncorrectable blocks, other group types, a changing name, another station, characters outside ASCII |
+| `tests/host/rdsTest.c` | RDS: the station name (segments confirmed twice, uncorrectable blocks, a changing name, another station, characters outside ASCII), RadioText 2A and 2B (the carriage return, the A/B flag), the programme type, clock time (the next minute's confirming, a bad time, a station change) |
+| `tests/host/uiFlowTest.c` (RDS) | Home on a broadcast station with RDS (name, type, Stereo in place of the activity) and without |
 | `tests/host/rda5807mTest.c` | (RDS) RDS on at power-up, a group read whole in one sequential transfer with block A's and B's ratings, none until the next |
 | `tests/host/ktamfmTest.c` | the KTMicro receiver's set-up, AM mode, AM tune word, FM mode, FM tune word and set-apart channels, level, readings and the FM station test |
 | `tests/host/uiFlowTest.c` | the FM broadcast step row on a radio with the receiver; AM in dual watch (a VFO and a channel pane, the signal line) |

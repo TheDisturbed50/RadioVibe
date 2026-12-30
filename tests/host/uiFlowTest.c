@@ -242,6 +242,12 @@ static const flow_t flows[] = {
 	// P25 on Home: what PTT calls on the talk line, the NAC in the chips, the caller while a call comes in
 	{ "P25 home: talk group and NAC", "dlmode:p25", "", "screen=home shows=TG_1 shows=NAC_293", 0, false },
 	{ "P25 home: the caller", "dlmode:p25", "p25rx:3101234,7", "screen=home shows=ID_3101234 shows=TG_7", 0, false },
+#if CONFIG_BCAST_RDS
+	// Broadcast FM with RDS: the station's name, programme type and RadioText where the activity was
+	{ "Broadcast home: RDS", "bcastplay:KSKA bcastpty:22 bcastrt:Morning_Edition", "",
+	  "shows=KSKA shows=Public shows=Stereo hides=No_activity_yet", 0, false },
+	{ "Broadcast home: no RDS yet", "bcastplay", "", "shows=Broadcast_FM hides=Public", 0, false },
+#endif
 	{ "P25 home: a unit call", "dlmode:p25", "p25rx:3101234,3105555,u", "shows=Private_to_3105555", 0, false },
 	{ "P25 home: encrypted", "dlmode:p25", "p25rx:3101234,7,e", "shows=Encrypted:_not_played hides=ID_3101234", 0,
 	  false },

@@ -240,6 +240,7 @@ static bool hal_status(bcast_status_t *st)
 		return false;
 	}
 	verify(&s);
+	st->rbds = !wiring->cfg.de_50us;
 	st->khz = s.khz;
 	st->tuning = !s.done;
 	st->seek_failed = s.seek_failed;

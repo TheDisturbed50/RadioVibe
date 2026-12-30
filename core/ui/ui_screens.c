@@ -18,6 +18,7 @@
 #if CONFIG_DMR_TRUNK
 #include "dmr/trunk/t3_ms.h"	// the engine's states, for the trunked status words
 #endif
+#include "radio/radio_rds.h"	// RDS_PTY_NONE, RDS_CT_NONE (CONFIG_BCAST_RDS)
 
 ui_layout_t ui_layout;
 static const font_t *font_largest;	// the large text setting's font (large_font)
@@ -1755,11 +1756,14 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 	if (v->am || v->bcast) {
 		// No tone, width or power here: the receiver is fixed. The air band squelch is real, the broadcast one isn't used
 		// A broadcast receiver that didn't answer says so: a station that never plays reads as no signal otherwise
-		// The station's RDS name in place of the words once heard
-		const char *what = v->am ? TR(HOME_CHIP_AIR_BAND_AM, "Air Band AM") :
+		x = gfx_text(f, x, y, v->am ? TR(HOME_CHIP_AIR_BAND_AM, "Air Band AM") :
 			v->bcast_fault ? TR(HOME_CHIP_FM_NO_RECEIVER, "FM receiver not found") :
-			v->bcast_ps[0] != '\0' ? v->bcast_ps : TR(HOME_CHIP_BROADCAST_FM, "Broadcast FM");
-		x = gfx_text(f, x, y, what, v->bcast_fault ? ui_col.warn : ui_col.fg) + f->w;
+			TR(HOME_CHIP_BROADCAST_FM, "Broadcast FM"), v->bcast_fault ? ui_col.warn : ui_col.fg) + f->w;
+		if (v->bcast && !v->bcast_fault) {
+			const char *st = v->bcast_stereo ? TR(HOME_CHIP_STEREO, "Stereo") : TR(HOME_CHIP_MONO, "Mono");
+			if (x + gfx_text_width(f, st) <= w)
+				gfx_text(f, x, y, st, ui_col.dim);
+		}
 		if (v->am) {
 			sb_init(&b, buf, sizeof buf);
 			sb_str(&b, "SQ");
@@ -2872,6 +2876,98 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 }
 #endif
 
+#if CONFIG_BCAST_RDS
+// RDS programme types 1..31: RDS's list (IEC 62106) and RBDS's (NRSC-4-B, the Americas)
+static const tr_id_t pty_rds[32] = { TR_NONE,
+	TRX(PTY_NEWS, "News"), TRX(PTY_AFFAIRS, "Current affairs"), TRX(PTY_INFO, "Information"), TRX(PTY_SPORT, "Sport"),
+	TRX(PTY_EDUCATION, "Education"), TRX(PTY_DRAMA, "Drama"), TRX(PTY_CULTURE, "Culture"), TRX(PTY_SCIENCE, "Science"),
+	TRX(PTY_VARIED, "Varied"), TRX(PTY_POP, "Pop music"), TRX(PTY_ROCK_MUSIC, "Rock music"),
+	TRX(PTY_EASY, "Easy listening"), TRX(PTY_LIGHT_CLASSICAL, "Light classical"),
+	TRX(PTY_SERIOUS_CLASSICAL, "Serious classical"), TRX(PTY_OTHER_MUSIC, "Other music"), TRX(PTY_WEATHER, "Weather"),
+	TRX(PTY_FINANCE, "Finance"), TRX(PTY_CHILDREN, "Children's"), TRX(PTY_SOCIAL, "Social affairs"),
+	TRX(PTY_RELIGION, "Religion"), TRX(PTY_PHONE_IN, "Phone-in"), TRX(PTY_TRAVEL, "Travel"),
+	TRX(PTY_LEISURE, "Leisure"), TRX(PTY_JAZZ_MUSIC, "Jazz music"), TRX(PTY_COUNTRY_MUSIC, "Country music"),
+	TRX(PTY_NATIONAL_MUSIC, "National music"), TRX(PTY_OLDIES_MUSIC, "Oldies music"),
+	TRX(PTY_FOLK_MUSIC, "Folk music"), TRX(PTY_DOCUMENTARY, "Documentary"), TRX(PTY_ALARM_TEST, "Alarm test"),
+	TRX(PTY_ALARM, "Alarm") };
+static const tr_id_t pty_rbds[32] = { TR_NONE,
+	TRX(PTY_NEWS, "News"), TRX(PTY_INFO, "Information"), TRX(PTY_SPORTS, "Sports"), TRX(PTY_TALK, "Talk"),
+	TRX(PTY_ROCK, "Rock"), TRX(PTY_CLASSIC_ROCK, "Classic rock"), TRX(PTY_ADULT_HITS, "Adult hits"),
+	TRX(PTY_SOFT_ROCK, "Soft rock"), TRX(PTY_TOP_40, "Top 40"), TRX(PTY_COUNTRY, "Country"),
+	TRX(PTY_OLDIES, "Oldies"), TRX(PTY_SOFT, "Soft"), TRX(PTY_NOSTALGIA, "Nostalgia"), TRX(PTY_JAZZ, "Jazz"),
+	TRX(PTY_CLASSICAL, "Classical"), TRX(PTY_RNB, "Rhythm and blues"), TRX(PTY_SOFT_RNB, "Soft R&B"),
+	TRX(PTY_LANGUAGE, "Language"), TRX(PTY_RELIGIOUS_MUSIC, "Religious music"),
+	TRX(PTY_RELIGIOUS_TALK, "Religious talk"), TRX(PTY_PERSONALITY, "Personality"), TRX(PTY_PUBLIC, "Public"),
+	TRX(PTY_COLLEGE, "College"), TRX(PTY_SPANISH_TALK, "Spanish talk"), TRX(PTY_SPANISH_MUSIC, "Spanish music"),
+	TRX(PTY_HIP_HOP, "Hip hop"), TR_NONE, TR_NONE, TRX(PTY_WEATHER, "Weather"),
+	TRX(PTY_EMERGENCY_TEST, "Emergency test"), TRX(PTY_EMERGENCY, "Emergency") };
+
+// Broadcast FM with RDS heard: the activity area is the station's. The name large with the programme type at the
+// right, then the RadioText word-wrapped on the lines below; a text longer than they hold moves on a line every 3 s
+static void draw_rds(const radio_view_t *v, const ui_state_t *s)
+{
+	const ui_layout_t *L = &ui_layout;
+	const font_t *big = L->medium, *sm = L->small;
+	int w = gfx_width();
+	int y = L->activity_y;
+	if (L->activity_h < big->h + sm->h)
+		big = sm;
+	const char *pty = v->bcast_pty < 32u ? tr((v->bcast_rbds ? pty_rbds : pty_rds)[v->bcast_pty]) : NULL;
+	int pw = pty != NULL ? gfx_text_width(sm, pty) : 0;
+	char fit[48];
+	if (v->bcast_ps[0] != '\0') {
+		gfx_text_fit(big, v->bcast_ps, pty != NULL ? w - pw - sm->w : w, fit, sizeof fit);
+		gfx_text(big, 0, y, fit, ui_col.fg);
+	}
+	if (pty != NULL && pw <= w)
+		gfx_text(sm, w - pw, y + big->h - sm->h, pty, ui_col.dim);
+	y += big->h;
+	int rows = (L->activity_y + L->activity_h - y) / sm->h;
+	if (rows <= 0 || v->bcast_rt[0] == '\0')
+		return;
+	// Word wrap: a line breaks at the last space that fits, or mid-word for a word wider than a line
+	enum { MAX_LINES = 8 };
+	int starts[MAX_LINES + 1], lens[MAX_LINES], n = 0;
+	const char *t = v->bcast_rt;
+	int at = 0, len = (int)strlen(t);
+	while (at < len && n < MAX_LINES) {
+		while (at < len && t[at] == ' ')
+			at++;
+		if (at >= len)
+			break;
+		int end = at, brk = -1, lw = 0;
+		while (end < len) {
+			char c[2] = { t[end], '\0' };
+			int cw = gfx_text_width(sm, c);
+			if (lw + cw > w)
+				break;
+			lw += cw;
+			if (t[end] == ' ')
+				brk = end;
+			end++;
+		}
+		if (end < len && brk > at)
+			end = brk;
+		if (end == at)
+			end = at + 1;
+		starts[n] = at;
+		lens[n] = end - at;
+		n++;
+		at = end;
+	}
+	int first = 0;
+	if (n > rows)
+		first = (int)((s->now_ms / 3000u) % (uint32_t)(n - rows + 1));
+	for (int i = 0; i < rows && first + i < n; i++) {
+		char line[48];
+		int l = lens[first + i] < (int)sizeof line - 1 ? lens[first + i] : (int)sizeof line - 1;
+		memcpy(line, t + starts[first + i], (size_t)l);
+		line[l] = '\0';
+		gfx_text(sm, 0, y + i * sm->h, line, ui_col.fg);
+	}
+}
+#endif
+
 static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -2886,6 +2982,13 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 	sbuf_t b;
 	sb_init(&b, buf, sizeof buf);
 
+#if CONFIG_BCAST_RDS
+	if (v->bcast && !v->bcast_fault &&
+	    (v->bcast_ps[0] != '\0' || v->bcast_rt[0] != '\0' || v->bcast_pty != RDS_PTY_NONE)) {
+		draw_rds(v, s);
+		return;
+	}
+#endif
 	// The monitor open on a quiet channel shows the meter too: what the receiver hears with nothing to open the squelch
 	bool meter = v->state == RS_RX || (v->state == RS_IDLE && v->monitor && v->ch.mode != RADIO_MODE_DMR);
 #if CONFIG_SYNTH_LOCK

@@ -53,6 +53,8 @@
 //   dlmode:fm|dmr|p25   the debug link sets the mode: the channel's for now, the VFO's own in the VFO
 //   dlvfo:<hz>          the debug link tunes the VFO to hz (it opens, as Find's Tune VFO)
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
+//   bcastplay[:<name>]  the broadcast receiver plays 100.1 MHz, the RDS name given; bcastrt:<text> ('_' a space) and
+//                       bcastpty:<n> (RBDS's list, stereo) add RadioText and the programme type
 //   hotspot:on|off      the host link enters / leaves hotspot mode
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
@@ -111,6 +113,7 @@
 #include "dmr/trunk/t3_ms.h"
 static char sim_names[UI_NAME_COUNT][17];	// the codeplug's names (UI_NAME_*), below
 #endif
+#include "radio/radio_rds.h"	// RDS_CT_NONE
 
 #define TICK_MS		50
 #define PRESS_MS	150
@@ -3107,6 +3110,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	gfx_invalidate();
 	ui_layout_init();
 	memset(&view, 0, sizeof view);
+	view.bcast_ct = RDS_CT_NONE;	// no RDS clock time heard
 	memset(&sim_rec, 0, sizeof sim_rec);
 #if CONFIG_DMR_AES
 	sim_aes_keys = false;
@@ -4491,6 +4495,36 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "softvol") == 0) {	// this radio has no volume knob: the board sets the speaker volume
 		soft_volume = true;
 		advance(200);
+		return true;
+	}
+	if (strcmp(t, "bcastrt") == 0 && arg != NULL) {	// RDS RadioText, '_' for a space
+		str_copy(view.bcast_rt, sizeof view.bcast_rt, arg);
+		for (char *c = view.bcast_rt; *c != '\0'; c++)
+			if (*c == '_')
+				*c = ' ';
+		changed();
+		step();
+		return true;
+	}
+	if (strcmp(t, "bcastpty") == 0 && arg != NULL) {	// RDS programme type n (RBDS's list), stereo
+		view.bcast_pty = (uint8_t)atoi(arg);
+		view.bcast_rbds = true;
+		view.bcast_stereo = true;
+		changed();
+		step();
+		return true;
+	}
+	if (strcmp(t, "bcastplay") == 0) {	// the broadcast receiver plays the VFO's 100.1 MHz; arg: the RDS name
+		bcast_rx = true;
+		view.bcast = true;
+		view.ch.mode = RADIO_MODE_FM;
+		str_copy(view.ch.name, sizeof view.ch.name, "My station");
+		view.ch.rx_hz = view.ch.tx_hz = 100100000u;
+		view.bcast_khz = 100100u;
+		view.rssi_dbm = -50;
+		str_copy(view.bcast_ps, sizeof view.bcast_ps, arg != NULL ? arg : "");
+		changed();
+		step();
 		return true;
 	}
 	if (strcmp(t, "am") == 0) {		// this radio receives air band AM (CAP_AM_RX), until the next reset
