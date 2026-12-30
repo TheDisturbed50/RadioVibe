@@ -138,8 +138,8 @@ As the stock firmware does, the radio's speaker and microphone give way to a lin
 up yet (`bt_port_t` route: the speaker while the headset has one, unless **Radio speaker too**; the microphone while
 transmitting). The module's input takes the radio's audio output as it is, so while the link is up the board mutes
 that output with the squelch closed; with the link down, a packet decoder has its audio below the squelch. Broadcast FM
-opens the link too, with the radio's speaker playing as well: whether the tuner's output reaches the module is not
-known. The
+opens the link too and reaches the headset, at the hands-free link's voice quality: the module offers no music
+profile. The
 levels (`AT+MICGAIN`, `AT+SPKGAIN`) are not offered: their range is not known.
 
 The link lines name no address: a link takes the address of the last connect of its kind, else the all-zero address

@@ -207,7 +207,7 @@ static void amp(bool on)
 {
 	amp_on = on;
 	bool mic = ha2_mic_plugged();
-	on = on && (!bt_spk_mute || bcast_audio);
+	on = on && !bt_spk_mute;
 	mcu_pin_write(PIN_SPK_INTERNAL, on && !mic);
 	mcu_pin_write(PIN_SPK_MIC, on && mic);
 }
@@ -217,8 +217,8 @@ static void amp(bool on)
 uint8_t ha2_radio_audio(void)
 {
 	// listening for packets below the squelch: the headset's link closes at once, so the decoder keeps that audio
-	// broadcast FM opens the headset's link too, the radio's speaker playing as well (bt_spk_mute): whether the tuner's
-	// output reaches the module is untested
+	// broadcast FM opens the headset's link too: the tuner's output reaches the module (bringup 89 on the air), over the
+	// hands-free link's voice quality (the module has no music profile)
 	return transmitting ? BT_RADIO_TX : audio_open || bcast_audio ? BT_RADIO_RX : afsk_listen ? BT_RADIO_QUIET :
 	       BT_RADIO_IDLE;
 }

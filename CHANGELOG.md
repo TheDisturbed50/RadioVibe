@@ -24,6 +24,10 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Broadcast FM to a headset**: confirmed on the air, so the radio's speaker now goes quiet for broadcast FM with a
+  headset linked, as for other receive (unless Radio speaker too). The sound is at the hands-free link's voice
+  quality: the module has no music profile (A2DP).
+
 ## Bringup 89 (v26.12.89) — Dec 30 — Bluetooth headset audio, OEM style
 
 - **Bluetooth headset audio follows the stock firmware further**: the radio's speaker and microphone give way to a
