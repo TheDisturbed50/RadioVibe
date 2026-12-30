@@ -5,7 +5,7 @@
 
 import { SerialStream, Link, probe } from "../static/js/flasher/link.js";
 import { zip } from "../static/js/flasher/zip.js";
-import { COMMANDS, MONITOR_COLUMNS, command, csvRow, pressKey, redact, report, sample, screenshot, why } from "./debuglink.js";
+import { COMMANDS, MONITOR_COLUMNS, command, csvRow, pressKey, redact, report, sample, screenshot, smooth2x, why } from "./debuglink.js";
 
 const $ = (id) => document.getElementById(id);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -160,7 +160,7 @@ $("rep-copy").addEventListener("click", (e) => copied(e.target, () => navigator.
 $("rep-txt").addEventListener("click", () => save(`radiovibe_report_${stamp()}.txt`, shown(S.report.text)));
 $("rep-zip").addEventListener("click", async () => {
 	const r = S.report, files = [{ name: "report.txt", data: shown(r.text) }];
-	if (r.shot) files.push({ name: "screen.png", data: new Uint8Array(await (await png(r.shot)).arrayBuffer()) });
+	if (r.shot) files.push({ name: "screen.png", data: new Uint8Array(await (await png(r.shot, false)).arrayBuffer()) });
 	if (r.wav) files.push({ name: "aprs_capture.wav", data: r.wav });
 	if (S.rows.length) files.push({ name: "receiver.csv", data: csv() });
 	if (S.console.length) files.push({ name: "console.txt", data: shown(S.console.join("\n")) });
@@ -172,25 +172,36 @@ $("private").addEventListener("change", () => { showReport(); showConsole(); });
 
 function showShot(shot) {
 	S.shot = shot;
-	const c = $("screen");
-	c.width = shot.w;
-	c.height = shot.h;
-	c.getContext("2d").putImageData(new ImageData(shot.data, shot.w, shot.h), 0, 0);
+	const from = picture(shot, $("smooth").checked), c = $("screen");
+	c.width = from.width;
+	c.height = from.height;
+	c.classList.toggle("exact", !$("smooth").checked);
+	c.getContext("2d").drawImage(from, 0, 0);
 	refresh();
 }
-// The picture three times its size, as the report script saves it
-function png(shot, scale = 3) {
-	const a = document.createElement("canvas"), b = document.createElement("canvas");
-	a.width = shot.w;
-	a.height = shot.h;
-	a.getContext("2d").putImageData(new ImageData(shot.data, shot.w, shot.h), 0, 0);
-	b.width = shot.w * scale;
-	b.height = shot.h * scale;
-	const g = b.getContext("2d");
-	g.imageSmoothingEnabled = false;
-	g.drawImage(a, 0, 0, b.width, b.height);
-	return new Promise((ok, no) => b.toBlob((x) => (x ? ok(x) : no(new Error("no picture"))), "image/png"));
+$("smooth").addEventListener("change", () => { if (S.shot) showShot(S.shot); });
+
+function canvasOf({ w, h, data }) {
+	const c = document.createElement("canvas");
+	c.width = w;
+	c.height = h;
+	c.getContext("2d").putImageData(new ImageData(data, w, h), 0, 0);
+	return c;
 }
+// The screen as a canvas. Smooth: eight times its size with the edges filled in, then averaged down to four times, close
+// to how the small panel looks to the eye. Exact: each pixel a square of three, as the report script saves it
+function picture(shot, smooth) {
+	const from = canvasOf(smooth ? smooth2x(smooth2x(smooth2x(shot))) : shot), scale = smooth ? 4 : 3;
+	const c = document.createElement("canvas");
+	c.width = shot.w * scale;
+	c.height = shot.h * scale;
+	const g = c.getContext("2d");
+	g.imageSmoothingEnabled = smooth;
+	g.imageSmoothingQuality = "high";
+	g.drawImage(from, 0, 0, c.width, c.height);
+	return c;
+}
+const png = (shot, smooth) => new Promise((ok, no) => picture(shot, smooth).toBlob((x) => (x ? ok(x) : no(new Error("no picture"))), "image/png"));
 const shotSays = (s, bad) => { $("shot-status").className = bad ? "err" : "muted"; $("shot-status").textContent = s; };
 async function takeShot() {
 	try {
@@ -203,8 +214,8 @@ async function takeShot() {
 	}
 }
 $("shot").addEventListener("click", takeShot);
-$("shot-save").addEventListener("click", async () => save(`radiovibe_screen_${stamp()}.png`, await png(S.shot)));
-$("shot-copy").addEventListener("click", (e) => copied(e.target, () => navigator.clipboard.write([new ClipboardItem({ "image/png": png(S.shot) })])));
+$("shot-save").addEventListener("click", async () => save(`radiovibe_screen_${stamp()}.png`, await png(S.shot, $("smooth").checked)));
+$("shot-copy").addEventListener("click", (e) => copied(e.target, () => navigator.clipboard.write([new ClipboardItem({ "image/png": png(S.shot, $("smooth").checked) })])));
 
 // The radio doesn't redraw for 250 ms after each capture (debuglink.md 3.3): the wait between them lets it
 const FOLLOW_GAP = 600;
