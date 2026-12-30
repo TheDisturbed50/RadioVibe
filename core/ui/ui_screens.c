@@ -1778,8 +1778,10 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 #endif
 	if (v->am || v->bcast) {
 		// No tone, width or power here: the receiver is fixed. The air band squelch is real, the broadcast one isn't used
+		// A broadcast receiver that didn't answer says so: a station that never plays reads as no signal otherwise
 		x = gfx_text(f, x, y, v->am ? TR(HOME_CHIP_AIR_BAND_AM, "Air Band AM") :
-			TR(HOME_CHIP_BROADCAST_FM, "Broadcast FM"), ui_col.fg) + f->w;
+			v->bcast_fault ? TR(HOME_CHIP_FM_NO_RECEIVER, "FM receiver not found") :
+			TR(HOME_CHIP_BROADCAST_FM, "Broadcast FM"), v->bcast_fault ? ui_col.warn : ui_col.fg) + f->w;
 		if (v->am) {
 			sb_init(&b, buf, sizeof buf);
 			sb_str(&b, "SQ");

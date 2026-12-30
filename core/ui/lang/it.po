@@ -5798,6 +5798,11 @@ msgid "No callsign"
 msgstr "Nessun nominativo"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_FM_NO_RECEIVER"
+msgid "FM receiver not found"
+msgstr "Ricevitore FM non trovato"
+
+#: core/ui/ui_screens.c
 msgctxt "HOME_CHIP_BROADCAST_FM"
 msgid "Broadcast FM"
 msgstr "FM broadcast"

@@ -18,6 +18,11 @@ typedef struct {
 	void (*audio_path)(bool on);	// optional: the board's switch that sends the tuner's audio to the speaker
 	rda5807m_cfg_t cfg;		// reference clock and de-emphasis
 	uint32_t start_khz;		// the frequency the first power-up tunes to
+	// Sequential access at 0x10 instead of random access at 0x11, for a family member that answers only there: a
+	// write sends 0x02 up to the register written (the others from their shadows), a read starts at 0x0A. The chip ID
+	// is then looked for in 0x00 (past 0x0F), 0x0E or 0x0C, as variants place it
+	bool sequential;
+	uint16_t seq_r06;		// 0x06 in sequential writes (the driver never writes it)
 } rda5807m_hal_cfg_t;
 
 // Select the board's wiring. cfg must stay valid. Call once, before the core uses rda5807m_hal

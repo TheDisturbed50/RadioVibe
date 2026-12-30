@@ -5800,6 +5800,11 @@ msgid "No callsign"
 msgstr "无呼号"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_FM_NO_RECEIVER"
+msgid "FM receiver not found"
+msgstr "未找到FM接收器"
+
+#: core/ui/ui_screens.c
 msgctxt "HOME_CHIP_BROADCAST_FM"
 msgid "Broadcast FM"
 msgstr "调频广播"

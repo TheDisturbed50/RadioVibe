@@ -1,4 +1,4 @@
-# RadioVibe
+<h1 align="center"><img src="docs/radiovibe/images/logo.svg" width="640" alt="RadioVibe"></h1>
 
 **Retro-styled open firmware for the Ailunce / Retevis HA2 handheld.** RadioVibe is a port of
 [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry) (MIT) to the HA2's AT32F403A MCU and BK4819 RF chip,
