@@ -145,6 +145,22 @@
    "size": 333192,
    "sha256": "b348d957853f215210f36619196c4b492885153e0b99dc5dd43a3dc972f94df9",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.73",
+   "bringup": 73,
+   "title": "Bringup 73",
+   "summary": "Hand mic icon redrawn after the pixel-art reference",
+   "date": "2026-12-29",
+   "git": "76ccc543",
+   "git_time": 1798607796,
+   "file": "RadioVibe_HA2_bringup73.bin",
+   "notes": "RadioVibe_HA2_bringup73.md",
+   "size": 333368,
+   "sha256": "2b1c88a07d659995be951eead71c3d5c0233354536bb2f39098e2be0ba90985c",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
