@@ -196,8 +196,9 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 .line { font:inherit; color:var(--field-ink); background:var(--field); border:2px solid; border-color:var(--lo) var(--hi) var(--hi) var(--lo);
        min-height:36px; padding:4px 8px; flex:1 1 220px; min-width:0; }
 .health { margin:0; padding-left:20px; }
-#screen { width:320px; max-width:100%; aspect-ratio:5/4; image-rendering:pixelated; background:#000; border:2px solid;
+#screen { width:320px; max-width:100%; aspect-ratio:5/4; background:#000; border:2px solid;
        border-color:var(--lo) var(--hi) var(--hi) var(--lo); }
+#screen.exact { image-rendering:pixelated; }
 .keys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; max-width:320px; }
 .plot { margin:0; }
 .plot figcaption { margin-bottom:4px; }
