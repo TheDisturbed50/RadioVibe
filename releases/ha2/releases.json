@@ -257,6 +257,22 @@
    "size": 335136,
    "sha256": "9c6d4dc86ab192f47fe54beff3ed17229bd60edec62bc084f50fb80eb616f1cb",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.80",
+   "bringup": 80,
+   "title": "Bringup 80",
+   "summary": "Broadcast FM receive (test): 65-108 MHz on the HA2's FM tuner",
+   "date": "2026-12-29",
+   "git": "9b86f5b2",
+   "git_time": 1798615660,
+   "file": "RadioVibe_HA2_bringup80.bin",
+   "notes": "RadioVibe_HA2_bringup80.md",
+   "size": 338232,
+   "sha256": "23e07a3f41344cc5eff4a334a6120e9c567163d38bb15a659c99a8bd1f43c431",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
