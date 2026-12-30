@@ -41,7 +41,7 @@ typedef struct {
 	// Optional: what the radio's audio does now (bt_cmdset.h BT_RADIO_*), for the hands-free path
 	uint8_t (*radio_audio)(void);
 	// Optional: switch the radio's side of the audio path (BT_ROUTE_*; local: the radio's speaker plays too)
-	void (*route)(uint8_t path, bool local);
+	void (*route)(uint8_t path, bool local, bool link);	// link: the module's audio link is up (bt_t audio)
 	// Optional: keep the parser to itself (a parser fed from an interrupt or another task); never held across a send.
 	// The device layer adds its lock between tasks (bt_dev_task_lock)
 	void (*lock)(void);

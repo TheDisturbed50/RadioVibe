@@ -128,6 +128,7 @@ static bool transmitting;
 // input, so the radio's side is only to silence its own: the speaker unless "Radio speaker too", the microphone (PC3)
 // while the headset's transmits. Stock 0x080A6360 and 0x0802B080 do the same with a headset linked
 static bool afsk_listen;		// APRS receive is listening (afsk_rx_start)
+static bool bcast_audio;		// the broadcast tuner plays (ha2_bcast_audio): the amplifier on, the BK4819 muted
 static volatile bool bt_spk_mute, bt_mic;
 // The headset's link is up: the AF output (the module's input too) is muted with the squelch closed, or the headset
 // hears the receiver's hiss (bringup 86 on the air). On a packet channel the link closes as the audio ends
@@ -206,7 +207,7 @@ static void amp(bool on)
 {
 	amp_on = on;
 	bool mic = ha2_mic_plugged();
-	on = on && !bt_spk_mute;
+	on = on && (!bt_spk_mute || bcast_audio);
 	mcu_pin_write(PIN_SPK_INTERNAL, on && !mic);
 	mcu_pin_write(PIN_SPK_MIC, on && mic);
 }
@@ -216,16 +217,19 @@ static void amp(bool on)
 uint8_t ha2_radio_audio(void)
 {
 	// listening for packets below the squelch: the headset's link closes at once, so the decoder keeps that audio
-	return transmitting ? BT_RADIO_TX : audio_open ? BT_RADIO_RX : afsk_listen ? BT_RADIO_QUIET : BT_RADIO_IDLE;
+	// broadcast FM opens the headset's link too, the radio's speaker playing as well (bt_spk_mute): whether the tuner's
+	// output reaches the module is untested
+	return transmitting ? BT_RADIO_TX : audio_open || bcast_audio ? BT_RADIO_RX : afsk_listen ? BT_RADIO_QUIET :
+	       BT_RADIO_IDLE;
 }
 
 // The Bluetooth audio path (bt_port_t route): received audio to the headset (the radio's speaker too with local), or
 // the headset's microphone into the transmitter
-void ha2_bt_route(uint8_t path, bool local)
+void ha2_bt_route(uint8_t path, bool local, bool link)
 {
 	bt_spk_mute = path != BT_ROUTE_NONE && !local;
 	bt_mic = path == BT_ROUTE_TX;
-	bt_routed = path != BT_ROUTE_NONE;
+	bt_routed = path != BT_ROUTE_NONE && link;
 	amp(amp_on);
 	if (transmitting)
 		mcu_pin_write(PIN_MIC_ON, !ha2_mic_plugged() && !bt_mic);
@@ -239,7 +243,6 @@ void ha2_bt_route(uint8_t path, bool local)
 // Muted while the amplifier plays a beep with the squelch shut: the channel's noise would come out under it
 static uint16_t af_written = 0xFFFFu;
 static bool am_on;			// the air band set-up is on (rx_am)
-static bool bcast_audio;		// the broadcast tuner plays (ha2_bcast_audio): the amplifier on, the BK4819 muted
 #define BK_AF_AM	0x6740u		// 0x47 for AM audio, type 7 (stock 0x0803317A, mode 15)
 
 static bool p25cap_busy(void);

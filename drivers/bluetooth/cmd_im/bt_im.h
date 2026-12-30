@@ -433,7 +433,7 @@ typedef struct {
 
 // As the stock firmware does it: AT+BT_CALL=ON once as the radio's audio starts (the squelch opens, a transmission)
 // with the module's link down (+IM_SCO_CONN / DISCN), so a link the module or the headset ended by itself comes back
-// at the next audio; AT+BT_CALL=OFF once as the hold ends with the link up. Never a second ON while the module may
+// at the next audio; AT+BT_CALL=OFF once as the hold ends with the link up or asked for. Never a second ON while the module may
 // still be opening the link (bringup 87 on the air: lines repeated every 3 s lost the link), so not within
 // BT_IM_CALL_GAP_MS of the last
 #define BT_IM_CALL_GAP_MS	2000u
@@ -449,7 +449,7 @@ static inline void bt_im_ctl_audio(bt_im_ctl_t *c, const bt_t *b, uint8_t want, 
 		c->call_sent = 1u;
 		c->call_ms = now;
 		bt_ctl_ask(&c->want, BT_IM_DO_CALL);
-	} else if (end && b->audio) {
+	} else if (end && (b->audio || c->call_sent != 0u)) {	// also a link asked for that hasn't come up yet
 		c->call_sent = 0u;
 		c->call_ms = now;
 		bt_ctl_ask(&c->want, BT_IM_DO_CALL);
@@ -500,8 +500,8 @@ static inline uint8_t bt_im_ctl_line(bt_im_ctl_t *c, bt_im_t *m, bt_t *b, char *
 		break;
 	case BT_IM_DO_STATE: k = bt_ctl_put(out, k, "AT+CONN_STATE?"); break;
 	case BT_IM_DO_CALL:
-		if (b->audio == (c->call_sent != 0u)) {
-			return 0;	// the link is as asked by now
+		if (c->call_sent != 0u && b->audio) {
+			return 0;	// the link is up by now
 		}
 		k = bt_ctl_put(out, k, c->call_sent != 0u ? "AT+BT_CALL=ON" : "AT+BT_CALL=OFF");
 		break;

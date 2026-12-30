@@ -130,13 +130,16 @@ A second AT dialect (`drivers/bluetooth/cmd_im`): commands are `AT+` lines and t
 | End | `AT+BT_DISCN` or `AT+BLE_DISCN` | `+IM_BT_DISCN` or `+IM_BLE_RING_DISCN` |
 | PTT | | `+IM_EAR_PTT_KEYDOWN` / `KEYUP` (headset), `+IM_RING_PTT_KEYDOWN` / `KEYUP` (PTT button) |
 | Name | `AT+WRITE_NAME=<name>` | none known: the name shown is the one written |
-| Headset audio | `AT+BT_CALL=ON` once as the radio's audio starts (the squelch opens, a transmission) with the link down, not within 2 s of the last; `AT+BT_CALL=OFF` once as the hold ends with the link up. The link is held 30 s after the radio's audio, none while a packet decoder listens below the squelch (`BT_RADIO_QUIET`) | `+IM_SCO_CONN` when the audio link is up, `+IM_SCO_DISCN` when it ends (the module or the headset can end it by itself) |
+| Headset audio | `AT+BT_CALL=ON` once as the radio's audio starts (the squelch opens, a transmission) with the link down, not within 2 s of the last; `AT+BT_CALL=OFF` once as the radio's audio ends (no hold, as the stock firmware), with the link up or asked for | `+IM_SCO_CONN` when the audio link is up, `+IM_SCO_DISCN` when it ends (the module or the headset can end it by itself) |
 
 The module's audio lines are wired to the radio's audio output and microphone input, so the board only silences the
 radio's own speaker and microphone while the headset carries them (`bt_port_t` route, which follows `+IM_SCO_CONN`).
-The module's input takes the radio's audio output as it is, so while the headset's link is up the board mutes that
-output with the squelch closed. On a packet channel the link closes as the audio ends, and the decoder has its audio
-below the squelch back. The
+As the stock firmware does, the radio's speaker and microphone give way to a linked headset whether or not its link is
+up yet (`bt_port_t` route: the speaker while the headset has one, unless **Radio speaker too**; the microphone while
+transmitting). The module's input takes the radio's audio output as it is, so while the link is up the board mutes
+that output with the squelch closed; with the link down, a packet decoder has its audio below the squelch. Broadcast FM
+opens the link too, with the radio's speaker playing as well: whether the tuner's output reaches the module is not
+known. The
 levels (`AT+MICGAIN`, `AT+SPKGAIN`) are not offered: their range is not known.
 
 The link lines name no address: a link takes the address of the last connect of its kind, else the all-zero address
@@ -255,9 +258,10 @@ receiving to a headset or headphones opens the link and its speaker path. Betwee
 so a reply right after an over doesn't wait for the link. The board routes the radio's audio to the module and
 back (`bt_port_t` route). **Radio speaker too** keeps the radio's own speaker playing with a headset linked.
 
-A module that opens its audio link itself (`audio_by_module`) is asked for it the same way, and the route follows its
-audio link instead: received audio while the link is up, the device's microphone while transmitting only if the
-device has one (headphones leave the radio's own microphone on).
+A module that opens its audio link itself (`audio_by_module`) is asked for it the same way, and the route follows the
+linked devices instead of the link: the speaker while one has a speaker, the device's microphone while transmitting
+only if one has a microphone (headphones leave the radio's own microphone on). The route also says whether the link
+is up.
 
 ## 6. Host link (`CONFIG_BT_HOSTLINK`)
 

@@ -155,7 +155,8 @@ static void test_requests(void)
 	b.audio = false;
 	bt_im_ctl_audio(&c, &b, BT_AUDIO_LINK | BT_AUDIO_SPK, 50000);			// a later squelch opening
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
-	bt_im_ctl_audio(&c, &b, 0, 51000);
+	bt_im_ctl_audio(&c, &b, 0, 51000);			// over before the link came up: closed all the same
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=OFF\r\n") == 0);
 	// The module's audio link reports
 	bt_im_line(&im, &b, "+IM_SCO_CONN");
 	CHECK(b.audio);

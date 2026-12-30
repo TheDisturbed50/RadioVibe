@@ -85,7 +85,7 @@ void ha2_bt_init(void);
 void ha2_bcast_init(void);
 void ha2_bcast_audio(bool on);
 uint8_t ha2_radio_audio(void);			// radio_ha2.c: BT_RADIO_* for the Bluetooth audio path
-void ha2_bt_route(uint8_t path, bool local);	// radio_ha2.c: the Bluetooth audio path (BT_ROUTE_*)
+void ha2_bt_route(uint8_t path, bool local, bool link);	// radio_ha2.c: the Bluetooth audio path (BT_ROUTE_*)
 uint32_t ha2_bt_scan(void);
 #if CONFIG_APRS_AFSK
 // APRS AFSK (radio_ha2.c): the BK4819's tone generator for transmit, PA6's audio for receive

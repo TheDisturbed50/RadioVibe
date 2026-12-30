@@ -42,6 +42,7 @@ static volatile bool cfg_new = true;	// cfg changed since the poll took it
 #if CONFIG_BT_AUDIO
 static uint32_t audio_ms;		// the last time the radio's audio was live
 static uint8_t routed = BT_ROUTE_NONE;
+static bool routed_link;
 #endif
 #if CONFIG_BT_HOSTLINK
 static bt_stream_t stream;
@@ -333,15 +334,16 @@ static void audio_tick(uint32_t now, bool on)
 	(void)CS->ask(&bt, BT_ASK_AUDIO, NULL, want);	// one byte the request builder reads
 	uint8_t path = (want & BT_AUDIO_MIC) != 0u ? BT_ROUTE_TX : (want & BT_AUDIO_SPK) != 0u ? BT_ROUTE_RX : BT_ROUTE_NONE;
 	if (CS->audio_by_module) {
-		// The module opens its audio link itself: the path follows that link, not the radio's audio
-		// (a transmission takes a device's microphone only if one has a microphone: headphones leave the radio's own)
-		path = !bt.audio ? BT_ROUTE_NONE : radio == BT_RADIO_TX && mic ? BT_ROUTE_TX : spk ? BT_ROUTE_RX :
-		       BT_ROUTE_NONE;
+		// The module opens its audio link itself, and the radio's speaker and microphone give way to a linked
+		// headset whether or not its link is up yet, as the stock firmware does: the speaker while the headset
+		// has one, the microphone while transmitting with a headset that has one (headphones leave the radio's own)
+		path = radio == BT_RADIO_TX && mic ? BT_ROUTE_TX : spk ? BT_ROUTE_RX : BT_ROUTE_NONE;
 	}
-	if (path != routed && port->route != NULL) {
-		port->route(path, cfg.local_speaker);
+	if ((path != routed || bt.audio != routed_link) && port->route != NULL) {
+		port->route(path, cfg.local_speaker, bt.audio);
 	}
 	routed = path;
+	routed_link = bt.audio;
 }
 #endif
 

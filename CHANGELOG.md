@@ -24,6 +24,12 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Bluetooth headset audio follows the stock firmware further**: the radio's speaker and microphone give way to a
+  linked headset whether or not its audio link is up yet, and the headset's audio closes as soon as the radio's audio
+  ends (no 30 s hold).
+- **Broadcast FM to a headset** (experiment): broadcast FM now opens the headset's audio, with the radio's speaker
+  playing as well. The tuner's output may not be wired to the Bluetooth module.
+
 ## Bringup 88 (v26.12.88) — Dec 30 — Bluetooth headset audio routing, take 3
 
 - **Bluetooth headset audio, asked for as the stock firmware does**: bringup 87's retries made the routing worse (a

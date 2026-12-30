@@ -106,7 +106,7 @@ static uint8_t im_data_ready(const bt_t *b)
 const bt_cmdset_t bt_cmdset_im = {
 	.lacks = HAL_BT_CAP_PIN | HAL_BT_CAP_LEVELS,	// no PIN; the levels' range (AT+MICGAIN, AT+SPKGAIN) isn't known
 	.audio_by_module = true,
-	.audio_hold_ms = 30000u,	// the headset's link clicks as it opens: held through a conversation's pauses
+	.audio_hold_ms = 1u,		// as the stock firmware: the link closes as the radio's audio ends
 	.name_default = BT_IM_NAME_DEFAULT,
 	.line_end = "\r\n",
 	.init = im_init,
