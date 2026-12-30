@@ -21,11 +21,19 @@ Ideas in rough priority order. Nothing here is promised.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–80.
+- On-air checks of bringups 56–81.
 
 ## Unreleased
 
 Nothing yet.
+
+## Bringup 81 (v26.12.81) — Dec 29 — Broadcast FM: the stock firmware's bus mode (test)
+
+- **Broadcast FM**: on bringup 80 a local station showed no signal at all (no audio, no RSSI). The stock firmware
+  talks to its tuner only in the RDA5807 family's sequential mode (address 0x10); RadioVibe used random access at
+  0x11, which some family members don't answer. The shared RDA5807M HAL gains a sequential option
+  (`rda5807m_hal_cfg_t.sequential`, host-tested with the chip model), and the HA2 uses it with stock's 0x06.
+- **Home**: a broadcast receiver that doesn't answer shows "FM receiver not found" in place of "Broadcast FM".
 
 ## Bringup 80 (v26.12.80) — Dec 29 — Broadcast FM (test)
 

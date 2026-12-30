@@ -100,6 +100,17 @@ bool i2c_gpio_write_read(const i2c_gpio_t *bus, uint8_t addr7, const uint8_t *w,
 	return ok;
 }
 
+bool i2c_gpio_read(const i2c_gpio_t *bus, uint8_t addr7, uint8_t *r, size_t rn)
+{
+	start(bus);
+	bool ok = put(bus, (uint8_t)((addr7 << 1) | 1u));
+	for (size_t i = 0; ok && i < rn; i++) {
+		r[i] = get(bus, i + 1 < rn);
+	}
+	stop(bus);
+	return ok;
+}
+
 void i2c_gpio_recover(const i2c_gpio_t *bus)
 {
 	bus->sda(true);

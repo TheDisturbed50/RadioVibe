@@ -11,10 +11,68 @@ static rda5807m_t dev;
 static uint32_t last_khz;
 static bool tune_pending;	// the tune that came with the power-up may still be running
 
+// Sequential mode: the writable registers 0x02-0x07 as last written. A rewrite of 0x02 or 0x03 for a later register
+// carries neither SEEK nor TUNE (nor SOFT_RESET): the chip would start the operation again
+static uint16_t seq[8];
+#define SEQ_FIRST	0x02u
+#define SEQ_LAST	0x07u
+#define SEQ_READ_FIRST	0x0Au
+
+static bool seq_write(uint8_t reg, uint16_t val)
+{
+	if (reg < SEQ_FIRST || reg > SEQ_LAST) {
+		return false;
+	}
+	seq[6] = wiring->seq_r06;
+	uint8_t w[2 * (SEQ_LAST - SEQ_FIRST + 1)];
+	size_t n = 0;
+	for (uint8_t r = SEQ_FIRST; r <= reg; r++) {
+		uint16_t v = r == reg ? val : seq[r];
+		w[n++] = (uint8_t)(v >> 8);
+		w[n++] = (uint8_t)v;
+	}
+	seq[reg] = val;
+	seq[2] &= (uint16_t)~(RDA5807M_SEEK | RDA5807M_SOFT_RESET);
+	seq[3] &= (uint16_t)~RDA5807M_TUNE;
+	return i2c_gpio_write(wiring->bus, RDA5807M_I2C_ADDR_SEQ, w, n);
+}
+
+// From 0x0A on: n registers, big endian
+static bool seq_read_n(uint8_t *r, size_t n)
+{
+	return i2c_gpio_read(wiring->bus, RDA5807M_I2C_ADDR_SEQ, r, 2 * n);
+}
+
+static bool seq_read(uint8_t reg, uint16_t *val)
+{
+	uint8_t r[2 * 7];
+	if (reg == RDA5807M_REG_CHIPID) {
+		// 0x0A-0x0F, then 0x00 where the chip wraps: the ID where the family keeps it
+		if (!seq_read_n(r, 7)) {
+			return false;
+		}
+		size_t at = r[12] == RDA5807M_CHIP_ID ? 12u : r[8] == RDA5807M_CHIP_ID ? 8u : 4u;
+		*val = (uint16_t)(((uint16_t)r[at] << 8) | r[at + 1]);
+		return true;
+	}
+	if (reg < SEQ_READ_FIRST || reg > 0x0Fu) {
+		return false;
+	}
+	size_t n = (size_t)(reg - SEQ_READ_FIRST) + 1u;
+	if (!seq_read_n(r, n)) {
+		return false;
+	}
+	*val = (uint16_t)(((uint16_t)r[2 * n - 2] << 8) | r[2 * n - 1]);
+	return true;
+}
+
 // The chip's random-access mode: a write is register, high byte, low byte; a read sends the register and then reads two
 static bool reg_write(void *ctx, uint8_t reg, uint16_t val)
 {
 	(void)ctx;
+	if (wiring->sequential) {
+		return seq_write(reg, val);
+	}
 	const uint8_t w[3] = { reg, (uint8_t)(val >> 8), (uint8_t)val };
 	return i2c_gpio_write(wiring->bus, RDA5807M_I2C_ADDR, w, sizeof(w));
 }
@@ -22,6 +80,9 @@ static bool reg_write(void *ctx, uint8_t reg, uint16_t val)
 static bool reg_read(void *ctx, uint8_t reg, uint16_t *val)
 {
 	(void)ctx;
+	if (wiring->sequential) {
+		return seq_read(reg, val);
+	}
 	uint8_t r[2];
 	if (!i2c_gpio_write_read(wiring->bus, RDA5807M_I2C_ADDR, &reg, 1, r, sizeof(r))) {
 		return false;

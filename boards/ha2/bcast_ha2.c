@@ -3,12 +3,11 @@
 // HA2 broadcast FM: an RDA5807-class tuner on a bit-banged I2C pair, SCL PA11 / SDA PA12, as the board's hal_bcast_t.
 // The chip, its register shadows and the HAL are shared (drivers/bcast/rda5807m); this file is the wiring only.
 //
-// From the stock firmware (V1.00.07.007): its FM driver (0x08032168..) talks to 7-bit 0x10 (the chip's sequential
-// mode, the same chip at 0x11 for random access), checks register 0x00 for 0x5801 / 0x5804 / 0x5808 (the RDA5807
-// family's IDs) and starts from 0x02 = 0xC001 (a 32.768 kHz crystal), 0x04 = 0x0400 (75 us de-emphasis) and
+// From the stock firmware (V1.00.07.007): its FM driver (0x08032168..) talks to 7-bit 0x10 only (the family's
+// sequential mode), looks for 0x5801 / 0x5804 / 0x5808 (the RDA5807 family's IDs) in what it reads and starts from 0x02 = 0xC001 (a 32.768 kHz crystal), 0x04 = 0x0400 (75 us de-emphasis) and
 // 0x05 = 0x88AF (seek threshold 8, LNA input P, volume 15) (its RAM image). No enable line: the chip's own ENABLE bit
 // powers it. The tuner's audio reaches the speaker amplifier with the BK4819's output muted (radio_ha2.c
-// ha2_bcast_audio). Untested on the radio
+// ha2_bcast_audio)
 #include "ha2.h"
 #include "config.h"
 
@@ -49,6 +48,10 @@ static const rda5807m_hal_cfg_t cfg = {
 	// As stock: a 32.768 kHz crystal (CLK_MODE 0), 75 us de-emphasis, seek threshold 8
 	.cfg = { .clk_mode = 0, .rclk_direct = false, .de_50us = false, .seek_th = 8 },
 	.start_khz = 100100,
+	// The stock driver's mode (0x10, sequential) and its 0x06: with random access at 0x11 (bringup 80) the radio showed
+	// no signal at all
+	.sequential = true,
+	.seq_r06 = 0x6000,
 };
 
 void ha2_bcast_init(void)

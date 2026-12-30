@@ -15,6 +15,7 @@
 #include <stdbool.h>
 
 #define RDA5807M_I2C_ADDR	0x11u	// random access
+#define RDA5807M_I2C_ADDR_SEQ	0x10u	// sequential access: writes from 0x02 on, reads from 0x0A on (every family member)
 #define RDA5807M_CHIP_ID	0x58u	// register 0x00 bits 15:8
 
 // Registers

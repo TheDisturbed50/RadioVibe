@@ -316,6 +316,8 @@ static struct {
 	int ridx;
 	bool master_ack;
 	uint8_t addr;			// the slave's address
+	bool seq;			// it also answers sequential access at 0x10: writes from 0x02 on, reads from 0x0A on
+	bool seq_now;			// the transfer under way is sequential
 	int starts, stops, nacks;
 } pin;
 
@@ -332,10 +334,17 @@ static void byte_in(bool *ack)
 	*ack = true;
 	switch (pin.state) {
 	case S_ADDR:
-		if ((pin.sh >> 1) != pin.addr) {
+		if (pin.seq && (pin.sh >> 1) == RDA5807M_I2C_ADDR_SEQ) {
+			pin.seq_now = true;
+			pin.state = (pin.sh & 1u) ? S_RDATA : S_WDATA;
+			pin.reg = (pin.sh & 1u) ? 0x0Au : 0x02u;
+			pin.ridx = 0;
+			pin.widx = 0;
+		} else if ((pin.sh >> 1) != pin.addr) {
 			*ack = false;
 			pin.state = S_IGNORE;
 		} else {
+			pin.seq_now = false;
 			pin.state = (pin.sh & 1u) ? S_RDATA : S_REG;
 			pin.ridx = 0;
 		}
@@ -412,6 +421,9 @@ static void edge(bool scl, bool sda_m)
 				if (pin.ridx == 2) {
 					pin.ridx = 0;
 					pin.reg++;
+					if (pin.seq_now && pin.reg > 0x0Fu) {
+						pin.reg = 0;	// sequential reads wrap to 0x00
+					}
 				}
 				load_tx();
 				pin.bitn = 0;
@@ -575,6 +587,44 @@ static void test_hal(void)
 	CHECK(!brd.enabled);
 }
 
+// The same board interface in sequential access (0x10): a chip that doesn't answer random access at 0x11 still
+// probes, powers up, tunes and reports; a later register's write doesn't start a tune again
+static const rda5807m_hal_cfg_t hal_seq_cfg = {
+	.bus = &gpio, .delay_ms = h_delay, .audio_path = h_path, .cfg = { .seek_th = 8 },
+	.start_khz = 100000, .sequential = true, .seq_r06 = 0x6000,
+};
+
+static void test_hal_sequential(void)
+{
+	chip_reset();
+	memset(&pin, 0, sizeof(pin));
+	memset(&brd, 0, sizeof(brd));
+	pin.scl = pin.sda_m = pin.sda_s = true;
+	pin.addr = 0x7F;		// no random access
+	pin.seq = true;
+	chip.st_khz[0] = 104700;
+	rda5807m_hal_init(&hal_seq_cfg);
+	const hal_bcast_t *h = &rda5807m_hal;
+	bcast_status_t st;
+	CHECK(h->power(true));
+	CHECK((chip.reg[2] & RDA5807M_ENABLE) && (chip.reg[3] >> 6) == 480 && chip.reg[6] == 0x6000);
+	CHECK(h->tune(104700));
+	st.tuning = true;
+	for (int i = 0; i < 8 && st.tuning; i++) {
+		CHECK(h->status(&st));
+	}
+	CHECK(!st.tuning && st.khz == 104700 && st.station);
+	int resets = chip.resets;
+	h->volume(9);
+	CHECK((chip.reg[5] & RDA5807M_VOLUME_MASK) == 9 && !(chip.reg[3] & RDA5807M_TUNE) && chip.resets == resets);
+	CHECK(h->status(&st) && st.khz == 104700 && !st.tuning);	// the volume's write retuned nothing
+	h->audio(true);
+	CHECK(brd.path && (chip.reg[2] & RDA5807M_DMUTE));
+	CHECK(h->power(false));
+	chip.chip_id = 0;
+	CHECK(!h->power(true));
+}
+
 int main(void)
 {
 	test_helpers();
@@ -582,6 +632,7 @@ int main(void)
 	test_seek();
 	test_i2c_gpio();
 	test_hal();
+	test_hal_sequential();
 	printf("# rda5807mTest: %d checks, %s\n", checks, failures ? "FAILED" : "PASSED");
 	return failures != 0;
 }
