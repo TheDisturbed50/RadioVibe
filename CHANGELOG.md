@@ -21,11 +21,17 @@ Ideas in rough priority order. Nothing here is promised.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–81.
+- On-air checks of bringups 56–82.
 
 ## Unreleased
 
 Nothing yet.
+
+## Bringup 82 (v26.12.82) — Dec 29 — Broadcast FM: the tuner's supply (test)
+
+- **Broadcast FM**: bringup 81 showed "FM receiver not found". The stock firmware switches PA15 high for its FM
+  receiver (0x0801B60C, low at start-up and at power-down): the tuner's supply, which RadioVibe never turned on. PA15
+  now powers the tuner while the broadcast band is tuned, 50 ms before the first bus access.
 
 ## Bringup 81 (v26.12.81) — Dec 29 — Broadcast FM: the stock firmware's bus mode (test)
 

@@ -90,6 +90,9 @@
 // stock firmware's second I2C bus, its FM driver at 0x08032168). The part's USB pins: the radio's USB-C is charge only
 #define PIN_FM_SCL		GPIOA, MCU_PIN(11)
 #define PIN_FM_SDA		GPIOA, MCU_PIN(12)
+// The tuner's supply: PA15 high = on (stock 0x0801B60C, through its hardware control table 0x08023C24; low at start-up
+// and in its power-down path 0x080166A2). A JTAG pin: free once mcu_jtag_release has run (board.c)
+#define PIN_FM_POWER		GPIOA, MCU_PIN(15)
 
 // The programming cable: the part's USART3 on PB10 (TX) / PB11 (RX), 115200 8N1, as the stock CPS uses it
 #define PIN_HOST_TX		GPIOB, MCU_PIN(10)	// USART3 (platform USART2), the programming cable
