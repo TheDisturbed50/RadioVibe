@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 86 (v26.12.86) — Dec 30 — Bluetooth headset audio (first test)
+
 - **Bluetooth headset audio** (untested on the air): a linked headset now carries the radio's audio. When the
   squelch opens or you transmit, the radio asks the module to open the headset's audio (`AT+BT_CALL=ON`, as the stock
   firmware does) and closes it 5 s after the last over. While the headset's audio is up the radio's own speaker is
