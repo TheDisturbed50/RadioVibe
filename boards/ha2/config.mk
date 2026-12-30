@@ -28,8 +28,7 @@ BOARD_UNSUPPORTED += SPEAKER_SELECT	# the speaker mic's speaker is switched by i
 # The Bluetooth module on USART2 with its supply on PB4 (bt_ha2.c), "+IM_" dialect (drivers/bluetooth/cmd_im): PTT
 # buttons and headsets' buttons; its raw log and an AT line from the debug link (BT_HOSTLINK, the bring-up)
 CONFIG_BT ?= y
-CONFIG_BT_AUDIO ?= n
-BOARD_NOT_WRITTEN += BT_AUDIO	# the module's hands-free audio path to the radio isn't known yet
+CONFIG_BT_AUDIO ?= y	# untested on the air (bringup 86): AT+BT_CALL opens a headset's audio, as stock
 CONFIG_BT_HOSTLINK ?= y
 CONFIG_BT01 ?= n
 BOARD_UNSUPPORTED += BT01	# Anytone's speaker microphone protocol; this module speaks another dialect

@@ -125,6 +125,23 @@ static void test_requests(void)
 	c.mic = 7;
 	bt_ctl_ask(&c.want, BT_IM_DO_MICGAIN);
 	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+MICGAIN=7\r\n") == 0);
+	// A headset's audio: AT+BT_CALL=ON while the radio wants it, OFF once it doesn't; nothing while it stays the same
+	bt_im_ctl_audio(&c, 0);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);	// none open: nothing to close
+	bt_im_ctl_audio(&c, BT_AUDIO_LINK | BT_AUDIO_SPK);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=ON\r\n") == 0);
+	bt_im_ctl_audio(&c, BT_AUDIO_LINK);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);	// held open between overs
+	bt_im_ctl_audio(&c, 0);
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) > 0 && strcmp(out, "AT+BT_CALL=OFF\r\n") == 0);
+	bt_im_ctl_audio(&c, BT_AUDIO_LINK);
+	bt_im_ctl_audio(&c, 0);			// back before the line went: none
+	CHECK(bt_im_ctl_line(&c, &im, &b, out) == 0);
+	// The module's audio link reports
+	bt_im_line(&im, &b, "+IM_SCO_CONN");
+	CHECK(b.audio);
+	bt_im_line(&im, &b, "+IM_SCO_DISCN");
+	CHECK(!b.audio);
 }
 
 // The session's commands until it is on: what it sent, in order, into log

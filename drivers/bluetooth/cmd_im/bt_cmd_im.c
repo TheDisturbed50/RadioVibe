@@ -83,8 +83,11 @@ static bool im_ask(bt_t *b, uint8_t what, const hal_bt_peer_t *p, uint8_t v)
 		ctl.spk = v;
 		bt_ctl_ask(&ctl.want, BT_IM_DO_SPKGAIN);
 		break;
-	case BT_ASK_AUDIO: break;	// the module opens its hands-free audio itself
-	case BT_ASK_SET_UP: bt_ctl_ask(&ctl.want, BT_IM_DO_STATE); break;
+	case BT_ASK_AUDIO: bt_im_ctl_audio(&ctl, v); break;
+	case BT_ASK_SET_UP:
+		ctl.call_sent = 0u;	// a module set up (again) has no headset audio open
+		bt_ctl_ask(&ctl.want, BT_IM_DO_STATE);
+		break;
 	default: return false;
 	}
 	return true;
@@ -97,7 +100,7 @@ static uint8_t im_data_ready(const bt_t *b)
 }
 
 const bt_cmdset_t bt_cmdset_im = {
-	.lacks = HAL_BT_CAP_PIN,
+	.lacks = HAL_BT_CAP_PIN | HAL_BT_CAP_LEVELS,	// no PIN; the levels' range (AT+MICGAIN, AT+SPKGAIN) isn't known
 	.audio_by_module = true,
 	.name_default = BT_IM_NAME_DEFAULT,
 	.line_end = "\r\n",

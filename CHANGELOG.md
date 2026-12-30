@@ -24,6 +24,13 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Bluetooth headset audio** (untested on the air): a linked headset now carries the radio's audio. When the
+  squelch opens or you transmit, the radio asks the module to open the headset's audio (`AT+BT_CALL=ON`, as the stock
+  firmware does) and closes it 5 s after the last over. While the headset's audio is up the radio's own speaker is
+  silent (unless Settings > Bluetooth > Radio speaker too is on), and transmitting uses the headset's microphone.
+  Headphones without a microphone leave the radio's own microphone on. Headset mic level and volume are dimmed: the
+  module's range for them isn't known.
+
 ## Bringup 85 (v26.12.85) — Dec 30 — Broadcast FM start-up fix
 
 - **Broadcast FM start-up fix**: entering the broadcast band (from a VFO, or switching between VFO and channel mode)

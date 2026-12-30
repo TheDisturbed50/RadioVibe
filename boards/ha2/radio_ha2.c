@@ -53,6 +53,9 @@
 #include "rf/bk4819/bk4819.h"
 #include "radio/sql_rssi.h"
 #include "codeplug/codeplug_kv.h"
+#if CONFIG_BT_AUDIO
+#include "bluetooth/bt_dev.h"
+#endif
 #include <string.h>
 #if CONFIG_APRS_RX
 #include "aprs/aprs.h"
@@ -120,6 +123,11 @@ static uint8_t sql_quiet, sql_rough;	// the polls in a row under the opening cei
 #define SQL_GLITCH_WEAK_NOISE	40u	// below this noise a signal opens whatever the glitches
 #define BK4819_REG_GLITCH	0x63u
 static bool transmitting;
+// A Bluetooth headset carries the audio (ha2_bt_route, from the key scan): its speaker plays the received audio, its
+// microphone feeds the transmitter. The module's audio lines are wired to the BK4819's audio output and microphone
+// input, so the radio's side is only to silence its own: the speaker unless "Radio speaker too", the microphone (PC3)
+// while the headset's transmits. Stock 0x080A6360 and 0x0802B080 do the same with a headset linked
+static volatile bool bt_spk_mute, bt_mic;
 
 static void bus_cs(bool level)
 {
@@ -192,9 +200,29 @@ static void amp(bool on)
 {
 	amp_on = on;
 	bool mic = ha2_mic_plugged();
+	on = on && !bt_spk_mute;
 	mcu_pin_write(PIN_SPK_INTERNAL, on && !mic);
 	mcu_pin_write(PIN_SPK_MIC, on && mic);
 }
+
+#if CONFIG_BT_AUDIO
+// What the radio's audio does now, for the Bluetooth audio path (bt_port_t radio_audio)
+uint8_t ha2_radio_audio(void)
+{
+	return transmitting ? BT_RADIO_TX : audio_open ? BT_RADIO_RX : BT_RADIO_IDLE;
+}
+
+// The Bluetooth audio path (bt_port_t route): received audio to the headset (the radio's speaker too with local), or
+// the headset's microphone into the transmitter
+void ha2_bt_route(uint8_t path, bool local)
+{
+	bt_spk_mute = path != BT_ROUTE_NONE && !local;
+	bt_mic = path == BT_ROUTE_TX;
+	amp(amp_on);
+	if (transmitting)
+		mcu_pin_write(PIN_MIC_ON, !ha2_mic_plugged() && !bt_mic);
+}
+#endif
 
 // Power-on table (stock 0x0800A190)
 // The BK4819's audio output (0x47): it feeds the speaker amplifier and PA6, the APRS receive input. On while the
@@ -579,7 +607,7 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tx_to
 	// The radio's own microphone: PC3 high lets it through. A speaker microphone's is wired in on its own, so with one
 	// plugged in (PB9 low) PC3 stays low and only the accessory's is heard; stock 0x0802B080 does the same, with the
 	// plug state (bit 2 of its audio flags) inverting the line
-	mcu_pin_write(PIN_MIC_ON, !ha2_mic_plugged());
+	mcu_pin_write(PIN_MIC_ON, !ha2_mic_plugged() && !bt_mic);
 	wr(BK4819_REG_PA, hz < 222000000u && power == 0u ? 0x00BBu : BK4819_PA_MAX);
 	drive_top = tx_drive_level(hz, 2u);
 	if (drive_override != 0u)

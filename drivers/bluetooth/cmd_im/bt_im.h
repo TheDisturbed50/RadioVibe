@@ -417,6 +417,7 @@ enum {
 	BT_IM_DO_SPKGAIN,
 	BT_IM_DO_STATE,		// AT+CONN_STATE?
 	BT_IM_DO_KISS,		// AT+KISS_DATA=ON or AT+SPP_DATA=ON: the pass-through the linked phone's link takes
+	BT_IM_DO_CALL,		// AT+BT_CALL=ON / OFF: a headset's audio open or closed, as the radio wants it (call_want)
 	BT_IM_DO_COUNT
 };
 
@@ -424,7 +425,18 @@ typedef struct {
 	uint16_t want;		// BT_IM_DO_* bits
 	uint8_t mic, spk;	// levels in the module's range
 	char name[HAL_BT_NAME_MAX + 1];
+	bool call_want;		// a headset's audio should be open (BT_ASK_AUDIO: BT_AUDIO_LINK)
+	uint8_t call_sent;	// 0 OFF, 1 ON as last sent (a module just started has none open: OFF)
 } bt_im_ctl_t;
+
+// The radio's wish for a headset's audio, every poll: one AT+BT_CALL line when it differs from the last sent
+static inline void bt_im_ctl_audio(bt_im_ctl_t *c, uint8_t want)
+{
+	c->call_want = (want & BT_AUDIO_LINK) != 0u;
+	if (c->call_sent != (uint8_t)c->call_want) {
+		bt_ctl_ask(&c->want, BT_IM_DO_CALL);
+	}
+}
 
 static inline uint8_t bt_im_ctl_line(bt_im_ctl_t *c, bt_im_t *m, bt_t *b, char *out)
 {
@@ -469,6 +481,13 @@ static inline uint8_t bt_im_ctl_line(bt_im_ctl_t *c, bt_im_t *m, bt_t *b, char *
 		k = bt_ctl_num(out, k, c->spk);
 		break;
 	case BT_IM_DO_STATE: k = bt_ctl_put(out, k, "AT+CONN_STATE?"); break;
+	case BT_IM_DO_CALL:
+		if (c->call_sent == (uint8_t)c->call_want) {
+			return 0;	// back as it was before the line went
+		}
+		c->call_sent = c->call_want ? 1u : 0u;
+		k = bt_ctl_put(out, k, c->call_want ? "AT+BT_CALL=ON" : "AT+BT_CALL=OFF");
+		break;
 	case BT_IM_DO_KISS:
 		if (m->kiss_want == BT_IM_KISS_NONE || m->kiss_on) {
 			return 0;	// the phone went, or the mode came, since it was asked

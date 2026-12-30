@@ -130,6 +130,11 @@ A second AT dialect (`drivers/bluetooth/cmd_im`): commands are `AT+` lines and t
 | End | `AT+BT_DISCN` or `AT+BLE_DISCN` | `+IM_BT_DISCN` or `+IM_BLE_RING_DISCN` |
 | PTT | | `+IM_EAR_PTT_KEYDOWN` / `KEYUP` (headset), `+IM_RING_PTT_KEYDOWN` / `KEYUP` (PTT button) |
 | Name | `AT+WRITE_NAME=<name>` | none known: the name shown is the one written |
+| Headset audio | `AT+BT_CALL=ON` while the radio wants a headset's audio (section 5), `AT+BT_CALL=OFF` when it no longer does | `+IM_SCO_CONN` when the audio link is up, `+IM_SCO_DISCN` when it ends |
+
+The module's audio lines are wired to the radio's audio output and microphone input, so the board only silences the
+radio's own speaker and microphone while the headset carries them (`bt_port_t` route, which follows `+IM_SCO_CONN`).
+The levels (`AT+MICGAIN`, `AT+SPKGAIN`) are not offered: their range is not known.
 
 The link lines name no address: a link takes the address of the last connect of its kind, else the all-zero address
 (a device the module linked by itself). One headset and one PTT button link at a time. The module offers no PIN.
@@ -246,6 +251,10 @@ The audio path follows the radio: transmitting from a headset's microphone opens
 receiving to a headset or headphones opens the link and its speaker path. Between the two the link stays open 5 s,
 so a reply right after an over doesn't wait for the link. The board routes the radio's audio to the module and
 back (`bt_port_t` route). **Radio speaker too** keeps the radio's own speaker playing with a headset linked.
+
+A module that opens its audio link itself (`audio_by_module`) is asked for it the same way, and the route follows its
+audio link instead: received audio while the link is up, the device's microphone while transmitting only if the
+device has one (headphones leave the radio's own microphone on).
 
 ## 6. Host link (`CONFIG_BT_HOSTLINK`)
 

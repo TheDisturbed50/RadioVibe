@@ -3,7 +3,9 @@
 // HA2 Bluetooth: the module on USART2 remapped to PD5 (TX) / PD6 (RX), 115200 8N1, its supply on PB4 (high = on), as
 // the stock firmware runs it (its USART2 set-up 0x0800CC60 with the IOMUX remap 0x2C140401, the supply 0x0800B678).
 // It speaks the "+IM_" dialect (drivers/bluetooth/cmd_im), run by drivers/bluetooth (bt_dev.h) from the key scan. This
-// file is its transport only. The module's own hands-free audio path to the radio is not known yet: no route hook
+// file is its transport and the audio path's hooks: the module's audio lines are wired to the BK4819's audio output and
+// microphone input, and it opens a headset's audio on AT+BT_CALL=ON (drivers/bluetooth/cmd_im); radio_ha2.c silences
+// the radio's own speaker and microphone while the headset carries them
 #include "config.h"
 #include "ha2.h"
 #include "pins.h"
@@ -64,6 +66,10 @@ const bt_port_t bt_port = {
 	.supply = supply,
 	.lock = lock,
 	.unlock = unlock,
+#if CONFIG_BT_AUDIO
+	.radio_audio = ha2_radio_audio,
+	.route = ha2_bt_route,
+#endif
 };
 
 void ha2_bt_init(void)

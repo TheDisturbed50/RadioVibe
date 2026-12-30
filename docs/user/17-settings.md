@@ -138,7 +138,7 @@ and by APRS. None of them needs the others: a radio without APRS still reports i
 
 | Row | What it does |
 |---|---|
-| Bluetooth | On or Off. Off makes the radio ignore every Bluetooth device; the module stays powered |
+| Bluetooth | On or Off. Off makes the radio ignore every Bluetooth device, and powers the module down on radios that can switch its supply |
 | Pair a device | Searches for devices in pairing mode. Select a device and press **OK** to connect. The radio remembers the last 8 devices |
 | Pair a PTT button | Press the PTT button when the radio asks |
 | Paired devices | The devices the radio remembers. Select one to connect, disconnect or forget the device, and to choose what the device may do: **Auto connect** (connects when Bluetooth comes on), **Audio**, **PTT and keys**, **Computer link** |
@@ -147,7 +147,7 @@ and by APRS. None of them needs the others: a radio without APRS still reports i
 | Radio name | The name other devices show for the radio. A new module gets the radio name from the codeplug |
 | Pairing PIN | The 4- or 6-digit code a phone or computer asks for |
 | PTT button press | **Hold** transmits while the button is held; **Toggles** starts and stops with a press each |
-| Headset mic level, Headset volume | 5 steps each, on radios with Bluetooth audio |
+| Headset mic level, Headset volume | 5 steps each, on radios with Bluetooth audio. Dimmed where the module's levels can't be set |
 | Radio speaker too | The radio's speaker plays as well while a headset is connected |
 | Computer link | A paired phone or computer gets the same link as the USB cable. Off after every restart, on firmware built with the option |
 
@@ -174,7 +174,7 @@ keys work like the radio's own.
 | Low battery warning | 5 to 30 %, steps of 5 | 15 % | Warn when the battery falls to this level ([Battery and power](16-battery-and-power.md)) | Works |
 | Backlight Dim/Off | As in Display | 30 s, then 2 min | The same setting as Settings > Display > Backlight Dim/Off | Works |
 | GPS | On, Off | Off | The same setting as Settings > Location > GPS. Off powers the GPS receiver down. Only on radios with GPS | Works |
-| Bluetooth | On, Off | On | Off powers the Bluetooth module down; paired devices are kept. Only on radios with Bluetooth | Works |
+| Bluetooth | On, Off | On | The same setting as Settings > Connections > Bluetooth. Off powers the module down on radios that can switch its supply; paired devices are kept | Works |
 | Send position | Off, 1 min, 5 min, 15 min | Off | The same setting as Settings > Location > Send position. Each report is a transmission | Works |
 | APRS beacons | On, Off | Off | The same setting as Tools > APRS > Automatic beacons. Each beacon is a transmission | Works |
 
