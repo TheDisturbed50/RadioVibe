@@ -32,6 +32,8 @@ static struct {
 	uint16_t log_reg[32], log_val[32];
 	int nlog;
 	bool bus_fail;
+	int lose;		// tunes the chip misses (soon after power-up): no STC, RSSI 0 until one takes
+	bool idle;		// a tune was missed
 } chip;
 
 static uint8_t band_of(void) { return (uint8_t)((chip.reg[3] >> 2) & 3u); }
@@ -72,7 +74,14 @@ static void chip_write(uint8_t r, uint16_t v)
 	if (!(chip.reg[2] & RDA5807M_ENABLE)) {
 		return;
 	}
-	if (r == 3 && (v & RDA5807M_TUNE)) {
+	if (r == 3 && (v & RDA5807M_TUNE) && chip.lose > 0) {
+		chip.lose--;
+		chip.reg[3] &= (uint16_t)~RDA5807M_TUNE;
+		chip.idle = true;
+		chip.stc = false;
+		chip.pending = 0;
+	} else if (r == 3 && (v & RDA5807M_TUNE)) {
+		chip.idle = false;
 		chip.reg[3] &= (uint16_t)~RDA5807M_TUNE;	// cleared by the chip
 		chip.stc = chip.sf = false;
 		chip.pending = 2;
@@ -115,6 +124,9 @@ static uint16_t chip_read(uint8_t r)
 			(s >= 0 && chip.st_stereo[s] ? RDA5807M_ST : 0) | chip.readchan);
 	}
 	if (r == 0x0B) {
+		if (chip.idle) {
+			return 0;
+		}
 		int s = station_at(khz_of(chip.readchan));
 		return (uint16_t)(((s >= 0 ? chip.st_rssi : 10u) << 9) | (s >= 0 ? RDA5807M_FM_TRUE : 0) | RDA5807M_FM_READY);
 	}
@@ -624,6 +636,23 @@ static void test_hal_sequential(void)
 	CHECK(h->status(&st) && st.khz == 104700 && !st.tuning);	// the volume's write retuned nothing
 	h->audio(true);
 	CHECK(brd.path && (chip.reg[2] & RDA5807M_DMUTE));
+	CHECK(h->power(false));
+	// The chip misses the tunes written soon after power-up: the status polls write the tune again until it plays
+	chip.lose = 2;
+	CHECK(h->power(true) && h->tune(104700));
+	st.tuning = true;
+	st.rssi = 0;
+	for (int i = 0; i < 40 && (st.tuning || st.rssi == 0); i++) {
+		CHECK(h->status(&st));
+	}
+	CHECK(!st.tuning && st.rssi > 0 && st.khz == 104700 && chip.lose == 0);
+	// A tune that never takes is retried a few times, then left
+	chip.lose = 100;
+	CHECK(h->tune(98500));
+	for (int i = 0; i < 100; i++) {
+		CHECK(h->status(&st));
+	}
+	CHECK(chip.lose == 100 - 1 - 3);
 	CHECK(h->power(false));
 	chip.chip_id = 0;
 	CHECK(!h->power(true));

@@ -24,6 +24,10 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Broadcast FM start-up fix**: entering the broadcast band (from a VFO, or switching between VFO and channel mode)
+  could leave the receiver silent with the meter at its floor until the next frequency change. The tuner sometimes
+  misses the first tune after it powers up; the radio now checks that each tune took and writes it again if not.
+
 ## Bringup 84 (v26.12.84) — Dec 30 — Power saving switches
 
 - **Power saving switches**: Settings > Power saving gains Backlight Dim/Off, GPS, Bluetooth, Send position and APRS

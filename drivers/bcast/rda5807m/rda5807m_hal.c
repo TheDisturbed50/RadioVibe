@@ -11,6 +11,23 @@ static rda5807m_t dev;
 static uint32_t last_khz;
 static bool tune_pending;	// the tune that came with the power-up may still be running
 
+// A tune checked until the chip shows it running: done, with a signal strength above 0. Soon after power-up the chip
+// can miss a tune and sit at RSSI 0 with no audio until the next one (bringup 84 on the air: entering the band from a
+// VFO or a channel stuck at the meter's floor, and any retune fixed it). Status polls with the tune not running write
+// it again, a few times at most
+#define VERIFY_STALL_POLLS	12	// status polls (25 ms apart in the core) before the tune is written again
+#define VERIFY_TRIES		3
+static uint32_t want_khz;
+static bool verifying;
+static uint8_t verify_polls, verify_tries;
+
+static void verify_start(uint32_t khz)
+{
+	want_khz = khz;
+	verifying = true;
+	verify_polls = verify_tries = 0;
+}
+
 // Sequential mode: the writable registers 0x02-0x07 as last written. A rewrite of 0x02 or 0x03 for a later register
 // carries neither SEEK nor TUNE (nor SOFT_RESET): the chip would start the operation again
 static uint16_t seq[8];
@@ -117,6 +134,7 @@ static bool hal_power(bool on)
 		i2c_gpio_recover(wiring->bus);
 		if (rda5807m_probe(&dev) && rda5807m_power(&dev, true, last_khz)) {
 			tune_pending = true;
+			verify_start(last_khz);
 			return true;
 		}
 		if (wiring->enable != NULL) {
@@ -124,6 +142,7 @@ static bool hal_power(bool on)
 		}
 		return false;
 	}
+	verifying = false;
 	bool ok = rda5807m_power(&dev, false, 0);
 	if (wiring->audio_path != NULL) {
 		wiring->audio_path(false);
@@ -154,12 +173,34 @@ static bool hal_tune(uint32_t khz)
 		return false;
 	}
 	last_khz = khz;
+	verify_start(khz);
 	return true;
 }
 
 static bool hal_seek(bool up)
 {
+	verifying = false;	// a seek runs long and may end on no station
 	return rda5807m_seek(&dev, up);
+}
+
+static void verify(const rda5807m_status_t *s)
+{
+	if (!verifying) {
+		return;
+	}
+	if (s->done && s->rssi > 0u) {
+		verifying = false;
+		return;
+	}
+	if (++verify_polls < VERIFY_STALL_POLLS) {
+		return;
+	}
+	verify_polls = 0;
+	if (verify_tries++ >= VERIFY_TRIES) {
+		verifying = false;
+		return;
+	}
+	(void)rda5807m_tune(&dev, want_khz);
 }
 
 static void hal_volume(uint8_t level)
@@ -177,6 +218,7 @@ static bool hal_status(bcast_status_t *st)
 	if (!dev.on || !rda5807m_status(&dev, &s)) {
 		return false;
 	}
+	verify(&s);
 	st->khz = s.khz;
 	st->tuning = !s.done;
 	st->seek_failed = s.seek_failed;
