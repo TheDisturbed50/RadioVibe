@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.68",
-   "bringup": 68,
-   "title": "Bringup 68",
-   "summary": "KISS over Bluetooth: received packets now reach the phone",
+   "version": "v26.12.69",
+   "bringup": 69,
+   "title": "Bringup 69",
+   "summary": "Bluetooth Computer link switch remembered across power-on",
    "date": "2026-12-29",
-   "git": "4d0b3c16",
-   "git_time": 1798600251,
-   "file": "RadioVibe_HA2_bringup68.bin",
-   "notes": "RadioVibe_HA2_bringup68.md",
-   "size": 332756,
-   "sha256": "e8e8f0ff26179b31a9c2fdcc69a8d1f4161243c1a89591501b9f47001d8dfd9f",
+   "git": "f205d9c3",
+   "git_time": 1798601832,
+   "file": "RadioVibe_HA2_bringup69.bin",
+   "notes": "RadioVibe_HA2_bringup69.md",
+   "size": 332828,
+   "sha256": "870b0f488cf6e5adf56d8c7bcea2c8b615195d59f42e46fc8b41b609eb5d246a",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
