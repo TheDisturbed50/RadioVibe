@@ -3,9 +3,9 @@
 // The Auto-detect button beside a variant chooser (detect.js): the user connects the radio in whatever state it is in,
 // the page runs the backend's variant probes and says what it found. Any backend with [hardware] variants can use it.
 
-import { h, t, notice, button } from "./dom.js?v=ecca2a799b";
-import { detectVariant } from "./detect.js?v=ecca2a799b";
-import * as diag from "../diag.js?v=ecca2a799b";
+import { h, t, notice, button } from "./dom.js?v=620603837d";
+import { detectVariant } from "./detect.js?v=620603837d";
+import * as diag from "../diag.js?v=620603837d";
 
 const key = (id) => id.replace(/-/g, "_");	// a probe id or a via word as an i18n key part
 

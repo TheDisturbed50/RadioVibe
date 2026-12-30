@@ -7,11 +7,11 @@
 // mode is offered for a new channel only when the radio reports it or the codeplug already holds it; with none, every
 // mode is offered (validation warns once a radio that lacks one connects).
 
-import { t3Kind, t3System } from "./mode_t3.js?v=ecca2a799b";
-import { p25Kind, p25TrunkKind, p25System } from "./mode_p25.js?v=ecca2a799b";
-import { aesKind, aesSystem } from "./mode_aes.js?v=ecca2a799b";
-import { nxdnKind, nxdnSystem } from "./mode_nxdn.js?v=ecca2a799b";
-import { ysfKind } from "./mode_ysf.js?v=ecca2a799b";
+import { t3Kind, t3System } from "./mode_t3.js?v=620603837d";
+import { p25Kind, p25TrunkKind, p25System } from "./mode_p25.js?v=620603837d";
+import { aesKind, aesSystem } from "./mode_aes.js?v=620603837d";
+import { nxdnKind, nxdnSystem } from "./mode_nxdn.js?v=620603837d";
+import { ysfKind } from "./mode_ysf.js?v=620603837d";
 
 // id, the C token, the short name the radio shows, the feature that runs it, its module
 export const KINDS = [

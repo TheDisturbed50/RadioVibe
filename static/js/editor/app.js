@@ -4,33 +4,33 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=ecca2a799b";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=ecca2a799b";
-import { equal } from "../flasher/bytes.js?v=ecca2a799b";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=ecca2a799b";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=ecca2a799b";
-import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=ecca2a799b";
-import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js?v=ecca2a799b";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=ecca2a799b";
-import { FastError } from "../codeplug/fastlink.js?v=ecca2a799b";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=ecca2a799b";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=ecca2a799b";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=ecca2a799b";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=ecca2a799b";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=ecca2a799b";
-import { Grid } from "./grid.js?v=ecca2a799b";
-import { History } from "./undo.js?v=ecca2a799b";
-import { adoptPowers } from "../codeplug/powers.js?v=ecca2a799b";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=ecca2a799b";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=ecca2a799b";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=ecca2a799b";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=ecca2a799b";
-import { extensions } from "./extensions.js?v=ecca2a799b";
-import "./parts.js?v=ecca2a799b";
-import * as diag from "../diag.js?v=ecca2a799b";
-import { initReporting, reportedLine } from "../report.js?v=ecca2a799b";
-import { updateFor } from "../flasher/version.js?v=ecca2a799b";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=ecca2a799b";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=620603837d";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=620603837d";
+import { equal } from "../flasher/bytes.js?v=620603837d";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=620603837d";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=620603837d";
+import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=620603837d";
+import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js?v=620603837d";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=620603837d";
+import { FastError } from "../codeplug/fastlink.js?v=620603837d";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=620603837d";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=620603837d";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=620603837d";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=620603837d";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=620603837d";
+import { Grid } from "./grid.js?v=620603837d";
+import { History } from "./undo.js?v=620603837d";
+import { adoptPowers } from "../codeplug/powers.js?v=620603837d";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=620603837d";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=620603837d";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=620603837d";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=620603837d";
+import { extensions } from "./extensions.js?v=620603837d";
+import "./parts.js?v=620603837d";
+import * as diag from "../diag.js?v=620603837d";
+import { initReporting, reportedLine } from "../report.js?v=620603837d";
+import { updateFor } from "../flasher/version.js?v=620603837d";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=620603837d";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -762,7 +762,11 @@ function radioTab(section = "radio") {
 	// radio keeps its own) or a value. The list comes from the radio, so a row its menus gain or lose follows
 	const menuPart = () => {
 		// the radio also lists the rows with fields of their own above (keys below 0x0040): only the others here
-		const rows = settingsRows(S.conn?.settings, radio?.settings).filter((r) => isMenuKey(r.key));
+		// a setting the radio shows in two menus (Settings > Power saving gathers some): once, in its own menu
+		const all = settingsRows(S.conn?.settings, radio?.settings).filter((r) => isMenuKey(r.key));
+		const home = new Map();
+		for (const r of all) if (!home.has(r.key) || home.get(r.key).group === "Power saving") home.set(r.key, r);
+		const rows = all.filter((r) => home.get(r.key) === r);
 		if (!rows.length) return [];
 		const mk = g.menuKeys || {};
 		const put = (key, v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general,

@@ -4,8 +4,8 @@
 // install (variant confirm: title, points, ack), and "How do I identify my hardware version?" (variant_check, each
 // variant's identify line, the Auto-detect button where the step has one). The text is the board's; the code is shared.
 
-import { h, t, button } from "./dom.js?v=ecca2a799b";
-import * as diag from "../diag.js?v=ecca2a799b";
+import { h, t, button } from "./dom.js?v=620603837d";
+import * as diag from "../diag.js?v=620603837d";
 
 // The variants whose confirmation the user accepted on this page load: asked once per variant, not again on a retry
 const accepted = new Set();
