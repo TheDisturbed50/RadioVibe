@@ -154,16 +154,40 @@ export const toneCombo = (t) => () => ({
 	use: (v) => t("editor.tone.use", { tone: v || t("editor.none") }), noMatch: t("editor.tone.no_match"),
 });
 
-// A radio that names its own levels in its features (POWER_ULTRA: Low, Middle, High, Ultra as byte 1-4) gets
-// those; any other the qdmr names over the ten bytes
+// A radio that names its own levels in its features (POWER_ULTRA: Low, Middle, High, Ultra) gets those, each with the
+// byte the radio writes for it; any other the qdmr names over the ten bytes
 const OWN_POWERS = { POWER_ULTRA: ["low", "middle", "high", "ultra"] };
+
+function ownPowers(features) {
+	const own = Object.keys(OWN_POWERS).find((f) => String(features ?? "").split(",").includes(f));
+	return own ? OWN_POWERS[own] : null;
+}
+
+// The scale spread over a radio's count levels (under 7), as its firmware reads and writes the power byte
+// (codeplug.c power_from_byte, power_to_byte; open-firmware-cps.md 7.3.3): level is 0-based, the byte 1-10
+export const powerLevel = (byte, count) => Math.floor((Math.min(byte - 1, 9) * (count - 1) + 4) / 9);
+export const powerByte = (level, count) => Math.floor((level * 9 + Math.floor((count - 1) / 2)) / (count - 1)) + 1;
 
 export function powerOptions(t, features = null) {
 	const opts = [[0, t("editor.power.default")]];
-	const own = Object.keys(OWN_POWERS).find((f) => String(features ?? "").split(",").includes(f));
-	if (own) return [...opts, ...OWN_POWERS[own].map((k, i) => [i + 1, t(`editor.power.${k}`)])];
+	const own = ownPowers(features);
+	if (own) return [...opts, ...own.map((k, i) => [powerByte(i, own.length), t(`editor.power.${k}`)])];
 	for (let n = 1; n <= 10; n++) opts.push([n, POWER_NAMES[n] ? t(`editor.power.${POWER_NAMES[n].toLowerCase()}`) : t("editor.power.level", { n: n - 1 })]);
 	return opts;
+}
+
+// The power field: several bytes read as one level, so a stored byte shows as the level the radio transmits, and stays
+// as stored until another level is chosen
+function powerField(t, features) {
+	const n = ownPowers(features)?.length;
+	const shown = (byte) => (n && byte ? powerByte(powerLevel(byte, n), n) : byte);
+	return {
+		options: () => powerOptions(t, features),
+		get: (r) => shown(r.power),
+		set: (r, v) => {
+			if (v !== shown(r.power)) r.power = v;
+		},
+	};
 }
 
 function refOptions(list, t, label = (x) => x.name) {
@@ -222,7 +246,7 @@ export function columns(table, m, t, { features = null } = {}) {
 				return err;
 			}, { format: mhz, numeric: true })),
 			tx(own(col("txHz", "editor.col.tx", "text", txFreq(t), { format: mhz, numeric: true }))),
-			tx(col("power", "editor.col.power", "select", pick, { options: () => powerOptions(t, features) })),
+			tx(col("power", "editor.col.power", "select", pick, powerField(t, features))),
 			only("fm", col("bw", "editor.col.bw", "select", pick, { options: () => [[12.5, "12.5"], [25, "25"]] })),
 			only("fm", col("rxTone", "editor.col.rx_tone", "text", tone(t), { format: (v) => toneText(v, t), editValue: (v) => v, combo: toneCombo(t) })),
 			tx(only("fm", col("txTone", "editor.col.tx_tone", "text", tone(t), { format: (v) => toneText(v, t), editValue: (v) => v, combo: toneCombo(t) }))),
@@ -368,7 +392,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		txt("name", "editor.col.name", name(LIMITS.name)(t)),
 		sel("mode", "editor.col.mode", mode.options, { get: mode.get, set: mode.set }),
 		{ type: "note", key: "kindNote", text: (value, w) => (w?.kind && !ownFreqs(w) ? t("editor.modes.freqs_system") : "") },
-		{ ...sel("power", "editor.col.power", () => powerOptions(t, features)), disabled: noTx },
+		{ ...sel("power", "editor.col.power", null, powerField(t, features)), disabled: noTx },
 		// in a receive-only band TX follows RX, locked (rxFreq); RX Only locks TX where it is
 		{ type: "pair", key: "freqs", show: ownFreqs, disabled: noTx,
 			fields: [txt("rxHz", "editor.col.rx", rxFreq(t), mhz), { ...txt("txHz", "editor.col.tx", txFreq(t), mhz), disabled: noTx, follows: "rxHz", followsIf: listening }], buttons: [

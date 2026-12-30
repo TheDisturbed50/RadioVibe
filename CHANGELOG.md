@@ -20,7 +20,9 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
-Nothing yet.
+- Web: the codeplug editor's channel power now stores the level it names. High and Ultra High were saved as values the
+  radio reads as Medium, and Medium as Low. A stored value also shows as the level the radio transmits, where some
+  showed as a bare number. Check channels whose power was set in the editor before this fix.
 
 ## Bringup 69 (v26.12.69) — Dec 29 — Bluetooth Computer link remembered
 
