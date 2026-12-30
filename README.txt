@@ -8,3 +8,4 @@ while you use the pages.
   Codeplug  read, edit and write the radio's channels, zones, contacts, APRS and settings, or a file
   Satellites  send the orbits (TLEs) and frequencies of the FM satellites you pick to the radio; the AMSAT
               button needs an internet connection
+  Debug     read a report, the screen, the receiver and the state of a running radio

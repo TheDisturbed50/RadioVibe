@@ -5,18 +5,18 @@
 // stock TYT-family codeplug, docs/spec/codeplug-stock-tyt.md, or a stock DM-32UV one, dm32-stock-codeplug.md) is
 // converted, or reported as foreign.
 
-import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=e07e03ef0e";
-import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=e07e03ef0e";
-import { openBundle, bundleFolder } from "../flasher/backup.js?v=e07e03ef0e";
-import { unzip } from "../flasher/zip.js?v=e07e03ef0e";
-import { startsWith, toHex } from "../flasher/bytes.js?v=e07e03ef0e";
-import { classify } from "../codeplug/detect.js?v=e07e03ef0e";
-import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=e07e03ef0e";
-import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=e07e03ef0e";
-import { HA2_CPS, parseHa2Cps, importHa2Cps } from "../codeplug/stock_ailunce.js?v=e07e03ef0e";
-import { empty, encode } from "../codeplug/model.js?v=e07e03ef0e";
-import { isChirp } from "../codeplug/chirp.js?v=e07e03ef0e";
-import { isChirpImg } from "../codeplug/chirp_img.js?v=e07e03ef0e";
+import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=38a39f5999";
+import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=38a39f5999";
+import { openBundle, bundleFolder } from "../flasher/backup.js?v=38a39f5999";
+import { unzip } from "../flasher/zip.js?v=38a39f5999";
+import { startsWith, toHex } from "../flasher/bytes.js?v=38a39f5999";
+import { classify } from "../codeplug/detect.js?v=38a39f5999";
+import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=38a39f5999";
+import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=38a39f5999";
+import { HA2_CPS, parseHa2Cps, importHa2Cps } from "../codeplug/stock_ailunce.js?v=38a39f5999";
+import { empty, encode } from "../codeplug/model.js?v=38a39f5999";
+import { isChirp } from "../codeplug/chirp.js?v=38a39f5999";
+import { isChirpImg } from "../codeplug/chirp_img.js?v=38a39f5999";
 
 // code: the editor.err.* text; params: what the file was, for the error report (never its contents)
 export class FileError extends Error {
