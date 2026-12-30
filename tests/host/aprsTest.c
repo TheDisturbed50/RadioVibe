@@ -18,6 +18,7 @@
 #include "aprs/afsk.h"
 #include "aprs/kiss.h"
 #include "aprs/aprs_fmt.h"
+#include "aprs/aprs_wx.h"
 #include "position/nmea.h"
 #include "position/nmea_sky.h"
 #include "aprs/aprs_beacon.h"
@@ -1509,6 +1510,29 @@ static void test_parse_fuzz(void)
 	printf("# aprs fuzz: %ld frames, %ld decoded, %ld parsed\n", iters, decoded, parsed);
 }
 
+// Weather reports: after a position (wind as DDD/SSS), without one (_MMDDHHMM, cDDD sSSS), missing fields, negative
+// temperatures, humidity 00, the station's own text after the fields
+static void test_weather(void)
+{
+	aprs_wx_t w;
+	const char *a = "220/004g005t077r000p000P000h50b09900wRSW";
+	CHECK(aprs_wx_parse(a, strlen(a), false, &w), "position report");
+	CHECK(w.wind_dir == 220 && w.wind_mph == 4 && w.gust_mph == 5 && w.temp_f == 77 && w.rain_1h == 0 &&
+	      w.humidity == 50 && w.pressure10 == 9900, "position fields");
+	const char *b = "_10090556c220s004g005t-05r001p010P005h00b10132";
+	CHECK(aprs_wx_parse(b, strlen(b), true, &w), "positionless report");
+	CHECK(w.wind_dir == 220 && w.wind_mph == 4 && w.temp_f == -5 && w.rain_1h == 1 && w.humidity == 100 &&
+	      w.pressure10 == 10132, "positionless fields");
+	const char *c = ".../...g...t045h..b.....";
+	CHECK(aprs_wx_parse(c, strlen(c), false, &w), "dots");
+	CHECK(w.wind_dir == APRS_WX_NONE && w.gust_mph == APRS_WX_NONE && w.temp_f == 45 && w.humidity == APRS_WX_NONE &&
+	      w.pressure10 == 0 && w.fields == 1, "only the temperature");
+	const char *d = "PHG5130 my house";
+	CHECK(!aprs_wx_parse(d, strlen(d), false, &w), "a comment that isn't weather");
+	const char *e = "t045";	// cut short: nothing past the end
+	CHECK(aprs_wx_parse(e, 3, false, &w) == false, "a field past the end");
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--sweep") == 0) {
@@ -1557,6 +1581,7 @@ int main(int argc, char **argv)
 	test_igate();
 	test_dedup();
 	test_digi();
+	test_weather();
 
 	printf("# aprsTest %s\n", failures ? "FAILED" : "PASSED");
 	return failures ? 1 : 0;

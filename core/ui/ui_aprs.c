@@ -16,6 +16,7 @@
 #include "board.h"
 #include "settings/settings.h"
 #include "ui_screens.h"
+#include "aprs/aprs_wx.h"
 
 // The services when APRS isn't built (and in the UI simulator): nothing there
 #define WEAK __attribute__((weak))
@@ -766,12 +767,13 @@ static const char *packet_text(void)
 		sb_chr(&b, pf == POS_FMT_DEGREES || pf == POS_FMT_GRID ? ' ' : '\n');	// the longer forms: a line each
 		sb_position(&b, pkt.lon, 'E', 'W', pf);
 		sb_str(&b, "\n");
-		if (pkt.speed_kn != APRS_SPEED_NONE) {
+		bool wx = pkt.type == APRS_T_WEATHER;	// its extension is the wind, shown at the page's top
+		if (pkt.speed_kn != APRS_SPEED_NONE && !wx) {
 			sb_str(&b, TR(APRS_LINE_SPEED, "Speed: "));
 			sb_u32(&b, ((uint32_t)pkt.speed_kn * 1852u + 500u) / 1000u, 1);
 			sb_str(&b, " km/h\n");
 		}
-		if (pkt.course != APRS_COURSE_NONE) {
+		if (pkt.course != APRS_COURSE_NONE && !wx) {
 			sb_str(&b, TR(APRS_LINE_COURSE, "Course: "));
 			sb_u32(&b, pkt.course, 1);
 			sb_str(&b, GLYPH_DEGREE " ");
@@ -824,14 +826,29 @@ static void packet_enter(void)
 
 // The compass at the page's top: the sender, how far and which way, and an arrow on a compass card pointing at it
 // (north up). The packet's own position, else the station's last one (a message carries none)
+// A weather station's report shows its weather there in place of the compass
 static struct {
 	bool on, last;		// a range to show; from the station's last position, not this packet
+	bool wx;		// a weather report with a field to show
 	uint32_t m;
 	uint16_t deg;
 } head;
+static aprs_wx_t head_wx;
+
+// The report's fields: after its position (the comment), or from the info field of one without a position
+static bool wx_find(void)
+{
+	if (pkt.type != APRS_T_WEATHER)
+		return false;
+	if (pkt.has_pos)
+		return aprs_wx_parse(pkt.text, strlen(pkt.text), false, &head_wx);
+	const char *info = strchr(pkt.raw, ':');
+	return info != NULL && aprs_wx_parse(info + 1, strlen(info + 1), true, &head_wx);
+}
 
 static void head_find(void)
 {
+	head.wx = wx_find();
 	head.on = pkt.range_ok;
 	head.last = false;
 	head.m = pkt.range_m;
@@ -841,7 +858,7 @@ static void head_find(void)
 		uint32_t m;
 		uint16_t deg;
 		if (ui_svc_aprs_station_find(pkt.call, &st) && ui_svc_aprs_range(&st, &m, &deg)) {
-			head = (typeof(head)){ true, true, m, deg };
+			head = (typeof(head)){ true, true, head.wx, m, deg };
 		}
 	}
 }
@@ -903,10 +920,9 @@ static void tri(int x0, int y0, int x1, int y1, int x2, int y2, color_t c)
 	}
 }
 
-static void head_draw(int y, int h)
+// The compass card at the page's right
+static void head_card(int y, int h, const font_t *pf)
 {
-	const ui_layout_t *L = &ui_layout;
-	const font_t *f = L->medium != NULL ? L->medium : L->small, *t = L->tiny, *pf = L->small != NULL ? L->small : t;
 	int w = gfx_width();
 	int r = (h - pf->h) / 2 - 1;	// the points sit on the ring: room for half a letter above and below
 	if (r > w / 4)
@@ -930,27 +946,103 @@ static void head_draw(int y, int h)
 	int lx = cx + b * s1 / 256, ly = cy - b * c1 / 256, rx = cx + b * s2 / 256, ry = cy - b * c2 / 256;
 	tri(tx, ty, lx, ly, cx, cy, ui_col.fg);
 	tri(tx, ty, rx, ry, cx, cy, gfx_bpp() == 1 ? ui_col.fg : ui_col.dim);	// a shaded half, as a needle
+}
+
+// The weather, right aligned in up to four lines: temperature and humidity, wind and gust, pressure, rain in the last
+// hour (else since midnight, else in 24 hours), each only with a value. In the report's units, as stations send them
+static void wx_draw(int y, int h, const font_t *pf)
+{
+	const aprs_wx_t *w = &head_wx;
+	char lines[4][16];
+	int n = 0;
+	sbuf_t sb;
+	if (w->temp_f != APRS_WX_NONE || w->humidity != APRS_WX_NONE) {
+		sb_init(&sb, lines[n], sizeof lines[n]);
+		if (w->temp_f != APRS_WX_NONE) {
+			sb_i32(&sb, w->temp_f);
+			sb_str(&sb, GLYPH_DEGREE "F");
+		}
+		if (w->humidity != APRS_WX_NONE) {
+			if (w->temp_f != APRS_WX_NONE)
+				sb_chr(&sb, ' ');
+			sb_u32(&sb, (uint32_t)w->humidity, 1);
+			sb_chr(&sb, '%');
+		}
+		n++;
+	}
+	if (w->wind_mph != APRS_WX_NONE || w->gust_mph != APRS_WX_NONE) {
+		sb_init(&sb, lines[n], sizeof lines[n]);
+		if (w->wind_dir != APRS_WX_NONE && w->wind_mph != 0) {
+			sb_compass(&sb, (uint16_t)(w->wind_dir % 360));
+			sb_chr(&sb, ' ');
+		}
+		sb_u32(&sb, w->wind_mph != APRS_WX_NONE ? (uint32_t)w->wind_mph : 0u, 1);
+		if (w->gust_mph != APRS_WX_NONE && w->gust_mph > w->wind_mph) {
+			sb_chr(&sb, 'G');
+			sb_u32(&sb, (uint32_t)w->gust_mph, 1);
+		}
+		sb_str(&sb, " mph");
+		n++;
+	}
+	if (w->pressure10 != 0) {
+		sb_init(&sb, lines[n], sizeof lines[n]);
+		sb_u32(&sb, (uint32_t)(w->pressure10 / 10), 1);
+		sb_chr(&sb, '.');
+		sb_u32(&sb, (uint32_t)(w->pressure10 % 10), 1);
+		sb_str(&sb, " hPa");
+		n++;
+	}
+	int16_t rain = w->rain_1h != APRS_WX_NONE ? w->rain_1h : w->rain_midnight != APRS_WX_NONE ? w->rain_midnight :
+		       w->rain_24h;
+	if (rain != APRS_WX_NONE && n < 4) {
+		sb_init(&sb, lines[n], sizeof lines[n]);
+		sb_str(&sb, TR(APRS_WX_RAIN, "Rain "));
+		sb_u32(&sb, (uint32_t)(rain < 0 ? 0 : rain) / 100u, 1);
+		sb_chr(&sb, '.');
+		sb_u32(&sb, (uint32_t)(rain < 0 ? 0 : rain) % 100u, 2);
+		sb_chr(&sb, '"');
+		n++;
+	}
+	int lh = pf->h + 1, ty = y + (h - n * lh) / 2;
+	for (int i = 0; i < n; i++) {
+		int tw = gfx_text_width(pf, lines[i]);
+		gfx_text(pf, gfx_width() - tw - 2, ty + i * lh, lines[i], i == 0 ? ui_col.fg : ui_col.dim);
+	}
+}
+
+static void head_draw(int y, int h)
+{
+	const ui_layout_t *L = &ui_layout;
+	const font_t *f = L->medium != NULL ? L->medium : L->small, *t = L->tiny, *pf = L->small != NULL ? L->small : t;
+	if (head.wx) {
+		wx_draw(y, h, pf);
+	} else {
+		head_card(y, h, pf);
+	}
 	// beside it: who, how far, which way
 	char line[24];
 	sbuf_t sb;
-	int x = 2, ty0 = y + (h - 4 * f->h) / 2;
+	int x = 2, nrow = head.on ? 4 : 2, ty0 = y + (h - nrow * f->h) / 2;
 	if (ty0 < y)
 		ty0 = y;
 	gfx_text(f, x, ty0, pkt.call, ui_col.fg);
-	sb_init(&sb, line, sizeof line);
-	sb_range(&sb, head.m, head.deg);
-	char *sp = strrchr(line, ' ');	// the distance alone: the bearing has its own line
-	if (sp != NULL)
-		*sp = '\0';
-	gfx_text(f, x, ty0 + f->h, line, ui_col.fg);
-	sb_init(&sb, line, sizeof line);
-	sb_u32(&sb, head.deg, 1);
-	sb_str(&sb, GLYPH_DEGREE " ");
-	sb_compass(&sb, head.deg);
-	gfx_text(f, x, ty0 + 2 * f->h, line, ui_col.fg);
-	gfx_text(t, x, ty0 + 3 * f->h + (f->h - t->h) / 2,
+	if (head.on) {
+		sb_init(&sb, line, sizeof line);
+		sb_range(&sb, head.m, head.deg);
+		char *sp = strrchr(line, ' ');	// the distance alone: the bearing has its own line
+		if (sp != NULL)
+			*sp = '\0';
+		gfx_text(f, x, ty0 + f->h, line, ui_col.fg);
+		sb_init(&sb, line, sizeof line);
+		sb_u32(&sb, head.deg, 1);
+		sb_str(&sb, GLYPH_DEGREE " ");
+		sb_compass(&sb, head.deg);
+		gfx_text(f, x, ty0 + 2 * f->h, line, ui_col.fg);
+	}
+	gfx_text(t, x, ty0 + (nrow - 1) * f->h + (f->h - t->h) / 2,
 		 head.last ? TR(APRS_HEAD_LAST_POS, "last position") : type_name(pkt.type), ui_col.dim);
 }
+
 
 static void packet_draw(void)
 {
@@ -959,7 +1051,7 @@ static void packet_draw(void)
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->medium != NULL ? L->medium : L->small;
 	pkt_max = (uint16_t)ui_draw_text_page_big(ui_view(), &ui_st, TR(APRS_TITLE_PACKET, "Packet"), text,
-		&pkt_first, true, true, head.on ? 4 * f->h : 0, head_draw);
+		&pkt_first, true, true, head.on || head.wx ? 4 * f->h : 0, head_draw);
 }
 
 static bool packet_key(const input_event_t *ev)

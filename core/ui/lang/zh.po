@@ -1310,6 +1310,11 @@ msgid "Raw:"
 msgstr "原始:"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_WX_RAIN"
+msgid "Rain "
+msgstr "降水 "
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_HEAD_LAST_POS"
 msgid "last position"
 msgstr "last position"

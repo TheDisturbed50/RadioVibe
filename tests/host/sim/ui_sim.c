@@ -542,6 +542,7 @@ static struct {
 	bool no_speed, no_course, zero_motion, no_station_pos, same_age, empty_text, long_text;
 	bool reordered;		// a packet moves the second station to the front
 	bool no_pos;		// "aprs:nopos": no position of our own (no GPS fix, no fixed position)
+	bool weather;		// "aprs:weather": the newest packet is a weather station's report
 	aprs_cfg_t cfg;
 	uint32_t sent;
 } aprs_sim;
@@ -662,6 +663,16 @@ bool ui_svc_aprs_log(uint8_t i, uint32_t serial, ui_aprs_packet_t *out)
 		strcpy(out->text, "On the road");
 		strcpy(out->path, "WIDE1-1,WIDE2-1");
 		strcpy(out->raw, "Q4WABC-15>APRS,WIDE1-1,WIDE2-1:!3348.00N/08400.00W>040/010/A=001024On the road");
+		if (aprs_sim.weather) {	// a weather station: its wind where a position's course and speed would be
+			strcpy(out->call, "Q4WX-13");
+			out->type = APRS_T_WEATHER;
+			out->speed_kn = 0xFFFFu;
+			out->course = 0xFFFFu;
+			out->alt_m = INT32_MIN;
+			out->sym_code = '_';
+			strcpy(out->text, "220/004g012t028r001p010P005h85b10132Davis");
+			strcpy(out->raw, "Q4WX-13>APRS,WIDE1-1:!3348.00N/08400.00W_220/004g012t028r001p010P005h85b10132Davis");
+		}
 		break;
 	case 1:
 		strcpy(out->call, "QJ4XYZ");
@@ -4226,6 +4237,7 @@ static bool run_token(char *t, char *err, size_t len)
 		if (aprs_sim.message)
 			aprs_sim.message_ms = now_ms;
 		aprs_sim.no_pos = strcmp(arg, "nopos") == 0;
+		aprs_sim.weather = strcmp(arg, "weather") == 0;
 		aprs_sim.reordered = strcmp(arg, "reorder") == 0;
 		aprs_sim.evicted = strcmp(arg, "evict") == 0;
 		aprs_sim.no_speed = strcmp(arg, "nospeed") == 0 || strcmp(arg, "speedunknown") == 0;

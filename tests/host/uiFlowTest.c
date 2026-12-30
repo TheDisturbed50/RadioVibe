@@ -1353,6 +1353,9 @@ static const flow_t flows[] = {
 	  "screen=aprs-packet shows=Q4KLM shows=Meet", 3, false },
 	{ "A packet page shows an object", "ok 6 8 up up ok down down", "ok", "screen=aprs-packet shows=SHELTER1", 1,
 	  false },
+	// a weather station's report: its weather where the compass would be
+	{ "A packet page shows a weather report", "aprs:weather ok 6 8 up up ok", "ok",
+	  "screen=aprs-packet shows=Q4WX-13 shows=85% shows=SW_4G12_mph shows=1013.2_hPa", 1, false },
 	// Monitor Mode on, at Home: a packet heard opens its page, which closes on its own 15 s after it opened or after the
 	// last key; elsewhere the caller is a toast
 #define MON_ON "ok 6 8 up up up up ok back back back "

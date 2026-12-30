@@ -113,6 +113,9 @@ of the usual "Last activity Xm ago".
 - The volume knob doesn't matter: a radio turned all the way down still decodes.
 - On a radio that decodes only what opens the squelch ([Radio reference](23-radios.md)), a packet must be strong enough to open it. Keep the squelch at its usual level, not tight.
 - Battery saving pauses while the radio listens for APRS: a sleeping receiver misses packets.
+- A weather station's packet page shows its weather at the top in place of the compass: temperature and humidity,
+  wind (direction it blows from, speed and gust in mph), pressure in hPa, and rain in inches (the last hour, else
+  since midnight, else the last 24 hours). Only the fields the station sends appear.
 - Receiving is on by default. Turn it off with `tools/rfoundry_debug.py aprs set rx 0` (FM only).
 - **Mute APRS audio** (the APRS page, above SSID): the speaker stays off on the APRS frequency, so packets and
   noise there aren't heard; decoding, Stations heard and the green LED go on. Hold the monitor key to listen anyway.
