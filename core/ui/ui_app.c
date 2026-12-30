@@ -2977,7 +2977,7 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		}
 		int32_t mode = ui_svc_setting_get(UI_SET_CLOCK);
 		char hm[6] = "", ap[3] = "";
-		if (clk_have && mode != SETTINGS_CLOCK_OFF && (gps == UI_GPS_SEARCH || gps == UI_GPS_FIX)) {
+		if (clk_have && ui_svc_setting_get(UI_SET_CLOCK_SHOW) && (gps == UI_GPS_SEARCH || gps == UI_GPS_FIX)) {
 			int32_t t = (int32_t)((clk_s + (now - clk_ms) / 1000u) % 86400u) + ui_svc_setting_get(UI_SET_TZ) * 900;
 			t = ((t % 86400) + 86400) % 86400;
 			uint32_t h = (uint32_t)t / 3600u, m = (uint32_t)t / 60u % 60u;

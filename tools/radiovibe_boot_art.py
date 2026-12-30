@@ -221,7 +221,7 @@ def main():
     xp(a.fonts).save(os.path.join(a.out, "xp.png"))
     obsidian(a.fonts).save(os.path.join(a.out, "obsidian.png"))
     pager(a.fonts).save(os.path.join(a.out, "pager.png"))
-    terminal(a.fonts).save(os.path.join(a.out, "terminal.png"))
+    # Terminal was retired in bringup 83: terminal() stays for reference, no picture
     print("radiovibe_boot_art: %s" % a.out)
 
 

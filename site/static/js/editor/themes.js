@@ -47,9 +47,6 @@ export const PRESETS = {
 		warn: "#ffd058", pillDarkFg: "#ffffff", idle: "#40305c", focus: "#280e54", hintBg: "#3c1474", priv: "#7cacff",
 		decoHi: "#ffffff", decoShine: "#6034a4", decoKey: "#7c1068", decoKeyShine: "#ac4098", decoEdge: "#9660e8",
 		stripBg: "#3c1474", stripWarn: "#ffe800", focusFg: "#ffffff", chnum: "#b082f5" })),
-	terminal: P("flat", false, base({ bg: "#001606", fg: "#30ff60", dim: "#18b840", line: "#106024", tx: "#e01c0e", rx: "#00c8c8",
-		warn: "#ffd040", idle: "#105020", focus: "#30ff60", hintBg: "#083010", priv: "#78c8ff",
-		stripBg: "#30ff60", stripWarn: "#000078", focusFg: "#000000", chnum: "#30ff60" })),
 	pager: P("flat", false, base({ bg: "#000000", fg: "#ffb000", dim: "#b88000", line: "#503800", tx: "#e01c0e", rx: "#30c858",
 		warn: "#ffe060", idle: "#604400", focus: "#ffb000", hintBg: "#201600", priv: "#60c8ff",
 		stripBg: "#ffb000", stripWarn: "#002898", focusFg: "#000000", chnum: "#ffb000" })),
@@ -58,7 +55,7 @@ export const PRESETS = {
 	light: P("flat", true, base({ bg: "#ffffff", fg: "#000000", dim: "#585858", line: "#b0b0b0", tx: "#c80000", rx: "#008828",
 		warn: "#b06000", idle: "#808080", focus: "#4080e8", hintBg: "#e0e0e0", priv: "#0048c8" })),
 };
-export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "terminal", "pager", "dark", "light"];
+export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "pager", "dark", "light"];
 
 // A theme in the editor's model: {name, style, light, colors: {id: "#rrggbb"}}
 export function themeFrom(preset, name = "") {

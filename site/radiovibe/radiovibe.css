@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  Copyright (c) 2026 The RadioVibe Authors
- RadioVibe's web tools: the five themes the radio has (Vapor Chrome, the default; Desktop 95; Desktop XP; Obsidian; Terminal; Pixel Pager), the
+ RadioVibe's web tools: the five themes the radio has (Vapor Chrome, the default; Desktop 95; Desktop XP; Obsidian; Pixel Pager), the
  windows, buttons and log of the firmware page, and the header both pages share. Fonts from Google Fonts (SIL OFL);
  without a connection the page falls back to the system's monospace font. */
 :root, [data-theme="vapor"] {
@@ -22,11 +22,6 @@
   --page:radial-gradient(ellipse at 50% -10%,#24093f 0%,#0e0519 45%,#030206 100%); --win:#0d0915; --ink:#ece2fa;
   --muted:#b9a6d8; --hi:#6a3eac; --lo:#000; --title:#3c1474; --title-ink:#fff; --logo:#d8c2ff; --field:#07050c;
   --field-ink:#ece2fa; --ok:#5fe0a0; --err:#ff7a8a; --log:#040309; --log-ink:#c8a8ff; --logo-font:"PT Sans";
-}
-[data-theme="terminal"] {
-  --page:#000c03; --win:#001606; --ink:#30ff60; --muted:#18b840; --hi:#106024; --lo:#000600;
-  --title:#30ff60; --title-ink:#000; --logo:#30ff60; --field:#000c03; --field-ink:#30ff60;
-  --ok:#30ff60; --err:#ff6a4d; --log:#000600; --log-ink:#30ff60; --logo-font:"VT323";
 }
 [data-theme="pager"] {
   --page:#000; --win:#1c1300; --ink:#ffb000; --muted:#d99600; --hi:#5a4100; --lo:#0a0700;
@@ -160,16 +155,6 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
        color:#fff; font-weight:700; box-shadow:inset 0 3px 0 #b078ff; }
 [data-theme="obsidian"] .warn { border:1px solid #b078ff; border-radius:4px; background:#120b1e; }
 
-/* Terminal: an old IBM monochrome monitor. Green phosphor glow on VT323, and faint scan lines over the whole page that
-   pass clicks through and stay light enough not to dim the text */
-[data-theme="terminal"] body { font:19px/1.35 "VT323", "IBM Plex Mono", ui-monospace, monospace; }
-[data-theme="terminal"] body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:9999;
-  background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.22) 2px, rgba(0,0,0,.22) 3px); }
-[data-theme="terminal"] h1, [data-theme="terminal"] h2, [data-theme="terminal"] #log { text-shadow:0 0 6px rgba(48,255,96,.45); }
-[data-theme="terminal"] h1 { font:34px "VT323", ui-monospace, monospace; }
-[data-theme="terminal"] button, [data-theme="terminal"] .theme label { font-family:"VT323", ui-monospace, monospace; font-size:19px; }
-[data-theme="terminal"] #log { font:18px/1.3 "VT323", ui-monospace, monospace; }
-
 /* the experimental software notice: a window over the dimmed page */
 .rv-dialog { max-width:680px; max-height:calc(100vh - 32px); overflow:auto; width:calc(100% - 32px); padding:0; color:var(--ink); }
 .rv-dialog::backdrop { background:rgba(0,0,0,.6); }
@@ -184,7 +169,7 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 /* the Debug page: output boxes, the radio's screen, its keys and the receiver plots */
 :root { --field-line:#00d5ff; }
 [data-theme="desktop95"] { --field-line:#000080; } [data-theme="xp"] { --field-line:#0a52d8; }
-[data-theme="obsidian"] { --field-line:#b078ff; } [data-theme="terminal"] { --field-line:#30ff60; }
+[data-theme="obsidian"] { --field-line:#b078ff; }
 [data-theme="pager"] { --field-line:#ffb000; }
 .out { margin:0; height:420px; overflow:auto; white-space:pre-wrap; word-break:break-word; padding:10px; background:var(--log);
        color:var(--log-ink); font:13px/1.4 "IBM Plex Mono", ui-monospace, Consolas, monospace; border:2px solid;
@@ -202,4 +187,3 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 .plot { margin:0; }
 .plot figcaption { margin-bottom:4px; }
 .plot canvas { display:block; width:100%; height:150px; background:var(--field); }
-[data-theme="terminal"] .out { font:17px/1.3 "VT323", ui-monospace, monospace; }

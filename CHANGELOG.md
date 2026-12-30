@@ -32,6 +32,13 @@ Ideas in rough priority order. Nothing here is promised.
   `ha2_update.py --report-only` writes it, with a health summary; the radio's screen (live view, PNG) with on-screen
   keys and no PTT; a receiver monitor with plots and CSV; a console for the state sections, log, crash record, BK4819
   registers and memory. Location, callsign, Bluetooth devices and chip ID are hidden from its text by default.
+- **Terminal theme retired**: its greens don't suit the HA2's screen. Gone from Settings > Display > Theme, the web
+  tools' theme picker, the editor's theme presets and the boot pictures. A radio set to Terminal comes up in Vapor
+  Chrome.
+- **Scan lines** stay, for any theme, and are now Off by default; Auto (Terminal's own) is gone, a stored Auto reads Off.
+- **Clock in status bar** (Settings > Display, on by default): turns the status strip's clock off, so it can't crowd
+  the icons. Settings > Location > Clock is now the format alone: 12-hour or 24-hour. A clock set to Off in bringup 76
+  stays hidden.
 
 ## Bringup 82 (v26.12.82) — Dec 29 — Broadcast FM: the tuner's supply (test)
 

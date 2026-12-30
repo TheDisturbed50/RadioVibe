@@ -222,7 +222,9 @@ extern ui_colors_t ui_col;
 // hand-over value, SETTINGS_VIBE_XP, and Obsidian after it). Night is shades of pure red on
 // black, for eyes adapted to the dark: it has no highlight color of its own choosing
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_VAPOR, UI_THEME_DESKTOP95,
-       UI_THEME_PAGER, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_CUSTOM, UI_THEME_TERMINAL, UI_THEME_COUNT };
+       UI_THEME_PAGER, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_CUSTOM,
+       UI_THEME_TERMINAL,	// retired (bringup 83): its stored value reads as Vapor Chrome, the menu doesn't offer it
+       UI_THEME_COUNT };
 // A settings record without RadioVibe's byte (vibe_theme 0) reads Vapor Chrome: the default
 // After ui_layout_init; a value out of range is the dark theme
 void ui_theme_set(uint8_t theme);

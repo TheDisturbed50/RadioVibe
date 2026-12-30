@@ -65,6 +65,7 @@ const ui_setkey_t ui_setkeys[] = {
 	{ UI_SET_POS_FIXED_LON, 0x0079u },
 	{ UI_SET_POS_FIXED_ALT, 0x007Au },
 	{ UI_SET_CLOCK, 0x007Bu },
+	{ UI_SET_CLOCK_SHOW, 0x007Cu },
 };
 const uint8_t ui_setkeys_n = (uint8_t)(sizeof ui_setkeys / sizeof ui_setkeys[0]);
 // retired 0x006A UI_SET_BLUETOOTH

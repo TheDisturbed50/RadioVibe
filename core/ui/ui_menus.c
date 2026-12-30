@@ -6945,12 +6945,12 @@ static const tr_id_t n_backlight[] = { TRX(SET_VALUE_BACKLIGHT_5S_20S, "5s/20s")
 };
 #if CONFIG_UI_COLOR
 // RadioVibe's 90s themes first (Vapor Chrome the default), then RadioFoundry's
-static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_TERMINAL, UI_THEME_CUSTOM, UI_THEME_PAGER, UI_THEME_DARK,
+static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_CUSTOM, UI_THEME_PAGER, UI_THEME_DARK,
 				   UI_THEME_LIGHT,
 				   UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT };
 static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
 	TRN(SET_VALUE_THEME_DESKTOP95, "Desktop 95"), TRN(SET_VALUE_THEME_XP, "Desktop XP"),
-	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"), TRN(SET_VALUE_THEME_TERMINAL, "Terminal"), TRN(SET_VALUE_THEME_CUSTOM, "Custom"),
+	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"), TRN(SET_VALUE_THEME_CUSTOM, "Custom"),
 	TRN(SET_VALUE_THEME_PAGER, "Pixel Pager"),
 	TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
 	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)") };
@@ -7184,13 +7184,13 @@ static const tr_id_t n_saver[] = { TRN(VALUE_OFF, "Off"), TRN(SAVER_VALUE_LOW, "
 	TRN(SAVER_VALUE_HIGH, "High") };
 // The status strip's clock (SETTINGS_CLOCK_*)
 #if CONFIG_GPS
-static const int16_t v_clock[] = { SETTINGS_CLOCK_12H, SETTINGS_CLOCK_24H, SETTINGS_CLOCK_OFF };
-static const tr_id_t n_clock[] = { TRN(CLOCK_VALUE_12H, "12-hour"), TRN(CLOCK_VALUE_24H, "24-hour"), TRN(VALUE_OFF, "Off") };
+static const int16_t v_clock[] = { SETTINGS_CLOCK_12H, SETTINGS_CLOCK_24H };
+static const tr_id_t n_clock[] = { TRN(CLOCK_VALUE_12H, "12-hour"), TRN(CLOCK_VALUE_24H, "24-hour") };
 #endif
 #if CONFIG_UI_COLOR
-// Scan lines (SETTINGS_SCAN_*): Auto is the theme's own (Terminal's background, none elsewhere)
-static const int16_t v_scan[] = { 0, 1, 2, 3 };
-static const tr_id_t n_scan[] = { TRN(VALUE_AUTO, "Auto"), TRN(VALUE_OFF, "Off"), TRN(SCAN_VALUE_BACKGROUND, "Background"),
+// Scan lines (SETTINGS_SCAN_*): Off (the default; an older record's Auto reads Off), the background's, or all
+static const int16_t v_scan[] = { 1, 2, 3 };
+static const tr_id_t n_scan[] = { TRN(VALUE_OFF, "Off"), TRN(SCAN_VALUE_BACKGROUND, "Background"),
 	TRN(SCAN_VALUE_ALL, "All") };
 #endif
 
@@ -7276,7 +7276,7 @@ static const set_item_t s_display[] = {
 	LIST(TRN(SET_LABEL_THEME, "Theme"), "contrast", UI_SET_THEME, v_theme, n_theme),
 	LIST(TRN(SET_LABEL_HIGHLIGHT_COLOR, "Highlight color"), "accent", UI_SET_ACCENT, v_accent, n_accent),
 	TOGGLE(TRN(SET_LABEL_FILLED_STATUS_BAR, "Filled status bar"), "top line", UI_SET_STRIP),
-	LIST(TRN(SET_LABEL_SCAN_LINES, "Scan lines"), "crt terminal retro", UI_SET_SCANLINES, v_scan, n_scan),
+	LIST(TRN(SET_LABEL_SCAN_LINES, "Scan lines"), "crt retro", UI_SET_SCANLINES, v_scan, n_scan),
 #endif
 	TOGGLE(TRN(SET_LABEL_LARGE_TEXT, "Large text"), "accessibility", UI_SET_LARGE_TEXT),
 	TOGGLE(TRN(SET_LABEL_HINT_ROW, "Hint row"), "help", UI_SET_HINTS),
@@ -7287,6 +7287,10 @@ static const set_item_t s_display[] = {
 #if CONFIG_APRS_RX	// Monitor Mode's packet page (Tools > APRS > Monitor popup sets it too)
 	LIST(TRN(SET_LABEL_APRS_POPUP, "APRS popup"), "monitor packet page beacon decode", UI_SET_APRS_POPUP_S, v_popup,
 		n_popup),
+#endif
+#if CONFIG_GPS
+	// the local time in the status strip, once GPS has given the time (its format: Settings > Location > Clock)
+	TOGGLE(TRN(SET_LABEL_CLOCK_SHOW, "Clock in status bar"), "time top line", UI_SET_CLOCK_SHOW),
 #endif
 	// Last, so the rows above keep their places; its search words are "language" in other languages, for a user who
 	// can't read the English
@@ -7363,7 +7367,7 @@ static const set_item_t s_location[] = {
 	// local time, in 15 min steps from UTC (the GPS screen's clock): UTC-12:00 .. UTC+14:00
 	NUMBER(TRN(SET_LABEL_TIME_ZONE, "Time zone"), "UTC offset local time clock", UI_SET_TZ, -48, 56, 1, NULL),
 #if CONFIG_GPS
-	// the local time in the status strip, once GPS has given the time
+	// the local time's format (the status strip's clock: Settings > Display)
 	LIST(TRN(SET_LABEL_CLOCK, "Clock"), "time 12 24 hour status bar", UI_SET_CLOCK, v_clock, n_clock),
 #endif
 };

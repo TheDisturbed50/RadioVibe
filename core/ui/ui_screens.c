@@ -146,11 +146,6 @@ static void accent_apply(void)
 		ui_col.strip_warn = RGB565(255, 232, 0);
 		ui_col.focus_fg = RGB565(255, 255, 255);	// white on the deep violet selection
 		ui_col.chnum = RGB565(176, 130, 245);
-	} else if (ui_theme == UI_THEME_TERMINAL) {
-		ui_col.strip_bg = RGB565(48, 255, 96);		// a phosphor green bar in reverse video: black text
-		ui_col.strip_warn = RGB565(0, 0, 120);
-		ui_col.focus_fg = RGB565(0, 0, 0);		// black on the green selection, as a terminal's cursor bar
-		ui_col.chnum = RGB565(48, 255, 96);
 	} else if (ui_theme == UI_THEME_CUSTOM) {
 		ui_col.strip_bg = custom[CUSTOM_STRIP_BG];
 		ui_col.strip_warn = custom[CUSTOM_STRIP_WARN];
@@ -309,23 +304,6 @@ static void theme_colors(uint8_t theme)
 		deco_key = RGB565(124, 16, 104);	// the first hint's magenta key, white words
 		deco_key_shine = RGB565(172, 64, 152);
 		deco_edge = RGB565(150, 96, 232);	// the selection's edge
-	} else if (theme == UI_THEME_TERMINAL) {
-		// RadioVibe Terminal: an old IBM monochrome monitor's green phosphor on black. Text is the bright green, the
-		// dimmer green for secondary text (both 7:1 or more on the black); the selection and the status strip are
-		// reverse video. TX keeps a red and RX a cyan, each with its word, so they don't read as plain text. The scan
-		// lines are the background alone, a darker row every second one (gfx_set_scanlines): text, pills and bars
-		// keep their full color, so nothing reads less clearly
-		ui_col.bg = RGB565(0, 22, 6);
-		ui_col.fg = RGB565(48, 255, 96);
-		ui_col.dim = RGB565(24, 184, 64);
-		ui_col.line = RGB565(16, 96, 36);
-		ui_col.tx = RGB565(224, 28, 14);	// 4.5:1 under the TX pill's white word
-		ui_col.rx = RGB565(0, 200, 200);
-		ui_col.warn = RGB565(255, 208, 64);
-		ui_col.idle = RGB565(16, 80, 32);
-		ui_col.focus = RGB565(48, 255, 96);
-		ui_col.hint_bg = RGB565(8, 48, 16);
-		ui_col.priv = RGB565(120, 200, 255);
 	} else if (theme == UI_THEME_PAGER) {
 		// RadioVibe Pixel Pager: amber phosphor on black. TX keeps a red and RX a phosphor green, each with its word
 		ui_col.bg = RGB565(0, 0, 0);
@@ -381,8 +359,7 @@ static void theme_colors(uint8_t theme)
 	accent_apply();
 }
 
-// The scan lines: Auto is Terminal's background (its own darker green), none in the other themes; Background and All
-// in any theme, its background at half brightness on the dark rows. All dims everything else on those rows to 70 %
+// The scan lines: Off (and Auto, an older record's: the retired Terminal theme's own), Background or All in any theme, its background at half brightness on the dark rows. All dims everything else on those rows to 70 %
 static uint8_t ui_scan;		// SETTINGS_SCAN_*
 static bool scan_quiet;		// a screen read for its text is up (the APRS packet page): none, whatever the setting
 
@@ -390,14 +367,13 @@ static void scan_apply(void)
 {
 	uint8_t m = ui_scan;
 	if (m == SETTINGS_SCAN_AUTO)
-		m = ui_theme == UI_THEME_TERMINAL ? SETTINGS_SCAN_BACKGROUND : SETTINGS_SCAN_OFF;
+		m = SETTINGS_SCAN_OFF;
 	if (gfx_bpp() == 1 || m == SETTINGS_SCAN_OFF || scan_quiet) {
 		gfx_set_scanlines(0, 0, false);
 		return;
 	}
 	color_t bg = ui_col.bg;
-	color_t dark = ui_theme == UI_THEME_TERMINAL ? RGB565(0, 6, 2) :
-		       (color_t)((((bg >> 11) >> 1) << 11) | ((((bg >> 5) & 0x3Fu) >> 1) << 5) | ((bg & 0x1Fu) >> 1));
+	color_t dark = (color_t)((((bg >> 11) >> 1) << 11) | ((((bg >> 5) & 0x3Fu) >> 1) << 5) | ((bg & 0x1Fu) >> 1));
 	if (dark == bg)
 		dark = bg == 0 ? RGB565(24, 24, 24) : 0;	// black has no darker: a faint gray line instead
 	gfx_set_scanlines(bg, dark, m == SETTINGS_SCAN_ALL);

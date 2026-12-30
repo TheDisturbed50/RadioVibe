@@ -42,15 +42,6 @@ html:root[data-theme="obsidian"] {
 }
 html[data-theme="obsidian"] { background: #030206; }
 html[data-theme="obsidian"] body { background: radial-gradient(ellipse at 50% -10%, #24093f 0%, #0e0519 45%, #030206 100%) fixed; min-height: 100vh; }
-html:root[data-theme="terminal"] {
-	color-scheme: dark;
-	--bg: #000c03; --surface: #001606; --surface-2: #002a0c; --text: #30ff60; --muted: #18b840; --faint: #106024;
-	--border: #106024; --accent: #30ff60; --accent-text: #000; --accent-soft: #00300e; --link: #80ffa0; --focus: #80ffa0;
-	--code-bg: #000600; --ok: #30ff60; --ok-soft: #00300e; --warn: #ffd040; --warn-soft: #2a2000; --bad: #ff6a4d;
-	--bad-soft: #3a1408; --info-soft: #002410; --shadow: none;
-	--rv-logo-font: "VT323";
-	--rv-hi: #106024; --rv-lo: #000600; --rv-title: #30ff60; --rv-title-ink: #000; --rv-logo: #30ff60;
-}
 html:root[data-theme="pager"] {
 	color-scheme: dark;
 	--bg: #000; --surface: #1c1300; --surface-2: #2a1d00; --text: #ffb000; --muted: #d99600; --faint: #7a5600;
@@ -228,15 +219,6 @@ html[data-theme="obsidian"] input, html[data-theme="obsidian"] select, html[data
 html[data-theme="obsidian"] .boot-card[aria-pressed="true"] { background: #1f1036; color: #fff; border-color: #9a64e8; box-shadow: inset 0 0 0 1px #b078ff; }
 html[data-theme="obsidian"] .boot-preview { border: 1px solid #4a2a7a; }
 html[data-theme="obsidian"] .rv-footer { color: #b9a6d8; }
-
-/* Terminal: green phosphor on VT323 with a glow, and faint scan lines over the page (clicks pass through) */
-html[data-theme="terminal"] body { font: 18px/1.35 "VT323", "IBM Plex Mono", ui-monospace, monospace; }
-html[data-theme="terminal"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
-	background: repeating-linear-gradient(180deg, transparent 0, transparent 2px, rgba(0, 0, 0, .22) 2px, rgba(0, 0, 0, .22) 3px); }
-html[data-theme="terminal"] .rv-brand b { font-size: 36px; text-shadow: 0 0 8px rgba(48, 255, 96, .55); }
-html[data-theme="terminal"] h1, html[data-theme="terminal"] h2, html[data-theme="terminal"] h3 { text-shadow: 0 0 6px rgba(48, 255, 96, .4); }
-html[data-theme="terminal"] input, html[data-theme="terminal"] select, html[data-theme="terminal"] textarea,
-html[data-theme="terminal"] button { font-family: "VT323", ui-monospace, monospace; font-size: 18px; }
 
 /* A select as wide as its longest choice (the theme's "Current visual theme (...)") stays in its own column */
 .form-grid > .form-row { min-width: 0; }

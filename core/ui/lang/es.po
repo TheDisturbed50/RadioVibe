@@ -4273,11 +4273,6 @@ msgid "Obsidian"
 msgstr "Obsidiana"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_TERMINAL"
-msgid "Terminal"
-msgstr "Terminal"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_CUSTOM"
 msgid "Custom"
 msgstr "Personalizado"
@@ -4721,6 +4716,11 @@ msgstr "Ayuda de comandos"
 msgctxt "SET_LABEL_APRS_POPUP"
 msgid "APRS popup"
 msgstr "Ventana APRS"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CLOCK_SHOW"
+msgid "Clock in status bar"
+msgstr "Reloj en la barra de estado"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

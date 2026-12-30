@@ -286,7 +286,9 @@ typedef struct {
 // settings_t.clock_mode: the local time in the status strip once GPS gives the time, in 12 or 24 hours, or none
 #define SETTINGS_CLOCK_12H	0u
 #define SETTINGS_CLOCK_24H	1u
-#define SETTINGS_CLOCK_OFF	2u
+#define SETTINGS_CLOCK_OFF	2u	// bringup 76's Off: read as 12-hour and hidden
+#define SETTINGS_CLOCK_FORMAT	0x03u	// the format: SETTINGS_CLOCK_12H or _24H
+#define SETTINGS_CLOCK_HIDE	0x80u	// Settings > Display > Clock off: not shown in the status strip
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
 // needs are written, each with its own length, so settings_t grows by appending fields; the record's page field

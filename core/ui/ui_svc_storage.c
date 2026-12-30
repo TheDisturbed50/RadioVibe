@@ -260,11 +260,16 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return radio_volume_step(SETTINGS_FIELD(volume));
 	case UI_SET_KNOB_WHEN_LOCKED:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
-	case UI_SET_SCANLINES:
-		return (SETTINGS_FIELD(sound_flags) & SETTINGS_SCAN_MASK) >> SETTINGS_SCAN_SHIFT;
-	case UI_SET_CLOCK: {
+	case UI_SET_SCANLINES: {
+		uint8_t m = (uint8_t)((SETTINGS_FIELD(sound_flags) & SETTINGS_SCAN_MASK) >> SETTINGS_SCAN_SHIFT);
+		return m == SETTINGS_SCAN_AUTO ? SETTINGS_SCAN_OFF : m;	// Auto was the retired Terminal theme's own
+	}
+	case UI_SET_CLOCK:
+		return (SETTINGS_FIELD(clock_mode) & SETTINGS_CLOCK_FORMAT) == SETTINGS_CLOCK_24H ? SETTINGS_CLOCK_24H :
+		       SETTINGS_CLOCK_12H;
+	case UI_SET_CLOCK_SHOW: {
 		uint8_t m = SETTINGS_FIELD(clock_mode);
-		return m <= SETTINGS_CLOCK_OFF ? m : SETTINGS_CLOCK_12H;
+		return (m & SETTINGS_CLOCK_HIDE) == 0 && (m & SETTINGS_CLOCK_FORMAT) != SETTINGS_CLOCK_OFF;
 	}
 	case UI_SET_HANDSET_SPK:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_SOUND_HANDSET_SPK) != 0;
@@ -363,7 +368,7 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		if (vibe == SETTINGS_VIBE_CUSTOM)
 			return SETTINGS_THEME_CUSTOM;
 		if (vibe == SETTINGS_VIBE_TERMINAL)
-			return SETTINGS_THEME_TERMINAL;
+			return SETTINGS_THEME_VIBE_BASE;	// Terminal is retired (bringup 83): Vapor Chrome, the default
 		return vibe < SETTINGS_VIBE_THEMES ? SETTINGS_THEME_VIBE_BASE + vibe : settings_theme_of(SETTINGS_FIELD(theme));
 	}
 	case UI_SET_ACCENT:
@@ -628,7 +633,7 @@ static bool setting_set(uint8_t id, int32_t value)
 			} else if (value == (int)SETTINGS_THEME_CUSTOM) {
 				st->vibe_theme = SETTINGS_VIBE_CUSTOM;
 			} else if (value == (int)SETTINGS_THEME_TERMINAL) {
-				st->vibe_theme = SETTINGS_VIBE_TERMINAL;
+				st->vibe_theme = 0;	// Terminal is retired: Vapor Chrome
 			} else {
 				st->vibe_theme = SETTINGS_VIBE_CLASSIC;
 				st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
@@ -717,10 +722,19 @@ static bool setting_set(uint8_t id, int32_t value)
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_CLOCK:
+	case UI_SET_CLOCK_SHOW: {
 		st = settings_begin();
-		st->clock_mode = (uint8_t)clamp16(value, SETTINGS_CLOCK_12H, SETTINGS_CLOCK_OFF);
+		uint8_t m = st->clock_mode;
+		bool hide = (m & SETTINGS_CLOCK_HIDE) != 0 || (m & SETTINGS_CLOCK_FORMAT) == SETTINGS_CLOCK_OFF;
+		uint8_t fmt = (m & SETTINGS_CLOCK_FORMAT) == SETTINGS_CLOCK_24H ? SETTINGS_CLOCK_24H : SETTINGS_CLOCK_12H;
+		if (id == UI_SET_CLOCK)
+			fmt = value == SETTINGS_CLOCK_24H ? SETTINGS_CLOCK_24H : SETTINGS_CLOCK_12H;
+		else
+			hide = value == 0;
+		st->clock_mode = (uint8_t)(fmt | (hide ? SETTINGS_CLOCK_HIDE : 0u));
 		settings_end(hal_millis());
 		return true;
+	}
 	case UI_SET_SCANLINES:
 		st = settings_begin();
 		st->sound_flags = (uint8_t)((st->sound_flags & ~SETTINGS_SCAN_MASK) |

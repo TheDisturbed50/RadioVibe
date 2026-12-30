@@ -4275,11 +4275,6 @@ msgid "Obsidian"
 msgstr "黑石"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_TERMINAL"
-msgid "Terminal"
-msgstr "Terminal"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_CUSTOM"
 msgid "Custom"
 msgstr "自定义"
@@ -4723,6 +4718,11 @@ msgstr "提示行"
 msgctxt "SET_LABEL_APRS_POPUP"
 msgid "APRS popup"
 msgstr "APRS popup"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CLOCK_SHOW"
+msgid "Clock in status bar"
+msgstr "状态栏时钟"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

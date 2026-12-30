@@ -397,7 +397,7 @@ function openRecord(tab, r) {
 // the same look, the Theme setting's value (codeplug-settings.md, key 0x000A). "Current visual theme" keeps following
 // the page while it is chosen: switching the page's theme changes the setting, as one undoable edit ---
 
-const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7, obsidian: 8, terminal: 10 };
+const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7, obsidian: 8 };
 const FOLLOW_KEY = "editor-theme-follow";
 function pageTheme() {
 	const v = PAGE_THEMES[document.documentElement.dataset.theme];
