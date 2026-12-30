@@ -5,12 +5,11 @@
 // form qdmr 0.15 writes for this codeplug. Both return notes: what the other side can't hold, so the page can say what
 // was left out. The mapping was learned from qdmr's manual and from files qdmr writes and reads, never its source.
 
-import { standardPower } from "./powers.js?v=df9d6181f5";
-import { parse, stringify, flow, Tag } from "./yaml.js?v=df9d6181f5";
-import { LIMITS } from "./records.js?v=df9d6181f5";
-import { parseTone } from "./fields.js?v=df9d6181f5";
-import { exportModes, importModes } from "./qdmrmodes.js?v=df9d6181f5";
-import { syncModes } from "./channelmodes.js?v=df9d6181f5";
+import { parse, stringify, flow, Tag } from "./yaml.js?v=f03a9160a3";
+import { LIMITS } from "./records.js?v=f03a9160a3";
+import { parseTone } from "./fields.js?v=f03a9160a3";
+import { exportModes, importModes } from "./qdmrmodes.js?v=f03a9160a3";
+import { syncModes } from "./channelmodes.js?v=f03a9160a3";
 
 export class QdmrError extends Error {
 	constructor(code, params = {}) {
@@ -376,7 +375,7 @@ export function importQdmr(m, yamlText) {
 // --- Export ---
 
 // qdmr YAML for the model: {text, notes}
-export function exportQdmr(m, features = null) {
+export function exportQdmr(m) {
 	const notes = new Map();
 	const note = (code, n = 1) => notes.set(code, (notes.get(code) || 0) + n);
 	const g = m.general;
@@ -421,7 +420,7 @@ export function exportQdmr(m, features = null) {
 		if (c.useLocation) note("location_rounded");
 		if (c.sfr || c.sfrA || c.sfrB) note("sfr");
 		if (c.toneBurst && c.mode !== "dmr") note("tone_burst");
-		const powerName = Object.keys(POWER).find((k) => POWER[k] === standardPower(c.power, features));
+		const powerName = Object.keys(POWER).find((k) => POWER[k] === c.power);
 		if (c.power && !powerName) note("power_level");
 		const common = {
 			id: chRef(c), name: c.name, rxFrequency: frequencyText(c.rxHz), txFrequency: frequencyText(c.txHz),

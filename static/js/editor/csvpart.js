@@ -3,10 +3,10 @@
 // CSV in the Codeplug Editor: Save offers the open table as a CSV file and every table as a .zip of CSV files; Open
 // File takes either back. An import is one undoable change, and its problems are listed by row and column.
 
-import { register } from "./extensions.js?v=df9d6181f5";
-import { exportTable, exportAll, importTable, importAll, TABLES, CsvError } from "../codeplug/csv.js?v=df9d6181f5";
-import { zip } from "../flasher/zip.js?v=df9d6181f5";
-import { datedName } from "./files.js?v=df9d6181f5";
+import { register } from "./extensions.js?v=f03a9160a3";
+import { exportTable, exportAll, importTable, importAll, TABLES, CsvError } from "../codeplug/csv.js?v=f03a9160a3";
+import { zip } from "../flasher/zip.js?v=f03a9160a3";
+import { datedName } from "./files.js?v=f03a9160a3";
 
 const TABLE_TABS = Object.keys(TABLES);
 
@@ -23,12 +23,12 @@ register({
 
 	async openText(f, name, api) {
 		if (f.kind === "csv") {
-			run(api, name, (m) => [{ name, ...importTable(m, f.text, undefined, api.features) }]);
+			run(api, name, (m) => [{ name, ...importTable(m, f.text) }]);
 			return true;
 		}
 		if (f.kind === "csv-set") {
 			run(api, name, (m) => {
-				const { results, skipped } = importAll(m, f.files, api.features);
+				const { results, skipped } = importAll(m, f.files);
 				if (!results.length) throw new CsvError("not_a_table");
 				return [...results, ...skipped.map((n) => ({ name: n, skipped: true }))];
 			});
@@ -42,11 +42,11 @@ const base = (api) => datedName(api.fileName);
 
 function saveTable(api, table) {
 	// a byte order mark, so spreadsheet programs read the names as UTF-8
-	api.download(`${base(api)}-${TABLES[table].file}`, new TextEncoder().encode("﻿" + exportTable(api.model, table, api.features)));
+	api.download(`${base(api)}-${TABLES[table].file}`, new TextEncoder().encode("﻿" + exportTable(api.model, table)));
 }
 
 async function saveAll(api) {
-	api.download(`${base(api)}-csv.zip`, await zip(exportAll(api.model, api.features)));
+	api.download(`${base(api)}-csv.zip`, await zip(exportAll(api.model)));
 }
 
 function run(api, name, fn) {

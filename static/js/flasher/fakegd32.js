@@ -6,8 +6,8 @@
 // (erased first, its first word last); PEEK of the program flash, density word and unique ID; the NAND read (READ, SUMS with the
 // memory byte; LZ4 when asked, as the stub), never written: an XERASE or XPROGRAM is counted in nandWrites and refused.
 
-import { crc32 } from "./bytes.js?v=df9d6181f5";
-import { encodeBlock } from "./lz4.js?v=df9d6181f5";
+import { crc32 } from "./bytes.js?v=f03a9160a3";
+import { encodeBlock } from "./lz4.js?v=f03a9160a3";
 
 const OK = 0x05, BADOP = 0x0B, BADARG = 0x0D, REFUSED = 0x0F, NOCONFIG = 0x11;
 const OP = { HELLO: 0x01, PEEK: 0x02, SUMS: 0x07, READ: 0x09, RESET: 0x0D, ERASE: 0x10, PROGRAM: 0x11, XERASE: 0x12, XPROGRAM: 0x13, CONFIG: 0x14 };

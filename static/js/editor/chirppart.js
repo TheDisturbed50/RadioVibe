@@ -3,11 +3,10 @@
 // Open File replaces channels and zones with the supported analog channels from a CHIRP CSV or image in one undoable
 // change. Save exports FM, NFM and air band AM to CHIRP CSV. Both list what they left out.
 
-import { register } from "./extensions.js?v=df9d6181f5";
-import { importChirp, exportChirp, ChirpError } from "../codeplug/chirp.js?v=df9d6181f5";
-import { importChirpImg } from "../codeplug/chirp_img.js?v=df9d6181f5";
-import { adoptPowers } from "../codeplug/powers.js?v=df9d6181f5";
-import { datedName } from "./files.js?v=df9d6181f5";
+import { register } from "./extensions.js?v=f03a9160a3";
+import { importChirp, exportChirp, ChirpError } from "../codeplug/chirp.js?v=f03a9160a3";
+import { importChirpImg } from "../codeplug/chirp_img.js?v=f03a9160a3";
+import { datedName } from "./files.js?v=f03a9160a3";
 
 register({
 	saveItems(api) {
@@ -22,7 +21,7 @@ register({
 });
 
 function save(api) {
-	const { text, notes } = exportChirp(api.model, api.features);
+	const { text, notes } = exportChirp(api.model);
 	api.download(`${datedName(api.fileName)}-chirp.csv`, new TextEncoder().encode(text));
 	if (notes.length) report(api, api.t("editor.chirp.saved_title"), api.t("editor.chirp.saved_notes"), notes);
 }
@@ -33,8 +32,7 @@ function open(api, name, f) {
 	const zone = name.replace(/\.[^.]*$/, "");
 	api.change(t("editor.chirp.undo", { name }), () => {
 		try {
-			result = f.kind === "chirp-img" ? importChirpImg(api.model, f.bytes, zone, api.features) : importChirp(api.model, f.text, zone, api.features);
-			adoptPowers(api.model.channels, api.features);
+			result = f.kind === "chirp-img" ? importChirpImg(api.model, f.bytes, zone) : importChirp(api.model, f.text, zone);
 		} catch (e) {
 			if (!(e instanceof ChirpError)) throw e;
 			error = e;
