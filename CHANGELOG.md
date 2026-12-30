@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 88 (v26.12.88) — Dec 30 — Bluetooth headset audio routing, take 3
+
 - **Bluetooth headset audio, asked for as the stock firmware does**: bringup 87's retries made the routing worse (a
   counter that ran out after a few links, and requests repeated while the module was still opening the link). The
   radio now asks for the headset's audio once each time its audio starts (the squelch opens, a transmission) with the
