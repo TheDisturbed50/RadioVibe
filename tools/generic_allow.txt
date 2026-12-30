@@ -169,3 +169,7 @@ tools/publish_pages.sh publishes RadioVibe's web tools, which are the HA2's own
 tools/radiovibe_release.py RadioVibe's release tool: its releases are the HA2's
 site/static/js/codeplug/stock_ailunce.js reads the HA2 factory CPS file (Ailunce stock codeplug import)
 site/tests/powers.test.mjs tests the HA2 power levels and its factory CPS import
+site/radiovibe/debug.html RadioVibe Web is the HA2's own web tool: its Debug page names the radio
+site/radiovibe/debug.js RadioVibe Web's Debug page reads the HA2's report and registers
+site/radiovibe/debuglink.js RadioVibe Web's debug link client, for the HA2
+site/tests/debugfake.mjs the Debug page's test fakes an HA2

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioVibe Authors -->
+<!-- The Debug page: tools/radiovibe_web.py puts the firmware page's fonts, icons, header and footer in and saves it as
+     debug/index.html -->
+<html lang="en" data-theme="vapor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RadioVibe - Debug (HA2)</title>
+<!--head-->
+</head>
+<body class="rv-page" data-root="../">
+<main>
+<!--header-->
+  <div id="nosupport" class="win" hidden><div class="body err">This browser has no Web Serial. Open this page in Chrome or Edge.</div></div>
+
+  <section class="win"><div class="body">
+    <div class="row">
+      <button id="connect" class="primary">CONNECT</button>
+      <span id="conn" class="muted" role="status">Not connected.</span>
+    </div>
+    <label class="check"><input type="checkbox" id="private" checked> Hide my location, callsign, Bluetooth devices and
+      chip ID in the text on this page</label>
+    <p class="muted">The radio must be on and running RadioVibe, with the programming cable in. Nothing on this page
+      transmits or changes a setting, unless you do so yourself with the on-screen keys.</p>
+  </div></section>
+
+  <div class="grid">
+    <section class="win" style="flex:2 1 520px"><div class="body">
+      <h2>REPORT</h2>
+      <p>Reads the version, diagnostics, state, settings, log, crash record and screen into one report to attach to a
+        problem. Reading the log also clears it on the radio.</p>
+      <label class="check"><input type="checkbox" id="audio" checked> Include the last APRS receive audio, if there is any</label>
+      <div class="row"><button id="report" class="live primary" disabled>READ REPORT</button><button id="rep-copy" disabled>Copy</button>
+        <button id="rep-txt" disabled>Save text</button><button id="rep-zip" disabled>Save all (.zip)</button></div>
+      <p id="rep-status" class="muted" role="status"></p>
+      <ul id="health" class="health" hidden></ul>
+      <pre id="rep-out" class="out" tabindex="0" aria-label="Report">No report yet.</pre>
+    </div></section>
+
+    <section class="win" style="flex:1 1 380px"><div class="body">
+      <h2>SCREEN</h2>
+      <canvas id="screen" width="160" height="128" role="img" aria-label="The radio's screen"></canvas>
+      <div class="row"><button id="shot" class="live" disabled>Take screenshot</button>
+        <label class="check"><input type="checkbox" id="follow" class="live" disabled> Keep updating</label></div>
+      <div class="row"><button id="shot-save" disabled>Save PNG</button><button id="shot-copy" disabled>Copy image</button></div>
+      <p id="shot-status" class="muted" role="status"></p>
+      <h2>KEYS</h2>
+      <div id="keys" class="keys"></div>
+      <label class="check"><input type="checkbox" id="long"> Long press</label>
+      <p class="muted">These press the radio's own keys, so menus can change settings or send a beacon. There is no PTT
+        here.</p>
+    </div></section>
+  </div>
+
+  <section class="win"><div class="body">
+    <h2>RECEIVER MONITOR</h2>
+    <p>Follows signal strength, noise and squelch, to check squelch levels and the squelch tail.</p>
+    <div class="row"><button id="mon" class="live" disabled>Start</button><button id="mon-csv" disabled>Save CSV</button>
+      <button id="mon-clear" disabled>Clear</button><span id="mon-now" class="muted"></span></div>
+    <figure class="plot"><figcaption>Signal strength (dBm)</figcaption><canvas id="p-rssi" role="img" aria-label="Signal strength over the last minute"></canvas></figure>
+    <figure class="plot"><figcaption>Noise (chip reading; lower is a cleaner signal)</figcaption><canvas id="p-noise" role="img" aria-label="Noise over the last minute"></canvas></figure>
+    <p class="muted">The last 60 seconds. A shaded band marks when the squelch is open. The CSV has every reading since
+      Start.</p>
+  </div></section>
+
+  <section class="win"><div class="body">
+    <h2>CONSOLE</h2>
+    <div id="log" class="console" role="log" aria-live="polite" tabindex="0">Type help for the commands.</div>
+    <form id="cmd-form" class="row"><input id="cmd" type="text" class="line" placeholder="help" spellcheck="false" autocomplete="off"
+      autocapitalize="off" aria-label="Command" list="cmd-list"><datalist id="cmd-list"></datalist>
+      <button id="cmd-run" class="live" disabled>Run</button></form>
+    <div class="row" id="quick"></div>
+    <div class="row"><button id="con-copy">Copy</button><button id="con-save">Save text</button><button id="con-clear">Clear</button></div>
+  </div></section>
+<!--footer-->
+</main>
+<script type="module" src="../radiovibe/debug.js"></script>
+</body>
+</html>

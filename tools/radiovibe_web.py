@@ -3,15 +3,17 @@
 # Copyright (c) 2026 The RadioVibe Authors
 """radiovibe_web: build RadioVibe's web tools for the HA2, a folder to run on the user's own computer.
 
-Three pages over the programming cable (Web Serial, Chrome or Edge):
+Four pages over the programming cable (Web Serial, Chrome or Edge):
   index.html           Firmware: a live update of a radio running RadioVibe (the AT32F403A loader, no key
                        combination), or the vendor bootloader's update mode (PTT + PF1 at power-on)
   codeplug/index.html  Codeplug: RadioFoundry's Codeplug Editor (channels, zones, contacts, APRS, settings), read from
                        and written to the radio, or to a file
   tools/satellite/index.html  Satellites: RadioFoundry's TLE loader: today's AMSAT bulletin (fetched by the launcher,
                        /api/amsat-tle) or a file, the satellites picked, their orbits and frequencies sent to the radio
+  debug/index.html     Debug: a report (as ha2_update.py --report-only), the radio's screen and keys, a receiver
+                       monitor and a console, over the debug link (site/radiovibe/debug.html, debuglink.js)
 
-Both come from RadioFoundry's web site (site/), built here and cut down to the HA2: its scripts, its data and the
+Codeplug and Satellites come from RadioFoundry's web site (site/), built here and cut down to the HA2: its scripts, its data and the
 editor's page, with RadioVibe's header and colors (site/radiovibe/). Web Serial needs a page served from localhost or
 https, so the folder carries its own small server: "Start RadioVibe Web.py" serves it on http://127.0.0.1 and opens
 the browser.
@@ -143,9 +145,9 @@ def header(mark, current):
     return ('<div class="win rv-top"><div class="bar"><span>RadioVibe - HA2</span>'
             '<label class="rv-theme" for="rv-theme">Theme: <select id="rv-theme">%s</select></label></div>'
             '<div class="body"><a class="rv-brand" href="%sindex.html">%s<b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a>'
-            '<p>%s</p><nav class="rv-nav" aria-label="Pages">%s%s%s</nav></div></div>'
+            '<p>%s</p><nav class="rv-nav" aria-label="Pages">%s%s%s%s</nav></div></div>'
             % (themes, up, mark, line, link("index.html", "Firmware", "firmware"), link("codeplug/index.html", "Codeplug", "codeplug"),
-               link("tools/satellite/index.html", "Satellites", "satellite")))
+               link("tools/satellite/index.html", "Satellites", "satellite"), link("debug/index.html", "Debug", "debug")))
 
 
 THEMES = (("vapor", "Vapor Chrome"), ("desktop95", "Desktop 95"), ("xp", "Desktop XP"), ("obsidian", "Obsidian"),
@@ -208,6 +210,25 @@ def skin_page(html, mark, current, title, credit):
     html = re.sub(r'(<link rel="stylesheet" href="(?:\.\./)+static/css/site\.css[^"]*">)',
                   lambda m: m.group(1) + "\n" + fonts + '\n<link rel="stylesheet" href="%sradiovibe/editor-skin.css">' % up, html, count=1)
     return html.replace("</body>", THEME_SWITCH + "\n</body>", 1)
+
+
+def debug_page(index):
+    """The Debug page (site/radiovibe/debug.html) with the firmware page's fonts and icons, header and footer"""
+    def one(pattern):
+        found = re.findall(pattern, index, re.S)
+        if len(found) != 1:
+            raise SystemExit("radiovibe_web: %r found %d times in the firmware page, not once" % (pattern, len(found)))
+        return found[0]
+    head = one(r'<link href="https://fonts.*?</script>')
+    top = one(r'<main>\n(.*?</nav>\s*</div>\s*</div>)')
+    foot = one(r'<footer class="rv-footer">.*?</footer>').replace("flasher (MIT)", "debug link (MIT)")
+    top = re.sub(r'(<p style="[^"]*">).*?</p>', r"\1Reports, the screen, a receiver monitor and a console for the Ailunce HA2, "
+                 "over its programming cable, to find out what a radio is doing.</p>", top, count=1, flags=re.S)
+    top = top.replace(' aria-current="page"', "").replace('href="debug/index.html"', 'href="debug/index.html" aria-current="page"')
+    html = open(os.path.join(SKIN, "debug.html"), encoding="utf-8").read()
+    for mark, part in (("<!--head-->", head), ("<!--header-->", top), ("<!--footer-->", foot)):
+        html = html.replace(mark, re.sub(r'(href|src)="(?!https?:|#)', r'\1="../', part), 1)
+    return html
 
 
 # The HA2's keys on Default: SK1 monitors (held), SK2 steps the zone back and its long press switches dual watch, TK
@@ -315,7 +336,7 @@ def bundle(site, out):
     patch(out, "static/js/support.js", '"not a RadioFoundry release image', '"not a RadioVibe release image')
     # RadioVibe's own pages and assets
     os.makedirs(os.path.join(out, "radiovibe"))
-    for f in ("radiovibe.css", "editor-skin.css", "firmware.js", "ymodem.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "buy-me-a-coffee.svg"):
+    for f in ("radiovibe.css", "editor-skin.css", "firmware.js", "ymodem.js", "debug.js", "debuglink.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "buy-me-a-coffee.svg"):
         shutil.copy(os.path.join(SKIN, f), os.path.join(out, "radiovibe", f))
     # the ready-made boot pictures, the splash in each RadioVibe theme (tests/host/uiSim --geom 160x128 --script
     # "theme:<theme> splash:art"): kept in the editor, offered on the Radio tab, written to the radio when chosen
@@ -334,6 +355,8 @@ def bundle(site, out):
     html = open(os.path.join(site, "tools", "satellite", "index.html"), encoding="utf-8").read()
     open(os.path.join(out, "tools", "satellite", "index.html"), "w", encoding="utf-8").write(
         skin_page(html, mark, "satellite", "Satellites", "Satellite TLE page"))
+    os.makedirs(os.path.join(out, "debug"))
+    open(os.path.join(out, "debug", "index.html"), "w", encoding="utf-8").write(debug_page(index))
     open(os.path.join(out, "Start RadioVibe Web.py"), "w", encoding="utf-8", newline="\n").write(LAUNCHER)
     open(os.path.join(out, "README.txt"), "w", encoding="utf-8").write(
         "RadioVibe Web for the Ailunce HA2\n\n"
@@ -343,7 +366,8 @@ def bundle(site, out):
         "  Firmware  write a RadioVibe image: live over the programming cable, or through update mode\n"
         "  Codeplug  read, edit and write the radio's channels, zones, contacts, APRS and settings, or a file\n"
         "  Satellites  send the orbits (TLEs) and frequencies of the FM satellites you pick to the radio; the AMSAT\n"
-        "              button needs an internet connection\n")
+        "              button needs an internet connection\n"
+        "  Debug     read a report, the screen, the receiver and the state of a running radio\n")
 
 
 def main(argv=None):

@@ -28,6 +28,10 @@ Ideas in rough priority order. Nothing here is promised.
 - **Broadcast FM volume**: bringup 82 played (confirmed on the air: good signal strength) but a little overdriven and
   clipping. The tuner's level at the top of the scale is now 11 of 15 (`rda5807m_hal_cfg_t.volume_top`): the HA2's
   fixed level 12 plays as 9.
+- **RadioVibe Web, Debug page** (web only, no new firmware): over the programming cable, a report as
+  `ha2_update.py --report-only` writes it, with a health summary; the radio's screen (live view, PNG) with on-screen
+  keys and no PTT; a receiver monitor with plots and CSV; a console for the state sections, log, crash record, BK4819
+  registers and memory. Location, callsign, Bluetooth devices and chip ID are hidden from its text by default.
 
 ## Bringup 82 (v26.12.82) — Dec 29 — Broadcast FM: the tuner's supply (test)
 
