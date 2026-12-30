@@ -72,7 +72,7 @@
 //   contacts:<n>        the same up to contact n (a list just past 128 at 220)
 //   channels:full       every channel number past the 40 holds one ("Far 41" ...), but every third: a list past 128
 //   color:<name>        the highlight color (sim_color_find); strip:on|off  the filled status bar (Settings > Display)
-//   theme:<name>        the color theme (sim_theme_find: dark, light, high_contrast, night, vapor, desktop95, pager, xp, obsidian, custom, terminal)
+//   theme:<name>        the color theme (sim_theme_find: dark, light, high_contrast, night, vapor, desktop95, pager, xp, obsidian, custom)
 //   splash              draw the boot screen (put it last: nothing redraws over it)
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
@@ -835,6 +835,8 @@ bool ui_svc_codeplug_answer(uint8_t answer)
 // (ui_svc_storage.c); here they are plain values
 static int32_t sim_late[UI_SET_COUNT - UI_SET_RAM_COUNT] = {
 	[UI_SET_APRS_POPUP_S - UI_SET_RAM_COUNT] = 15,	// the firmware's default (SETTINGS_APRS_POPUP_DEFAULT)
+	[UI_SET_SCANLINES - UI_SET_RAM_COUNT] = 1,	// Off, the default
+	[UI_SET_CLOCK_SHOW - UI_SET_RAM_COUNT] = 1,	// on, the default
 };
 
 int32_t ui_svc_setting_get(uint8_t id)
@@ -4628,7 +4630,7 @@ static bool run_token(char *t, char *err, size_t len)
 	return press(t, false, err, len);
 }
 
-const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night", "vapor", "desktop95", "pager", "xp", "obsidian", "custom", "terminal" };	// ui_theme_set's order
+const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night", "vapor", "desktop95", "pager", "xp", "obsidian", "custom", "retired" };	// ui_theme_set's order
 
 int sim_theme_find(const char *name)
 {

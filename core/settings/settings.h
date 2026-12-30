@@ -414,8 +414,8 @@ static inline uint8_t settings_theme(const settings_t *s) { return settings_them
 #define SETTINGS_THEME_OBSIDIAN	8u	// its UI value (UI_THEME_OBSIDIAN)
 #define SETTINGS_VIBE_CUSTOM	6u	// Custom (the codeplug's CODEPLUG_KEY_CUSTOM_THEME), after Obsidian the same way
 #define SETTINGS_THEME_CUSTOM	9u	// its UI value (UI_THEME_CUSTOM)
-#define SETTINGS_VIBE_TERMINAL	7u	// Terminal (green phosphor with scan lines), after Custom the same way
-#define SETTINGS_THEME_TERMINAL	10u	// its UI value (UI_THEME_TERMINAL)
+#define SETTINGS_VIBE_RETIRED	7u	// a retired theme (bringup 83): read as Vapor Chrome
+#define SETTINGS_THEME_RETIRED	10u	// its UI value (UI_THEME_RETIRED)
 // The UI's value (Settings > Display > Theme) of RadioVibe's first theme: the classic four are 0..3, Desktop 95 is
 // 4 (the default, vibe_theme 0), then Desktop 95 and Pixel Pager (UI_THEME_VAPOR in core/ui/ui_screens.h, checked there)
 #define SETTINGS_THEME_VIBE_BASE	4u
@@ -456,7 +456,7 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 						// speaker; 0 = off, as an older record reads). radio_set_speaker_out, SPK_OUT_HANDSET
 #define SETTINGS_SCAN_SHIFT		2
 #define SETTINGS_SCAN_MASK		0x0Cu
-#define SETTINGS_SCAN_AUTO		0u	// the theme's own: Terminal's background, none in the others (an older record)
+#define SETTINGS_SCAN_AUTO		0u	// an older record's: read as Off
 #define SETTINGS_SCAN_OFF		1u
 #define SETTINGS_SCAN_BACKGROUND	2u	// every second row's background darker
 #define SETTINGS_SCAN_ALL		3u	// every second row darker, text and all

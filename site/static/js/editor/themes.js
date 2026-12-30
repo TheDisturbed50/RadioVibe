@@ -54,8 +54,14 @@ export const PRESETS = {
 		warn: "#f0a800", idle: "#606060", focus: "#2060c8", hintBg: "#202020", priv: "#408cff" })),
 	light: P("flat", true, base({ bg: "#ffffff", fg: "#000000", dim: "#585858", line: "#b0b0b0", tx: "#c80000", rx: "#008828",
 		warn: "#b06000", idle: "#808080", focus: "#4080e8", hintBg: "#e0e0e0", priv: "#0048c8" })),
+	highContrast: P("flat", false, base({ bg: "#000000", fg: "#ffffff", dim: "#ffffff", line: "#ffffff", tx: "#ff0000", rx: "#00ff00",
+		warn: "#ffff00", idle: "#ffffff", idleFg: "#000000", focus: "#0000ff", hintBg: "#000000", priv: "#00ffff",
+		stripBg: "#ffffff" })),
+	night: P("flat", false, base({ bg: "#000000", fg: "#ff0000", dim: "#b00000", line: "#700000", tx: "#ff0000", rx: "#b00000",
+		warn: "#ff0000", idle: "#380000", idleFg: "#ff0000", pillFg: "#000000", focus: "#ff0000", focusFg: "#000000",
+		hintBg: "#380000", priv: "#b00000", stripBg: "#ff0000", stripWarn: "#000000", chnum: "#ff0000" })),
 };
-export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "pager", "dark", "light"];
+export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "pager", "dark", "light", "highContrast", "night"];
 
 // A theme in the editor's model: {name, style, light, colors: {id: "#rrggbb"}}
 export function themeFrom(preset, name = "") {

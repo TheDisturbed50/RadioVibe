@@ -2732,5 +2732,7 @@
  "editor.pref.theme.7": "Desktop XP",
  "editor.pref.theme.8": "Obsidiana",
  "editor.pref.theme.page": "Tema visual actual ({name})",
- "editor.pref.theme.page_help": "Tema visual actual: la radio toma el tema de esta página (el selector de arriba) y lo sigue si lo cambias antes de escribir."
+ "editor.pref.theme.page_help": "Tema visual actual: la radio toma el tema de esta página (el selector de arriba) y lo sigue si lo cambias antes de escribir.",
+ "editor.themes.preset.highContrast": "Alto contraste",
+ "editor.themes.preset.night": "Noche"
 }

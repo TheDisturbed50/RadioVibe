@@ -262,7 +262,7 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
 	case UI_SET_SCANLINES: {
 		uint8_t m = (uint8_t)((SETTINGS_FIELD(sound_flags) & SETTINGS_SCAN_MASK) >> SETTINGS_SCAN_SHIFT);
-		return m == SETTINGS_SCAN_AUTO ? SETTINGS_SCAN_OFF : m;	// Auto was the retired Terminal theme's own
+		return m == SETTINGS_SCAN_AUTO ? SETTINGS_SCAN_OFF : m;	// Auto, an older record's: Off
 	}
 	case UI_SET_CLOCK:
 		return (SETTINGS_FIELD(clock_mode) & SETTINGS_CLOCK_FORMAT) == SETTINGS_CLOCK_24H ? SETTINGS_CLOCK_24H :
@@ -367,8 +367,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 			return SETTINGS_THEME_OBSIDIAN;
 		if (vibe == SETTINGS_VIBE_CUSTOM)
 			return SETTINGS_THEME_CUSTOM;
-		if (vibe == SETTINGS_VIBE_TERMINAL)
-			return SETTINGS_THEME_VIBE_BASE;	// Terminal is retired (bringup 83): Vapor Chrome, the default
+		if (vibe == SETTINGS_VIBE_RETIRED)
+			return SETTINGS_THEME_VIBE_BASE;	// a retired theme (bringup 83): Vapor Chrome, the default
 		return vibe < SETTINGS_VIBE_THEMES ? SETTINGS_THEME_VIBE_BASE + vibe : settings_theme_of(SETTINGS_FIELD(theme));
 	}
 	case UI_SET_ACCENT:
@@ -632,8 +632,8 @@ static bool setting_set(uint8_t id, int32_t value)
 				st->vibe_theme = SETTINGS_VIBE_OBSIDIAN;
 			} else if (value == (int)SETTINGS_THEME_CUSTOM) {
 				st->vibe_theme = SETTINGS_VIBE_CUSTOM;
-			} else if (value == (int)SETTINGS_THEME_TERMINAL) {
-				st->vibe_theme = 0;	// Terminal is retired: Vapor Chrome
+			} else if (value == (int)SETTINGS_THEME_RETIRED) {
+				st->vibe_theme = 0;	// a retired theme: Vapor Chrome
 			} else {
 				st->vibe_theme = SETTINGS_VIBE_CLASSIC;
 				st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));

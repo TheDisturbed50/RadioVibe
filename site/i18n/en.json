@@ -2826,6 +2826,6 @@
  "editor.tpt.triple": "Triple tone",
  "editor.tpt.custom": "Custom (Signaling tones below)",
  "editor.tpt.help": "The tone you hear when you key up: Single is a short low tone like Motorola conventional, Triple the trunking-style chirp. It sets the FM start tone below.",
- "editor.pref.theme.10": "Terminal",
- "editor.themes.preset.terminal": "Terminal"
+ "editor.themes.preset.highContrast": "High contrast",
+ "editor.themes.preset.night": "Night"
 }

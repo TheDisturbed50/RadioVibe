@@ -29,7 +29,7 @@
 #define CODEPLUG_KEY_SIG_IDLE	0x0009u		// record: ... of a reception's end
 // The radio's preferences (Settings on the radio; the UI's, core/ui/ui_svc_storage.c ui_keys): each the value the
 // menu row stores (docs/spec/codeplug-settings.md 3)
-#define CODEPLUG_KEY_THEME	0x000Au		// enum: 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager, 7 Desktop XP, 8 Obsidian, 9 Custom, 10 Terminal
+#define CODEPLUG_KEY_THEME	0x000Au		// enum: 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager, 7 Desktop XP, 8 Obsidian, 9 Custom, 10 retired (read as 4)
 #define CODEPLUG_KEY_BRIGHTNESS	0x000Bu		// uint: backlight percent, 10-100
 #define CODEPLUG_KEY_BACKLIGHT	0x000Cu		// int: dim after this many s (off after 4 x), negative: dim only, 0 never
 #define CODEPLUG_KEY_KEY_TONES	0x000Du		// bool: key beeps

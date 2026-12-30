@@ -28,8 +28,8 @@ ui_colors_t ui_col;
 static uint8_t ui_theme;	// dark until the settings are read (the boot splash keeps its own colors); then theirs
 _Static_assert(UI_THEME_VAPOR == SETTINGS_THEME_VIBE_BASE && UI_THEME_XP == SETTINGS_THEME_VIBE_BASE +
 	       SETTINGS_VIBE_THEMES && UI_THEME_XP == SETTINGS_THEME_XP && UI_THEME_OBSIDIAN == SETTINGS_THEME_OBSIDIAN &&
-	       UI_THEME_CUSTOM == SETTINGS_THEME_CUSTOM && UI_THEME_TERMINAL == SETTINGS_THEME_TERMINAL &&
-	       UI_THEME_COUNT == UI_THEME_TERMINAL + 1,
+	       UI_THEME_CUSTOM == SETTINGS_THEME_CUSTOM && UI_THEME_RETIRED == SETTINGS_THEME_RETIRED &&
+	       UI_THEME_COUNT == UI_THEME_RETIRED + 1,
 	       "settings_t.vibe_theme's mapping (core/settings/settings.h)");
 
 enum { DECO_NONE, DECO_BEVEL, DECO_GLOSS };
@@ -359,7 +359,7 @@ static void theme_colors(uint8_t theme)
 	accent_apply();
 }
 
-// The scan lines: Off (and Auto, an older record's: the retired Terminal theme's own), Background or All in any theme, its background at half brightness on the dark rows. All dims everything else on those rows to 70 %
+// The scan lines: Off (and Auto, an older record's), Background or All in any theme, its background at half brightness on the dark rows. All dims everything else on those rows to 70 %
 static uint8_t ui_scan;		// SETTINGS_SCAN_*
 static bool scan_quiet;		// a screen read for its text is up (the APRS packet page): none, whatever the setting
 

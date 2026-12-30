@@ -18,7 +18,6 @@ Ideas in rough priority order. Nothing here is promised.
 - **Broadcast FM, next steps**: RDS station name and text, the RDS clock as a time source before a GPS fix, a band
   scan that saves the strongest stations.
 - **Real-time tracking** of a station's position.
-- **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
 - On-air checks of bringups 56–82.
@@ -39,6 +38,8 @@ Ideas in rough priority order. Nothing here is promised.
 - **Clock in status bar** (Settings > Display, on by default): turns the status strip's clock off, so it can't crowd
   the icons. Settings > Location > Clock is now the format alone: 12-hour or 24-hour. A clock set to Off in bringup 76
   stays hidden.
+- **Codeplug editor themes**: the Theme setting no longer offers Terminal. The Themes tab gains High contrast and Night
+  as starting points, so every built-in theme is there.
 
 ## Bringup 82 (v26.12.82) — Dec 29 — Broadcast FM: the tuner's supply (test)
 

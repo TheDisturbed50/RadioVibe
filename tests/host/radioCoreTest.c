@@ -6326,7 +6326,7 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_set(UI_SET_GPS, 0) && ui_svc_setting_get(UI_SET_GPS) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_THEME, -3) && ui_svc_setting_get(UI_SET_THEME) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 9) && ui_svc_setting_get(UI_SET_THEME) == 9);	// Custom (RadioVibe)
-	CHECK(ui_svc_setting_set(UI_SET_THEME, 10) && ui_svc_setting_get(UI_SET_THEME) == 4);	// Terminal, retired: Vapor Chrome
+	CHECK(ui_svc_setting_set(UI_SET_THEME, 10) && ui_svc_setting_get(UI_SET_THEME) == 4);	// a retired theme: Vapor Chrome
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 11) && ui_svc_setting_get(UI_SET_THEME) == 3);	// past the last: night
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 0));
 	// Stored values the setters never write (an older or a damaged record) read back as each getter's fallback or
