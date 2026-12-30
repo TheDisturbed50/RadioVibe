@@ -659,6 +659,32 @@ static void gps_icon(int x, int y, const gps_glyph_t *g, uint8_t state, color_t 
 }
 #endif
 
+#if CONFIG_BT
+// The Bluetooth mark: the spine with its two pointed loops, row by row, bit x is pixel x; 9 by 7, and 7 by 5 for a
+// strip shorter than that
+static const uint8_t bt_mark9[9] = { 0x08, 0x18, 0x2a, 0x1c, 0x08, 0x1c, 0x2a, 0x18, 0x08 };
+static const uint8_t bt_mark7[7] = { 0x04, 0x0c, 0x15, 0x0e, 0x15, 0x0c, 0x04 };
+
+static int bt_icon_h(int room)
+{
+	return room >= 9 ? 9 : 7;
+}
+
+static int bt_icon_w(int h)
+{
+	return h >= 9 ? 7 : 5;
+}
+
+static void bt_icon(int x, int y, int h, color_t c)
+{
+	const uint8_t *rows = h >= 9 ? bt_mark9 : bt_mark7;
+	for (int r = 0; r < h; r++)
+		for (int k = 0; k < bt_icon_w(h); k++)
+			if (rows[r] & (1u << k))
+				gfx_pixel(x + k, y + r, c);
+}
+#endif
+
 // Repeat, talkaround (direct) or reverse, as the status strip and the key's toast show them
 const char *ui_split_word(uint8_t split)
 {
@@ -784,6 +810,13 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 			const gps_glyph_t *g = gps_glyph(bh + 1);
 			rx -= g->w + f->w / 2;
 			gps_icon(rx, ty + f->ascent - g->h, g, s->gps, sfg);
+		}
+#endif
+#if CONFIG_BT
+		if (s->bt_linked) {
+			int h = bt_icon_h(bh + 3);	// a little over the bars: the mark's pointed ends need the rows
+			rx -= bt_icon_w(h) + f->w / 2;
+			bt_icon(rx, ty + f->ascent - h + (h - bh) / 2, h, sfg);
 		}
 #endif
 	}

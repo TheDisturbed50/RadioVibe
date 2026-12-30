@@ -2975,6 +2975,14 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	static uint32_t bt_checked;
 	if (now - bt_checked >= 1000u) {
 		bt_checked = now;	// bt_tick runs on the housekeeping task (core/app)
+		// The status strip's Bluetooth mark: a device linked (a phone's data link counts)
+		hal_bt_status_t bst;
+		bt_status(&bst);
+		bool linked = bst.state == HAL_BT_ON && bst.links != 0u;
+		if (linked != ui_st.bt_linked) {
+			ui_st.bt_linked = linked;
+			dirty = true;
+		}
 #if UI_BT
 		if (ui_bt_tick())
 			wake_req = true;	// a device that linked unasked: the question
@@ -3149,6 +3157,9 @@ void ui_app_status(ui_app_status_t *s)
 	s->count = (d->flags & SF_LIST) && d->count != NULL ? d->count() : 0;
 	s->locked = ui_st.locked;
 	s->gps = ui_st.gps;
+#if CONFIG_BT
+	s->bt_linked = ui_st.bt_linked;
+#endif
 	s->unlock_key = board_no_key_lock() ? "none" : has_quick_key ? "quick" : has_unlock_key ? "back" : "none";
 	s->ab_key = ui_svc_ab_key();
 	s->field_use = (d->flags & SF_FIELD) != 0;

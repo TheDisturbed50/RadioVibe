@@ -16,11 +16,18 @@ Ideas in rough priority order. Nothing here is promised.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–70.
+- On-air checks of bringups 56–71.
 
 ## Unreleased
 
 Nothing yet.
+
+## Bringup 71 (v26.12.71) — Dec 29 — Bluetooth status icon
+
+- **Bluetooth mark in the status strip**: shown left of the signal bars while a Bluetooth device is linked (a phone's
+  KISS link, a PTT button or a headset).
+- KISS TNC over Bluetooth confirmed both ways on the air (bringup 69: messages sent and received from a phone app;
+  Monitor Mode doesn't affect it).
 
 ## Bringup 70 (v26.12.70) — Dec 29 — Channel squelch fixes
 

@@ -44,6 +44,7 @@ typedef struct {
 	uint16_t count;		// rows on a list screen
 	bool locked;
 	uint8_t gps;		// UI_GPS_*: the status strip's GPS icon
+	bool bt_linked;		// the status strip's Bluetooth mark
 	const char *unlock_key;	// the key held to unlock: "quick", "back", or "none" (auto lock never locks then)
 	bool ab_key;		// the key map has an A/B action: in dual watch the arrows stay zone keys (ui_dual.c)
 	bool field_use;		// the screen is tagged "field use" (depth rule, usability-tests.md 2)
