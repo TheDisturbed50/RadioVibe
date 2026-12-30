@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 87 (v26.12.87) — Dec 30 — Bluetooth headset audio fixes
+
 - **Bluetooth headset audio fixes** (from the first test on the air):
   - The headset's audio follows the module's link instead of the last request: when the link ends by itself (the
     audio fell back to the radio's speaker after an over) or the first request comes to nothing (no headset audio until
