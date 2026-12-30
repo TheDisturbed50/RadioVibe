@@ -401,7 +401,10 @@ export function channelForm(m, t, { features = null } = {}) {
 		fm(sel("bw", "editor.col.bw", () => [[12.5, "12.5 kHz"], [25, "25 kHz"]])),
 		fm({ ...txt("rxTone", "editor.col.rx_tone", tone(t), (v) => v), combo: toneCombo(t) }),
 		fm({ ...txt("txTone", "editor.col.tx_tone", tone(t), (v) => v), combo: toneCombo(t), disabled: noTx }),
-		fm(sel("squelch", "editor.col.squelch", () => [[0, t("editor.squelch.default")], ...[...Array(21).keys()].map((n) => [n + 1, String(n + 1)])])),
+		// the radio's levels 1-9 (the record keeps twice the level, which the radio reads as (byte + 1) / 2): offering the
+		// record's 1-21 showed 2 where the radio runs 1
+		fm({ ...sel("squelch", "editor.col.squelch", () => [[0, t("editor.squelch.default")], ...[...Array(9).keys()].map((n) => [n + 1, String(n + 1)])]),
+			get: (r) => (r.squelch ? Math.min(9, (r.squelch + 1) >> 1) : 0), set: (r, v) => (r.squelch = v ? v * 2 : 0) }),
 		fm({ ...chk("vox", "editor.col.vox"), disabled: noTx }),
 		fm({ ...chk("toneBurst", "editor.col.tone_burst"), disabled: noTx }),
 		dmr({ group: t("editor.form.digital") }),

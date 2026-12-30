@@ -16,7 +16,7 @@ Ideas in rough priority order. Nothing here is promised.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–69.
+- On-air checks of bringups 56–70.
 
 ## Unreleased
 
@@ -28,6 +28,13 @@ Ideas in rough priority order. Nothing here is promised.
 - Web: the editor opens the factory CPS's JSON export (Open File): channels, zones and the radio's name, with receive
   only, tones, bandwidth, power and TX timeout.
 - `tools/ha2_import.py`: factory High imports as High, not Ultra High.
+
+## Bringup 70 (v26.12.70) — Dec 29 — Channel squelch fixes
+
+- **RadioVibe Web, channel squelch**: the editor offered 1-21 (the record's raw value), and the radio reads that as
+  half: the editor's 2 was the radio's 1. It now offers the radio's own levels, Default and 1-9.
+- **Channel squelch on the radio**: the channel editor has a Squelch row (OK steps Default, 1-9). Since bringup 64 a
+  channel's own level is used instead of the radio-wide one.
 
 ## Bringup 69 (v26.12.69) — Dec 29 — Bluetooth Computer link remembered
 
