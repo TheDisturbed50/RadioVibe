@@ -161,6 +161,22 @@
    "size": 333368,
    "sha256": "2b1c88a07d659995be951eead71c3d5c0233354536bb2f39098e2be0ba90985c",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.74",
+   "bringup": 74,
+   "title": "Bringup 74",
+   "summary": "Slimmer hand mic icon, no grille holes",
+   "date": "2026-12-29",
+   "git": "ab16f584",
+   "git_time": 1798609212,
+   "file": "RadioVibe_HA2_bringup74.bin",
+   "notes": "RadioVibe_HA2_bringup74.md",
+   "size": 333368,
+   "sha256": "ba8fe4515fa02aeccfda3236351b23034a52a9b66f67297418801afe0cbb3b75",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
