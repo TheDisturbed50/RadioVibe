@@ -33,8 +33,8 @@ BOARD_NOT_WRITTEN += BT_AUDIO	# the module's hands-free audio path to the radio 
 CONFIG_BT_HOSTLINK ?= y
 CONFIG_BT01 ?= n
 BOARD_UNSUPPORTED += BT01	# Anytone's speaker microphone protocol; this module speaks another dialect
-CONFIG_BCAST_FM ?= n
-BOARD_NOT_WRITTEN += BCAST_FM	# a BK1080-like receiver on PA11 / PA12 (I2C), not confirmed or written
+# Broadcast FM: an RDA5807-class tuner on PA11 / PA12 (bcast_ha2.c), from the stock firmware's FM driver
+CONFIG_BCAST_FM ?= y
 # The GNSS receiver on USART1 with its supply on PA8 (gps_ha2.c), found from the stock firmware; detected at start
 CONFIG_GPS ?= y
 CONFIG_VOX ?= n

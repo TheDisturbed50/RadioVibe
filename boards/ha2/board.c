@@ -14,6 +14,9 @@
 #if CONFIG_BT
 #include "bluetooth/bt_dev.h"
 #endif
+#if CONFIG_BCAST_FM
+#include "bcast/rda5807m/rda5807m_hal.h"
+#endif
 #include "hal_time.h"
 #include "hal_watchdog.h"
 #include <stdio.h>
@@ -31,6 +34,15 @@
 #else
 #define HA2_CAP_AM	0
 #endif
+#if CONFIG_BCAST_FM
+#define HA2_CAP_BCAST	CAP_BCAST_FM
+// The broadcast band on the RDA5807-class tuner (bcast_ha2.c, airband-and-broadcast.md 4), receive only, below the
+// air band
+#define HA2_BCAST_BAND	{ 65000000, 107999999, false },
+#else
+#define HA2_CAP_BCAST	0
+#define HA2_BCAST_BAND
+#endif
 // The air band, 108-136 MHz, receive only and in AM (radio_ha2.c rx_am), as stock: first in both tables
 #if CONFIG_AM_RX
 #define HA2_AIR_BAND	{ 108000000, 135999999, false },
@@ -39,6 +51,7 @@
 #endif
 #if HA2_WIDE_TX
 static const band_t bands[] = {
+	HA2_BCAST_BAND
 	HA2_AIR_BAND
 	{ 136000000, 174000000, true },
 	{ 400000000, 480000000, true },
@@ -46,6 +59,7 @@ static const band_t bands[] = {
 };
 #else
 static const band_t bands[] = {
+	HA2_BCAST_BAND
 	HA2_AIR_BAND
 	{ 136000000, 143999999, false },
 	{ 144000000, 148000000, true },
@@ -105,9 +119,9 @@ static const char *const home_key_names[] = { "Up", "Down", "Exit", "Menu", "*",
 const board_t board = {
 	.name = "HA2",
 #if CONFIG_GPS
-	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_GPS | CAP_BEEP_NOT_IN_FM_TX | HA2_CAP_AM,	// the GNSS receiver, said only once it is heard
+	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_GPS | CAP_BEEP_NOT_IN_FM_TX | HA2_CAP_AM | HA2_CAP_BCAST,	// the GNSS receiver, said only once it is heard
 #else
-	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_BEEP_NOT_IN_FM_TX | HA2_CAP_AM,
+	.caps = CAP_KEYPAD | CAP_ENCODER | CAP_VOLUME_POT | CAP_BEEP_NOT_IN_FM_TX | HA2_CAP_AM | HA2_CAP_BCAST,
 #endif
 	.bands = bands,
 	.band_count = sizeof(bands) / sizeof(bands[0]),
@@ -135,6 +149,9 @@ const board_t board = {
 	.radio = &ha2_radio,
 	.power = &ha2_power,
 	.flash_layout = &ha2_flash_layout,
+#if CONFIG_BCAST_FM
+	.bcast = &rda5807m_hal,	// the broadcast FM tuner on PA11 / PA12 (bcast_ha2.c)
+#endif
 #if CONFIG_BT
 	.bt = &bt_dev_hal,	// the Bluetooth module on USART2 (bt_ha2.c)
 	.bt_host_keep = true,	// its data link carries KISS frames alone

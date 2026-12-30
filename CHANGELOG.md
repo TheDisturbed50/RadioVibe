@@ -15,15 +15,25 @@ Ideas in rough priority order. Nothing here is promised.
   beta firmware, NOCALL fallback, third-party packet unwrap.
 - **Bluetooth, next steps**: headset audio (the module's audio path to the radio), the module's name.
 - **Audio over the Programming Cable**.
+- **Broadcast FM, next steps**: RDS station name and text, the RDS clock as a time source before a GPS fix, a band
+  scan that saves the strongest stations.
 - **Real-time tracking** of a station's position.
 - **Terminal theme font**: a VT323-style option.
 - **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–78.
+- On-air checks of bringups 56–80.
 
 ## Unreleased
 
 Nothing yet.
+
+## Bringup 80 (v26.12.80) — Dec 29 — Broadcast FM (test)
+
+- **Broadcast FM receive**: the HA2's second receiver, found in the stock firmware's FM driver: an RDA5807-class tuner
+  (chip ID 0x58xx) on a bit-banged I2C pair, SCL PA11 / SDA PA12, set up as stock (32.768 kHz crystal, 75 us
+  de-emphasis, LNA input P). It uses RadioFoundry's shared RDA5807M driver: an FM channel or the VFO tuned to
+  65-108 MHz plays on the tuner, receive only, with the BK4819's output muted and the speaker amplifier on.
+  Settings > Talk & listen > FM broadcast step (200 kHz odd tenths by default, or 100 kHz). Untested on the radio.
 
 ## Bringup 79 (v26.12.79) — Dec 29 — Battery saver click fix
 

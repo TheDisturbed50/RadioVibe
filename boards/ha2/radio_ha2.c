@@ -204,6 +204,7 @@ static void amp(bool on)
 static bool afsk_listen;		// APRS receive is listening (afsk_rx_start)
 static uint16_t af_written = 0xFFFFu;
 static bool am_on;			// the air band set-up is on (rx_am)
+static bool bcast_audio;		// the broadcast tuner plays (ha2_bcast_audio): the amplifier on, the BK4819 muted
 #define BK_AF_AM	0x6740u		// 0x47 for AM audio, type 7 (stock 0x0803317A, mode 15)
 
 static bool p25cap_busy(void);
@@ -214,7 +215,7 @@ static void af_update(void)
 		return;			// tx() mutes it; tx_off() comes back here; the P25 capture holds its own
 	}
 	uint16_t on = am_on ? BK_AF_AM : BK_AF_FM;
-	uint16_t v = audio_open || (afsk_listen && !amp_on) ? on : BK4819_AF_MUTE;
+	uint16_t v = bcast_audio ? BK4819_AF_MUTE : audio_open || (afsk_listen && !amp_on) ? on : BK4819_AF_MUTE;
 	if (v != af_written) {
 		wr(BK4819_REG_AF, v);
 		af_written = v;
@@ -294,6 +295,9 @@ static void init(void)
 	if (chip_ok) {
 		chip_init();
 	}
+#if CONFIG_BCAST_FM
+	ha2_bcast_init();
+#endif
 }
 
 static void am_off(void);
@@ -605,7 +609,7 @@ static void tx_off(void)
 	mcu_pin_write(PIN_TX_VHF, false);
 	if (chip_ok && rx_hz != 0u) {
 		tune();
-		if (audio_open) {
+		if (audio_open || bcast_audio) {
 			amp(true);
 		}
 		af_update();
@@ -613,6 +617,24 @@ static void tx_off(void)
 }
 
 static void amp_settle(void);
+
+#if CONFIG_BCAST_FM
+// The broadcast tuner's audio (rda5807m_hal_cfg_t.audio_path): its output and the BK4819's reach the amplifier
+// together, so while the tuner plays the BK4819's output is muted and the amplifier stays on whatever its squelch does
+void ha2_bcast_audio(bool on)
+{
+	bcast_audio = on;
+	if (!chip_ok || transmitting) {
+		return;
+	}
+	if (on) {
+		amp(true);
+	} else if (!audio_open && !beeping) {
+		amp(false);
+	}
+	af_update();
+}
+#endif
 static void beep_stop(void);
 
 // The UHF squelch's settings from the codeplug, read again when its settings area changes
@@ -740,7 +762,7 @@ static void audio(bool on)
 		amp(true);
 		af_update();
 	} else {
-		if (!beeping && (int32_t)(hal_millis() - amp_off_at) >= 0) {
+		if (!beeping && !bcast_audio && (int32_t)(hal_millis() - amp_off_at) >= 0) {
 			amp(false);	// else a beep or its hold has it: amp_settle turns it off
 			beep_stop();
 		}
@@ -798,7 +820,7 @@ static void beep_stop(void)
 // The amplifier off once a beep's hold has run out, with nothing else playing. Radio task (status polls)
 static void amp_settle(void)
 {
-	if (amp_on && !beeping && pcm_s == NULL && !audio_open && (int32_t)(hal_millis() - amp_off_at) >= 0) {
+	if (amp_on && !beeping && pcm_s == NULL && !audio_open && !bcast_audio && (int32_t)(hal_millis() - amp_off_at) >= 0) {
 		amp(false);
 		beep_stop();
 		af_update();

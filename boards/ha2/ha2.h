@@ -80,6 +80,10 @@ void ha2_powercal_load(void);
 void ha2_gps_init(void);
 // The Bluetooth module (bt_ha2.c, CONFIG_BT): its transport at start-up, and its PTT from the key scan
 void ha2_bt_init(void);
+// Broadcast FM (bcast_ha2.c, CONFIG_BCAST_FM): the tuner's bus and the shared RDA5807M HAL, at start-up; its audio to
+// the speaker with the BK4819's output muted (radio_ha2.c)
+void ha2_bcast_init(void);
+void ha2_bcast_audio(bool on);
 uint32_t ha2_bt_scan(void);
 #if CONFIG_APRS_AFSK
 // APRS AFSK (radio_ha2.c): the BK4819's tone generator for transmit, PA6's audio for receive

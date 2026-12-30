@@ -86,6 +86,10 @@
 #define PIN_BT_POWER		GPIOB, MCU_PIN(4)
 #define PIN_BT_TX		GPIOD, MCU_PIN(5)
 #define PIN_BT_RX		GPIOD, MCU_PIN(6)
+// The broadcast FM tuner (bcast_ha2.c): an RDA5807-class chip on a bit-banged I2C pair, SCL PA11 / SDA PA12 (the
+// stock firmware's second I2C bus, its FM driver at 0x08032168). The part's USB pins: the radio's USB-C is charge only
+#define PIN_FM_SCL		GPIOA, MCU_PIN(11)
+#define PIN_FM_SDA		GPIOA, MCU_PIN(12)
 
 // The programming cable: the part's USART3 on PB10 (TX) / PB11 (RX), 115200 8N1, as the stock CPS uses it
 #define PIN_HOST_TX		GPIOB, MCU_PIN(10)	// USART3 (platform USART2), the programming cable
