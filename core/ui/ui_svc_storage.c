@@ -185,7 +185,7 @@ static __attribute__((noinline)) int32_t setting_get_radio(uint8_t id)
 		if (id == UI_SET_BACKLIGHT_S)	// < 0: dims, never goes off
 			return rs.backlight_off_s == 0 && rs.backlight_dim_s != 0 ? -(int32_t)rs.backlight_dim_s
 										    : rs.backlight_dim_s;
-		return rs.rx_save != 0;
+		return rs.rx_save;	// 0 off, 1-3: asleep x1, x2, x4 (Low, Medium, High)
 	case UI_SET_REPLY_S:
 		radio_get_settings(&rs);
 		return ui_svc_reply_shown(&rs);
@@ -2016,7 +2016,7 @@ static const codeplug_key_row_t ui_keys[] = {
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_TONE_VOLUME, CODEPLUG_T_UINT, CONFIG_BEEP, ui_keyed_t, tone_volume, 0, 10),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_SQUELCH, CODEPLUG_T_UINT, 1, ui_keyed_t, squelch, 0, 9),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_TOT, CODEPLUG_T_UINT, 1, ui_keyed_t, tot, 0, 3600),
-	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BATT_SAVER, CODEPLUG_T_BOOL, CONFIG_BATTERY_SAVE, ui_keyed_t, batt_saver, 0, 1),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BATT_SAVER, CODEPLUG_T_ENUM, CONFIG_BATTERY_SAVE, ui_keyed_t, batt_saver, 0, 3),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_GPS, CODEPLUG_T_BOOL, CONFIG_GPS, ui_keyed_t, gps, 0, 1),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_TZ, CODEPLUG_T_INT, 1, ui_keyed_t, tz, -48, 56),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_AUTO_LOCK, CODEPLUG_T_UINT, 1, ui_keyed_t, auto_lock, 0, 3600),

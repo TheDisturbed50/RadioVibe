@@ -7178,6 +7178,10 @@ static const tr_id_t n_popup[] = { TRN(VALUE_OFF, "Off"), TRX(VALUE_5_S, "5 s"),
 	TRX(VALUE_15_S, "15 s"), TRX(VALUE_20_S, "20 s"), TRX(VALUE_30_S, "30 s"), TRX(VALUE_60_S, "60 s"),
 	TRN(APRS_VALUE_UNTIL_BACK, "Until Back") };
 #endif
+// Battery saver: off, or the receiver asleep x1, x2, x4 between its looks (radio_sm.h RADIO_SAVE_*)
+static const int16_t v_saver[] = { 0, 1, 2, 3 };
+static const tr_id_t n_saver[] = { TRN(VALUE_OFF, "Off"), TRN(SAVER_VALUE_LOW, "Low"), TRN(SAVER_VALUE_MEDIUM, "Medium"),
+	TRN(SAVER_VALUE_HIGH, "High") };
 // The status strip's clock (SETTINGS_CLOCK_*)
 #if CONFIG_GPS
 static const int16_t v_clock[] = { SETTINGS_CLOCK_12H, SETTINGS_CLOCK_24H, SETTINGS_CLOCK_OFF };
@@ -7397,7 +7401,8 @@ static const set_item_t s_connections[] = {
 #endif
 };
 static const set_item_t s_power[] = {
-	TOGGLE(TRN(LABEL_BATTERY_SAVER, "Battery saver"), NULL, UI_SET_BATTERY_SAVER),
+	// the receiver asleep 200, 400 or 800 ms between 125 ms looks while idle on an FM channel (not while APRS listens)
+	LIST(TRN(LABEL_BATTERY_SAVER, "Battery saver"), "power rx sleep", UI_SET_BATTERY_SAVER, v_saver, n_saver),
 	LIST(TRN(SET_LABEL_AUTO_POWER_OFF, "Auto power off"), NULL, UI_SET_AUTO_OFF_MIN, v_autooff, n_autooff),
 	NUMBER(TRN(SET_LABEL_LOW_BATTERY_WARNING, "Low battery warning"), NULL, UI_SET_LOW_BATTERY, 5, 30, 5, "%"),
 };

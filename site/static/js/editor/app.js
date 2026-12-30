@@ -665,7 +665,9 @@ function radioTab(section = "radio") {
 			features() !== null && has("UHF_SQL") ? onOff("uhfSqlRssi", t("editor.pref.uhfSqlRssi"), t("editor.pref.uhfSqlRssi_help")) : null,
 			choice("tot", t("editor.pref.tot"), [0, 30, 60, 120, 180, 300, 600].map((v) => [v, dur(v)])),
 			choice("micGain", t("editor.pref.micGain"), range(0, 10)),
-			onOff("batterySaver", t("editor.pref.batterySaver"), null),
+			// 0 off, then the receiver asleep x1, x2, x4 between its looks (a stored 1 from the old switch reads Low)
+			choice("batterySaver", t("editor.pref.batterySaver"), [[0, t("editor.pref.off")], [1, t("editor.pref.saverLow")],
+				[2, t("editor.pref.saverMedium")], [3, t("editor.pref.saverHigh")]]),
 			// a radio with an Ultra level (its feature POWER_ULTRA): Default is the radio's own 60 %
 			features() !== null && has("POWER_ULTRA") ? (() => {
 				const row = choice("ultraPct", t("editor.pref.ultraPct"), range(0, 100, 10, " %"));

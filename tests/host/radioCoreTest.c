@@ -6253,7 +6253,7 @@ static void test_ui_settings(void)
 	radio_set_settings(&rs);
 	CHECK(ui_svc_setting_get(UI_SET_KEY_TONES) == 1 && ui_svc_setting_get(UI_SET_TONE_VOLUME) == 7);
 	CHECK(ui_svc_setting_get(UI_SET_TOT_S) == 90 && ui_svc_setting_get(UI_SET_BACKLIGHT_S) == 20);
-	CHECK(ui_svc_setting_get(UI_SET_BATTERY_SAVER) == 1);
+	CHECK(ui_svc_setting_get(UI_SET_BATTERY_SAVER) == 2);
 	// The defaults a radio starts from (radio_settings_default): a radio on vehicle power (CAP_NO_BATTERY) leaves its
 	// screen on, because it is read at a glance while driving and has no battery to save; a handheld dims after 30 s
 	// and goes dark after 2 minutes

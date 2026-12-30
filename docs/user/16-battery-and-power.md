@@ -69,13 +69,23 @@ The backlight also comes on for what needs you:
 ## Battery saver
 
 **Settings > Power saving > Battery saver** puts the receiver to sleep on an idle FM channel. After 10 s without activity the
-receiver sleeps and wakes for 100 ms at a time to listen. Any signal in a listening window wakes it fully, also on a
+receiver sleeps and wakes for 125 ms at a time to listen. Any signal in a listening window wakes it fully, also on a
 channel with a receive tone, where the radio stays awake while it checks the tone. It is off by default.
+
+| Level | Asleep between looks | Receiver awake |
+|---|---|---|
+| Low | 200 ms | about 38 % of the time |
+| Medium | 400 ms | about 24 % |
+| High | 800 ms | about 14 % |
+
+A higher level saves more but answers a call later: up to the sleep time, so High can clip the start of a short
+transmission.
 
 These stop the battery saver:
 
 - a key press, monitor, scan or VOX;
 - a DMR channel, or hotspot mode;
+- the APRS frequency while APRS receive is on (a sleeping receiver misses packets);
 - a channel the codeplug marks "no battery saving".
 
 ## Auto power off

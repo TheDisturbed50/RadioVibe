@@ -586,7 +586,7 @@ void ui_svc_apply(uint8_t id, int32_t value)
 		rs.backlight_off_s = (uint16_t)(v16 > 0x3FFF ? 0xFFFF : v16 * 4u);
 		break;
 	case UI_SET_BATTERY_SAVER:
-		rs.rx_save = value != 0 ? (rs.rx_save != 0 ? rs.rx_save : 1) : 0;
+		rs.rx_save = (uint8_t)(value < 0 ? 0 : value > 3 ? 3 : value);	// 0 off, Low, Medium, High
 		break;
 	case UI_SET_REPLY_S:		// 0..30 s. The value shown for "the codeplug's" (at start-up) keeps it so
 		if (value != ui_svc_reply_shown(&rs)) {

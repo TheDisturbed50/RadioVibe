@@ -36,7 +36,7 @@
 #define CODEPLUG_KEY_TONE_VOLUME	0x000Eu	// uint: beep loudness 0-10
 #define CODEPLUG_KEY_SQUELCH	0x000Fu		// uint: the default squelch 0-9
 #define CODEPLUG_KEY_TOT	0x0010u		// uint: the TX time-out in s, 0 none
-#define CODEPLUG_KEY_BATT_SAVER	0x0011u		// bool: receiver battery saving
+#define CODEPLUG_KEY_BATT_SAVER	0x0011u		// enum: receiver battery saving, 0 off, 1-3 Low, Medium, High (was a bool: 1 reads Low)
 #define CODEPLUG_KEY_GPS	0x0012u		// bool: the GPS module powered
 #define CODEPLUG_KEY_TZ		0x0013u		// int: local time's offset from UTC in 15 min steps, -48..+56
 #define CODEPLUG_KEY_AUTO_LOCK	0x0014u		// uint: lock the keys after this many s, 0 never

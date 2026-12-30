@@ -597,67 +597,6 @@ uint32_t ui_hint_draws;
 // with a fix the feed arm and two waves join it. The shape, not a color, tells them apart on every panel. Drawn by
 // hand at the heights of the strip's signal bars, since a dish drawn from lines muddies below 13 pixels. The width
 // keeps the waves' room, so the strip doesn't move when a fix comes
-#if CONFIG_GPS
-// The rows, bit x of a row is pixel x: each dish's bowl (h rows), then its feed arm and waves from the top row down,
-// only as many rows as they reach
-static const uint32_t gps_rows[] = {
-	// 6 px: bowl, feed, waves
-	0x0, 0x1, 0x3, 0x7, 0xf, 0x1e,
-	0x20, 0x10, 0x8,
-	0x280, 0x500, 0x500, 0x280,
-	// 8 px: bowl, feed, waves
-	0x0, 0x3, 0x7, 0xf, 0x1f, 0x3f, 0x7e, 0x3c,
-	0xc0, 0x20, 0x10,
-	0xa00, 0x500, 0xa00, 0xa00, 0x500,
-	// 11 px: bowl, feed, waves
-	0x0, 0x0, 0x2, 0x7, 0xf, 0x1f, 0x3f, 0x7f, 0xfe, 0xfc, 0x30,
-	0x600, 0x300, 0x80, 0x40, 0x20,
-	0x9000, 0x12000, 0x12000, 0x12000, 0x9000,
-	// 13 px: bowl, feed, waves
-	0x0, 0x0, 0x0, 0x2, 0x7, 0xf, 0x1f, 0x3f, 0x7f, 0xff, 0x1ff, 0x3fe, 0x1fc,
-	0x0, 0xc00, 0xe00, 0x300, 0x80, 0x40, 0x20,
-	0x0, 0x12000, 0x24000, 0x24000, 0x48000, 0x24000, 0x24000, 0x12000,
-};
-typedef struct {
-	uint8_t h, w;		// height; width, the waves' room kept
-	uint8_t feed, waves;	// rows of each in gps_rows after the bowl
-	uint8_t at;		// the bowl's first row in gps_rows
-} gps_glyph_t;
-static const gps_glyph_t gps_glyphs[] = {
-	{ 6, 11, 3, 4, 0 },
-	{ 8, 12, 3, 5, 13 },
-	{ 11, 17, 5, 5, 29 },
-	{ 13, 19, 7, 8, 50 },
-};
-
-// The tallest dish no taller than h, the bars' height, so it keeps the strip's top margin (the smallest below that)
-static const gps_glyph_t *gps_glyph(int h)
-{
-	const gps_glyph_t *g = &gps_glyphs[0];
-	for (size_t i = 1; i < sizeof gps_glyphs / sizeof gps_glyphs[0]; i++)
-		if (gps_glyphs[i].h <= h)
-			g = &gps_glyphs[i];
-	return g;
-}
-
-// Hollow: only the bowl's edge, the pixels with a side open
-static void gps_icon(int x, int y, const gps_glyph_t *g, uint8_t state, color_t fg)
-{
-	const uint32_t *bowl = &gps_rows[g->at], *feed = bowl + g->h, *waves = feed + g->feed;
-	for (int r = 0; r < g->h; r++) {
-		uint32_t row = bowl[r];
-		if (state == UI_GPS_OFF) {
-			uint32_t up = r > 0 ? bowl[r - 1] : 0, down = r + 1 < g->h ? bowl[r + 1] : 0;
-			row &= ~(up & down & (row << 1) & (row >> 1));
-		}
-		if (state == UI_GPS_FIX)
-			row |= (r < g->feed ? feed[r] : 0) | (r < g->waves ? waves[r] : 0);
-		for (int c = 0; c < g->w; c++)
-			if (row & (1u << c))
-				gfx_pixel(x + c, y + r, fg);
-	}
-}
-#endif
 
 // The status strip's small marks, row by row, bit x is pixel x: the tallest of a mark's sizes that fits the strip
 typedef struct {
@@ -698,6 +637,19 @@ static const uint16_t bt_rows9[9] = { 0x08, 0x18, 0x2a, 0x1c, 0x08, 0x1c, 0x2a, 
 static const uint16_t bt_rows7[7] = { 0x04, 0x0c, 0x15, 0x0e, 0x15, 0x0c, 0x04 };
 static const mark_size_t bt_sizes[] = { { 9, 7, bt_rows9 }, { 7, 5, bt_rows7 } };
 static const strip_mark_t bt_mark = { 2, bt_sizes };
+#endif
+#if CONFIG_GPS
+// The GPS: a map pin, hollow while the GPS is off, hollow with a dot while it searches, solid with its hole with a fix
+static const uint16_t gps_off9[9] = { 0x1c, 0x22, 0x41, 0x41, 0x22, 0x14, 0x14, 0x08, 0x08 };
+static const uint16_t gps_search9[9] = { 0x1c, 0x22, 0x49, 0x49, 0x22, 0x14, 0x14, 0x08, 0x08 };
+static const uint16_t gps_fix9[9] = { 0x1c, 0x3e, 0x63, 0x63, 0x3e, 0x1c, 0x1c, 0x08, 0x08 };
+static const uint16_t gps_off7[7] = { 0x0e, 0x11, 0x11, 0x0a, 0x0a, 0x04, 0x04 };
+static const uint16_t gps_search7[7] = { 0x0e, 0x11, 0x15, 0x0a, 0x0a, 0x04, 0x04 };
+static const uint16_t gps_fix7[7] = { 0x0e, 0x1b, 0x1b, 0x0e, 0x0e, 0x04, 0x04 };
+static const mark_size_t gps_off_sizes[] = { { 9, 7, gps_off9 }, { 7, 5, gps_off7 } };
+static const mark_size_t gps_search_sizes[] = { { 9, 7, gps_search9 }, { 7, 5, gps_search7 } };
+static const mark_size_t gps_fix_sizes[] = { { 9, 7, gps_fix9 }, { 7, 5, gps_fix7 } };
+static const strip_mark_t gps_marks[] = { { 2, gps_off_sizes }, { 2, gps_search_sizes }, { 2, gps_fix_sizes } };
 #endif
 
 // Repeat, talkaround (direct) or reverse, as the status strip and the key's toast show them
@@ -820,14 +772,15 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		int sw = bh + 4;
 		rx -= sw + f->w / 2;
 		gfx_icon_bars(rx, ty + f->ascent - bh - 1, sw, bh + 1, 4, rssi_bars(v->rssi_dbm), sfg, filled ? ui_col.idle : ui_col.line);
+		int room = L->strip_h - 1;	// the strip's rows but its last, which parts it from the screen
 #if CONFIG_GPS
 		if (s->gps != UI_GPS_NONE) {
-			const gps_glyph_t *g = gps_glyph(bh + 1);
-			rx -= g->w + f->w / 2;
-			gps_icon(rx, ty + f->ascent - g->h, g, s->gps, sfg);
+			const mark_size_t *z = mark_pick(&gps_marks[s->gps == UI_GPS_OFF ? 0 : s->gps == UI_GPS_FIX ? 2 : 1],
+							  room < bh + 3 ? room : bh + 3);
+			rx -= z->w + f->w / 2;
+			mark_draw(rx, (room - z->h + 1) / 2, z, sfg);
 		}
 #endif
-		int room = L->strip_h - 1;	// the strip's rows but its last, which parts it from the screen
 #if CONFIG_BT
 		if (s->bt_linked) {
 			const mark_size_t *z = mark_pick(&bt_mark, room < bh + 3 ? room : bh + 3);
