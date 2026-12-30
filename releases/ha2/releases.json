@@ -289,6 +289,22 @@
    "size": 338644,
    "sha256": "b647b94b1129567be9ae6b7f0894ecdb855eaa4e9cd2d792db2d3ac64713c616",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.82",
+   "bringup": 82,
+   "title": "Bringup 82",
+   "summary": "Broadcast FM third try: power the FM receiver chip (PA15) as stock does",
+   "date": "2026-12-29",
+   "git": "f74ceb32",
+   "git_time": 1798620664,
+   "file": "RadioVibe_HA2_bringup82.bin",
+   "notes": "RadioVibe_HA2_bringup82.md",
+   "size": 338708,
+   "sha256": "b5f25d973ca0e63598263eab06f11b03a86ae3a2b4e5d828ca7987a53fd9eae4",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
