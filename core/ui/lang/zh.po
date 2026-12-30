@@ -2930,6 +2930,11 @@ msgid "Battery saver"
 msgstr "省电"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_KNOB_SQUELCH"
+msgid "Squelch"
+msgstr "静噪"
+
+#: core/ui/ui_menus.c
 msgctxt "CHAN_ROW_TUNE_TO"
 msgid "Tune to this ch"
 msgstr "调到本信道"
@@ -2958,6 +2963,11 @@ msgstr "是"
 msgctxt "VALUE_NO"
 msgid "No"
 msgstr "否"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_DEFAULT"
+msgid "Default"
+msgstr "默认"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_VALUE_SCAN_SKIPPED"
@@ -4295,11 +4305,6 @@ msgid "Night (red)"
 msgstr "晚间（红色）"
 
 #: core/ui/ui_menus.c
-msgctxt "VALUE_DEFAULT"
-msgid "Default"
-msgstr "默认"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_RED"
 msgid "Red"
 msgstr "红"
@@ -4455,11 +4460,6 @@ msgid "Channel"
 msgstr "信道"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_KNOB_SQUELCH"
-msgid "Squelch"
-msgstr "静噪"
-
-#: core/ui/ui_menus.c
 msgctxt "VALUE_30_MIN"
 msgid "30 min"
 msgstr "30 分钟"
@@ -4498,6 +4498,16 @@ msgstr "{8 位 (1-255)|8 位}"
 msgctxt "SET_VALUE_KEY_TYPE_16_BIT"
 msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16 位 (0-65535)|16 位}"
+
+#: core/ui/ui_menus.c
+msgctxt "CLOCK_VALUE_12H"
+msgid "12-hour"
+msgstr "12小时"
+
+#: core/ui/ui_menus.c
+msgctxt "CLOCK_VALUE_24H"
+msgid "24-hour"
+msgstr "24小时"
 
 #: core/ui/ui_menus.c
 msgctxt "SCAN_VALUE_BACKGROUND"
@@ -4843,6 +4853,11 @@ msgstr "保存 GPS 位置"
 msgctxt "SET_LABEL_TIME_ZONE"
 msgid "Time zone"
 msgstr "时区"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CLOCK"
+msgid "Clock"
+msgstr "时钟"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HOTSPOT_ALLOWED"

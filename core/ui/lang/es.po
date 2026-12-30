@@ -2928,6 +2928,11 @@ msgid "Battery saver"
 msgstr "Ahorro batería"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_KNOB_SQUELCH"
+msgid "Squelch"
+msgstr "Silenciador"
+
+#: core/ui/ui_menus.c
 msgctxt "CHAN_ROW_TUNE_TO"
 msgid "Tune to this ch"
 msgstr "Ir a este canal"
@@ -2956,6 +2961,11 @@ msgstr "Sí"
 msgctxt "VALUE_NO"
 msgid "No"
 msgstr "No"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_DEFAULT"
+msgid "Default"
+msgstr "Predet."
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_VALUE_SCAN_SKIPPED"
@@ -4293,11 +4303,6 @@ msgid "Night (red)"
 msgstr "Noche (rojo)"
 
 #: core/ui/ui_menus.c
-msgctxt "VALUE_DEFAULT"
-msgid "Default"
-msgstr "Predet."
-
-#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_RED"
 msgid "Red"
 msgstr "Rojo"
@@ -4453,11 +4458,6 @@ msgid "Channel"
 msgstr "Canal"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_KNOB_SQUELCH"
-msgid "Squelch"
-msgstr "Silenciador"
-
-#: core/ui/ui_menus.c
 msgctxt "VALUE_30_MIN"
 msgid "30 min"
 msgstr "30 min"
@@ -4496,6 +4496,16 @@ msgstr "{8-bit (1-255)|8-bit}"
 msgctxt "SET_VALUE_KEY_TYPE_16_BIT"
 msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16-bit (0-65535)|16-bit}"
+
+#: core/ui/ui_menus.c
+msgctxt "CLOCK_VALUE_12H"
+msgid "12-hour"
+msgstr "12 horas"
+
+#: core/ui/ui_menus.c
+msgctxt "CLOCK_VALUE_24H"
+msgid "24-hour"
+msgstr "24 horas"
 
 #: core/ui/ui_menus.c
 msgctxt "SCAN_VALUE_BACKGROUND"
@@ -4841,6 +4851,11 @@ msgstr "Guardar posición GPS"
 msgctxt "SET_LABEL_TIME_ZONE"
 msgid "Time zone"
 msgstr "Zona horaria"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CLOCK"
+msgid "Clock"
+msgstr "Reloj"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HOTSPOT_ALLOWED"

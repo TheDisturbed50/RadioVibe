@@ -31,6 +31,7 @@
 #include "radio/radio_am.h"
 #include "radio/radio_bands.h"
 #include "radio/radio_squelch.h"
+#include "settings/settings.h"
 #include "input/keyassign.h"
 #if CONFIG_BT
 #include "bt/bt.h"
@@ -7177,6 +7178,11 @@ static const tr_id_t n_popup[] = { TRN(VALUE_OFF, "Off"), TRX(VALUE_5_S, "5 s"),
 	TRX(VALUE_15_S, "15 s"), TRX(VALUE_20_S, "20 s"), TRX(VALUE_30_S, "30 s"), TRX(VALUE_60_S, "60 s"),
 	TRN(APRS_VALUE_UNTIL_BACK, "Until Back") };
 #endif
+// The status strip's clock (SETTINGS_CLOCK_*)
+#if CONFIG_GPS
+static const int16_t v_clock[] = { SETTINGS_CLOCK_12H, SETTINGS_CLOCK_24H, SETTINGS_CLOCK_OFF };
+static const tr_id_t n_clock[] = { TRN(CLOCK_VALUE_12H, "12-hour"), TRN(CLOCK_VALUE_24H, "24-hour"), TRN(VALUE_OFF, "Off") };
+#endif
 #if CONFIG_UI_COLOR
 // Scan lines (SETTINGS_SCAN_*): Auto is the theme's own (Terminal's background, none elsewhere)
 static const int16_t v_scan[] = { 0, 1, 2, 3 };
@@ -7352,6 +7358,10 @@ static const set_item_t s_location[] = {
 #endif
 	// local time, in 15 min steps from UTC (the GPS screen's clock): UTC-12:00 .. UTC+14:00
 	NUMBER(TRN(SET_LABEL_TIME_ZONE, "Time zone"), "UTC offset local time clock", UI_SET_TZ, -48, 56, 1, NULL),
+#if CONFIG_GPS
+	// the local time in the status strip, once GPS has given the time
+	LIST(TRN(SET_LABEL_CLOCK, "Clock"), "time 12 24 hour status bar", UI_SET_CLOCK, v_clock, n_clock),
+#endif
 };
 static const set_item_t s_connections[] = {
 	TOGGLE(TRN(SET_LABEL_HOTSPOT_ALLOWED, "Hotspot allowed"), "MMDVM", UI_SET_HOTSPOT_AUTO),

@@ -26,6 +26,7 @@
 #include "input/input.h"
 #include "radio/tones.h"
 #include "config.h"
+#include "settings/settings.h"	// SETTINGS_CLOCK_*
 #include "codeplug/codeplug_modes.h"	// CODEPLUG_KIND_NONE
 #if CONFIG_BT
 #include "bt/bt.h"
@@ -2957,10 +2958,43 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		gps_checked = now;
 		ui_position_t p;
 		uint8_t pw = ui_svc_gps_power();
+		bool have = pw != UI_GPS_POWER_NONE && pw != UI_GPS_POWER_OFF && ui_svc_position(&p);
 		uint8_t gps = pw == UI_GPS_POWER_NONE ? UI_GPS_NONE : pw == UI_GPS_POWER_OFF ? UI_GPS_OFF :
-			      ui_svc_position(&p) && p.fix ? UI_GPS_FIX : UI_GPS_SEARCH;
+			      have && p.fix ? UI_GPS_FIX : UI_GPS_SEARCH;
 		if (gps != ui_st.gps) {
 			ui_st.gps = gps;
+			dirty = true;
+		}
+		// The status strip's clock: the time of the last fix GPS gave, run on by the radio's own milliseconds, in
+		// the time zone; while the GPS is on (Settings > Location > Clock)
+		static uint32_t clk_hms = 0xFFFFFFFFu, clk_s, clk_ms;
+		static bool clk_have;
+		if (have && p.utc_hms != 0xFFFFFFFFu && p.utc_hms != clk_hms && p.utc_hms < 240000u) {
+			clk_hms = p.utc_hms;
+			clk_s = clk_hms / 10000u * 3600u + clk_hms / 100u % 100u * 60u + clk_hms % 100u;
+			clk_ms = now;
+			clk_have = true;
+		}
+		int32_t mode = ui_svc_setting_get(UI_SET_CLOCK);
+		char hm[6] = "", ap[3] = "";
+		if (clk_have && mode != SETTINGS_CLOCK_OFF && (gps == UI_GPS_SEARCH || gps == UI_GPS_FIX)) {
+			int32_t t = (int32_t)((clk_s + (now - clk_ms) / 1000u) % 86400u) + ui_svc_setting_get(UI_SET_TZ) * 900;
+			t = ((t % 86400) + 86400) % 86400;
+			uint32_t h = (uint32_t)t / 3600u, m = (uint32_t)t / 60u % 60u;
+			if (mode == SETTINGS_CLOCK_12H) {
+				ap[0] = h < 12u ? 'A' : 'P';
+				ap[1] = 'M';
+				h = h % 12u == 0u ? 12u : h % 12u;
+			}
+			sbuf_t b;
+			sb_init(&b, hm, sizeof hm);
+			sb_u32(&b, h, mode == SETTINGS_CLOCK_12H ? 1 : 2);
+			sb_chr(&b, ':');
+			sb_u32(&b, m, 2);
+		}
+		if (strcmp(hm, ui_st.clock) != 0 || strcmp(ap, ui_st.clock_ap) != 0) {
+			memcpy(ui_st.clock, hm, sizeof hm);
+			memcpy(ui_st.clock_ap, ap, sizeof ap);
 			dirty = true;
 		}
 	}

@@ -262,6 +262,10 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
 	case UI_SET_SCANLINES:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_SCAN_MASK) >> SETTINGS_SCAN_SHIFT;
+	case UI_SET_CLOCK: {
+		uint8_t m = SETTINGS_FIELD(clock_mode);
+		return m <= SETTINGS_CLOCK_OFF ? m : SETTINGS_CLOCK_12H;
+	}
 	case UI_SET_HANDSET_SPK:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_SOUND_HANDSET_SPK) != 0;
 	case UI_SET_BRIGHTNESS: {
@@ -710,6 +714,11 @@ static bool setting_set(uint8_t id, int32_t value)
 		st = settings_begin();
 		st->sound_flags = (uint8_t)(value == 0 ? st->sound_flags | SETTINGS_KNOB_LOCK :
 							st->sound_flags & ~SETTINGS_KNOB_LOCK);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_CLOCK:
+		st = settings_begin();
+		st->clock_mode = (uint8_t)clamp16(value, SETTINGS_CLOCK_12H, SETTINGS_CLOCK_OFF);
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_SCANLINES:

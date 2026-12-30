@@ -924,6 +924,24 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		}
 	}
 #endif
+	// The clock (Settings > Location > Clock), centered in the room left between the words and the icons, half a cell
+	// clear of each; AM / PM only where there is room for it too, the clock only where there is room for its digits
+	if (s->clock[0] != '\0') {
+		char t[10];
+		sbuf_t cb;
+		sb_init(&cb, t, sizeof t);
+		sb_str(&cb, s->clock);
+		if (s->clock_ap[0] != '\0') {
+			sb_chr(&cb, ' ');
+			sb_str(&cb, s->clock_ap);
+		}
+		int room = rx - lx - f->w;
+		if (gfx_text_width(f, t) > room)
+			t[strlen(s->clock)] = '\0';	// the hours and minutes alone
+		int cw = gfx_text_width(f, t);
+		if (cw <= room)
+			gfx_text(f, lx + f->w / 2 + (room - cw) / 2, ty, t, sfg);
+	}
 	if (!titled)
 		return L->strip_h;
 	// Tall display: the title on its own row, underlined

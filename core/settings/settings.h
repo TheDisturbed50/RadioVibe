@@ -279,8 +279,14 @@ typedef struct {
 	// Bluetooth's levels and options (core/bt/bt.h BT_FLAG_*; appended: an older record reads 0, the defaults)
 	uint8_t bt_flags;
 	uint8_t bt_host;	// Bluetooth's Computer link switch, where the board keeps it (board_t bt_host_keep): 1 on
-	uint8_t reserved13[2];
+	// The status strip's clock (appended: an older record reads 0): SETTINGS_CLOCK_*
+	uint8_t clock_mode;
+	uint8_t reserved13[1];
 } settings_t;
+// settings_t.clock_mode: the local time in the status strip once GPS gives the time, in 12 or 24 hours, or none
+#define SETTINGS_CLOCK_12H	0u
+#define SETTINGS_CLOCK_24H	1u
+#define SETTINGS_CLOCK_OFF	2u
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
 // needs are written, each with its own length, so settings_t grows by appending fields; the record's page field

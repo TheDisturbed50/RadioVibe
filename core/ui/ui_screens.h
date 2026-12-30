@@ -129,6 +129,8 @@ typedef struct {
 	uint8_t gps;		// UI_GPS_*: the status strip's GPS icon
 	bool bt_linked;		// a Bluetooth device is linked: the status strip's Bluetooth icon
 	bool accessory;		// a speaker microphone or headset is plugged in: the status strip's microphone mark
+	char clock[6];		// the status strip's clock, "8:45" or "20:45" (empty: none)
+	char clock_ap[3];	// "AM" or "PM" after a 12-hour clock where the strip has room, else empty
 	bool hints;		// the hint row is shown (Settings > Display)
 	bool large_text;	// Home shows only the channel and the talk target (Settings > Display)
 	bool privacy;		// the next DMR transmission is encrypted
