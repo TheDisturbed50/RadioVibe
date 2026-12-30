@@ -4,8 +4,8 @@
 // (reads, sector writes, C 5), on a data flash with the codeplug at a base address. Writes outside the codeplug's
 // room are refused as the radio refuses them (cps-protocol.md 2.3). For the tests and the page's #sim mode.
 
-import { concat } from "../flasher/bytes.js?v=d4cacf5006";
-import { frame, parseFrames } from "../flasher/link.js?v=d4cacf5006";
+import { concat } from "../flasher/bytes.js?v=f03a9160a3";
+import { frame, parseFrames } from "../flasher/link.js?v=f03a9160a3";
 
 export class FakeCpsRadio {
 	// foreign: the settings region still holds another firmware's data until a STORAGE CLAIM (settings-store.md 5).

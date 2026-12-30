@@ -14,20 +14,20 @@
 //   update    update (app.js: the running radio named its board, so the variant is known), connect, write, done
 //   restore   at_files (the .CDD, .CDI and .spi), connect, restore (reached from the help task, the radio known)
 
-import { h, t, notice, button, panel, progressBar, logBox } from "./dom.js?v=d4cacf5006";
-import { register } from "./backends.js?v=d4cacf5006";
-import { serialSupported, SerialStream } from "./link.js?v=d4cacf5006";
-import { radioPicture, holdKeys, keyList } from "./radiotop.js?v=d4cacf5006";
-import { errorNotice } from "../report.js?v=d4cacf5006";
-import * as diag from "../diag.js?v=d4cacf5006";
+import { h, t, notice, button, panel, progressBar, logBox } from "./dom.js?v=f03a9160a3";
+import { register } from "./backends.js?v=f03a9160a3";
+import { serialSupported, SerialStream } from "./link.js?v=f03a9160a3";
+import { radioPicture, holdKeys, keyList } from "./radiotop.js?v=f03a9160a3";
+import { errorNotice } from "../report.js?v=f03a9160a3";
+import * as diag from "../diag.js?v=f03a9160a3";
 import { AnytoneUpdate, AnytoneProgram, AnytoneError, BAUD, judge, variantOf, variantLabel, stockSet, sortSet, setVariant, checkFits,
-	framesNeeded } from "./anytone.js?v=d4cacf5006";
-import { FakeAnytone, stockAnytone, SAMPLE_ANYTONE } from "./fakeanytone.js?v=d4cacf5006";
-import { confirmVariant, portFilters } from "./detect.js?v=d4cacf5006";
-import { acceptVariant, identifyLink } from "./variantdialogs.js?v=d4cacf5006";
-import { detectControl } from "./detectui.js?v=d4cacf5006";
-import { verdict, writable } from "./variant.js?v=d4cacf5006";
-import { PROBES as VARIANT_PROBES } from "./anytonedetect.js?v=d4cacf5006";
+	framesNeeded } from "./anytone.js?v=f03a9160a3";
+import { FakeAnytone, stockAnytone, SAMPLE_ANYTONE } from "./fakeanytone.js?v=f03a9160a3";
+import { confirmVariant, portFilters } from "./detect.js?v=f03a9160a3";
+import { acceptVariant, identifyLink } from "./variantdialogs.js?v=f03a9160a3";
+import { detectControl } from "./detectui.js?v=f03a9160a3";
+import { verdict, writable } from "./variant.js?v=f03a9160a3";
+import { PROBES as VARIANT_PROBES } from "./anytonedetect.js?v=f03a9160a3";
 
 export const BACKEND = "anytone-update";
 export const INSTALL = ["radio", "build", "at_channels", "connect", "write", "done"];

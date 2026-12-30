@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.69",
-   "bringup": 69,
-   "title": "Bringup 69",
-   "summary": "Bluetooth Computer link switch remembered across power-on",
+   "version": "v26.12.70",
+   "bringup": 70,
+   "title": "Bringup 70",
+   "summary": "Channel squelch: editor shows the radio's levels; Squelch row in the radio's channel editor",
    "date": "2026-12-29",
-   "git": "f205d9c3",
-   "git_time": 1798601832,
-   "file": "RadioVibe_HA2_bringup69.bin",
-   "notes": "RadioVibe_HA2_bringup69.md",
-   "size": 332828,
-   "sha256": "870b0f488cf6e5adf56d8c7bcea2c8b615195d59f42e46fc8b41b609eb5d246a",
+   "git": "5b090f2e",
+   "git_time": 1798603450,
+   "file": "RadioVibe_HA2_bringup70.bin",
+   "notes": "RadioVibe_HA2_bringup70.md",
+   "size": 332836,
+   "sha256": "2041e402cdce458a399ce6b7645bfeaa57b55f436173aa32712fbe61c2142287",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]

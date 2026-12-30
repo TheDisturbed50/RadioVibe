@@ -4,15 +4,15 @@
 // membership editor for zones and RX group lists. Setters parse what was typed and return an error text, or
 // nothing when the value was taken.
 
-import { h, button } from "../flasher/dom.js?v=d4cacf5006";
-import { parseFreq, parseTone, mhz, TONES } from "../codeplug/fields.js?v=d4cacf5006";
-import { LIMITS, POWER_NAMES } from "../codeplug/records.js?v=d4cacf5006";
-import { refNumber, listenBand, followListen } from "../codeplug/model.js?v=d4cacf5006";
-import { keyValid } from "../codeplug/kv.js?v=d4cacf5006";
-import { kindRow, kindName, offeredKinds } from "../codeplug/modes.js?v=d4cacf5006";
-import { setKind } from "../codeplug/channelmodes.js?v=d4cacf5006";
-import { specField } from "./modefields.js?v=d4cacf5006";
-import { combo, comboText } from "./combo.js?v=d4cacf5006";
+import { h, button } from "../flasher/dom.js?v=f03a9160a3";
+import { parseFreq, parseTone, mhz, TONES } from "../codeplug/fields.js?v=f03a9160a3";
+import { LIMITS, POWER_NAMES } from "../codeplug/records.js?v=f03a9160a3";
+import { refNumber, listenBand, followListen } from "../codeplug/model.js?v=f03a9160a3";
+import { keyValid } from "../codeplug/kv.js?v=f03a9160a3";
+import { kindRow, kindName, offeredKinds } from "../codeplug/modes.js?v=f03a9160a3";
+import { setKind } from "../codeplug/channelmodes.js?v=f03a9160a3";
+import { specField } from "./modefields.js?v=f03a9160a3";
+import { combo, comboText } from "./combo.js?v=f03a9160a3";
 
 // --- Parsers shared by the columns and the forms ---
 
@@ -389,7 +389,10 @@ export function channelForm(m, t, { features = null } = {}) {
 		fm(sel("bw", "editor.col.bw", () => [[12.5, "12.5 kHz"], [25, "25 kHz"]])),
 		fm({ ...txt("rxTone", "editor.col.rx_tone", tone(t), (v) => v), combo: toneCombo(t) }),
 		fm({ ...txt("txTone", "editor.col.tx_tone", tone(t), (v) => v), combo: toneCombo(t), disabled: noTx }),
-		fm(sel("squelch", "editor.col.squelch", () => [[0, t("editor.squelch.default")], ...[...Array(21).keys()].map((n) => [n + 1, String(n + 1)])])),
+		// the radio's levels 1-9 (the record keeps twice the level, which the radio reads as (byte + 1) / 2): offering the
+		// record's 1-21 showed 2 where the radio runs 1
+		fm({ ...sel("squelch", "editor.col.squelch", () => [[0, t("editor.squelch.default")], ...[...Array(9).keys()].map((n) => [n + 1, String(n + 1)])]),
+			get: (r) => (r.squelch ? Math.min(9, (r.squelch + 1) >> 1) : 0), set: (r, v) => (r.squelch = v ? v * 2 : 0) }),
 		fm({ ...chk("vox", "editor.col.vox"), disabled: noTx }),
 		fm({ ...chk("toneBurst", "editor.col.tone_burst"), disabled: noTx }),
 		dmr({ group: t("editor.form.digital") }),
