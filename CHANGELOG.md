@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 93 (v26.12.93) — Dec 30 — Tone monitor
+
 - **Tone monitor** (untested on the air, Settings > Talk & listen, on by default): on an FM channel or the VFO with no
   RX tone, the CTCSS tone or DCS code a received signal carries shows in the bottom row of every screen while the
   squelch is open, "CTCSS 100.0" or "DCS 065N/134I" (both DCS polarities: they can't be told apart), with "A:" or "B:"
