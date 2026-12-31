@@ -4,18 +4,18 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.93",
-   "bringup": 93,
-   "title": "Bringup 93",
-   "summary": "Tone monitor, broadcast FM always mono",
+   "version": "v26.12.94",
+   "bringup": 94,
+   "title": "Bringup 94",
+   "summary": "Spectrum analyzer, dual watch layout, Codeplug Editor layout",
    "date": "2026-12-30",
-   "git": "3d1ba35b",
-   "git_time": 1798670439,
-   "file": "RadioVibe_HA2_bringup93.bin",
-   "notes": "RadioVibe_HA2_bringup93.md",
-   "size": 344180,
-   "sha256": "c9d7fc9572b718fdef4f1c4c28d96551ca6f87474850b32cada77c3b3b00ad20",
-   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+   "git": "c2044d68",
+   "git_time": 1798676067,
+   "file": "RadioVibe_HA2_bringup94.bin",
+   "notes": "RadioVibe_HA2_bringup94.md",
+   "size": 347644,
+   "sha256": "d4906c8bb1d38cd2fab6030d76e6f509b5c2bf25085682a24214f928eb32b371",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }

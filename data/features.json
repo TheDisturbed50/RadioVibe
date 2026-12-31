@@ -1464,6 +1464,20 @@
    "notes": ""
   },
   {
+   "name": "SPECTRUM",
+   "title": "Spectrum analyzer, Tools > Spectrum",
+   "group": "Radio and voice",
+   "help": "The spectrum analyzer: a sweep of signal strength across a span, drawn as bars (Tools > Spectrum and a key function; core/radio/spectrum.h, hal_radio_t sweep / sweep_rssi). Off unless a board's config turns it on",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {
+    "DM-1701": "—*"
+   },
+   "notes": "Needs a receiver with the sweep hook (hal_radio_t sweep_rssi); not measured on these two radios"
+  },
+  {
    "name": "APRS",
    "title": "APRS: AFSK positions, status, messages; DMR positions; KISS TNC",
    "group": "DMR data",
