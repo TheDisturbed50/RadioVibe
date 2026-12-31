@@ -26,6 +26,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 99 (v26.12.99) — Dec 31 — FM Radio
+
 - **FM Radio**: a new Tools > FM Radio page for broadcast stations, with seek (4/6), up to 20 presets (1/3, 5 saves),
   a preset scan (7) and a band scan (9) that play each station for 5 seconds, and the station's RDS name, type and
   text. Your channel stays monitored: a call there pauses the station, and PTT transmits on the channel.
