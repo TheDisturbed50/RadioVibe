@@ -1358,10 +1358,10 @@ const hal_p25tap_t ha2_p25tap = {
 #endif
 
 #if CONFIG_SPECTRUM
-// The spectrum analyzer's sweep (hal_radio.h sweep, sweep_rssi), as stock V1.00.07.007 runs its "spectrumGraph" task
-// (0x080A5B1C): begin (0x08033AA4) saves seven registers and narrows the receiver, each step sets the frequency and
-// restarts the receiver (0x08033B40, 0x08032F08) with the band's receive path (0x08016D8C), waits 2 ms, then reads
-// 0x67 once 0x63 says it is ready (0x08033A78); the end (0x08033B1C) writes the seven back
+// The spectrum analyzer's sweep (hal_radio.h sweep, sweep_rssi), after stock V1.00.07.007's "spectrumGraph" task
+// (0x080A5B1C): the registers it changes are saved and written back after (0x08033AA4, 0x08033B1C), and each step
+// retunes with the band's receive path (0x08016D8C) and reads 0x67. The receiver stays set up as for a channel (its
+// register changes for the sweep read nothing on the radio: bringup 94), and the reading waits until it settles
 static uint16_t sweep_saved[BK4819_SWEEP_SAVED];
 static bool sweeping;
 static int8_t sweep_uhf = -1;	// the receive path set for the sweep (-1: none yet)
@@ -1374,7 +1374,7 @@ static bool sweep(bool on)
 		return true;
 	if (on) {
 		audio(false);
-		bk4819_sweep_begin(&bk, sweep_saved);
+		bk4819_sweep_begin(&bk, sweep_saved, BK4819_BW_12K5);
 		sweep_uhf = -1;
 	} else {
 		bk4819_sweep_end(&bk, sweep_saved);
@@ -1401,7 +1401,6 @@ static int16_t sweep_rssi(uint32_t hz)
 		}
 	}
 	bk4819_sweep_tune(&bk, hz);
-	hal_delay_ms(2);
 	return bk4819_rssi_dbm(bk4819_sweep_read(&bk, hal_delay_ms));
 }
 #endif

@@ -30,6 +30,11 @@ Ideas in rough priority order. Nothing here is promised.
   nothing while the page is open. A decision-feedback equalizer makes up for the low frequencies the HA2's audio path
   cuts, which had parked this: 213 of 213 control channel blocks decode from the recordings of bringups 46–49.
 
+## Bringup 95 (v26.12.95) — Dec 30 — Spectrum analyzer fix
+
+- **Spectrum analyzer fix**: bringup 94's sweep read the floor (-128 dBm) on every step. Each step now keeps the
+  receiver set up as for normal listening and waits for the signal reading to settle (3 to 20 ms) before reading it.
+
 ## Bringup 94 (v26.12.94) — Dec 30 — Spectrum analyzer
 
 - **Spectrum analyzer** (untested on the air): Tools > Spectrum, or a side key set to Spectrum in Settings > Keys, shows
