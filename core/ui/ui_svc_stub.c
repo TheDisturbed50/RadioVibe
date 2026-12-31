@@ -19,6 +19,12 @@ WEAK bool ui_svc_boot_image(uint16_t *w, uint16_t *h) { (void)w; (void)h; return
 WEAK bool ui_svc_aprs_muted(const char *call) { (void)call; return false; }
 WEAK uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u]) { (void)out; return 0; }
 WEAK void ui_svc_quick_tiles(uint8_t out[9]) { memset(out, 0, 9); }
+#if CONFIG_BCAST_FM
+WEAK uint8_t ui_svc_fm_presets(ui_fm_preset_t out[UI_FM_PRESETS]) { (void)out; return 0; }
+WEAK bool ui_svc_fm_presets_save(const ui_fm_preset_t *p, uint8_t n) { (void)p; (void)n; return false; }
+WEAK uint32_t ui_svc_fmr_last(void) { return 0; }
+WEAK void ui_svc_fmr_set_last(uint32_t khz) { (void)khz; }
+#endif
 WEAK bool ui_svc_aprs_mute_set(const char *call, bool mute) { (void)call; (void)mute; return false; }
 WEAK int ui_svc_custom_theme(uint8_t *rec, uint16_t max) { (void)rec; (void)max; return -1; }
 WEAK bool ui_svc_boot_image_row(uint16_t y, uint16_t w, uint16_t *px) { (void)y; (void)w; (void)px; return false; }

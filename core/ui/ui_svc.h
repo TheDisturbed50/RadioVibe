@@ -348,6 +348,20 @@ uint8_t ui_svc_aprs_contacts(const ui_aprs_contact_t **list);
 #define UI_QUICK_REPLIES	6u
 #define UI_QUICK_REPLY_LEN	32u
 uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u]);
+#if CONFIG_BCAST_FM
+// FM Radio's presets (CODEPLUG_KEY_FM_PRESETS): read (how many), and written back whole (false: not saved)
+#define UI_FM_PRESETS		20u
+#define UI_FM_PRESET_NAME	10u
+typedef struct {
+	uint32_t khz;
+	char name[UI_FM_PRESET_NAME + 1u];
+} ui_fm_preset_t;
+uint8_t ui_svc_fm_presets(ui_fm_preset_t out[UI_FM_PRESETS]);
+bool ui_svc_fm_presets_save(const ui_fm_preset_t *p, uint8_t n);
+// The frequency FM Radio was last on (settings_t.fmr_khz10; 0 none), and its saving
+uint32_t ui_svc_fmr_last(void);
+void ui_svc_fmr_set_last(uint32_t khz);
+#endif
 // The quick menu's tiles 1..9 from the codeplug (CODEPLUG_KEY_QUICK_TILES): a UI_QFN_* each, 0 where unset
 void ui_svc_quick_tiles(uint8_t out[9]);
 bool ui_svc_aprs_mute_set(const char *call, bool mute);

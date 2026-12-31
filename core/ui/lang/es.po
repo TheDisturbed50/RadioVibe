@@ -222,7 +222,7 @@ msgctxt "APRS_TOAST_HEARD"
 msgid "APRS: "
 msgstr "APRS: "
 
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
 msgstr "No se guardó: reintenta"
@@ -2121,6 +2121,141 @@ msgstr "Sin acciones para esto"
 msgctxt "FIND_HINT"
 msgid "PTT talk  OK open  # more"
 msgstr "PTT hablar  OK abrir  # más"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_PRESETS"
+msgid "No presets yet: 5 saves one"
+msgstr "Sin presintonías: 5 guarda una"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "Ya es la presintonía "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_FULL"
+msgid "Presets full: delete one first"
+msgstr "Presintonías llenas: borra una"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_SAVED"
+msgid "Saved as preset "
+msgstr "Guardada como presintonía "
+
+#: core/ui/ui_fmradio.c core/ui/ui_menus.c
+msgctxt "TITLE_FM_RADIO"
+msgid "FM Radio"
+msgstr "Radio FM"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FAULT"
+msgid "FM receiver not answering"
+msgstr "El receptor FM no responde"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_TX"
+msgid "Transmitting on the channel"
+msgstr "Transmitiendo en el canal"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_CHANNEL"
+msgid "Channel call: FM paused"
+msgstr "Llamada en el canal: FM en pausa"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_PRESETS"
+msgid "Scanning presets"
+msgstr "Explorando presintonías"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_BAND"
+msgid "Scanning the band"
+msgstr "Explorando la banda"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SEEKING"
+msgid "Seeking..."
+msgstr "Buscando..."
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_NONE_FOUND"
+msgid "No station found"
+msgstr "No se encontró ninguna emisora"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_LABEL_STEREO"
+msgid "Stereo  "
+msgstr "Estéreo  "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_SCAN"
+msgid "Any key stops"
+msgstr "Cualquier tecla detiene"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT"
+msgid "4/6 Seek  Menu Options"
+msgstr "4/6 Buscar  Menu Opciones"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOTHING_HEARD"
+msgid "No preset heard"
+msgstr "Ninguna presintonía se oye"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_PRESETS"
+msgid "Presets"
+msgstr "Presintonías"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SAVE"
+msgid "Save as preset"
+msgstr "Guardar como presintonía"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_PRESETS"
+msgid "Scan presets"
+msgstr "Explorar presintonías"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_BAND"
+msgid "Scan the band"
+msgstr "Explorar la banda"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_UP"
+msgid "Seek up"
+msgstr "Buscar arriba"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_DOWN"
+msgid "Seek down"
+msgstr "Buscar abajo"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_VALUE_KEY"
+msgid "Key "
+msgstr "Tecla "
+
+#: core/ui/ui_fmradio.c
+msgctxt "HINT_MENU_SELECT_BACK"
+msgid "Menu select  Back"
+msgstr "Menu elegir  Atrás"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_DELETED"
+msgid "Preset deleted"
+msgstr "Presintonía borrada"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_PRESETS"
+msgid "Menu tune  # delete  Back"
+msgstr "Menu sintonizar  # borrar  Atrás"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_EMPTY_PRESETS"
+msgid "No presets yet. On the FM Radio page 5 saves the station, or add them in the Codeplug Editor."
+msgstr "Aún no hay presintonías. En la página Radio FM, 5 guarda la emisora; también puedes añadirlas en el Codeplug Editor."
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_TITLE_STATUS"
@@ -4446,6 +4581,11 @@ msgstr "Red"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "Serie"
+
+#: core/ui/ui_menus.c
+msgctxt "WHY_FMR_NOT_ON_RADIO"
+msgid "FM Radio: not on this radio"
+msgstr "Radio FM: no disponible en esta radio"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"

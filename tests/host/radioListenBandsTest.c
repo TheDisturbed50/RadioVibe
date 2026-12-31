@@ -38,7 +38,8 @@ static struct {
 	bool on, audio, dead;
 	uint32_t khz, sig_khz;
 	uint8_t rssi, volume;
-	int power_calls, tune_calls;
+	int power_calls, tune_calls, seek_calls;
+	bool seek_up;
 } bc;
 
 static bool b_power(bool on)
@@ -59,7 +60,12 @@ static bool b_tune(uint32_t khz)
 	bc.khz = khz;
 	return bc.on;
 }
-static bool b_seek(bool up) { (void)up; return false; }
+static bool b_seek(bool up)
+{
+	bc.seek_calls++;
+	bc.seek_up = up;
+	return bc.on;
+}
 static void b_volume(uint8_t level) { bc.volume = level; }
 static bool b_status(bcast_status_t *st)
 {
@@ -571,6 +577,72 @@ static void test_bcast_channel(void)
 	CHECK(!radio_sm_hotspot_freq_ok(438500000, 101100000));
 }
 
+// FM Radio (RREQ_FMR*): the broadcast receiver on its own frequency while the channel receiver watches the channel
+static void fmr(int32_t arg, uint32_t khz, uint8_t type)
+{
+	radio_req_t r = { type, arg, khz };
+	radio_sm_request(&sm, &r, now);
+}
+
+static void test_fmr(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 2);	// Simplex 146.520
+	run(50);
+	int rx = hw.rx_calls;
+	fmr(1, 98500, RREQ_FMR);
+	run(100);
+	CHECK(sm.view.fmr && bc.on && bc.khz == 98500 && sm.view.fmr_khz == 98500 && !sm.view.fmr_fault);
+	CHECK(bc.audio && !hw.audio && hw.rx_hz == 146520000 && hw.rx_calls == rx);	// the channel stays as it was
+	CHECK(sm.view.state == RS_IDLE && !sm.view.bcast);
+	// A call on the channel takes the speaker; the station comes back when it ends
+	hw.sig_hz = 146520000;
+	hw.sig_rssi = -60;
+	run(200);
+	CHECK(sm.view.state == RS_RX && hw.audio && !bc.audio);
+	hw.sig_hz = 0;
+	run(1500);
+	CHECK(sm.view.state == RS_IDLE && !hw.audio && bc.audio);
+	// PTT transmits on the channel, the station silent meanwhile
+	ptt(true);
+	CHECK(sm.view.state == RS_TX && hw.tx_calls > 0 && !bc.audio);
+	ptt(false);
+	run(200);
+	CHECK(bc.audio);
+	// Tune and seek
+	uint32_t serial = sm.view.fmr_serial;
+	fmr(0, 101100, RREQ_FMR_TUNE);
+	CHECK(bc.khz == 101100 && sm.view.fmr_serial == serial + 1u);
+	bc.sig_khz = 101100;
+	bc.rssi = 60;
+	run(100);
+	CHECK(sm.view.fmr_rssi == 60 && sm.view.state == RS_IDLE);	// the channel's squelch isn't the station's
+	fmr(-1, 0, RREQ_FMR_SEEK);
+	CHECK(bc.seek_calls == 1 && !bc.seek_up && sm.view.fmr_tuning);
+	fmr(0, 200000, RREQ_FMR_TUNE);	// out of range: ignored
+	CHECK(bc.khz == 101100);
+	// Off: the receiver powers down, the channel as before
+	fmr(0, 0, RREQ_FMR);
+	run(100);
+	CHECK(!sm.view.fmr && !bc.on && !bc.audio && hw.rx_hz == 146520000);
+	CHECK(sm.fmr_want_khz == 101100);	// on again with 0: where it last was
+	fmr(1, 0, RREQ_FMR);
+	run(50);
+	CHECK(bc.khz == 101100);
+	fmr(0, 0, RREQ_FMR);
+
+	// On a broadcast channel FM Radio takes the receiver, and gives it back
+	req(RREQ_ZONE_POS, 6);	// WXYZ 101.100
+	run(50);
+	CHECK(sm.view.bcast && bc.khz == 101100);
+	fmr(1, 98500, RREQ_FMR);
+	run(100);
+	CHECK(!sm.view.bcast && sm.view.fmr && bc.on && bc.khz == 98500);
+	fmr(0, 0, RREQ_FMR);
+	run(100);
+	CHECK(sm.view.bcast && bc.on && bc.khz == 101100);
+}
+
 static void test_bcast_dead(void)
 {
 	start();
@@ -690,6 +762,7 @@ int main(void)
 	test_bcast_dead();
 	test_bcast_step();
 	test_bcast_vfo();
+	test_fmr();
 	printf("# radioListenBandsTest: %d checks, %s\n", checks, failures ? "FAILED" : "PASSED");
 	return failures != 0;
 }

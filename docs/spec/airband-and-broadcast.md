@@ -194,6 +194,23 @@ No public register map: the values' roles are inferred.
 The driver has no seek, tune-done flag or stereo reading: none is known. The RSSI's scale against dBuV isn't known, so
 the core's squelch levels (4.3) may not match it.
 
+### 4.7 FM Radio (Tools > FM Radio)
+
+A page of its own for the broadcast receiver (`core/ui/ui_fmradio.c`), shown where the radio has one (`UI_FEAT_BCAST`).
+Unlike a broadcast channel (4.3), the channel receiver keeps working on the selected channel meanwhile.
+
+| Item | Behavior |
+|---|---|
+| Radio core | `radio_req_fmr(on, khz)`, `radio_req_fmr_tune(khz)`, `radio_req_fmr_seek(dir)` (`RREQ_FMR*`). While on, the broadcast receiver is powered and tuned to its own frequency and `bcast_tune()` leaves it alone (a broadcast channel is then heard on neither). Each poll reads the receiver into `view.fmr_khz` (it follows a seek), `fmr_rssi`, `fmr_stereo`, `fmr_station`, `fmr_tuning`, `fmr_seek_failed` and the RDS fields (4.3); the channel's squelch and meter are untouched. `view.fmr_serial` counts the tunes and seeks started. Leaving turns it off and tunes the channel again |
+| Speaker | the station plays while the channel is quiet. A call on the channel (its squelch open, or Monitor) takes the speaker and the station is muted until it ends; PTT transmits on the channel. Battery save is off while it plays (the polls read RDS) |
+| Keys | Up / Down and the knob: the broadcast step (4.4). 4 / 6 (Left / Right): seek down / up with the receiver's own seek (its threshold, `seek_th`). 1 / 3: the previous / next preset (from a frequency off the presets, the nearest that way). 5: save the frequency as a preset, named from RDS when a name was heard. 7: scan the presets. 9: scan the band. Menu: the options (Presets, Save as preset, Scan presets, Scan the band, Seek up, Seek down). Back leaves |
+| Preset scan | tunes each preset in turn; after 700 ms one with the receiver's station flag or 40 dBuV or more plays 5 s, the others are passed at once. A round with nothing heard ends it ("No preset heard") |
+| Band scan | seeks up; each station found plays 5 s, then the next seek. A seek that finds nothing ends it ("No station found") |
+| Scans | run while the page is up and the channel is quiet. Any key stops one where it is (Back also leaves) |
+| Presets | the codeplug's, key 0x0022 ([codeplug-settings.md](codeplug-settings.md)): up to 20, each a frequency and a 10-character name, in order. The Codeplug Editor edits them (Radio tab); the radio adds (5) and deletes (Presets, #) |
+| Last frequency | `settings_t.fmr_khz10` ([settings-store.md](settings-store.md)): the page opens there, else on the first preset, else at the bottom of the range |
+| Screen | the status line (a scan, a seek, a call on the channel, the preset number and name), the frequency large, the RDS name with its programme type, the RadioText, and the level with Stereo above the hint row |
+
 ## 5. Build switches
 
 | Switch | Default | Covers |
@@ -215,5 +232,6 @@ The board must also set the capability bits; without them the code does nothing 
 | `tests/host/uiFlowTest.c` (RDS) | Home on a broadcast station with RDS (name, type, Stereo in place of the activity) and without |
 | `tests/host/rda5807mTest.c` | (RDS) RDS on at power-up, a group read whole in one sequential transfer with block A's and B's ratings, none until the next |
 | `tests/host/ktamfmTest.c` | the KTMicro receiver's set-up, AM mode, AM tune word, FM mode, FM tune word and set-apart channels, level, readings and the FM station test |
+| `tests/host/uiFlowTest.c` (FM Radio) | Tools > FM Radio opens, seek, 5 saves a preset, 3 steps the presets, the options, a preset deleted, a scan stopped by a key, no presets to scan |
 | `tests/host/uiFlowTest.c` | the FM broadcast step row on a radio with the receiver; AM in dual watch (a VFO and a channel pane, the signal line) |
 | `tests/hil/test_listen_bands.py` | the VFO at 118.0 MHz gives `am=1` (skipped with `am_fault=1`: this unit has no AM receiver); at 100.1 MHz `bcast=1` and `bcast_fault=0`. Nothing keys |

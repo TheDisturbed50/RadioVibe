@@ -1848,7 +1848,7 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 }
 
 // RX signal meter: segments for -120 .. -60 dBm
-static void draw_meter(int x, int y, int w, int h, int16_t dbm)
+void ui_draw_meter(int x, int y, int w, int h, int16_t dbm)
 {
 	int seg = 10;
 	int pitch = w / seg;
@@ -2740,7 +2740,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 		sb_str(&b, " dBm");
 		int tw = gfx_text_width(L->small, buf);
 		gfx_text(L->small, w - tw, y, buf, ui_col.fg);
-		draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
+		ui_draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
 	}
 	ui_draw_hint(d->state == RDMR_RX_OTHER ? TR(CALL_HINT_MON_DMON, "MON: digital monitor") :
 		TR(HINT_PTT_REPLIES, "PTT replies"), false);
@@ -2897,6 +2897,11 @@ static const tr_id_t pty_rbds[32] = { TR_NONE,
 	TRX(PTY_HIP_HOP, "Hip hop"), TR_NONE, TR_NONE, TRX(PTY_WEATHER, "Weather"),
 	TRX(PTY_EMERGENCY_TEST, "Emergency test"), TRX(PTY_EMERGENCY, "Emergency") };
 
+const char *ui_rds_pty(const radio_view_t *v)
+{
+	return v->bcast_pty < 32u ? tr((v->bcast_rbds ? pty_rbds : pty_rds)[v->bcast_pty]) : NULL;
+}
+
 // Broadcast FM with RDS heard: the activity area is the station's. The name large with the programme type at the
 // right, then the RadioText word-wrapped on the lines below; a text longer than they hold moves on a line every 3 s
 static void draw_rds(const radio_view_t *v, const ui_state_t *s)
@@ -2907,7 +2912,7 @@ static void draw_rds(const radio_view_t *v, const ui_state_t *s)
 	int y = L->activity_y;
 	if (L->activity_h < big->h + sm->h)
 		big = sm;
-	const char *pty = v->bcast_pty < 32u ? tr((v->bcast_rbds ? pty_rbds : pty_rds)[v->bcast_pty]) : NULL;
+	const char *pty = ui_rds_pty(v);
 	int pw = pty != NULL ? gfx_text_width(sm, pty) : 0;
 	char fit[48];
 	if (v->bcast_ps[0] != '\0') {
@@ -2917,13 +2922,17 @@ static void draw_rds(const radio_view_t *v, const ui_state_t *s)
 	if (pty != NULL && pw <= w)
 		gfx_text(sm, w - pw, y + big->h - sm->h, pty, ui_col.dim);
 	y += big->h;
-	int rows = (L->activity_y + L->activity_h - y) / sm->h;
-	if (rows <= 0 || v->bcast_rt[0] == '\0')
+	ui_draw_rt(v->bcast_rt, sm, y, (L->activity_y + L->activity_h - y) / sm->h, s->now_ms, ui_col.fg);
+}
+
+void ui_draw_rt(const char *t, const font_t *sm, int y, int rows, uint32_t now_ms, color_t col)
+{
+	int w = gfx_width();
+	if (rows <= 0 || t[0] == '\0')
 		return;
 	// Word wrap: a line breaks at the last space that fits, or mid-word for a word wider than a line
 	enum { MAX_LINES = 8 };
 	int starts[MAX_LINES + 1], lens[MAX_LINES], n = 0;
-	const char *t = v->bcast_rt;
 	int at = 0, len = (int)strlen(t);
 	while (at < len && n < MAX_LINES) {
 		while (at < len && t[at] == ' ')
@@ -2952,13 +2961,13 @@ static void draw_rds(const radio_view_t *v, const ui_state_t *s)
 	}
 	int first = 0;
 	if (n > rows)
-		first = (int)((s->now_ms / 3000u) % (uint32_t)(n - rows + 1));
+		first = (int)((now_ms / 3000u) % (uint32_t)(n - rows + 1));
 	for (int i = 0; i < rows && first + i < n; i++) {
 		char line[48];
 		int l = lens[first + i] < (int)sizeof line - 1 ? lens[first + i] : (int)sizeof line - 1;
 		memcpy(line, t + starts[first + i], (size_t)l);
 		line[l] = '\0';
-		gfx_text(sm, 0, y + i * sm->h, line, ui_col.fg);
+		gfx_text(sm, 0, y + i * sm->h, line, col);
 	}
 }
 #endif
@@ -3007,7 +3016,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 		sb_str(&b, " dBm");
 		int tw = gfx_text_width(big, buf);
 		gfx_text(big, w - tw, y, buf, ui_col.fg);
-		draw_meter(0, y + big->h / 4, w - tw - big->w, big->h / 2, v->rssi_dbm);
+		ui_draw_meter(0, y + big->h / 4, w - tw - big->w, big->h / 2, v->rssi_dbm);
 		if (!two)
 			break;
 #if CONFIG_AIR
@@ -3803,7 +3812,7 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 				sb_str(&b, TR(DUAL_STATE_MUTED, ", muted"));
 			int x = gfx_text(sm, 0, y, buf, ui_col.rx) + sm->w;
 			if (w - x >= 4 * sm->w)
-				draw_meter(x, y + sm->h / 4, w - x, sm->h / 2, d->pane[i].rssi_dbm);
+				ui_draw_meter(x, y + sm->h / 4, w - x, sm->h / 2, d->pane[i].rssi_dbm);
 			y += sm->h;
 			lines--;
 		}

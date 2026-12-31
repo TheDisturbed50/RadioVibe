@@ -167,7 +167,7 @@ static void update_focus_target(void)
 		ui_svc_focus_target(0, false);
 }
 
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM
 // Screens from the top down to stack level `from` leave the stack: each runs its leave hook (the backlight tests give
 // the light back)
 static void left(uint8_t from)
@@ -3124,6 +3124,11 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 #if CONFIG_SPECTRUM
 	// The spectrum screen follows the sweep: drawn again a few times a second
 	if (ui_frame()->scr == SCR_SPECTRUM && ui_spectrum_due(now))
+		dirty = true;
+#endif
+#if CONFIG_BCAST_FM
+	// FM Radio follows the station (RDS, the level) and runs its scans
+	if (ui_frame()->scr == SCR_FMRADIO && ui_fmradio_due(now))
 		dirty = true;
 #endif
 #if CONFIG_BCAST_RDS

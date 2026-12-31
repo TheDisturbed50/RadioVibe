@@ -196,6 +196,14 @@ enum {
 };
 // The codeplug's assignment, read when the quick menu opens (ui_svc_quick_tiles): UI_QFN_* per tile
 void ui_quick_set_tiles(const uint8_t fn[UI_QUICK_TILES]);
+// RX signal meter: segments for -120 .. -60 dBm
+void ui_draw_meter(int x, int y, int w, int h, int16_t dbm);
+#if CONFIG_BCAST_RDS
+// The RDS programme type's name for the view's station (NULL: none heard)
+const char *ui_rds_pty(const radio_view_t *v);
+// RadioText t word-wrapped on rows lines of sm from y; a text longer than they hold moves on a line every 3 s
+void ui_draw_rt(const char *t, const font_t *sm, int y, int rows, uint32_t now_ms, color_t col);
+#endif
 // The tile kind at position 0..8 (keys 1..9) for this channel or the VFO
 uint8_t ui_quick_kind(int pos, const radio_view_t *v);
 // A tile CONFIG_UI_HIDE_ABSENT leaves blank: what this build or radio doesn't have (its key does nothing)

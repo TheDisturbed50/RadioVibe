@@ -798,6 +798,13 @@ bool radio_get_spectrum(spectrum_t *out)
 	return out->on;
 }
 #endif
+
+#if CONFIG_BCAST_FM
+static void post_pair(uint8_t type, int32_t arg, uint32_t arg2, TickType_t wait);
+void radio_req_fmr(bool on, uint32_t khz) { post_pair(RREQ_FMR, on ? 1 : 0, khz, pdMS_TO_TICKS(50)); }
+void radio_req_fmr_tune(uint32_t khz) { post_pair(RREQ_FMR_TUNE, 0, khz, pdMS_TO_TICKS(50)); }
+void radio_req_fmr_seek(int dir) { post(RREQ_FMR_SEEK, dir > 0 ? 1 : -1, pdMS_TO_TICKS(50)); }
+#endif
 void radio_req_reload(void) { post(RREQ_RELOAD, 0, pdMS_TO_TICKS(50)); }
 void radio_req_bandwidth(radio_bw_t bw) { post(RREQ_BANDWIDTH, bw, 0); }
 void radio_req_tone(uint8_t which, subtone_t tone) { post(RREQ_TONE, radio_tone_arg(which, tone), 0); }

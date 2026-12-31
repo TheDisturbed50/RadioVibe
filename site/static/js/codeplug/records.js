@@ -406,6 +406,41 @@ function encodeQuickReplies(s) {
 	return b;
 }
 
+// FM Radio's presets (key 0x0022, core/codeplug/codeplug_kv.h CODEPLUG_KEY_FM_PRESETS): up to 20, each the frequency
+// in 10 kHz (u16 LE, 6400..10800) and a name of 10 bytes (NUL padded, printable ASCII). The editor keeps them as
+// fmPresets, [{mhz: "98.5", name}] in the radio's order; none: the record goes
+export const FMP_KEY = 0x0022;
+export const FMP_MAX = 20;
+export const FMP_NAME = 10;
+export const fmpMhzValid = (m) => /^\d{2,3}(\.\d{1,2})?$/.test(String(m ?? "")) && Number(m) >= 64 && Number(m) <= 108 &&
+	Math.round(Number(m) * 100) % 5 === 0;
+export const fmpNameValid = (n) => String(n ?? "").length <= FMP_NAME && /^[\x20-\x7e]*$/.test(String(n ?? ""));
+export const fmPresetsValid = (list) => Array.isArray(list) && list.length <= FMP_MAX &&
+	list.every((p) => fmpMhzValid(p.mhz) && fmpNameValid(p.name));
+const mhzText = (k10) => {
+	const s = (k10 / 100).toFixed(2);
+	return s.endsWith("0") ? s.slice(0, -1) : s;
+};
+function decodeFmPresets(v) {
+	const out = [];
+	for (let i = 0; v && (i + 1) * 12 <= v.length && i < FMP_MAX; i++) {
+		const k10 = v[i * 12] | (v[i * 12 + 1] << 8);
+		if (k10 < 6400 || k10 > 10800) break;
+		out.push({ mhz: mhzText(k10), name: String.fromCharCode(...v.slice(i * 12 + 2, i * 12 + 12)).replace(/\0.*$/s, "") });
+	}
+	return out;
+}
+function encodeFmPresets(list) {
+	const b = new Uint8Array(list.length * 12);
+	list.forEach((p, i) => {
+		const k10 = Math.round(Number(p.mhz) * 100);
+		b[i * 12] = k10 & 0xFF;
+		b[i * 12 + 1] = k10 >> 8;
+		[...p.name].slice(0, FMP_NAME).forEach((ch, j) => (b[i * 12 + 2 + j] = ch.charCodeAt(0)));
+	});
+	return b;
+}
+
 // The quick menu's tiles 1..9 (key 0x0021, core/codeplug/codeplug_kv.h CODEPLUG_KEY_QUICK_TILES): a byte each, the
 // firmware's UI_QFN_* (core/ui/ui_screens.h), 0 the radio's default tile there. Absent: all default
 export const QTILES_KEY = 0x0021;
@@ -493,6 +528,8 @@ export function decodeGeneral(b) {
 		aprsContacts: decodeContacts(getValue(kv, CONTACTS_KEY)),
 		// the quick menu's tiles (key 0x0021): [9 functions], 0 the default
 		quickTiles: decodeQuickTiles(getValue(kv, QTILES_KEY)),
+		// FM Radio's presets (key 0x0022): [{mhz, name}]
+		fmPresets: decodeFmPresets(getValue(kv, FMP_KEY)),
 		// the radio's other Settings rows (kv.js getMenuKeys): {key: value}
 		menuKeys: getMenuKeys(kv),
 	};
@@ -547,6 +584,14 @@ export function encodeGeneral(s, b) {
 			const entries = dedupe(area.entries);
 			const bytes = encodeContacts(s.aprsContacts);
 			putArea(b, bytes.length ? setValue(entries, CONTACTS_KEY, bytes) : deleteValue(entries, CONTACTS_KEY));
+		}
+	}
+	if (s.fmPresets !== undefined && !sameContacts(was.fmPresets, s.fmPresets) && fmPresetsValid(s.fmPresets)) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			const bytes = encodeFmPresets(s.fmPresets);
+			putArea(b, bytes.length ? setValue(entries, FMP_KEY, bytes) : deleteValue(entries, FMP_KEY));
 		}
 	}
 	if (s.quickTiles !== undefined && quickTilesValid(s.quickTiles) && s.quickTiles.some((f, i) => f !== was.quickTiles[i])) {

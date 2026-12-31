@@ -1860,6 +1860,70 @@ static void sim_vfo_rx(uint32_t hz)
 	vfo_rx_hz = hz;
 	vfo_tx_hz = carries ? tx : hz;
 }
+#if CONFIG_BCAST_FM
+// FM Radio: a band with five stations, each with an RDS name ("fmpresets:" sets the codeplug's presets)
+static const struct { uint32_t khz; const char *ps; uint8_t rssi; } sim_stations[] = {
+	{ 88500u, "KNPR", 52 }, { 91700u, "KSKA", 61 }, { 98500u, "ROCK 98", 58 }, { 101100u, "KXYZ", 47 },
+	{ 104300u, "COUNTRY", 55 },
+};
+static ui_fm_preset_t sim_fmp[UI_FM_PRESETS];
+static uint8_t sim_nfmp;
+static uint32_t sim_fmr_last;
+uint8_t ui_svc_fm_presets(ui_fm_preset_t out[UI_FM_PRESETS]) { memcpy(out, sim_fmp, sizeof sim_fmp); return sim_nfmp; }
+bool ui_svc_fm_presets_save(const ui_fm_preset_t *p, uint8_t n)
+{
+	memcpy(sim_fmp, p, n * sizeof *p);
+	sim_nfmp = n;
+	return true;
+}
+uint32_t ui_svc_fmr_last(void) { return sim_fmr_last; }
+void ui_svc_fmr_set_last(uint32_t khz) { sim_fmr_last = khz; }
+
+static void sim_fmr_at(uint32_t khz)
+{
+	view.fmr_khz = khz;
+	view.fmr_tuning = false;
+	view.bcast_ps[0] = view.bcast_rt[0] = '\0';
+	view.bcast_pty = 0xFF;
+	view.fmr_station = view.fmr_stereo = false;
+	view.fmr_rssi = 18;
+	for (unsigned i = 0; i < sizeof sim_stations / sizeof sim_stations[0]; i++) {
+		if (sim_stations[i].khz == khz) {
+			view.fmr_station = view.fmr_stereo = true;
+			view.fmr_rssi = sim_stations[i].rssi;
+			str_copy(view.bcast_ps, sizeof view.bcast_ps, sim_stations[i].ps);
+			str_copy(view.bcast_rt, sizeof view.bcast_rt, "Now playing: a song with a long title by an artist");
+			view.bcast_pty = 10;
+			view.bcast_rbds = true;
+		}
+	}
+	view.fmr_serial++;
+	changed();
+}
+void radio_req_fmr(bool on, uint32_t khz)
+{
+	view.fmr = on;
+	if (on)
+		sim_fmr_at(khz != 0u ? khz : 87500u);
+	changed();
+}
+void radio_req_fmr_tune(uint32_t khz) { sim_fmr_at(khz); }
+void radio_req_fmr_seek(int dir)
+{
+	unsigned n = sizeof sim_stations / sizeof sim_stations[0];
+	uint32_t k = view.fmr_khz, best = dir > 0 ? sim_stations[0].khz : sim_stations[n - 1].khz;
+	for (unsigned i = 0; i < n; i++) {
+		unsigned j = dir > 0 ? i : n - 1 - i;
+		if (dir > 0 ? sim_stations[j].khz > k : sim_stations[j].khz < k) {
+			best = sim_stations[j].khz;
+			break;
+		}
+	}
+	view.fmr_seek_failed = false;
+	sim_fmr_at(best);
+}
+#endif
+
 void radio_req_vfo_step(int8_t dir)
 {
 	retune();
@@ -3391,6 +3455,10 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	view.volume_b = -1;	// one knob, until a "knobb" token
 	view.volume_src = RVOL_KNOB;
 	bcast_rx = false;
+#if CONFIG_BCAST_FM
+	sim_nfmp = 0;
+	sim_fmr_last = 0;
+#endif
 	p25_radio = false;
 	nxdn_radio = false;
 	ysf_radio = false;
@@ -4820,6 +4888,31 @@ static bool run_token(char *t, char *err, size_t len)
 		bcast_rx = true;
 		return true;
 	}
+#if CONFIG_BCAST_FM
+	if (strcmp(t, "fmpresets") == 0 && arg != NULL) {	// "98.5=KSKA,101.1=": FM Radio's presets
+		sim_nfmp = 0;
+		for (const char *p = arg; *p && sim_nfmp < UI_FM_PRESETS;) {
+			ui_fm_preset_t *e = &sim_fmp[sim_nfmp++];
+			e->khz = (uint32_t)(atof(p) * 1000.0 + 0.5);
+			e->name[0] = '\0';
+			const char *eq = strchr(p, '='), *cm = strchr(p, ',');
+			if (eq != NULL && (cm == NULL || eq < cm)) {
+				size_t l = (size_t)((cm != NULL ? cm : eq + strlen(eq)) - eq - 1);
+				if (l > UI_FM_PRESET_NAME)
+					l = UI_FM_PRESET_NAME;
+				memcpy(e->name, eq + 1, l);
+				e->name[l] = '\0';
+				for (char *u = e->name; *u; u++)
+					if (*u == '_')
+						*u = ' ';
+			}
+			if (cm == NULL)
+				break;
+			p = cm + 1;
+		}
+		return true;
+	}
+#endif
 	if (strcmp(t, "p25") == 0) {		// this radio runs P25
 		p25_radio = true;
 		return true;

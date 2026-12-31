@@ -222,7 +222,7 @@ msgctxt "APRS_TOAST_HEARD"
 msgid "APRS: "
 msgstr "APRS: "
 
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
 msgstr "Salvataggio non riuscito: riprova"
@@ -2121,6 +2121,141 @@ msgstr "Nessuna azione per questo risultato"
 msgctxt "FIND_HINT"
 msgid "PTT talk  OK open  # more"
 msgstr "PTT parla  OK apri  # altro"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_PRESETS"
+msgid "No presets yet: 5 saves one"
+msgstr "Nessuna memoria: 5 ne salva una"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "Già memoria "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_FULL"
+msgid "Presets full: delete one first"
+msgstr "Memorie piene: cancellane una"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_SAVED"
+msgid "Saved as preset "
+msgstr "Salvata come memoria "
+
+#: core/ui/ui_fmradio.c core/ui/ui_menus.c
+msgctxt "TITLE_FM_RADIO"
+msgid "FM Radio"
+msgstr "Radio FM"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FAULT"
+msgid "FM receiver not answering"
+msgstr "Il ricevitore FM non risponde"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_TX"
+msgid "Transmitting on the channel"
+msgstr "Trasmissione sul canale"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_CHANNEL"
+msgid "Channel call: FM paused"
+msgstr "Chiamata sul canale: FM in pausa"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_PRESETS"
+msgid "Scanning presets"
+msgstr "Scansione memorie"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_BAND"
+msgid "Scanning the band"
+msgstr "Scansione della banda"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SEEKING"
+msgid "Seeking..."
+msgstr "Ricerca..."
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_NONE_FOUND"
+msgid "No station found"
+msgstr "Nessuna stazione trovata"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_LABEL_STEREO"
+msgid "Stereo  "
+msgstr "Stereo  "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_SCAN"
+msgid "Any key stops"
+msgstr "Un tasto ferma"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT"
+msgid "4/6 Seek  Menu Options"
+msgstr "4/6 Cerca  Menu Opzioni"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOTHING_HEARD"
+msgid "No preset heard"
+msgstr "Nessuna memoria ricevuta"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_PRESETS"
+msgid "Presets"
+msgstr "Memorie"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SAVE"
+msgid "Save as preset"
+msgstr "Salva come memoria"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_PRESETS"
+msgid "Scan presets"
+msgstr "Scansiona memorie"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_BAND"
+msgid "Scan the band"
+msgstr "Scansiona la banda"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_UP"
+msgid "Seek up"
+msgstr "Cerca su"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_DOWN"
+msgid "Seek down"
+msgstr "Cerca giù"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_VALUE_KEY"
+msgid "Key "
+msgstr "Tasto "
+
+#: core/ui/ui_fmradio.c
+msgctxt "HINT_MENU_SELECT_BACK"
+msgid "Menu select  Back"
+msgstr "Menu scegli  Indietro"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_DELETED"
+msgid "Preset deleted"
+msgstr "Memoria cancellata"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_PRESETS"
+msgid "Menu tune  # delete  Back"
+msgstr "Menu sintonizza  # cancella  Indietro"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_EMPTY_PRESETS"
+msgid "No presets yet. On the FM Radio page 5 saves the station, or add them in the Codeplug Editor."
+msgstr "Ancora nessuna memoria. Nella pagina Radio FM, 5 salva la stazione; puoi anche aggiungerle nel Codeplug Editor."
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_TITLE_STATUS"
@@ -4446,6 +4581,11 @@ msgstr "Rete"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "Seriale"
+
+#: core/ui/ui_menus.c
+msgctxt "WHY_FMR_NOT_ON_RADIO"
+msgid "FM Radio: not on this radio"
+msgstr "Radio FM: non presente su questa radio"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"

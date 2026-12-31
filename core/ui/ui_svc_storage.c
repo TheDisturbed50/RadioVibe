@@ -2288,6 +2288,65 @@ static bool key_follow(uint8_t id, int32_t value)
 	return storage_job_post(key_follow_job, NULL);
 }
 
+#if CONFIG_BCAST_FM
+_Static_assert(UI_FM_PRESETS == CODEPLUG_FM_PRESETS && UI_FM_PRESET_NAME == CODEPLUG_FM_PRESET_NAME, "FM presets");
+
+uint8_t ui_svc_fm_presets(ui_fm_preset_t out[UI_FM_PRESETS])
+{
+	static uint8_t raw[CODEPLUG_FM_PRESETS * CODEPLUG_FM_PRESET_LEN];	// off the UI task's stack
+	int len = codeplug_kv_get(CODEPLUG_KEY_FM_PRESETS, raw, sizeof raw);
+	uint8_t n = 0;
+	for (int at = 0; len > 0 && at + (int)CODEPLUG_FM_PRESET_LEN <= len && n < UI_FM_PRESETS;
+	     at += (int)CODEPLUG_FM_PRESET_LEN) {
+		uint32_t k10 = (uint32_t)raw[at] | ((uint32_t)raw[at + 1] << 8);
+		if (k10 < 6400u || k10 > 10800u)
+			break;
+		out[n].khz = k10 * 10u;
+		uint8_t j = 0;
+		for (; j < UI_FM_PRESET_NAME; j++) {
+			char c = (char)raw[at + 2 + j];
+			if (c == '\0')
+				break;
+			out[n].name[j] = c >= ' ' && c <= '~' ? c : '?';
+		}
+		out[n].name[j] = '\0';
+		n++;
+	}
+	return n;
+}
+
+bool ui_svc_fm_presets_save(const ui_fm_preset_t *p, uint8_t n)
+{
+	static uint8_t raw[CODEPLUG_FM_PRESETS * CODEPLUG_FM_PRESET_LEN];
+	if (n > UI_FM_PRESETS)
+		n = UI_FM_PRESETS;
+	memset(raw, 0, sizeof raw);
+	for (uint8_t i = 0; i < n; i++) {
+		uint8_t *e = raw + i * CODEPLUG_FM_PRESET_LEN;
+		uint32_t k10 = p[i].khz / 10u;
+		e[0] = (uint8_t)k10;
+		e[1] = (uint8_t)(k10 >> 8);
+		strncpy((char *)e + 2, p[i].name, CODEPLUG_FM_PRESET_NAME);
+	}
+	return codeplug_kv_set(CODEPLUG_KEY_FM_PRESETS, raw, (uint16_t)(n * CODEPLUG_FM_PRESET_LEN));
+}
+
+uint32_t ui_svc_fmr_last(void)
+{
+	settings_t *st = settings_begin();
+	uint32_t k = (uint32_t)st->fmr_khz10 * 10u;
+	settings_end(hal_millis());
+	return k;
+}
+
+void ui_svc_fmr_set_last(uint32_t khz)
+{
+	settings_t *st = settings_begin();
+	st->fmr_khz10 = (uint16_t)(khz / 10u);
+	settings_end(hal_millis());
+}
+#endif
+
 // The quick menu's tiles: absent, short or a byte left 0 is the default there
 void ui_svc_quick_tiles(uint8_t out[9])
 {

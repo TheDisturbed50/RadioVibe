@@ -222,6 +222,9 @@ typedef enum {
 	RREQ_DETOUR,		// a detour: arg RADIO_DETOUR_MARK (arg2: backstop ms) or _RETURN
 #endif
 	RREQ_SPECTRUM,		// radio_task.c: arg 1 a sweep on the pending spectrum_cfg_t (radio_sm_spectrum), 0 its end
+	RREQ_FMR,		// FM Radio (CONFIG_BCAST_FM): arg 1 on, tuned to arg2 kHz (0: where it last was), 0 off
+	RREQ_FMR_TUNE,		// ... tune to arg2 kHz
+	RREQ_FMR_SEEK,		// ... seek, arg 1 up, -1 down
 	// New request types go above
 
 	RREQ_COUNT		// KEEP LAST: sizes req_flags[] (radio_sm.c)
@@ -394,6 +397,8 @@ typedef struct {
 #endif
 	int8_t bcast_audio_out;		// last board.bcast audio / volume sent, -1 = not yet
 	int8_t bcast_volume_out;
+	bool fmr_on;			// FM Radio plays (view.fmr)
+	uint32_t fmr_want_khz;		// FM Radio's last frequency asked for
 #endif
 	int8_t green_out;
 	int8_t red_out;

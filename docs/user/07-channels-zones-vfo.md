@@ -548,7 +548,8 @@ or a side key set to "VFO/Channel" goes back to the channel you came from.
 ## Air band and FM broadcast
 
 Some radios also receive the aircraft band in AM and FM broadcast stations ([Radio reference](23-radios.md)). There is
-no mode to pick and no menu: the frequency decides.
+no mode to pick and no menu: the frequency decides. For listening to broadcast stations, **Tools > FM Radio** (below)
+has seek, presets and scans, and keeps watching your channel.
 
 | Tune to | You hear |
 |---|---|
@@ -585,6 +586,28 @@ In the broadcast band the knob and **Up** / **Down** step 200 kHz, landing on th
 where stations are in the Americas. For 100 kHz steps set **Settings > Talk & listen > FM broadcast step** to 100 kHz.
 Either way you can type any frequency, 90.2 for example. In the air band **Auto** steps 25 kHz; set the VFO step to
 8.33 kHz for the narrow channels.
+
+
+### FM Radio
+
+**Tools > FM Radio** plays broadcast stations on their own page. The radio keeps listening on your selected channel
+meanwhile: a call there pauses the station until the call ends, and **PTT** transmits on the channel. Leaving the page
+with **Back** stops the radio.
+
+| Key | Does |
+|---|---|
+| **Up** / **Down**, the knob | Tune by the FM broadcast step |
+| **4** / **6** | Seek down / up to the next station |
+| **1** / **3** | The previous / next preset |
+| **5** | Save the station as a preset (named from RDS when the station sends a name) |
+| **7** | Scan the presets: each station that is heard plays for 5 seconds |
+| **9** | Scan the band: seek, play the station for 5 seconds, then seek again |
+| **Menu** | Options: Presets (**OK** tunes, **#** deletes), Save as preset, the scans and seeks |
+
+Any key stops a scan on the station playing. The page shows the frequency, the preset number and name, the station's
+name, programme type and RadioText when it sends RDS, and the signal level with Stereo. Up to 20 presets are kept in
+the codeplug, so the Codeplug Editor's **Radio** tab can also add, name and reorder them. The page opens on the
+frequency it was last on.
 
 ## Channels the radio can't use
 

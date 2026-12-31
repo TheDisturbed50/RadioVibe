@@ -54,6 +54,9 @@ typedef enum {
 	SCR_BT, SCR_BT_FOUND, SCR_BT_PAIRED, SCR_BT_DEVICE, SCR_BT_ASK, SCR_BT_FORGET_ALL,
 	SCR_SPECTRUM,			// Tools > Spectrum (CONFIG_SPECTRUM, ui_spectrum.c)
 	SCR_BATTLOG,			// Settings > Power saving > Battery log (CONFIG_BATT_LOG, ui_battlog.c)
+	SCR_FMRADIO,			// Tools > FM Radio (CONFIG_BCAST_FM, ui_fmradio.c)
+	SCR_FMR_MENU,			// ... its options
+	SCR_FMR_PRESETS,		// ... its presets
 	SCR_APRS_CHAT, SCR_APRS_CHAT_MORE,	// an APRS conversation (arg 0x8000 | i: group message i), its actions
 	SCR_APRS_GROUP,			// APRS group traffic: bulletins, announcements, CQ
 	SCR_APRS_CONTACTS,		// APRS contacts (arg 1: the composer's To row picks one)
@@ -139,7 +142,7 @@ typedef struct {
 	bool (*key)(const input_event_t *ev);		// screen keys before the list's own (true: used)
 	void (*draw)(void);				// own drawing instead of the list
 	void (*enter)(void);				// on push
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM
 	void (*leave)(void);				// on leaving the stack (BACK, Home, replaced)
 #endif
 	const ui_filter_def_t *filter;			// SF_FILTER: the rows before filtering (NULL: not a filtered list)
@@ -168,6 +171,9 @@ uint8_t ui_depth(void);
 void ui_push(uint8_t scr, uint16_t arg);
 #if CONFIG_SPECTRUM
 bool ui_spectrum_due(uint32_t now);	// ui_spectrum.c: the spectrum screen is due a redraw
+#endif
+#if CONFIG_BCAST_FM
+bool ui_fmradio_due(uint32_t now);	// ui_fmradio.c: the FM Radio page is due a redraw (its scans run here)
 #endif
 // A packet of the APRS log on its page (ui_aprs.c); popup: Monitor Mode's, closing on its own after Settings >
 // Display > APRS popup. ui_aprs_popup_due: that time is up (from the opening or the last key)

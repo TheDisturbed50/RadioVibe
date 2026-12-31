@@ -224,7 +224,7 @@ msgctxt "APRS_TOAST_HEARD"
 msgid "APRS: "
 msgstr "APRS: "
 
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
 msgstr "保存失败：请重试"
@@ -2123,6 +2123,141 @@ msgstr "此结果无操作"
 msgctxt "FIND_HINT"
 msgid "PTT talk  OK open  # more"
 msgstr "PTT 通话  OK 打开  # 更多"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_PRESETS"
+msgid "No presets yet: 5 saves one"
+msgstr "暂无预设：按5保存"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "已是预设 "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_FULL"
+msgid "Presets full: delete one first"
+msgstr "预设已满：请先删除一个"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_SAVED"
+msgid "Saved as preset "
+msgstr "已保存为预设 "
+
+#: core/ui/ui_fmradio.c core/ui/ui_menus.c
+msgctxt "TITLE_FM_RADIO"
+msgid "FM Radio"
+msgstr "FM收音机"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FAULT"
+msgid "FM receiver not answering"
+msgstr "FM接收机未连接"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_TX"
+msgid "Transmitting on the channel"
+msgstr "正在信道上发射"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_CHANNEL"
+msgid "Channel call: FM paused"
+msgstr "信道呼叫：FM暂停"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_PRESETS"
+msgid "Scanning presets"
+msgstr "正在扫描预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_BAND"
+msgid "Scanning the band"
+msgstr "正在扫描频段"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SEEKING"
+msgid "Seeking..."
+msgstr "正在搜索..."
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_NONE_FOUND"
+msgid "No station found"
+msgstr "未找到电台"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_LABEL_STEREO"
+msgid "Stereo  "
+msgstr "立体声  "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_SCAN"
+msgid "Any key stops"
+msgstr "按任意键停止"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT"
+msgid "4/6 Seek  Menu Options"
+msgstr "4/6搜索  Menu选项"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOTHING_HEARD"
+msgid "No preset heard"
+msgstr "未收到预设电台"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_PRESETS"
+msgid "Presets"
+msgstr "预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SAVE"
+msgid "Save as preset"
+msgstr "保存为预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_PRESETS"
+msgid "Scan presets"
+msgstr "扫描预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_BAND"
+msgid "Scan the band"
+msgstr "扫描频段"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_UP"
+msgid "Seek up"
+msgstr "往上搜索"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_DOWN"
+msgid "Seek down"
+msgstr "往下搜索"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_VALUE_KEY"
+msgid "Key "
+msgstr "按键 "
+
+#: core/ui/ui_fmradio.c
+msgctxt "HINT_MENU_SELECT_BACK"
+msgid "Menu select  Back"
+msgstr "Menu选择  返回"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_DELETED"
+msgid "Preset deleted"
+msgstr "预设已删除"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_PRESETS"
+msgid "Menu tune  # delete  Back"
+msgstr "Menu收听  #删除  返回"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_EMPTY_PRESETS"
+msgid "No presets yet. On the FM Radio page 5 saves the station, or add them in the Codeplug Editor."
+msgstr "暂无预设。在FM收音机页按5保存电台，或在Codeplug Editor中添加。"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_TITLE_STATUS"
@@ -4448,6 +4583,11 @@ msgstr "网络"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "串口"
+
+#: core/ui/ui_menus.c
+msgctxt "WHY_FMR_NOT_ON_RADIO"
+msgid "FM Radio: not on this radio"
+msgstr "FM收音机：本机不支持"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"

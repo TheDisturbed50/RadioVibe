@@ -259,8 +259,20 @@ static const flow_t flows[] = {
 #if CONFIG_SPECTRUM
 	// The spectrum analyzer from Tools (its last row) and from a side key set to Spectrum; Menu tunes the VFO to the
 	// marker (the strongest signal after 5) and goes Home
-	{ "Spectrum: from Tools", "", "ok 6 up ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 4, false },
+	{ "Spectrum: from Tools", "", "ok 6 up up ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 5, false },
 	{ "Spectrum: side key", "", "spectrumkey", "screen=spectrum", 1, false },
+	// Tools > FM Radio (ui_fmradio.c): the sim's band has stations at 88.5, 91.7, 98.5, 101.1 and 104.3 MHz
+	{ "FM Radio: from Tools", "bcast", "ok 6 up ok", "screen=fmradio shows=MHz shows=Seek", 4, false },
+	{ "FM Radio: seek up finds a station", "bcast", "ok 6 up ok 6", "screen=fmradio shows=88.5 shows=KNPR", 5, false },
+	{ "FM Radio: 5 saves a preset", "bcast", "ok 6 up ok 6 5", "toast=Saved_as_preset_1", 6, false },
+	{ "FM Radio: 3 goes to the next preset", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up ok 3", "shows=98.5 shows=P2",
+	  5, false },
+	{ "FM Radio: options", "bcast", "ok 6 up ok ok", "screen=fmradio-menu shows=Scan", 5, false },
+	{ "FM Radio: presets list deletes", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up ok ok 1 ctx",
+	  "screen=fmradio-presets toast=Preset_deleted", 7, false },
+	{ "FM Radio: a scan stops on a key", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up ok 7 up",
+	  "screen=fmradio shows=Seek", 6, false },
+	{ "FM Radio: no presets to scan", "bcast", "ok 6 up ok 7", "toast=No_presets_yet:_5_saves_one", 5, false },
 	{ "Spectrum: tune to the strongest", "", "spectrumkey 5 ok", "screen=home", 3, false },
 #endif
 #if CONFIG_BCAST_RDS

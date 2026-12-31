@@ -586,6 +586,18 @@ typedef struct {
 	uint32_t bcast_rds;		// RDS groups the receiver decoded since power-up, for the debug link
 	int16_t bcast_ct;		// UTC minute of the day from RDS clock time (RDS_CT_NONE: none yet), any station's
 	uint32_t bcast_ct_ms;		// when bcast_ct came (hal_millis), to run it on
+	// FM Radio (Tools > FM Radio, radio_req_fmr): the broadcast receiver plays on its own frequency while the channel
+	// receiver stays on the selected channel, whose calls take the speaker. The RDS fields above are its station's.
+	// fmr_khz: what the receiver is on (it follows a seek as it runs); fmr_rssi in the receiver's units (about dBuV)
+	bool fmr;
+	bool fmr_fault;			// the receiver didn't answer or refused the frequency
+	bool fmr_tuning;		// a tune or seek still runs
+	bool fmr_seek_failed;		// the last seek went round the band without a station
+	bool fmr_stereo;
+	bool fmr_station;		// the receiver judges this a station
+	uint32_t fmr_khz;
+	uint8_t fmr_rssi;
+	uint32_t fmr_serial;		// counts the FM Radio's tunes and seeks started (the screen's scans wait on it)
 #if CONFIG_DMR
 	radio_dmr_view_t dmr;
 #endif
@@ -632,6 +644,12 @@ typedef struct {
 #define RADIO_TONE_BOTH		(RADIO_TONE_TX | RADIO_TONE_RX)
 
 void radio_core_start(void);
+#if CONFIG_BCAST_FM
+// FM Radio (view.fmr): on, tuned to khz (0: where it last was), or off; a tune; a seek up (dir 1) or down (-1)
+void radio_req_fmr(bool on, uint32_t khz);
+void radio_req_fmr_tune(uint32_t khz);
+void radio_req_fmr_seek(int dir);
+#endif
 // A consistent copy of the current state
 void radio_get_view(radio_view_t *v);
 // The current channel settings, with nominal satellite frequencies when Doppler tracking is active
