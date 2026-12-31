@@ -1478,6 +1478,20 @@
    "notes": "Needs a receiver with the sweep hook (hal_radio_t sweep_rssi); not measured on these two radios"
   },
   {
+   "name": "BATT_LOG",
+   "title": "Battery log, Settings > Power saving",
+   "group": "Radio and voice",
+   "help": "The battery log: a sample of the battery every 15 minutes kept in flash, with a graph under Settings > Advanced and a CSV on the web Debug page (core/power/battlog.h, hal_flash_map_t battlog_*). Off unless a board turns it on",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {
+    "DM-1701": "—*"
+   },
+   "notes": "Needs a board flash map with the battlog area (hal_flash_map_t battlog_); HA2 only so far"
+  },
+  {
    "name": "APRS",
    "title": "APRS: AFSK positions, status, messages; DMR positions; KISS TNC",
    "group": "DMR data",

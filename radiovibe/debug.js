@@ -5,7 +5,7 @@
 
 import { SerialStream, Link, probe } from "../static/js/flasher/link.js";
 import { zip } from "../static/js/flasher/zip.js";
-import { COMMANDS, MONITOR_COLUMNS, command, csvRow, pressKey, redact, report, sample, screenshot, smooth2x, why } from "./debuglink.js";
+import { COMMANDS, MONITOR_COLUMNS, battlog, battlogCsv, command, csvRow, pressKey, redact, report, sample, screenshot, smooth2x, why } from "./debuglink.js";
 
 const $ = (id) => document.getElementById(id);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,6 +50,7 @@ function refresh() {
 	for (const id of ["shot-save", "shot-copy"]) $(id).disabled = !S.shot;
 	$("mon").textContent = S.monitoring ? "Stop" : "Start";
 	$("mon-csv").disabled = $("mon-clear").disabled = !S.rows.length;
+	$("bl-csv").disabled = !S.batt?.length;
 }
 
 async function connect() {
@@ -375,7 +376,97 @@ for (const [id] of PLOTS) {
 	$(id).addEventListener("pointermove", (e) => { pointer = { x: e.offsetX }; draw(); });
 	$(id).addEventListener("pointerleave", () => { pointer = null; draw(); });
 }
-addEventListener("resize", draw);
+addEventListener("resize", () => { draw(); drawBatt(); });
+
+// ---- the battery log
+
+// The drain over the newest run off the charger, as the radio works it out (battlog_rate): % an hour, or null
+function drainRate(recs) {
+	let dt = 0, dp = 0;
+	for (let i = recs.length - 1; i > 0; i--) {
+		const a = recs[i - 1], b = recs[i];
+		if ([...a.flags, ...b.flags].some((f) => f === "charging" || f === "full")) break;
+		if (b.flags.includes("boot") || b.up_min < a.up_min || a.pct === null || b.pct === null) continue;
+		dt += b.up_min - a.up_min;
+		dp += a.pct - b.pct;
+		if (dt >= 24 * 60) break;
+	}
+	return dt >= 30 ? { rate: dp * 60 / dt, minutes: dt } : null;
+}
+
+$("bl-read").addEventListener("click", async () => {
+	$("bl-now").className = "muted";
+	$("bl-now").textContent = "Reading ...";
+	try {
+		S.batt = await job((link) => battlog(link, (f) => ($("bl-now").textContent = `Reading ... ${Math.round(f * 100)}%`)));
+		const last = S.batt.at(-1), d = drainRate(S.batt);
+		$("bl-now").textContent = !last ? "The log is empty." : `${S.batt.length} samples. Last: ${last.pct ?? "?"}%, ${(last.mv / 1000).toFixed(2)} V` +
+			(d ? `; draining ${d.rate.toFixed(1)}%/h over the last ${(d.minutes / 60).toFixed(1)} h` : "");
+	} catch (e) {
+		$("bl-now").className = "err";
+		$("bl-now").textContent = `The read failed: ${why(e)}.`;
+	}
+	refresh();
+	drawBatt();
+});
+$("bl-csv").addEventListener("click", () => save(`radiovibe_battery_${stamp()}.csv`, battlogCsv(S.batt), "text/csv"));
+
+function drawBatt() {
+	const css = getComputedStyle(document.documentElement), c = (n) => css.getPropertyValue(n).trim();
+	const cv = $("p-batt"), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+	if (!w) return;
+	cv.width = w * dpr;
+	cv.height = h * dpr;
+	const g = cv.getContext("2d");
+	g.scale(dpr, dpr);
+	g.font = '12px "IBM Plex Mono", ui-monospace, monospace';
+	const recs = S.batt || [], n = Math.max(recs.length, 2);
+	const L = 40, R = w - 12, T = 8, B = h - 20;
+	const X = (i) => L + (R - L) * i / (n - 1), Y = (v) => B - (B - T) * v / 100;
+	const ink = c("--field-ink");
+	g.fillStyle = g.strokeStyle = ink;
+	g.textBaseline = "middle";
+	g.lineWidth = 1;
+	for (const v of [0, 50, 100]) {
+		g.globalAlpha = 0.25;
+		g.beginPath();
+		g.moveTo(L, Math.round(Y(v)) + 0.5);
+		g.lineTo(R, Math.round(Y(v)) + 0.5);
+		g.stroke();
+		g.globalAlpha = 0.8;
+		g.textAlign = "right";
+		g.fillText(`${v}%`, L - 6, Y(v));
+	}
+	g.textAlign = "center";
+	if (recs.length > 1) g.fillText(`${((recs.length - 1) * 15 / 60).toFixed(1)} h of samples`, (L + R) / 2, h - 8);
+	g.globalAlpha = 0.16;
+	recs.forEach((r, i) => {
+		if (r.flags.includes("charging") || r.flags.includes("full")) g.fillRect(X(i - 0.5), T, (R - L) / (n - 1), B - T);
+	});
+	g.globalAlpha = 0.6;
+	g.setLineDash([3, 3]);
+	recs.forEach((r, i) => {
+		if (!i || !r.flags.includes("boot")) return;
+		g.beginPath();
+		g.moveTo(Math.round(X(i)) + 0.5, T);
+		g.lineTo(Math.round(X(i)) + 0.5, B);
+		g.stroke();
+	});
+	g.setLineDash([]);
+	g.globalAlpha = 1;
+	g.strokeStyle = c("--field-line");
+	g.lineWidth = 2;
+	g.lineJoin = "round";
+	g.beginPath();
+	let pen = false;
+	recs.forEach((r, i) => {
+		if (r.pct === null) return void (pen = false);
+		pen ? g.lineTo(X(i), Y(r.pct)) : g.moveTo(X(i), Y(r.pct));
+		pen = true;
+	});
+	g.stroke();
+}
+drawBatt();
 
 // ---- the console
 
