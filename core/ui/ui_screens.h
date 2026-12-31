@@ -176,7 +176,26 @@ enum {
 	QT_RX_DGID,		// YSF, in place of the squelch (it doesn't gate YSF): the receive DG-ID
 	QT_YSF_VOICE,		// YSF, in place of VOX: whether PTT sends DN or VW
 	QT_YSF_GPS,		// YSF, in place of the monitor: our position in DN calls
+	// Only where a tile is assigned them (UI_QFN_*), or a board's default (board_t.quick_tiles) names them
+	QT_BLUETOOTH,		// Bluetooth on / off (Settings > Connections)
+	QT_GPS,			// GPS on / off
+	QT_SAVER,		// battery saver Off, Low, Medium, High in turn
+	QT_TALKAROUND,		// repeat, talkaround, reverse in turn (as the Talkaround/Rev key)
+	QT_SPECTRUM,		// opens Tools > Spectrum
+	QT_APRS_BEACON,		// sends an APRS beacon now
+	QT_NOTHING,		// a blank tile
 };
+// What a quick menu tile does, as the codeplug keeps it (CODEPLUG_KEY_QUICK_TILES, a byte a tile, keys 1..9; Codeplug
+// Editor > Keys > Quick menu) and a board's default names it (board_t.quick_tiles). The numbers are stored: never
+// renumber, add at the end. UI_QFN_DEFAULT: the built-in tile for that position and the channel's mode
+enum {
+	UI_QFN_DEFAULT, UI_QFN_POWER, UI_QFN_SQUELCH, UI_QFN_TONE, UI_QFN_COPY_VFO, UI_QFN_MONITOR, UI_QFN_TX_FREQ,
+	UI_QFN_DUAL_SCAN, UI_QFN_WIDTH, UI_QFN_BRIGHTNESS, UI_QFN_BLUETOOTH, UI_QFN_GPS, UI_QFN_SAVER, UI_QFN_TALKAROUND,
+	UI_QFN_SPECTRUM, UI_QFN_APRS_BEACON, UI_QFN_NOTHING,
+	UI_QFN_COUNT
+};
+// The codeplug's assignment, read when the quick menu opens (ui_svc_quick_tiles): UI_QFN_* per tile
+void ui_quick_set_tiles(const uint8_t fn[UI_QUICK_TILES]);
 // The tile kind at position 0..8 (keys 1..9) for this channel or the VFO
 uint8_t ui_quick_kind(int pos, const radio_view_t *v);
 // A tile CONFIG_UI_HIDE_ABSENT leaves blank: what this build or radio doesn't have (its key does nothing)

@@ -482,3 +482,19 @@ test("general settings: APRS contacts (key 0x0020), in order, gone when none", (
 	none.general = { ...none.general, aprsContacts: [] };
 	assert.equal(getValue(decodeArea(encode(none).bytes).entries, 0x0020), null);
 });
+
+test("general settings: the quick menu's tiles (key 0x0021), a byte each, gone when all are Default", () => {
+	const m = empty();
+	assert.deepEqual(m.general.quickTiles, [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+	assert.ok(area(encode(m)).every((x) => x === 0xFF), "untouched: the area stays erased");
+	m.general = { ...m.general, quickTiles: [0, 0, 0, 0, 10, 11, 13, 0, 12] };
+	const img = encode(m);
+	assert.deepEqual([...getValue(decodeArea(img.bytes).entries, 0x0021)], [0, 0, 0, 0, 10, 11, 13, 0, 12]);
+	assert.deepEqual(decode(img).general.quickTiles, [0, 0, 0, 0, 10, 11, 13, 0, 12]);
+	const m2 = decode(img);
+	m2.general = { ...m2.general, quickTiles: Array(9).fill(0) };
+	assert.equal(getValue(decodeArea(encode(m2).bytes).entries, 0x0021), null, "all Default: the record goes");
+	const m3 = decode(img);
+	m3.general = { ...m3.general, quickTiles: [99, 0, 0, 0, 0, 0, 0, 0, 0] };
+	assert.deepEqual(decode(encode(m3)).general.quickTiles, [0, 0, 0, 0, 10, 11, 13, 0, 12], "a function out of range: not written");
+});

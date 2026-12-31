@@ -18,6 +18,7 @@ WEAK void ui_svc_boot_text(char line1[17], char line2[17]) { line1[0] = line2[0]
 WEAK bool ui_svc_boot_image(uint16_t *w, uint16_t *h) { (void)w; (void)h; return false; }
 WEAK bool ui_svc_aprs_muted(const char *call) { (void)call; return false; }
 WEAK uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u]) { (void)out; return 0; }
+WEAK void ui_svc_quick_tiles(uint8_t out[9]) { memset(out, 0, 9); }
 WEAK bool ui_svc_aprs_mute_set(const char *call, bool mute) { (void)call; (void)mute; return false; }
 WEAK int ui_svc_custom_theme(uint8_t *rec, uint16_t max) { (void)rec; (void)max; return -1; }
 WEAK bool ui_svc_boot_image_row(uint16_t y, uint16_t w, uint16_t *px) { (void)y; (void)w; (void)px; return false; }

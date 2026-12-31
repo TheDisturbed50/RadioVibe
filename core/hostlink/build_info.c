@@ -81,6 +81,12 @@ static const char features[] =
 #if CONFIG_SPECTRUM
 	"SPECTRUM,"
 #endif
+#if CONFIG_BT
+	"BT,"
+#endif
+#if CONFIG_BATT_LOG
+	"BATT_LOG,"
+#endif
 #if CONFIG_DMR_DATA_CORE
 	"DMR_DATA_CORE,"
 #endif

@@ -2,7 +2,7 @@
 
 # The battery log
 
-`CONFIG_BATT_LOG` (on for the HA2). `core/power/battlog.c` keeps a sample of the battery every 15 minutes in the
+`CONFIG_BATT_LOG` (on where a board's flash map has the area: [feature-matrix.md](../feature-matrix.md)). `core/power/battlog.c` keeps a sample of the battery every 15 minutes in the
 board's flash, so a charge or a drain test can be read afterwards on the radio (Settings > Power saving > Battery
 log, `core/ui/ui_battlog.c`) or over the debug link (the web Debug page, `site/radiovibe/debuglink.js` `battlog`).
 User guide: [16-battery-and-power.md](../user/16-battery-and-power.md).
@@ -16,8 +16,8 @@ after the settings are flushed, before the latch drops. The first sample of each
 
 ## 2. The area
 
-`hal_flash_map_t.battlog_addr` / `battlog_size`: two erase units (4 KB each). HA2: 0x1D000, 8 KB, the blank between
-the satellite store and the format mark. Each unit:
+`hal_flash_map_t.battlog_addr` / `battlog_size`: two erase units (4 KB each), placed by the board's
+flash map (its `flash_*.c`). Each unit:
 
 | Offset | Size | Field |
 | --- | --- | --- |

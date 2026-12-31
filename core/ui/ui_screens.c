@@ -4554,6 +4554,32 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 
 // --- Quick settings (3x3 grid, positions match the keypad; a numbered list on 128x64) ---
 
+_Static_assert(UI_QFN_BLUETOOTH == 10 && UI_QFN_GPS == 11 && UI_QFN_SAVER == 12 && UI_QFN_NOTHING == 16,
+	       "stored numbers (the codeplug's quick tiles, boards' quick_tiles)");
+
+static uint8_t quick_fn[UI_QUICK_TILES];	// the codeplug's assignment (ui_quick_set_tiles)
+
+void ui_quick_set_tiles(const uint8_t fn[UI_QUICK_TILES])
+{
+	for (int i = 0; i < UI_QUICK_TILES; i++)
+		quick_fn[i] = fn[i] < UI_QFN_COUNT ? fn[i] : UI_QFN_DEFAULT;	// a later version's function: the default
+}
+
+// An assigned function's tile kind. Copy to VFO is Mode in the VFO, as the built-in tile 4
+static uint8_t qfn_kind(uint8_t fn, const radio_view_t *v)
+{
+	static const uint8_t kinds[UI_QFN_COUNT] = {
+		[UI_QFN_POWER] = QT_POWER, [UI_QFN_SQUELCH] = QT_SQUELCH, [UI_QFN_TONE] = QT_TONE,
+		[UI_QFN_COPY_VFO] = QT_TO_VFO, [UI_QFN_MONITOR] = QT_MONITOR, [UI_QFN_TX_FREQ] = QT_SPLIT,
+		[UI_QFN_DUAL_SCAN] = QT_SCAN, [UI_QFN_WIDTH] = QT_BANDWIDTH, [UI_QFN_BRIGHTNESS] = QT_BRIGHTNESS,
+		[UI_QFN_BLUETOOTH] = QT_BLUETOOTH, [UI_QFN_GPS] = QT_GPS, [UI_QFN_SAVER] = QT_SAVER,
+		[UI_QFN_TALKAROUND] = QT_TALKAROUND, [UI_QFN_SPECTRUM] = QT_SPECTRUM, [UI_QFN_APRS_BEACON] = QT_APRS_BEACON,
+		[UI_QFN_NOTHING] = QT_NOTHING,
+	};
+	uint8_t k = kinds[fn];
+	return k == QT_TO_VFO && v->vfo ? QT_MODE : k;
+}
+
 uint8_t ui_quick_kind(int pos, const radio_view_t *v)
 {
 	static const uint8_t fm[UI_QUICK_TILES] = {
@@ -4564,6 +4590,12 @@ uint8_t ui_quick_kind(int pos, const radio_view_t *v)
 	};
 	if (pos < 0 || pos >= UI_QUICK_TILES)
 		return QT_POWER;
+	// The codeplug's assignment, else the board's, else the built-in tile below
+	uint8_t fn = quick_fn[pos];
+	if (fn == UI_QFN_DEFAULT && board.quick_tiles != NULL && board.quick_tiles[pos] < UI_QFN_COUNT)
+		fn = board.quick_tiles[pos];
+	if (fn != UI_QFN_DEFAULT)
+		return qfn_kind(fn, v);
 	if (!v->vfo && pos == 3)
 		return QT_TO_VFO;	// a channel's tile 4 copies it to the VFO; the VFO's stays Mode
 	uint8_t kind = v->ch.mode == RADIO_MODE_DMR ? dmr[pos] : fm[pos];
@@ -4592,10 +4624,12 @@ bool ui_quick_absent(uint8_t kind)
 {
 #if CONFIG_UI_HIDE_ABSENT
 	return (kind == QT_VOX && !feat(UI_FEAT_VOX)) || (kind == QT_MODE && !CONFIG_DMR) ||
-	       (kind == QT_SCAN && !feat(UI_FEAT_SCAN)) || (kind == QT_PRIVACY && !feat(UI_FEAT_PRIVACY));
+	       (kind == QT_SCAN && !feat(UI_FEAT_SCAN)) || (kind == QT_PRIVACY && !feat(UI_FEAT_PRIVACY)) ||
+	       (kind == QT_BLUETOOTH && !CONFIG_BT) || (kind == QT_GPS && !CONFIG_GPS) ||
+	       (kind == QT_SPECTRUM && !(CONFIG_SPECTRUM && feat(UI_FEAT_SPECTRUM))) ||
+	       (kind == QT_APRS_BEACON && !CONFIG_APRS_AFSK) || kind == QT_NOTHING;
 #else
-	(void)kind;
-	return false;
+	return kind == QT_NOTHING;
 #endif
 }
 
@@ -4631,6 +4665,13 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 		[QT_RX_DGID] = TRX(QUICK_LABEL_RX_DGID, TEXT_ALT_OPEN "RX DG-ID" TEXT_ALT_NEXT "RX DG" TEXT_ALT_CLOSE),
 		[QT_YSF_VOICE] = TRN(QUICK_LABEL_VOICE, "Voice"),
 		[QT_YSF_GPS] = TRN(QUICK_LABEL_SEND_GPS, TEXT_ALT_OPEN "Send GPS" TEXT_ALT_NEXT "GPS TX" TEXT_ALT_CLOSE),
+		[QT_BLUETOOTH] = TRN(QUICK_LABEL_BLUETOOTH, TEXT_ALT_OPEN "Bluetooth" TEXT_ALT_NEXT "BT" TEXT_ALT_CLOSE),
+		[QT_GPS] = TRX(WORD_GPS, "GPS"),
+		[QT_SAVER] = TRN(QUICK_LABEL_SAVER, TEXT_ALT_OPEN "Battery saver" TEXT_ALT_NEXT "Saver" TEXT_ALT_CLOSE),
+		[QT_TALKAROUND] = TRN(QUICK_LABEL_TALKAROUND, TEXT_ALT_OPEN "Talkaround" TEXT_ALT_NEXT "TA/Rev" TEXT_ALT_CLOSE),
+		[QT_SPECTRUM] = TRN(QUICK_LABEL_SPECTRUM, TEXT_ALT_OPEN "Spectrum" TEXT_ALT_NEXT "Spect" TEXT_ALT_CLOSE),
+		[QT_APRS_BEACON] = TRN(QUICK_LABEL_BEACON, TEXT_ALT_OPEN "APRS beacon" TEXT_ALT_NEXT "Beacon" TEXT_ALT_CLOSE),
+		[QT_NOTHING] = TRN(VALUE_NONE, "None"),
 	};
 	uint8_t kind = ui_quick_kind(tile, v);
 	bool editing = s->quick_edit && s->quick_focus == tile;
@@ -4726,6 +4767,31 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 	case QT_YSF_ROOMS:
 		sb_str(&b, TR(QUICK_VALUE_OPEN, "Open"));
 		return CONFIG_YSF;
+	case QT_BLUETOOTH:
+		sb_str(&b, ui_svc_setting_get(UI_SET_BLUETOOTH) ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		return CONFIG_BT;
+	case QT_GPS: {
+		// Off on a radio without one, as Settings shows it (the stored value stays)
+		bool on = board_has_gps() && ui_svc_setting_get(UI_SET_GPS);
+		sb_str(&b, on ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		return CONFIG_GPS && board_has_gps();
+	}
+	case QT_SAVER: {
+		static const tr_id_t lv[] = { TRN(VALUE_OFF, "Off"), TRN(SAVER_VALUE_LOW, "Low"),
+			TRN(SAVER_VALUE_MEDIUM, "Medium"), TRN(SAVER_VALUE_HIGH, "High") };
+		int32_t n = ui_svc_setting_get(UI_SET_BATTERY_SAVER);
+		sb_str(&b, tr(lv[n < 0 || n > 3 ? 0 : n]));
+		return true;
+	}
+	case QT_TALKAROUND:
+		sb_str(&b, v->split_ok ? ui_split_word(v->split) : "-");
+		return v->split_ok;
+	case QT_SPECTRUM:
+		sb_str(&b, TR(QUICK_VALUE_OPEN, "Open"));
+		return true;
+	case QT_APRS_BEACON:
+		sb_str(&b, TR(QUICK_VALUE_SEND, "Send"));
+		return true;
 #if CONFIG_YSF
 	case QT_DGID:
 		sb_u32(&b, editing ? s->dgid_edit : v->ysf.tx_dgid, 2);

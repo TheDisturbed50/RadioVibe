@@ -406,6 +406,16 @@ function encodeQuickReplies(s) {
 	return b;
 }
 
+// The quick menu's tiles 1..9 (key 0x0021, core/codeplug/codeplug_kv.h CODEPLUG_KEY_QUICK_TILES): a byte each, the
+// firmware's UI_QFN_* (core/ui/ui_screens.h), 0 the radio's default tile there. Absent: all default
+export const QTILES_KEY = 0x0021;
+export const QTILES = 9;
+export const QFN_COUNT = 17;
+export function decodeQuickTiles(v) {
+	return Array.from({ length: QTILES }, (_, i) => (v && i < v.length && v[i] < QFN_COUNT ? v[i] : 0));
+}
+export const quickTilesValid = (a) => Array.isArray(a) && a.length === QTILES && a.every((f) => Number.isInteger(f) && f >= 0 && f < QFN_COUNT);
+
 // APRS contacts (key 0x0020): up to 16 entries of a callsign (10 bytes) and a name (14 bytes), NUL padded, printable
 // ASCII. The editor keeps them as aprsContacts, [{call, name}] in the radio's order; none: the record goes
 export const CONTACTS_KEY = 0x0020;
@@ -481,6 +491,8 @@ export function decodeGeneral(b) {
 		...decodeQuickReplies(getValue(kv, QUICK_KEY)),
 		// APRS contacts (key 0x0020): [{call, name}]
 		aprsContacts: decodeContacts(getValue(kv, CONTACTS_KEY)),
+		// the quick menu's tiles (key 0x0021): [9 functions], 0 the default
+		quickTiles: decodeQuickTiles(getValue(kv, QTILES_KEY)),
 		// the radio's other Settings rows (kv.js getMenuKeys): {key: value}
 		menuKeys: getMenuKeys(kv),
 	};
@@ -535,6 +547,13 @@ export function encodeGeneral(s, b) {
 			const entries = dedupe(area.entries);
 			const bytes = encodeContacts(s.aprsContacts);
 			putArea(b, bytes.length ? setValue(entries, CONTACTS_KEY, bytes) : deleteValue(entries, CONTACTS_KEY));
+		}
+	}
+	if (s.quickTiles !== undefined && quickTilesValid(s.quickTiles) && s.quickTiles.some((f, i) => f !== was.quickTiles[i])) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			putArea(b, s.quickTiles.some((f) => f) ? setValue(entries, QTILES_KEY, Uint8Array.from(s.quickTiles)) : deleteValue(entries, QTILES_KEY));
 		}
 	}
 	if (s.menuKeys !== undefined) {

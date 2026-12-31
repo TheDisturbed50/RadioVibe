@@ -528,6 +528,16 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX : non disponible"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_WHY_TX_FREQ_VFO_ONLY"
+msgid "TX freq: in the VFO only"
+msgstr "Fréq. TX : en VFO seulement"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_WHY_NO_GPS"
+msgid "No GPS on this radio"
+msgstr "Pas de GPS sur cette radio"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_KEY_NOT_USED"
 msgid "Not used here"
 msgstr "Non utilisé ici"
@@ -556,6 +566,46 @@ msgstr "AM seule (Aviation)"
 msgctxt "QUICK_WHY_FM_ONLY_BROADCAST"
 msgid "FM only in the broadcast band"
 msgstr "FM seule (Radio FM)"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_BLUETOOTH_ON"
+msgid "Bluetooth on"
+msgstr "Bluetooth activé"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_BLUETOOTH_OFF"
+msgid "Bluetooth off"
+msgstr "Bluetooth désactivé"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_GPS_ON"
+msgid "GPS on"
+msgstr "GPS activé"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_GPS_OFF"
+msgid "GPS off"
+msgstr "GPS désactivé"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_OFF"
+msgid "Battery saver off"
+msgstr "Économie batterie désactivée"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_LOW"
+msgid "Battery saver low"
+msgstr "Économie batterie basse"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_MEDIUM"
+msgid "Battery saver medium"
+msgstr "Économie batterie moyenne"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_HIGH"
+msgid "Battery saver high"
+msgstr "Économie batterie haute"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_VOX_OFF"
@@ -4667,17 +4717,17 @@ msgctxt "SET_VALUE_KEY_TYPE_16_BIT"
 msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16-bit (0-65535)|16-bit}"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_LOW"
 msgid "Low"
 msgstr "Faible"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_MEDIUM"
 msgid "Medium"
 msgstr "Moyen"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_HIGH"
 msgid "High"
 msgstr "Élevé"
@@ -6838,6 +6888,31 @@ msgid "{Send GPS|GPS TX}"
 msgstr "{Envoi GPS|GPS TX}"
 
 #: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_BLUETOOTH"
+msgid "{Bluetooth|BT}"
+msgstr "{Bluetooth|BT}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_SAVER"
+msgid "{Battery saver|Saver}"
+msgstr "{Économie batterie|Éco}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_TALKAROUND"
+msgid "{Talkaround|TA/Rev}"
+msgstr "{Direct|Dir/Inv}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_SPECTRUM"
+msgid "{Spectrum|Spect}"
+msgstr "{Spectre|Spect}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_BEACON"
+msgid "{APRS beacon|Beacon}"
+msgstr "{Balise APRS|Balise}"
+
+#: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_TONE_TX"
 msgid "Tone TX"
 msgstr "Tonalité TX"
@@ -6856,6 +6931,11 @@ msgstr "Copier"
 msgctxt "QUICK_VALUE_OPEN"
 msgid "Open"
 msgstr "Ouvrir"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_VALUE_SEND"
+msgid "Send"
+msgstr "Envoyer"
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_VALUE_ALL"

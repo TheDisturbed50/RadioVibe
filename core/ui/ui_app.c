@@ -1418,6 +1418,9 @@ void ui_home_draw(void)
 
 void ui_quick_enter(void)
 {
+	uint8_t fn[UI_QUICK_TILES];
+	ui_svc_quick_tiles(fn);		// the codeplug's assignment (Codeplug Editor > Keys > Quick menu)
+	ui_quick_set_tiles(fn);
 	ui_st.quick_focus = 0;
 	ui_st.quick_edit = false;
 	entry_cancel();
@@ -1564,6 +1567,9 @@ static void quick_unavailable(uint8_t kind)
 	case QT_MODE: ui_toast(TR(WHY_VFO_ONE_MODE_IN_BUILD, "VFO: one mode in this build")); break;
 	case QT_TO_VFO: ui_toast(TR(WHY_VFO_NOT_IN_BUILD, "VFO: not in this build")); break;
 	case QT_VOX: ui_toast(TR(WHY_VOX_NOT_ON_RADIO_YET, "VOX: not on this radio yet")); break;
+	case QT_SPLIT: ui_toast(TR(QUICK_WHY_TX_FREQ_VFO_ONLY, "TX freq: in the VFO only")); break;
+	case QT_GPS: ui_toast(TR(QUICK_WHY_NO_GPS, "No GPS on this radio")); break;
+	case QT_TALKAROUND: ui_toast(TR(HOME_TOAST_KEY_NOT_USED, "Not used here")); break;
 	default: ui_toast(TR(WHY_NOT_IN_BUILD, "Not in this build")); break;
 	}
 }
@@ -1609,6 +1615,17 @@ void ui_split_key(void)
 		next = RADIO_SPLIT_OFF;
 	radio_req_split(next);
 	ui_toast(ui_split_word(next));
+}
+
+// A setting a tile changes, saved and acted on as its Settings row does
+static void quick_set(uint8_t id, int32_t v)
+{
+	if (ui_svc_setting_set(id, v)) {
+		ui_apply_setting(id, v);
+		ui_svc_apply(id, v);
+	} else {
+		ui_toast(TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
+	}
 }
 
 static void quick_activate(int tile)
@@ -1680,6 +1697,43 @@ static void quick_activate(int tile)
 	case QT_MONITOR:
 		quick_monitor(kind);
 		break;
+	case QT_BLUETOOTH: {
+		bool on = !ui_svc_setting_get(UI_SET_BLUETOOTH);
+		quick_set(UI_SET_BLUETOOTH, on);
+		ui_toast(on ? TR(QUICK_TOAST_BLUETOOTH_ON, "Bluetooth on") : TR(QUICK_TOAST_BLUETOOTH_OFF, "Bluetooth off"));
+		break;
+	}
+	case QT_GPS: {
+		bool on = !ui_svc_setting_get(UI_SET_GPS);
+		quick_set(UI_SET_GPS, on);
+		ui_toast(on ? TR(QUICK_TOAST_GPS_ON, "GPS on") : TR(QUICK_TOAST_GPS_OFF, "GPS off"));
+		break;
+	}
+	case QT_SAVER: {
+		// Off, Low, Medium, High in turn (Settings > Power saving > Battery saver)
+		static const tr_id_t msg[] = { TRN(QUICK_TOAST_SAVER_OFF, "Battery saver off"),
+			TRN(QUICK_TOAST_SAVER_LOW, "Battery saver low"), TRN(QUICK_TOAST_SAVER_MEDIUM, "Battery saver medium"),
+			TRN(QUICK_TOAST_SAVER_HIGH, "Battery saver high") };
+		int32_t n = ui_svc_setting_get(UI_SET_BATTERY_SAVER);
+		n = n < 0 || n >= 3 ? 0 : n + 1;
+		quick_set(UI_SET_BATTERY_SAVER, n);
+		ui_toast(tr(msg[n]));
+		break;
+	}
+	case QT_TALKAROUND:
+		ui_split_key();
+		break;
+#if CONFIG_SPECTRUM
+	case QT_SPECTRUM:
+		ui_pop();		// Back from the spectrum goes where * was pressed
+		ui_push(SCR_SPECTRUM, 0);
+		break;
+#endif
+#if CONFIG_APRS_AFSK
+	case QT_APRS_BEACON:
+		ui_aprs_beacon_now();
+		break;
+#endif
 	case QT_VOX:
 		if (ui_svc_vox(!view->vox_on))
 			ui_toast(view->vox_on ? TR(QUICK_TOAST_VOX_OFF, "VOX off") :

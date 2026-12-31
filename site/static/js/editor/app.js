@@ -11,7 +11,7 @@ import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browser
 import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js";
 import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
 import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
-	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid } from "../codeplug/records.js";
+	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js";
 import { FastError } from "../codeplug/fastlink.js";
 import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js";
@@ -626,6 +626,30 @@ function radioTab(section = "radio") {
 			h("div", { class: "form-grid ed-radio-form keys-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)])),
 			radio.home_keys?.length ? h("p", { class: "small muted" }, t("editor.keys.home_help")) : null];
 	};
+	// The quick menu's tiles (records.js QTILES_KEY): a function on each of keys 1..9 of the * menu, Default the radio's
+	// own there (radios.json quick_defaults, where a site names them). Functions the build lacks aren't offered
+	const QFN_SHOWN = (f) => (f === 10 ? has("BT") : f === 11 ? has("GPS") : f === 14 ? has("SPECTRUM") : f === 15 ? has("APRS_AFSK") : true);
+	const QFN_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+	const quickPart = () => {
+		const tiles = g.quickTiles || Array(QTILES).fill(0);
+		const pick = (i) => {
+			const now = tiles[i] ?? 0;
+			const opts = QFN_ORDER.filter(QFN_SHOWN);
+			if (!opts.includes(now)) opts.push(now);
+			const sel = h("select", { id: `g-qtile-${i}` }, ...opts.map((f) => h("option", { value: String(f) }, t(`editor.qfn.${f}`))));
+			sel.value = String(now);
+			sel.addEventListener("change", () => change(t("editor.undo.edit"), () => {
+				const next = [...tiles];
+				next[i] = Number(sel.value);
+				S.model.general = { ...S.model.general, quickTiles: next };
+			}));
+			const def = radio?.quick_defaults?.[i];
+			return h("div", { class: "form-row" }, h("label", { for: sel.id }, t("editor.quick.tile", { n: i + 1 })), sel,
+				def ? h("span", { class: "small muted" }, t("editor.general.default_is", { value: def })) : null);
+		};
+		return [h("h3", {}, t("editor.quick.title")), h("p", { class: "small muted" }, t("editor.quick.help")),
+			h("div", { class: "form-grid ed-radio-form keys-form" }, ...Array.from({ length: QTILES }, (_, i) => pick(i)))];
+	};
 	// The boot picture (records.js decodeBootImage): the radio shows it in place of its logo at power-on. Ready-made
 	// pictures (data/boot-presets.json, a distribution's own: none in RadioFoundry's) live here in the editor, not on the
 	// radio; a custom picture is cropped to fill the panel. Either is kept as RGB565
@@ -904,7 +928,7 @@ function radioTab(section = "radio") {
 			...bootPart());
 	}
 	if (section === "keys") {
-		return h("div", {}, ...keysPart(), ...tabGroups("keys").flatMap((gr) => groupPart(gr)));
+		return h("div", {}, ...keysPart(), ...quickPart(), ...tabGroups("keys").flatMap((gr) => groupPart(gr)));
 	}
 	if (section === "aprs") {
 		// the radio's Tools > APRS settings, then Monitor Mode and its mute list, above the APRS list

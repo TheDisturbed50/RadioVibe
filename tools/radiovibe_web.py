@@ -248,6 +248,11 @@ KEY_DEFAULTS = {
 }
 
 
+# The quick menu's tiles 1..9 on Default: boards/ha2/board.c quick_tiles (5, 6, 9) over the built-in FM layout
+QUICK_DEFAULTS = ["Power", "Squelch", "Tone", "Copy to VFO (blank in the VFO)", "Bluetooth", "GPS", "Dual watch",
+                  "Width", "Battery saver"]
+
+
 def build_features():
     image = os.path.join(ROOT, "build", RADIO, "rfoundry_%s.bin" % RADIO)
     if not os.path.exists(image):
@@ -318,6 +323,8 @@ def bundle(site, out):
     # what each assignable key does on Default (boards/ha2/board.c keymap and ui_app.c's handling of its actions),
     # for the editor's Keys rows: a key's press, then its long press
     radios["radios"][0]["key_defaults"] = KEY_DEFAULTS
+    # what each quick menu tile is on Default (boards/ha2/board.c quick_tiles over core/ui/ui_screens.c's FM layout)
+    radios["radios"][0]["quick_defaults"] = QUICK_DEFAULTS
     json.dump(radios, open(p, "w", encoding="utf-8"))
     # the flash data: the loader's entry for the HA2 alone (the firmware page reads f4stub.boards.ha2)
     p = os.path.join(out, "data", "flash-boards.json")

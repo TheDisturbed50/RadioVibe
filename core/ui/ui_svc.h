@@ -348,6 +348,8 @@ uint8_t ui_svc_aprs_contacts(const ui_aprs_contact_t **list);
 #define UI_QUICK_REPLIES	6u
 #define UI_QUICK_REPLY_LEN	32u
 uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u]);
+// The quick menu's tiles 1..9 from the codeplug (CODEPLUG_KEY_QUICK_TILES): a UI_QFN_* each, 0 where unset
+void ui_svc_quick_tiles(uint8_t out[9]);
 bool ui_svc_aprs_mute_set(const char *call, bool mute);
 // Every UI pass: fire UI_EV_APRS_MESSAGE when a new message addressed to us arrives (CONFIG_APRS_RX; weak no-op without it)
 void ui_svc_aprs_msg_poll(void);

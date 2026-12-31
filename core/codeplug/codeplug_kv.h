@@ -70,6 +70,10 @@
 #define CODEPLUG_APRS_CONTACTS	16u
 #define CODEPLUG_APRS_CONTACT_CALL	10u
 #define CODEPLUG_APRS_CONTACT_NAME	14u
+// record: the quick menu's tiles 1..9, a byte each, UI_QFN_* (core/ui/ui_screens.h: 0 the default tile there, 1 Power,
+// 2 Squelch, 3 Tone, 4 Copy to VFO, 5 Monitor, 6 TX freq, 7 Dual watch / Scan, 8 Width, 9 Brightness, 10 Bluetooth,
+// 11 GPS, 12 Battery saver, 13 Talkaround/Rev, 14 Spectrum, 15 Send APRS beacon, 16 nothing); absent or short: default
+#define CODEPLUG_KEY_QUICK_TILES	0x0021u
 #define CODEPLUG_QUICK_REPLIES	6u
 #define CODEPLUG_QUICK_REPLY_LEN	32u
 #define CODEPLUG_KEY_KNOB_HOME	0x0019u		// enum: the channel knob on Home, 0 channel (VFO: frequency), 1 zone, 2 squelch

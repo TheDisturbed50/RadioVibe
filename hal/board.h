@@ -112,6 +112,9 @@ typedef struct {
 	// is used only where a channel or the quick tile chooses it, never for a channel set to the radio's default
 	uint8_t power_default_levels;
 	bool power_cycle_all;	// the Power quick tile steps through every level, not low / default / high
+	// Optional: the quick menu's tiles 1..9 on this radio, UI_QFN_* (core/ui/ui_screens.h) each, 0 the built-in tile
+	// there; a tile the codeplug assigns overrides it. NULL: the built-in layout
+	const uint8_t *quick_tiles;
 	// Optional, where a firmware change gave the radio another level count and the channels' saved power bytes would
 	// name other powers now: the count they were saved under, and power_legacy[i], the level now nearest in power to
 	// that count's level i. A settings record of that count (or of 0, from before the count was stored) has the

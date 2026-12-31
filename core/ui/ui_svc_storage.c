@@ -2288,6 +2288,13 @@ static bool key_follow(uint8_t id, int32_t value)
 	return storage_job_post(key_follow_job, NULL);
 }
 
+// The quick menu's tiles: absent, short or a byte left 0 is the default there
+void ui_svc_quick_tiles(uint8_t out[9])
+{
+	memset(out, 0, 9);
+	(void)codeplug_kv_get(CODEPLUG_KEY_QUICK_TILES, out, 9);
+}
+
 _Static_assert(UI_QUICK_REPLIES == CODEPLUG_QUICK_REPLIES && UI_QUICK_REPLY_LEN == CODEPLUG_QUICK_REPLY_LEN,
 	       "the UI's quick replies are the codeplug record's");
 

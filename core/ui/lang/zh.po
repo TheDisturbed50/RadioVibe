@@ -530,6 +530,16 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX：本机尚未支持"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_WHY_TX_FREQ_VFO_ONLY"
+msgid "TX freq: in the VFO only"
+msgstr "发射频率：仅限VFO"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_WHY_NO_GPS"
+msgid "No GPS on this radio"
+msgstr "本机无GPS"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_KEY_NOT_USED"
 msgid "Not used here"
 msgstr "此处未使用"
@@ -558,6 +568,46 @@ msgstr "航空波段仅 AM"
 msgctxt "QUICK_WHY_FM_ONLY_BROADCAST"
 msgid "FM only in the broadcast band"
 msgstr "广播波段仅 FM"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_BLUETOOTH_ON"
+msgid "Bluetooth on"
+msgstr "Bluetooth 开"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_BLUETOOTH_OFF"
+msgid "Bluetooth off"
+msgstr "Bluetooth 关"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_GPS_ON"
+msgid "GPS on"
+msgstr "GPS 开"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_GPS_OFF"
+msgid "GPS off"
+msgstr "GPS 关"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_OFF"
+msgid "Battery saver off"
+msgstr "省电 关"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_LOW"
+msgid "Battery saver low"
+msgstr "省电 低"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_MEDIUM"
+msgid "Battery saver medium"
+msgstr "省电 中"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_HIGH"
+msgid "Battery saver high"
+msgstr "省电 高"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_VOX_OFF"
@@ -4669,17 +4719,17 @@ msgctxt "SET_VALUE_KEY_TYPE_16_BIT"
 msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16 位 (0-65535)|16 位}"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_LOW"
 msgid "Low"
 msgstr "低"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_MEDIUM"
 msgid "Medium"
 msgstr "中"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_HIGH"
 msgid "High"
 msgstr "高"
@@ -6840,6 +6890,31 @@ msgid "{Send GPS|GPS TX}"
 msgstr "{发送 GPS|GPS TX}"
 
 #: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_BLUETOOTH"
+msgid "{Bluetooth|BT}"
+msgstr "{Bluetooth|BT}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_SAVER"
+msgid "{Battery saver|Saver}"
+msgstr "{省电|省电}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_TALKAROUND"
+msgid "{Talkaround|TA/Rev}"
+msgstr "{直通|直通}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_SPECTRUM"
+msgid "{Spectrum|Spect}"
+msgstr "{扫频|扫频}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_BEACON"
+msgid "{APRS beacon|Beacon}"
+msgstr "{APRS信标|信标}"
+
+#: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_TONE_TX"
 msgid "Tone TX"
 msgstr "发射亚音"
@@ -6858,6 +6933,11 @@ msgstr "复制"
 msgctxt "QUICK_VALUE_OPEN"
 msgid "Open"
 msgstr "打开"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_VALUE_SEND"
+msgid "Send"
+msgstr "发送"
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_VALUE_ALL"

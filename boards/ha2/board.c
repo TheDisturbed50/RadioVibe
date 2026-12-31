@@ -116,6 +116,10 @@ static const char *const side_key_names[] = { "SK1", "SK2", "TK" };
 static const uint8_t home_keys[] = { KEY_UP, KEY_DOWN, KEY_EXIT, KEY_MENU, KEY_STAR, KEY_HASH };
 static const char *const home_key_names[] = { "Up", "Down", "Exit", "Menu", "*", "#" };
 
+// The quick menu (*): in place of the built-in Monitor (Monitor has SK1), VOX (none on this radio) and Brightness
+// (Settings > Display), Bluetooth, GPS and the battery saver, in every mode. UI_QFN_* (core/ui/ui_screens.h)
+static const uint8_t quick_tiles[9] = { 0, 0, 0, 0, 10 /* Bluetooth */, 11 /* GPS */, 0, 0, 12 /* Battery saver */ };
+
 const board_t board = {
 	.name = "HA2",
 #if CONFIG_GPS
@@ -130,6 +134,7 @@ const board_t board = {
 	.power_default = 2,		// High
 	.power_default_levels = 3,	// Ultra High only where a channel or the quick tile asks for it
 	.power_cycle_all = true,	// the quick tile steps through all four, Ultra included
+	.quick_tiles = quick_tiles,
 	.display = &ha2_display,
 	.input = &ha2_input,
 	.keymap = keymap,

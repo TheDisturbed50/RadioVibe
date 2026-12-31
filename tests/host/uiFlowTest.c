@@ -189,6 +189,14 @@ static const flow_t flows[] = {
 	// (00: every DG-ID, so a gateway's answer on another one still plays); a channel's for now. Tiles 5 and 6 are
 	// empty on a channel (Monitor and VOX are FM's)
 	{ "Q YSF: tile 8 is the TX DG-ID", "dlmode:ysf", "quick 8", "screen=quick shows=TX_DG", 2, false },
+	// The codeplug's quick menu tiles (CODEPLUG_KEY_QUICK_TILES, UI_QFN_*)
+	{ "Q tiles: the codeplug's Bluetooth, GPS and saver", "dlmode:fm qtiles:5=10,6=11,9=12", "quick",
+	  "screen=quick hides=Bright", 1, false },
+	{ "Q tiles: battery saver steps round", "dlmode:fm qtiles:9=12", "quick 9 9 9 9", "screen=quick", 5, false },
+	{ "Q tiles: Bluetooth toggles", "dlmode:fm qtiles:5=10", "quick 5", "toast=Bluetooth_off", 2, false },
+	{ "Q tiles: TX freq on a channel", "dlmode:fm qtiles:2=6", "quick 2", "toast=TX_freq:_in_the_VFO_only", 2, false },
+	{ "Q tiles: Talkaround on a simplex channel", "dlmode:fm qtiles:4=13", "quick 4", "toast=Not_used_here", 2, false },
+	{ "Q tiles: Spectrum opens from its tile", "dlmode:fm qtiles:3=14", "quick 3", "screen=spectrum", 2, false },
 	{ "Q YSF: tile 2 is the RX DG-ID", "dlmode:ysf", "quick 2 1 7 ok", "dgid=0 rxdgid=17 shows=RX_DG shows=17", 5, false },
 	{ "Q YSF: tile 5 sends GPS", "dlmode:ysf", "quick 5", "screen=quick shows=GPS hides=MON toast=GPS_in_YSF_calls_on pos_ysfgps=1", 2, false },
 	{ "Q YSF: tile 5 again, not", "dlmode:ysf", "quick 5 5", "screen=quick toast=GPS_in_YSF_calls_off pos_ysfgps=0", 3, false },

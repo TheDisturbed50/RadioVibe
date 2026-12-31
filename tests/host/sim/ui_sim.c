@@ -567,6 +567,9 @@ static struct {
 #if CONFIG_BATT_LOG
 static bool sim_battlog_empty;	// "battlog:empty" (ui_svc_battlog_get)
 #endif
+// "qtiles:5=10,6=11,9=12": the codeplug's quick menu tiles (tile=UI_QFN_*), until the next reset
+static uint8_t sim_qtiles[9];
+void ui_svc_quick_tiles(uint8_t out[9]) { memcpy(out, sim_qtiles, 9); }
 static void aprs_sim_reset(void)
 {
 	memset(&aprs_sim, 0, sizeof aprs_sim);
@@ -577,6 +580,7 @@ static void aprs_sim_reset(void)
 #if CONFIG_BATT_LOG
 	sim_battlog_empty = false;
 #endif
+	memset(sim_qtiles, 0, sizeof sim_qtiles);
 	aprs_sim.cfg.region = APRS_REGION_NA;
 	aprs_sim.cfg.ssid = 7;
 	aprs_sim.cfg.path = APRS_PATH_WIDE1_WIDE2;
@@ -4441,6 +4445,20 @@ static bool run_token(char *t, char *err, size_t len)
 		strcpy(ev.text, zs_sim.channel ? "Channel Club rpt" : "Zone Club net, 6 channels");
 		ui_notify(&ev);
 		advance(200);
+		return true;
+	}
+	if (strcmp(t, "qtiles") == 0 && arg != NULL) {
+		for (const char *p = arg; *p;) {
+			int tile = atoi(p);
+			const char *eq = strchr(p, '=');
+			if (eq == NULL || tile < 1 || tile > 9)
+				return false;
+			sim_qtiles[tile - 1] = (uint8_t)atoi(eq + 1);
+			p = strchr(eq, ',');
+			if (p == NULL)
+				break;
+			p++;
+		}
 		return true;
 	}
 #if CONFIG_BATT_LOG
