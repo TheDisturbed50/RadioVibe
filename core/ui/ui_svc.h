@@ -170,6 +170,13 @@ bool ui_svc_spectrum(const spectrum_cfg_t *cfg);
 void ui_svc_spectrum_off(void);
 bool ui_svc_spectrum_get(spectrum_t *out);
 #endif
+#if CONFIG_BATT_LOG
+#include "power/battlog.h"
+// The battery log (power/battlog.h): its samples, oldest first, and a clear
+uint16_t ui_svc_battlog_count(void);
+bool ui_svc_battlog_get(uint16_t i, battlog_rec_t *out);
+bool ui_svc_battlog_clear(void);
+#endif
 bool ui_svc_scan_skip(void);			// nuisance delete of the channel that stopped the scan
 // Dual watch (docs/ux/dual-watch.md): two channels, each a channel of any zone or the VFO. ref[sel] is the selected
 // one: PTT transmits on it (and the watch goes on after), keys and quick settings act on it. NULL refs stop the

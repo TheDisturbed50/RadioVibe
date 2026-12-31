@@ -758,7 +758,9 @@ static size_t cmd_storage(const uint8_t *req, uint16_t len, uint8_t *out, size_t
 		put32(out + 19, m->calibration_addr);
 		put32(out + 23, m->calibration_size);
 		out[27] = storage_range_foreign() ? 1u : 0u;	// flags; hosts that predate it read 27 bytes
-		return 28;
+		put32(out + 28, m->battlog_addr);	// the battery log (battlog.h); hosts that predate it read 28 bytes
+		put32(out + 32, m->battlog_size);
+		return 36;
 	}
 	case DL_STORAGE_OP_READ: {
 		if (len != 7) {

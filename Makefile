@@ -190,6 +190,9 @@ endif
 ifeq ($(CONFIG_CRASH_LOG),y)
 CORE_DIRS += core/crash
 endif
+ifeq ($(CONFIG_BATT_LOG),y)
+CORE_DIRS += core/power
+endif
 # Core directories only some boards use (BOARD_CORE_DIRS in their board.mk: core/rx2 on a radio with two SoCs)
 CORE_DIRS += $(BOARD_CORE_DIRS)
 ifeq ($(CONFIG_SUPPORT_INFO),y)

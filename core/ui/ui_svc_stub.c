@@ -80,6 +80,11 @@ WEAK bool ui_svc_spectrum(const spectrum_cfg_t *cfg) { (void)cfg; return false; 
 WEAK void ui_svc_spectrum_off(void) {}
 WEAK bool ui_svc_spectrum_get(spectrum_t *out) { out->on = false; return false; }
 #endif
+#if CONFIG_BATT_LOG
+WEAK uint16_t ui_svc_battlog_count(void) { return 0; }
+WEAK bool ui_svc_battlog_get(uint16_t i, battlog_rec_t *out) { (void)i; (void)out; return false; }
+WEAK bool ui_svc_battlog_clear(void) { return false; }
+#endif
 WEAK bool ui_svc_roam(uint8_t cmd) { (void)cmd; return false; }
 #if CONFIG_DMR_TRUNK
 WEAK int ui_svc_t3_channel(uint16_t num, const channel_t *ch, bool *usable) { (void)num; (void)ch; (void)usable; return -1; }

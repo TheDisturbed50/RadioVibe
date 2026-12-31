@@ -67,6 +67,16 @@
   </div></section>
 
   <section class="win"><div class="body">
+    <h2>BATTERY LOG</h2>
+    <p>The radio keeps a sample of the battery every 15 minutes (Settings &gt; Power saving &gt; Battery log): read them to
+      see a charge or a drain test, and save them as a CSV.</p>
+    <div class="row"><button id="bl-read" class="live" disabled>Read log</button><button id="bl-csv" disabled>Save CSV</button>
+      <span id="bl-now" class="muted"></span></div>
+    <figure class="plot"><figcaption>Battery (%); shaded while on the charger, a dashed line where the radio was switched on</figcaption>
+      <canvas id="p-batt" role="img" aria-label="Battery percent over the samples in the log"></canvas></figure>
+  </div></section>
+
+  <section class="win"><div class="body">
     <h2>CONSOLE</h2>
     <div id="log" class="console" role="log" aria-live="polite" tabindex="0">Type help for the commands.</div>
     <form id="cmd-form" class="row"><input id="cmd" type="text" class="line" placeholder="help" spellcheck="false" autocomplete="off"

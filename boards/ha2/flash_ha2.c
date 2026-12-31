@@ -13,6 +13,7 @@
 // The core sees a 704 KB area, laid out as the open-firmware codeplug and the codeplug editor's files are:
 //   0x00000 open-firmware "EEPROM" image, 64 KB
 //   0x10000 settings, 32 KB            0x18000 journal, 8 KB            0x1A000 satellite TLEs, 12 KB
+//   0x1D000 battery log, 8 KB
 //   0x1F000 RadioVibe's format mark
 //   0x20000 open-firmware "flash" image, to 0xB0000 (576 KB: the codeplug's records reach about 0x8EB60 of it)
 // Most of the "flash" image is a DMR radio's (its ID database), which the HA2 has none of. So only three parts of the
@@ -103,6 +104,9 @@ static const hal_flash_map_t map = {
 	// the format mark, inside the first part: it moves with it
 	.satellite_addr = 0x1A000u,
 	.satellite_size = 0x03000u,
+	// The battery log (core/power/battlog.c: two 4 KB units), the rest of that blank before the format mark
+	.battlog_addr = 0x1D000u,
+	.battlog_size = 0x02000u,
 	.openfw_eeprom = 0x00000u,
 	.openfw_flash = 0x20000u,
 	.openfw_end = 0xB0000u,

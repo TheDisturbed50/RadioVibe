@@ -475,7 +475,8 @@ bool storage_debug_read_allowed(uint32_t addr, uint32_t len)
 	}
 	return inside(addr, len, m->settings_addr, m->settings_size) ||
 	       inside(addr, len, m->journal_addr, 2u * STORAGE_SECTOR) ||
-	       inside(addr, len, m->calibration_addr, m->calibration_size);
+	       inside(addr, len, m->calibration_addr, m->calibration_size) ||
+	       inside(addr, len, m->battlog_addr, m->battlog_size);	// the battery log (the web Debug page's CSV)
 }
 
 // A write refused because the region is foreign (counted), or because there is no flash

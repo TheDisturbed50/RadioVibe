@@ -344,6 +344,9 @@
 #ifndef CONFIG_SPECTRUM
 #define CONFIG_SPECTRUM			0
 #endif
+#ifndef CONFIG_BATT_LOG
+#define CONFIG_BATT_LOG			0
+#endif
 #ifndef CONFIG_RX_EXT
 #define CONFIG_RX_EXT			1
 #endif

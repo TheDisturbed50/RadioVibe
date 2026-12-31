@@ -9,6 +9,9 @@
 // 0x029 without), and its status on PC2: high while charging, low once charged. Stock 0x0800EC9C gives state 1 for
 // high and 2 for low; its caller at 0x080250F8 lights the red light for state 1 and the green for state 2. (The
 // first port read it the other way round and showed Full at 61%.)
+// Under the radio's own load the charger chip can stay in its charging state for good (the user saw red for hours on
+// a full battery): charged() also counts the battery full after CHARGED_HOLD_MS at or above CHARGED_MV on the charger
+// (two cells at 4.15 V; the stock firmware reads only the pin).
 // Backlight: PWM on PA2, the part's TMR2 channel 3, 20 kHz, active high (stock 0x0803EBB0 / 0x0803FB18).
 // The volume knob is the power switch and acts on the audio path itself: the MCU never reads it (PROBE6 saw no pin or
 // ADC change while it turned), so volume() is -1. The status light: led() (PB7 green, PB6 red).
@@ -89,23 +92,59 @@ bool ha2_charger_in(void)
 	return mcu_adc_read(ADC_CH_CHARGER) > CHARGER_IN_RAW;
 }
 
-bool ha2_charging(void)
-{
-	return ha2_charger_in() && mcu_pin_read(PIN_CHARGE_STATUS);
-}
-
 bool ha2_mic_plugged(void)
 {
 	return !mcu_pin_read(PIN_MIC_DETECT);
 }
 
-// The charger for the core (hal_power_t.charge): plugged in and its status pin high, charging; plugged in and the
-// pin low, charged (the stock lights, above)
+// Charged by voltage: the charger's status pin goes low only once the charge current falls below its end point, and a
+// running radio draws more than that, so on the air the pin can stay high for good (bringup 96: red and "charging"
+// for hours). The battery held at the charger's constant-voltage level instead says it is full: at least
+// CHARGED_MV for CHARGED_HOLD_MS on the charger, kept until the charger comes out or the battery falls below
+// CHARGED_DROP_MV. The pin going low still says so at once
+#define CHARGED_MV		8300u
+#define CHARGED_DROP_MV		8200u
+#define CHARGED_HOLD_MS		(30u * 60u * 1000u)
+static uint32_t cv_since;	// when the battery reached CHARGED_MV on the charger, 0 = not there
+static bool cv_full;
+
+static bool charged(void)
+{
+	if (!ha2_charger_in()) {
+		cv_since = 0;
+		cv_full = false;
+		return false;
+	}
+	if (!mcu_pin_read(PIN_CHARGE_STATUS))
+		return true;
+	uint16_t mv = battery_mv();
+	uint32_t now = hal_millis();
+	if (cv_full) {
+		cv_full = mv >= CHARGED_DROP_MV;
+	} else if (mv < CHARGED_MV) {
+		cv_since = 0;
+	} else if (cv_since == 0) {
+		cv_since = now != 0u ? now : 1u;
+	} else if (now - cv_since >= CHARGED_HOLD_MS) {
+		cv_full = true;
+	}
+	if (!cv_full && mv < CHARGED_DROP_MV)
+		cv_since = 0;
+	return cv_full;
+}
+
+bool ha2_charging(void)
+{
+	return ha2_charger_in() && !charged();
+}
+
+// The charger for the core (hal_power_t.charge): plugged in and charging, or plugged in and charged (the status pin
+// low, or charged() by voltage; the stock lights, above)
 static uint8_t charge(void)
 {
 	if (!ha2_charger_in())
 		return HAL_CHARGE_NONE;
-	return mcu_pin_read(PIN_CHARGE_STATUS) ? HAL_CHARGE_CHARGING : HAL_CHARGE_FULL;
+	return charged() ? HAL_CHARGE_FULL : HAL_CHARGE_CHARGING;
 }
 
 // The knob on: low, the same on three reads a millisecond apart
@@ -168,7 +207,7 @@ void ha2_off_charge(void)
 		if (on_reads >= 3u || out_reads >= 10u) {
 			break;
 		}
-		bool charging = mcu_pin_read(PIN_CHARGE_STATUS);
+		bool charging = !charged();
 		mcu_pin_write(PIN_LED_GREEN, !charging);
 		mcu_pin_write(PIN_LED_RED, charging && t % 2000u < 700u);
 	}

@@ -564,6 +564,9 @@ static struct {
 	aprs_cfg_t cfg;
 	uint32_t sent;
 } aprs_sim;
+#if CONFIG_BATT_LOG
+static bool sim_battlog_empty;	// "battlog:empty" (ui_svc_battlog_get)
+#endif
 static void aprs_sim_reset(void)
 {
 	memset(&aprs_sim, 0, sizeof aprs_sim);
@@ -571,6 +574,9 @@ static void aprs_sim_reset(void)
 	memset(sim_quick, 0, sizeof sim_quick);
 	sim_quick_n = 0;
 	sim_ncontacts = 0;
+#if CONFIG_BATT_LOG
+	sim_battlog_empty = false;
+#endif
 	aprs_sim.cfg.region = APRS_REGION_NA;
 	aprs_sim.cfg.ssid = 7;
 	aprs_sim.cfg.path = APRS_PATH_WIDE1_WIDE2;
@@ -2372,6 +2378,36 @@ bool ui_svc_scan(bool on)
 	changed();
 	return true;
 }
+#if CONFIG_BATT_LOG
+// The battery log ("battlog:empty" clears it): charging from 70 % to full, switched off, then 9 hours on the battery
+// draining about 3.5 % an hour with a transmission now and then
+static unsigned sim_battlog_n(void) { return sim_battlog_empty ? 0u : 46u; }
+uint16_t ui_svc_battlog_count(void) { return (uint16_t)sim_battlog_n(); }
+bool ui_svc_battlog_get(uint16_t i, battlog_rec_t *out)
+{
+	if (i >= sim_battlog_n())
+		return false;
+	memset(out, 0, sizeof *out);
+	if (i < 9u) {
+		out->pct = (uint8_t)(70u + i * 30u / 8u);
+		out->flags = (uint8_t)(i == 8u ? BATTLOG_F_FULL : BATTLOG_F_CHARGING) | (i == 0u ? BATTLOG_F_BOOT : 0u);
+		out->up_min = (uint16_t)(1u + i * 15u);
+		if (i == 8u)
+			out->flags |= BATTLOG_F_OFF;
+	} else {
+		unsigned k = i - 9u;
+		out->pct = (uint8_t)(100u - k * 35u / 40u);
+		out->flags = k == 0u ? BATTLOG_F_BOOT : 0u;
+		out->up_min = (uint16_t)(k == 0u ? 1u : k * 15u);
+		out->tx_s = (uint16_t)(k % 4u == 1u ? 45u : 0u);
+		out->rx_s = (uint16_t)(k % 3u == 0u ? 120u : 20u);
+		out->lit_s = 90;
+	}
+	out->mv = (uint16_t)(7000u + out->pct * 14u);
+	return true;
+}
+bool ui_svc_battlog_clear(void) { sim_battlog_empty = true; return true; }
+#endif
 #if CONFIG_SPECTRUM
 // The spectrum analyzer: a whole sweep at once of a made-up band, a noise floor near -120 dBm with carriers on the
 // channel's frequency and 25 kHz steps around it, so a render shows bars, peaks and the marker
@@ -4407,6 +4443,12 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+#if CONFIG_BATT_LOG
+	if (strcmp(t, "battlog") == 0) {
+		sim_battlog_empty = arg != NULL && strcmp(arg, "empty") == 0;
+		return true;
+	}
+#endif
 	if (strcmp(t, "acontacts") == 0) {
 		memset(sim_contacts, 0, sizeof sim_contacts);
 		sim_ncontacts = 0;

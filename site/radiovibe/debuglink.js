@@ -470,3 +470,51 @@ export async function command(link, line, memo = {}, progress = () => {}) {
 	default: throw new Error(`Unknown command "${name}". Type help for the list`);
 	}
 }
+
+// ---- the battery log (core/power/battlog.h, docs/spec/battery-log.md)
+
+const BATTLOG_MAGIC = 0x31474C42, BATTLOG_HDR = 16, BATTLOG_REC = 12;
+const BATTLOG_FLAGS = [[1, "charging"], [2, "full"], [4, "boot"], [8, "off"], [16, "bt"], [32, "gps"], [64, "saver"]];
+
+// The samples in the log's two units (each a Uint8Array as read from the flash), oldest first: the newer unit's after
+// the older's, the older's only when it is the one just before
+export function battlogDecode(units) {
+	const read = (u) => {
+		if (u.length < BATTLOG_HDR || u32le(u, 0) !== BATTLOG_MAGIC || u16le(u, 8) !== BATTLOG_REC) return null;
+		const recs = [];
+		for (let o = BATTLOG_HDR; o + BATTLOG_REC <= u.length; o += BATTLOG_REC) {
+			if (u.subarray(o, o + BATTLOG_REC).every((b) => b === 0xFF)) break;
+			const f = u[o + 3];
+			recs.push({ mv: u16le(u, o), pct: u[o + 2] > 100 ? null : u[o + 2], flags: BATTLOG_FLAGS.filter(([m]) => f & m).map(([, n]) => n),
+				tx_s: u16le(u, o + 4), rx_s: u16le(u, o + 6), lit_s: u16le(u, o + 8), up_min: u16le(u, o + 10) });
+		}
+		return { seq: u32le(u, 4), recs };
+	};
+	const [a, b] = units.map(read);
+	if (!a && !b) return [];
+	if (!a || !b) return (a || b).recs;
+	const [old, cur] = a.seq > b.seq ? [b, a] : [a, b];
+	return old.seq + 1 === cur.seq ? [...old.recs, ...cur.recs] : cur.recs;
+}
+
+export const BATTLOG_COLUMNS = "sample,minutes_on,battery_mv,battery_pct,tx_s,rx_s,backlight_s,flags";
+export const battlogCsv = (recs) => [BATTLOG_COLUMNS, ...recs.map((r, i) =>
+	[i + 1, r.up_min, r.mv, r.pct ?? "", r.tx_s, r.rx_s, r.lit_s, r.flags.join(" ")].join(","))].join("\n") + "\n";
+
+// Read the log from the radio: its area from STORAGE INFO (bytes 27 on), then the two units in pieces
+export async function battlog(link, progress = () => {}) {
+	const info = await link.request(CMD.STORAGE, Uint8Array.of(0));
+	if (info.length < 35) throw new Error("this firmware has no battery log. Install the latest release from the Firmware page");
+	const base = u32le(info, 27), size = u32le(info, 31);
+	if (!size) throw new Error("this radio has no battery log");
+	const all = new Uint8Array(size);
+	for (let done = 0; done < size;) {
+		const n = Math.min(1000, size - done);
+		const r = await link.request(CMD.STORAGE, concat(Uint8Array.of(1), le32(base + done), Uint8Array.of(n & 0xFF, n >> 8)));
+		all.set(r.subarray(4, 4 + n), done);
+		done += n;
+		progress(done / size);
+	}
+	const half = size / 2;
+	return battlogDecode([all.subarray(0, half), all.subarray(half)]);
+}

@@ -22,6 +22,17 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Battery log**: Settings > Power saving > Battery log keeps a sample of the battery a minute after power-on, then
+  every 15 minutes and at power-off, in the radio's memory (the last 85 to 170 hours, through power-off and a flat
+  battery). The page graphs the percentage, gives the drain rate over the latest stretch off the charger and the time
+  left at that rate; hold 0 clears it. Each sample also counts the time transmitting, receiving and with the backlight
+  on, and whether Bluetooth, GPS and the battery saver were on.
+- **Web**: the Debug page reads the battery log over the Programming Cable, graphs it and saves it as a CSV.
+- **Fix: charging never ended.** The charger chip can stay in its charging state under the radio's own load, so the
+  light stayed red and the icon showed charging for good. The radio now also counts the battery full after 30 minutes
+  at 8.3 V or more on the charger (light green, icon full) until the charger is unplugged or the battery drops below
+  8.2 V.
+
 ## Bringup 96 (v26.12.96) — Dec 30 — APRS messaging
 
 - **APRS conversations**: Messages lists one row per station with the latest message to or from it. Opening a row

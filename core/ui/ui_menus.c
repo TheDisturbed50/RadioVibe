@@ -69,6 +69,7 @@ extern const ui_scr_def_t ui_fixed_pos_screen;	// ui_position.c
 #endif
 extern const ui_scr_def_t ui_gps_screen;	// ui_gps.c
 extern const ui_scr_def_t ui_spectrum_screen;	// ui_spectrum.c
+extern const ui_scr_def_t ui_battlog_screen;	// ui_battlog.c
 extern const ui_scr_def_t ui_storage_screen;	// ui_storage.c
 #if CONFIG_SATELLITE_TLE
 extern const ui_scr_def_t ui_satellite_screen;	// ui_satellite.c
@@ -7334,7 +7335,7 @@ typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
 	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_BLUETOOTH, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE,	// signaling tone steps, by sig_event_t
 	SA_TPT,		// the FM talk permit tone's presets (tpt_*)
-	SA_STORAGE };
+	SA_STORAGE, SA_BATTLOG };
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -7868,6 +7869,10 @@ static const set_item_t s_power[] = {
 		n_possend),
 #if CONFIG_APRS
 	TOGGLE(TRN(SET_LABEL_APRS_BEACONS, "APRS beacons"), "automatic transmit battery", UI_SET_APRS_BEACONS),
+#endif
+#if CONFIG_BATT_LOG
+	// Last, so the rows above keep their places: the samples the log kept (ui_battlog.c)
+	ACTION(TRN(TITLE_BATTERY_LOG, "Battery log"), "drain discharge charge graph voltage", SA_BATTLOG),
 #endif
 };
 #if CONFIG_KEY_ASSIGN
@@ -8900,6 +8905,9 @@ static void group_select(uint16_t i, bool hold)
 #if CONFIG_CRASH_SCREEN
 		case SA_CRASH: ui_push(SCR_CRASH, 0); break;
 #endif
+#if CONFIG_BATT_LOG
+		case SA_BATTLOG: ui_push(SCR_BATTLOG, 0); break;
+#endif
 #if RFOUNDRY_HWOPTS
 		case SA_HARDWARE: ui_push(SCR_HWOPT, 0); break;
 #endif
@@ -9505,6 +9513,9 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #endif
 #if CONFIG_SPECTRUM
 	[SCR_SPECTRUM] = &ui_spectrum_screen,
+#endif
+#if CONFIG_BATT_LOG
+	[SCR_BATTLOG] = &ui_battlog_screen,
 #endif
 #if CONFIG_GPS_SKY
 	[SCR_GPS] = &ui_gps_screen,

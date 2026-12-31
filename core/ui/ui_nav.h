@@ -53,6 +53,7 @@ typedef enum {
 	// and the question for a device that linked unasked
 	SCR_BT, SCR_BT_FOUND, SCR_BT_PAIRED, SCR_BT_DEVICE, SCR_BT_ASK, SCR_BT_FORGET_ALL,
 	SCR_SPECTRUM,			// Tools > Spectrum (CONFIG_SPECTRUM, ui_spectrum.c)
+	SCR_BATTLOG,			// Settings > Power saving > Battery log (CONFIG_BATT_LOG, ui_battlog.c)
 	SCR_APRS_CHAT, SCR_APRS_CHAT_MORE,	// an APRS conversation (arg 0x8000 | i: group message i), its actions
 	SCR_APRS_GROUP,			// APRS group traffic: bulletins, announcements, CQ
 	SCR_APRS_CONTACTS,		// APRS contacts (arg 1: the composer's To row picks one)

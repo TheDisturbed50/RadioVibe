@@ -243,7 +243,7 @@ enum {
 // DL_CMD_STORAGE operations (first payload byte; docs/spec/debuglink.md 3.13)
 enum {
 	DL_STORAGE_OP_INFO = 0,		// -> region u8 (0 none, 1 ours, 2 foreign), claim pending u8, then u32 pairs (address,
-					// size): settings ring, journal, calibration copy
+					// size): settings ring, journal, calibration copy; flags u8; the battery log's pair
 	DL_STORAGE_OP_READ,		// address u32, length u16 (<= DL_MEM_READ_MAX) -> address u32, the bytes. SPI flash, only
 					// inside the three ranges
 	DL_STORAGE_OP_CLAIM,		// token u32 (the chip UID's low word) -> reason u8 (as REBOOT's); the erase follows in

@@ -125,6 +125,7 @@ Reading a vendor codeplug and moving a radio from the vendor firmware. User step
 
 | Spec | Covers |
 |---|---|
+| [battery-log.md](battery-log.md) | The battery log: a sample of the battery every 15 minutes in flash, its two units, the record, the drain rate |
 | [crash-log.md](crash-log.md) | The crash log: fault capture on each platform, the record kept across the restart, the fault trace, the packed report |
 | [watchdog.md](watchdog.md) | The hardware watchdog: the idle task's feed, timeouts, long operations, leaving the application, bench tests |
 | [gotchas.md](gotchas.md) | Past bugs and traps, by subsystem |

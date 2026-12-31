@@ -2317,3 +2317,9 @@ uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u]
 	}
 	return n;
 }
+
+#if CONFIG_BATT_LOG
+uint16_t ui_svc_battlog_count(void) { return battlog_count(); }
+bool ui_svc_battlog_get(uint16_t i, battlog_rec_t *out) { return battlog_get(i, out); }
+bool ui_svc_battlog_clear(void) { return battlog_clear(); }
+#endif

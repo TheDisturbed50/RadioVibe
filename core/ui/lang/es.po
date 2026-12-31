@@ -1342,6 +1342,66 @@ msgctxt "APRS_ROW_MSG"
 msgid "msg"
 msgstr "msj"
 
+#: core/ui/ui_battlog.c core/ui/ui_menus.c
+msgctxt "TITLE_BATTERY_LOG"
+msgid "Battery log"
+msgstr "Registro de batería"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_HINT"
+msgid "Hold 0 clear  Back"
+msgstr "Mant. 0 borrar  Atrás"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_EMPTY"
+msgid "No samples yet. The first is taken a minute after power-on, then one every 15 minutes."
+msgstr "Aún no hay muestras. La primera se toma un minuto tras encender, luego una cada 15 minutos."
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_UNIT_PER_H"
+msgid "%/h"
+msgstr "%/h"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_FULL"
+msgid "On the charger, full"
+msgstr "En el cargador, llena"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_CHARGING"
+msgid "On the charger, charging"
+msgstr "En el cargador, cargando"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_ABOUT"
+msgid "About "
+msgstr "Unas "
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_H_LEFT"
+msgid " h left"
+msgstr " h restantes"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_NEED_MORE"
+msgid "Rate after 30 min off the charger"
+msgstr "Tasa tras 30 min sin cargador"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_LABEL_NOW"
+msgid "now"
+msgstr "ahora"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_TOAST_HOLD"
+msgid "Hold 0 to clear the log"
+msgstr "Mantén 0 para borrar"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_TOAST_CLEARED"
+msgid "Battery log cleared"
+msgstr "Registro borrado"
+
 #: core/ui/ui_bt.c
 msgctxt "BT_KIND_DEVICE"
 msgid "Device"

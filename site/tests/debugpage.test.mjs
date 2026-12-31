@@ -142,3 +142,36 @@ test("receiver readings as the squelch log's CSV", async () => {
 	const py = readFileSync(new URL("../../tools/ha2_update.py", import.meta.url), "utf8");
 	assert.ok(py.includes(`"${D.MONITOR_COLUMNS}\\n"`));
 });
+
+test("the battery log decodes as the firmware stores it (core/power/battlog.c)", () => {
+	const unit = (seq, recs) => {
+		const u = new Uint8Array(4096).fill(0xFF), v = new DataView(u.buffer);
+		v.setUint32(0, 0x31474C42, true);
+		v.setUint32(4, seq, true);
+		v.setUint16(8, 12, true);
+		v.setUint16(10, 15, true);
+		recs.forEach(([mv, pct, flags, up], i) => {
+			const o = 16 + 12 * i;
+			v.setUint16(o, mv, true);
+			u[o + 2] = pct;
+			u[o + 3] = flags;
+			v.setUint16(o + 4, 30, true);
+			v.setUint16(o + 6, 60, true);
+			v.setUint16(o + 8, 90, true);
+			v.setUint16(o + 10, up, true);
+		});
+		return u;
+	};
+	const blank = new Uint8Array(4096).fill(0xFF);
+	assert.deepEqual(D.battlogDecode([blank, blank]), []);
+	// The newer unit (seq 8) first in the area: the older's samples still come first
+	const recs = D.battlogDecode([unit(8, [[7900, 80, 0, 30]]), unit(7, [[8300, 95, 4 | 16, 1], [8200, 90, 0, 15]])]);
+	assert.deepEqual(recs.map((r) => r.mv), [8300, 8200, 7900]);
+	assert.deepEqual(recs[0].flags, ["boot", "bt"]);
+	assert.equal(recs[0].tx_s, 30);
+	// A unit left from before a clear (not the one just before) is not read
+	assert.deepEqual(D.battlogDecode([unit(3, [[7000, 10, 0, 5]]), unit(9, [[8000, 85, 1, 1]])]).map((r) => r.mv), [8000]);
+	const csv = D.battlogCsv(recs).split("\n");
+	assert.equal(csv[0], D.BATTLOG_COLUMNS);
+	assert.equal(csv[1], "1,1,8300,95,30,60,90,boot bt");
+});
