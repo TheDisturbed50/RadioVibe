@@ -5,13 +5,13 @@
 // field covers survive an edit. Addresses are image addresses (image.js). References between records (a channel's
 // contact, a zone's channels) are 1-based numbers here; model.js turns them into objects.
 
-import { EE, FL } from "./image.js?v=39545129c9";
-import { crc32 } from "../flasher/bytes.js?v=39545129c9";
+import { EE, FL } from "./image.js?v=85fa02649a";
+import { crc32 } from "../flasher/bytes.js?v=85fa02649a";
 import {
 	getFreq, putFreq, getBcdId, putBcdId, getTone, putTone, getName, putName, getCoord, coordBytes, u16, put16,
-} from "./fields.js?v=39545129c9";
-import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS, getValue, setValue, deleteValue, dedupe, putArea, getMenuKeys, putMenuKeys } from "./kv.js?v=39545129c9";
-import { THEME_KEY, decodeTheme, encodeTheme, sameTheme, themeValid } from "../editor/themes.js?v=39545129c9";
+} from "./fields.js?v=85fa02649a";
+import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS, getValue, setValue, deleteValue, dedupe, putArea, getMenuKeys, putMenuKeys } from "./kv.js?v=85fa02649a";
+import { THEME_KEY, decodeTheme, encodeTheme, sameTheme, themeValid } from "../editor/themes.js?v=85fa02649a";
 
 export const LIMITS = {
 	channels: 1024, zones: 68, zoneChannels: 80, contacts: 1024, rxLists: 76, rxListContacts: 32,
@@ -412,8 +412,8 @@ function encodeQuickReplies(s) {
 export const FMP_KEY = 0x0022;
 export const FMP_MAX = 20;
 export const FMP_NAME = 10;
-export const fmpMhzValid = (m) => /^\d{2,3}(\.\d{1,2})?$/.test(String(m ?? "")) && Number(m) >= 64 && Number(m) <= 108 &&
-	Math.round(Number(m) * 100) % 5 === 0;
+export const fmpMhzValid = (m) => /^\d{2,3}(\.\d{1,2})?$/.test(String(m ?? "")) && Number(m) >= 88 && Number(m) <= 108 &&
+	Math.round(Number(m) * 100) % 10 === 0;	// FM Radio tunes the 100 kHz points
 export const fmpNameValid = (n) => String(n ?? "").length <= FMP_NAME && /^[\x20-\x7e]*$/.test(String(n ?? ""));
 export const fmPresetsValid = (list) => Array.isArray(list) && list.length <= FMP_MAX &&
 	list.every((p) => fmpMhzValid(p.mhz) && fmpNameValid(p.name));

@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.99",
-   "bringup": 99,
-   "title": "Bringup 99",
-   "summary": "FM Radio",
+   "version": "v26.12.100",
+   "bringup": 100,
+   "title": "Bringup 100",
+   "summary": "FM Radio: Find stations, 88-108 MHz",
    "date": "2026-12-31",
-   "git": "dd05b373",
-   "git_time": 1798752643,
-   "file": "RadioVibe_HA2_bringup99.bin",
-   "notes": "RadioVibe_HA2_bringup99.md",
-   "size": 361696,
-   "sha256": "2ae57907434cc854f6990b4c1f7d27367c6df6a0dd4699d3b43f752279e617d6",
+   "git": "8b29a32e",
+   "git_time": 1798755357,
+   "file": "RadioVibe_HA2_bringup100.bin",
+   "notes": "RadioVibe_HA2_bringup100.md",
+   "size": 362504,
+   "sha256": "22636936b715c0eee5752486789e8922a4fc67c6f1b63a4174f0824e90db4e30",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,BT,BATT_LOG,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
