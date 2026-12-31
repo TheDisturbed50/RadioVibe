@@ -26,6 +26,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 98 (v26.12.98) — Dec 31 — Quick menu tiles
+
 - **Quick menu (\*)**: tiles 5, 6 and 9 are now Bluetooth, GPS and Battery saver (in place of Monitor, the empty VOX
   tile and Brightness), in every mode. Bluetooth and GPS switch on or off; Battery saver steps Off, Low, Medium, High.
 - **Codeplug Editor**: Keys > Quick menu puts any function on tiles 1 to 9: Power, Squelch, Tone, Copy to VFO,

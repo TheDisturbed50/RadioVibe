@@ -1,0 +1,3 @@
+- **Quick menu (*)**: tiles 5, 6 and 9 are now Bluetooth, GPS and Battery saver, in every mode.
+- **Codeplug Editor**: Keys > Quick menu puts any function on tiles 1 to 9 (Talkaround/Rev, Spectrum, Send APRS beacon and more, or None).
+- **Fix**: the faint speaker hum after a key press now stops after 1 second (was 5).
