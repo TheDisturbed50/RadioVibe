@@ -2123,19 +2123,34 @@ msgid "PTT talk  OK open  # more"
 msgstr "PTT parla  OK apri  # altro"
 
 #: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_NEW"
+msgid "No new stations found"
+msgstr "Nessuna nuova stazione trovata"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_ONE"
+msgid " new preset saved"
+msgstr " nuova memoria salvata"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_MANY"
+msgid " new presets saved"
+msgstr " nuove memorie salvate"
+
+#: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_NO_PRESETS"
 msgid "No presets yet: 5 saves one"
 msgstr "Nessuna memoria: 5 ne salva una"
 
 #: core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_ALREADY"
-msgid "Already preset "
-msgstr "Già memoria "
-
-#: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_FULL"
 msgid "Presets full: delete one first"
 msgstr "Memorie piene: cancellane una"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "Già memoria "
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_SAVED"
@@ -2171,6 +2186,16 @@ msgstr "Scansione memorie"
 msgctxt "FMR_BODY_SCAN_BAND"
 msgid "Scanning the band"
 msgstr "Scansione della banda"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FINDING"
+msgid "Finding stations: "
+msgstr "Ricerca stazioni: "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FOUND_NEW"
+msgid " new"
+msgstr " nuove"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_BODY_SEEKING"
@@ -2211,6 +2236,11 @@ msgstr "Memorie"
 msgctxt "FMR_ROW_SAVE"
 msgid "Save as preset"
 msgstr "Salva come memoria"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_FIND"
+msgid "Find stations"
+msgstr "Trova stazioni"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_ROW_SCAN_PRESETS"

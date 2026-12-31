@@ -11,6 +11,12 @@
 #include <stdbool.h>
 #include "codeplug/codeplug.h"
 
+// FM Radio's band (Tools > FM Radio, radio_req_fmr): 88 to 108 MHz, inside the receiver's own range. A broadcast
+// channel or the VFO still tunes the whole receiver range
+#define RADIO_FMR_LO_KHZ	88000u
+#define RADIO_FMR_HI_KHZ	108000u
+#define RADIO_FMR_GRID_KHZ	100u	// FM Radio's frequencies, shown and tuned, on the 100 kHz points
+
 // The broadcast band's 100 kHz points: every receiver's grid divides it, and a frequency typed in may be any of them
 #define RADIO_BCAST_STEP_HZ	100000u
 

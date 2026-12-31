@@ -2125,19 +2125,34 @@ msgid "PTT talk  OK open  # more"
 msgstr "PTT 通话  OK 打开  # 更多"
 
 #: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_NEW"
+msgid "No new stations found"
+msgstr "未找到新电台"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_ONE"
+msgid " new preset saved"
+msgstr " 个新预设已保存"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_MANY"
+msgid " new presets saved"
+msgstr " 个新预设已保存"
+
+#: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_NO_PRESETS"
 msgid "No presets yet: 5 saves one"
 msgstr "暂无预设：按5保存"
 
 #: core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_ALREADY"
-msgid "Already preset "
-msgstr "已是预设 "
-
-#: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_FULL"
 msgid "Presets full: delete one first"
 msgstr "预设已满：请先删除一个"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "已是预设 "
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_SAVED"
@@ -2173,6 +2188,16 @@ msgstr "正在扫描预设"
 msgctxt "FMR_BODY_SCAN_BAND"
 msgid "Scanning the band"
 msgstr "正在扫描频段"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FINDING"
+msgid "Finding stations: "
+msgstr "正在查找电台： "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FOUND_NEW"
+msgid " new"
+msgstr " 个新"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_BODY_SEEKING"
@@ -2213,6 +2238,11 @@ msgstr "预设"
 msgctxt "FMR_ROW_SAVE"
 msgid "Save as preset"
 msgstr "保存为预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_FIND"
+msgid "Find stations"
+msgstr "查找电台"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_ROW_SCAN_PRESETS"

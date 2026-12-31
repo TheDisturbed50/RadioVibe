@@ -273,6 +273,8 @@ static const flow_t flows[] = {
 	{ "FM Radio: a scan stops on a key", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up ok 7 up",
 	  "screen=fmradio shows=Seek", 6, false },
 	{ "FM Radio: no presets to scan", "bcast", "ok 6 up ok 7", "toast=No_presets_yet:_5_saves_one", 5, false },
+	{ "FM Radio: 8 finds and saves the stations", "bcast", "ok 6 up ok 8 wait:20000 ok 1",
+	  "screen=fmradio-presets shows=KNPR shows=COUNTRY", 7, false },
 	{ "Spectrum: tune to the strongest", "", "spectrumkey 5 ok", "screen=home", 3, false },
 #endif
 #if CONFIG_BCAST_RDS

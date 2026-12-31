@@ -684,6 +684,11 @@ static void banner(uint8_t kind, bool warn, uint32_t id, const char *title, cons
 	wake_req = true;
 }
 
+void ui_keep_lit(void)
+{
+	wake_req = true;
+}
+
 bool ui_app_take_wake(void)
 {
 	bool w = wake_req;

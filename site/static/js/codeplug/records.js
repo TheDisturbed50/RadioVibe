@@ -412,8 +412,8 @@ function encodeQuickReplies(s) {
 export const FMP_KEY = 0x0022;
 export const FMP_MAX = 20;
 export const FMP_NAME = 10;
-export const fmpMhzValid = (m) => /^\d{2,3}(\.\d{1,2})?$/.test(String(m ?? "")) && Number(m) >= 64 && Number(m) <= 108 &&
-	Math.round(Number(m) * 100) % 5 === 0;
+export const fmpMhzValid = (m) => /^\d{2,3}(\.\d{1,2})?$/.test(String(m ?? "")) && Number(m) >= 88 && Number(m) <= 108 &&
+	Math.round(Number(m) * 100) % 10 === 0;	// FM Radio tunes the 100 kHz points
 export const fmpNameValid = (n) => String(n ?? "").length <= FMP_NAME && /^[\x20-\x7e]*$/.test(String(n ?? ""));
 export const fmPresetsValid = (list) => Array.isArray(list) && list.length <= FMP_MAX &&
 	list.every((p) => fmpMhzValid(p.mhz) && fmpNameValid(p.name));

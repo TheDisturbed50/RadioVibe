@@ -602,9 +602,12 @@ with **Back** stops the radio.
 | **5** | Save the station as a preset (named from RDS when the station sends a name) |
 | **7** | Scan the presets: each station that is heard plays for 5 seconds |
 | **9** | Scan the band: seek, play the station for 5 seconds, then seek again |
-| **Menu** | Options: Presets (**OK** tunes, **#** deletes), Save as preset, the scans and seeks |
+| **8** | Find stations: go once round the band and save each station found as a new preset |
+| **Menu** | Options: Presets (**OK** tunes, **#** deletes), Save as preset, Find stations, the scans and seeks |
 
-Any key stops a scan on the station playing. The page shows the frequency, the preset number and name, the station's
+FM Radio covers 88 to 108 MHz in 0.1 MHz steps. Any key stops a scan on the station playing, and the backlight stays on while a scan or
+a seek runs. Find stations keeps your existing presets and adds the new stations after them, named from RDS where the
+station sends a name; it saves them when it finishes or you stop it. The page shows the frequency, the preset number and name, the station's
 name, programme type and RadioText when it sends RDS, and the signal level with Stereo. Up to 20 presets are kept in
 the codeplug, so the Codeplug Editor's **Radio** tab can also add, name and reorder them. The page opens on the
 frequency it was last on.

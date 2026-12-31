@@ -5,7 +5,8 @@
 // (the radio core's outputs()); PTT transmits on the channel. Leaving the page stops it.
 //
 // Keys: Up / Down (and the knob) step the frequency, 4 / 6 seek down / up, 1 / 3 the previous / next preset, 5 saves
-// the frequency as a preset, 7 scans the presets and 9 the band (any key stops a scan where it is), Menu the options.
+// the frequency as a preset, 7 scans the presets and 9 the band, 8 finds the stations and saves each new one as a
+// preset (any key stops a scan where it is), Menu the options. The backlight stays on while a scan or seek runs.
 // The presets are the codeplug's (CODEPLUG_KEY_FM_PRESETS: the Codeplug Editor's too). SCR_FMR_MENU: the options;
 // SCR_FMR_PRESETS: the presets, OK tunes, # deletes
 #include "config.h"
@@ -19,9 +20,10 @@
 #define SCAN_SETTLE_MS	700u	// after a preset's tune: the receiver's station flag and level settle
 #define SCAN_DWELL_MS	5000u	// a station a scan finds plays this long (the RDS name comes in meanwhile)
 #define SCAN_RSSI	40u	// a preset scan also stops on this level (about dBuV) when the receiver's flag is off
+#define STORE_NAME_MS	2500u	// Find stations: how long it waits on a station for its RDS name before saving it
 #define REDRAW_MS	250u
 
-enum { SCAN_NONE, SCAN_PRESETS, SCAN_BAND };
+enum { SCAN_NONE, SCAN_PRESETS, SCAN_BAND, SCAN_STORE };
 enum { PH_WAIT, PH_DWELL };	// a scan's phase: waiting for the tune or seek, or playing a station
 
 static ui_fm_preset_t presets[UI_FM_PRESETS];	// the codeplug's, read on entry
@@ -33,6 +35,8 @@ static uint32_t phase_ms;	// when the phase began
 static uint32_t asked_serial;	// view.fmr_serial before the last tune or seek asked for
 static bool waiting;		// a tune or seek asked for: the view still shows the one before
 static uint32_t now_ms;
+static uint8_t store_new;	// Find stations: presets it added (saved to the codeplug when it ends)
+static uint32_t store_last;	// ... the station before (a seek that comes round below it has done the band)
 
 // The VFO's broadcast step setting, for Up / Down here too
 static uint8_t step_setting(void)
@@ -71,6 +75,19 @@ static void ask(void)
 	waiting = true;
 }
 
+static void tune_to(uint32_t khz);
+
+// Up / Down: the broadcast step, round from one end of FM Radio's band to the other
+static void step(int dir)
+{
+	uint32_t k = radio_bcast_step(khz_now() * 1000u, dir, step_setting()) / 1000u;
+	if (k < RADIO_FMR_LO_KHZ)
+		k = RADIO_FMR_HI_KHZ - 100u;
+	else if (k > RADIO_FMR_HI_KHZ)
+		k = RADIO_FMR_LO_KHZ + 100u;
+	tune_to(k);
+}
+
 static void tune_to(uint32_t khz)
 {
 	ask();
@@ -86,13 +103,49 @@ static void seek(int dir)
 	ui_dirty();
 }
 
+// Find stations ends: the presets it added are written once, here
+static void store_end(void)
+{
+	static char toast[32];
+	sbuf_t tb;
+	sb_init(&tb, toast, sizeof toast);
+	if (store_new == 0u) {
+		sb_str(&tb, TR(FMR_TOAST_NO_NEW, "No new stations found"));
+	} else if (!ui_svc_fm_presets_save(presets, npresets)) {
+		npresets = (uint8_t)(npresets - store_new);	// not kept
+		sb_str(&tb, TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
+	} else {
+		sb_u32(&tb, store_new, 1);
+		sb_str(&tb, store_new == 1u ? TR(FMR_TOAST_NEW_ONE, " new preset saved") : TR(FMR_TOAST_NEW_MANY, " new presets saved"));
+	}
+	ui_toast(toast);
+}
+
 static void scan_stop(void)
 {
 	if (scan != SCAN_NONE) {
+		if (scan == SCAN_STORE)
+			store_end();
 		scan = SCAN_NONE;
 		ui_svc_fmr_set_last(khz_now());
 		ui_dirty();
 	}
+}
+
+// Find stations: the station now as a preset, unless it is one already
+static void store_here(void)
+{
+	if (preset_here() >= 0 || npresets >= UI_FM_PRESETS)
+		return;
+	ui_fm_preset_t *p = &presets[npresets++];
+	p->khz = khz_now();
+	const char *ps = ui_view()->bcast_ps;
+	while (*ps == ' ')
+		ps++;
+	str_copy(p->name, sizeof p->name, ps);
+	for (int k = (int)strlen(p->name) - 1; k >= 0 && p->name[k] == ' '; k--)
+		p->name[k] = '\0';
+	store_new++;
 }
 
 static void scan_start(uint8_t kind)
@@ -101,8 +154,21 @@ static void scan_start(uint8_t kind)
 		ui_toast(TR(FMR_TOAST_NO_PRESETS, "No presets yet: 5 saves one"));
 		return;
 	}
+	if (kind == SCAN_STORE && npresets >= UI_FM_PRESETS) {
+		ui_toast(TR(FMR_TOAST_FULL, "Presets full: delete one first"));
+		return;
+	}
 	scan = kind;
 	scan_misses = 0;
+	if (kind == SCAN_STORE) {
+		// From the bottom of the band up, once round
+		store_new = 0;
+		store_last = 0;
+		tune_to(RADIO_FMR_LO_KHZ);
+		phase = PH_DWELL;	// a short wait on 88.0, then the first seek
+		phase_ms = now_ms;
+		return;
+	}
 	if (kind == SCAN_PRESETS) {
 		int here = preset_here();
 		scan_i = (uint8_t)(here >= 0 ? (here + 1) % npresets : 0);
@@ -220,6 +286,11 @@ static void fmr_draw(void)
 	} else if (scan == SCAN_BAND) {
 		sb_str(&b, TR(FMR_BODY_SCAN_BAND, "Scanning the band"));
 		sc = ui_col.warn;
+	} else if (scan == SCAN_STORE) {
+		sb_str(&b, TR(FMR_BODY_FINDING, "Finding stations: "));
+		sb_u32(&b, store_new, 1);
+		sb_str(&b, TR(FMR_BODY_FOUND_NEW, " new"));
+		sc = ui_col.warn;
 	} else if (v->fmr_tuning) {
 		sb_str(&b, TR(FMR_BODY_SEEKING, "Seeking..."));
 	} else if (v->fmr_seek_failed) {
@@ -289,7 +360,7 @@ static bool fmr_key(const input_event_t *ev)
 		return ev->action != ACT_BACK;
 	}
 	if (ev->action == ACT_ENC_STEP) {
-		tune_to(radio_bcast_step(khz_now() * 1000u, ev->value > 0 ? 1 : -1, step_setting()) / 1000u);
+		step(ev->value > 0 ? 1 : -1);
 		return true;
 	}
 	if (ev->gesture != GESTURE_PRESS && ev->gesture != GESTURE_REPEAT)
@@ -297,8 +368,7 @@ static bool fmr_key(const input_event_t *ev)
 	switch (ev->action) {
 	case ACT_NAV_UP:
 	case ACT_NAV_DOWN:
-		tune_to(radio_bcast_step(khz_now() * 1000u, ev->action == ACT_NAV_UP ? 1 : -1, step_setting()) /
-			1000u);
+		step(ev->action == ACT_NAV_UP ? 1 : -1);
 		return true;
 	default:
 		break;
@@ -315,6 +385,7 @@ static bool fmr_key(const input_event_t *ev)
 	case ACT_DIGIT_5: save_preset(); return true;
 	case ACT_DIGIT_7: scan_start(SCAN_PRESETS); return true;
 	case ACT_DIGIT_9: scan_start(SCAN_BAND); return true;
+	case ACT_DIGIT_8: scan_start(SCAN_STORE); return true;
 	case ACT_SELECT: ui_push(SCR_FMR_MENU, 0); return true;
 	default:
 		(void)v;
@@ -331,7 +402,32 @@ bool ui_fmradio_due(uint32_t now)
 	if (waiting && v->fmr_serial != asked_serial)
 		waiting = false;
 	bool busy = waiting || v->fmr_tuning;
-	if (scan != SCAN_NONE && v->state == RS_IDLE) {
+	if (scan != SCAN_NONE || busy)
+		ui_keep_lit();	// a scan or seek the user watches
+	if (scan == SCAN_STORE && v->state == RS_IDLE) {
+		if (phase == PH_WAIT && !busy) {
+			uint32_t k = khz_now();
+			if (v->fmr_seek_failed || (store_last != 0u && k <= store_last)) {
+				scan_stop();	// round the band (or nothing in it)
+			} else {
+				store_last = k;
+				phase = PH_DWELL;
+				phase_ms = now;
+			}
+		} else if (phase == PH_DWELL && !busy && store_last != 0u &&
+			   (now - phase_ms >= STORE_NAME_MS || (v->bcast_ps[0] != '\0' && now - phase_ms >= 600u))) {
+			store_here();
+			if (npresets >= UI_FM_PRESETS) {
+				scan_stop();
+			} else {
+				seek(1);
+				phase = PH_WAIT;
+			}
+		} else if (phase == PH_DWELL && !busy && store_last == 0u && now - phase_ms >= 300u) {
+			seek(1);	// the first, from 88.0
+			phase = PH_WAIT;
+		}
+	} else if (scan != SCAN_NONE && v->state == RS_IDLE) {
 		if (phase == PH_WAIT && !busy && now - phase_ms >= (scan == SCAN_PRESETS ? SCAN_SETTLE_MS : 0u)) {
 			bool heard = scan == SCAN_BAND ? !v->fmr_seek_failed
 						       : v->fmr_station || v->fmr_rssi >= SCAN_RSSI;
@@ -372,18 +468,19 @@ const ui_scr_def_t ui_fmradio_screen = {
 };
 
 // ---- SCR_FMR_MENU: the options
-enum { OPT_PRESETS, OPT_SAVE, OPT_SCAN_PRESETS, OPT_SCAN_BAND, OPT_SEEK_UP, OPT_SEEK_DOWN, OPT_COUNT };
+enum { OPT_PRESETS, OPT_SAVE, OPT_FIND, OPT_SCAN_PRESETS, OPT_SCAN_BAND, OPT_SEEK_UP, OPT_SEEK_DOWN, OPT_COUNT };
 
 static uint16_t opt_count(void) { return OPT_COUNT; }
 static void opt_item(uint16_t i, ui_item_t *it)
 {
 	static const tr_id_t lab[OPT_COUNT] = {
 		TRN(FMR_ROW_PRESETS, "Presets"), TRN(FMR_ROW_SAVE, "Save as preset"),
+		TRN(FMR_ROW_FIND, "Find stations"),
 		TRN(FMR_ROW_SCAN_PRESETS, "Scan presets"), TRN(FMR_ROW_SCAN_BAND, "Scan the band"),
 		TRN(FMR_ROW_SEEK_UP, "Seek up"), TRN(FMR_ROW_SEEK_DOWN, "Seek down"),
 	};
 	// The key that does the same on the radio's page, as the value (a number before the label picks by row here)
-	static const char *const keys[OPT_COUNT] = { NULL, "5", "7", "9", "6", "4" };
+	static const char *const keys[OPT_COUNT] = { NULL, "5", "8", "7", "9", "6", "4" };
 	str_copy(it->label, sizeof it->label, tr(lab[i]));
 	item_num_set(it, (uint16_t)(i + 1u));
 	sbuf_t b;
@@ -405,6 +502,7 @@ static void opt_select(uint16_t i, bool hold)
 	ui_pop();	// back on the radio's page, then the action
 	switch (i) {
 	case OPT_SAVE: save_preset(); break;
+	case OPT_FIND: scan_start(SCAN_STORE); break;
 	case OPT_SCAN_PRESETS: scan_start(SCAN_PRESETS); break;
 	case OPT_SCAN_BAND: scan_start(SCAN_BAND); break;
 	case OPT_SEEK_UP: seek(1); break;

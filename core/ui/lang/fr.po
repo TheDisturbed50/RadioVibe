@@ -2123,19 +2123,34 @@ msgid "PTT talk  OK open  # more"
 msgstr "PTT Parler OK #+"
 
 #: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_NEW"
+msgid "No new stations found"
+msgstr "Aucune nouvelle station trouvée"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_ONE"
+msgid " new preset saved"
+msgstr " nouveau préréglage enregistré"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_MANY"
+msgid " new presets saved"
+msgstr " nouveaux préréglages enregistrés"
+
+#: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_NO_PRESETS"
 msgid "No presets yet: 5 saves one"
 msgstr "Aucun préréglage : 5 en enregistre un"
 
 #: core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_ALREADY"
-msgid "Already preset "
-msgstr "Déjà le préréglage "
-
-#: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_FULL"
 msgid "Presets full: delete one first"
 msgstr "Préréglages pleins : supprimez-en un"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "Déjà le préréglage "
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_SAVED"
@@ -2171,6 +2186,16 @@ msgstr "Balayage des préréglages"
 msgctxt "FMR_BODY_SCAN_BAND"
 msgid "Scanning the band"
 msgstr "Balayage de la bande"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FINDING"
+msgid "Finding stations: "
+msgstr "Recherche des stations : "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FOUND_NEW"
+msgid " new"
+msgstr " nouvelles"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_BODY_SEEKING"
@@ -2211,6 +2236,11 @@ msgstr "Préréglages"
 msgctxt "FMR_ROW_SAVE"
 msgid "Save as preset"
 msgstr "Enregistrer comme préréglage"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_FIND"
+msgid "Find stations"
+msgstr "Trouver les stations"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_ROW_SCAN_PRESETS"

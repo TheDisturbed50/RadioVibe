@@ -2123,19 +2123,34 @@ msgid "PTT talk  OK open  # more"
 msgstr "PTT hablar  OK abrir  # más"
 
 #: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_NEW"
+msgid "No new stations found"
+msgstr "No se encontraron emisoras nuevas"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_ONE"
+msgid " new preset saved"
+msgstr " presintonía nueva guardada"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_MANY"
+msgid " new presets saved"
+msgstr " presintonías nuevas guardadas"
+
+#: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_NO_PRESETS"
 msgid "No presets yet: 5 saves one"
 msgstr "Sin presintonías: 5 guarda una"
 
 #: core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_ALREADY"
-msgid "Already preset "
-msgstr "Ya es la presintonía "
-
-#: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_FULL"
 msgid "Presets full: delete one first"
 msgstr "Presintonías llenas: borra una"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "Ya es la presintonía "
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_SAVED"
@@ -2171,6 +2186,16 @@ msgstr "Explorando presintonías"
 msgctxt "FMR_BODY_SCAN_BAND"
 msgid "Scanning the band"
 msgstr "Explorando la banda"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FINDING"
+msgid "Finding stations: "
+msgstr "Buscando emisoras: "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FOUND_NEW"
+msgid " new"
+msgstr " nuevas"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_BODY_SEEKING"
@@ -2211,6 +2236,11 @@ msgstr "Presintonías"
 msgctxt "FMR_ROW_SAVE"
 msgid "Save as preset"
 msgstr "Guardar como presintonía"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_FIND"
+msgid "Find stations"
+msgstr "Buscar emisoras"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_ROW_SCAN_PRESETS"

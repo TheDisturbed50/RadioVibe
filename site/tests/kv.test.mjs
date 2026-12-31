@@ -502,12 +502,12 @@ test("general settings: the quick menu's tiles (key 0x0021), a byte each, gone w
 test("general settings: FM Radio's presets (key 0x0022), 10 kHz and a name each, gone when none", () => {
 	const m = empty();
 	assert.deepEqual(m.general.fmPresets, []);
-	m.general = { ...m.general, fmPresets: [{ mhz: "91.7", name: "KSKA" }, { mhz: "98.55", name: "" }] };
+	m.general = { ...m.general, fmPresets: [{ mhz: "91.7", name: "KSKA" }, { mhz: "98.3", name: "" }] };
 	const img = encode(m);
 	const raw = getValue(decodeArea(img.bytes).entries, 0x0022);
 	assert.equal(raw.length, 24);
 	assert.deepEqual([raw[0], raw[1]], [9170 & 0xFF, 9170 >> 8]);
-	assert.deepEqual(decode(img).general.fmPresets, [{ mhz: "91.7", name: "KSKA" }, { mhz: "98.55", name: "" }]);
+	assert.deepEqual(decode(img).general.fmPresets, [{ mhz: "91.7", name: "KSKA" }, { mhz: "98.3", name: "" }]);
 	const m2 = decode(img);
 	m2.general = { ...m2.general, fmPresets: [] };
 	assert.equal(getValue(decodeArea(encode(m2).bytes).entries, 0x0022), null, "none: the record goes");

@@ -621,14 +621,36 @@ static void test_fmr(void)
 	CHECK(bc.seek_calls == 1 && !bc.seek_up && sm.view.fmr_tuning);
 	fmr(0, 200000, RREQ_FMR_TUNE);	// out of range: ignored
 	CHECK(bc.khz == 101100);
+	fmr(0, 87500, RREQ_FMR_TUNE);	// below FM Radio's band (88-108), though the receiver tunes it: ignored
+	CHECK(bc.khz == 101100);
+	// A seek the receiver ends below 88 MHz goes on the same way, twice at most, then counts as failed
+	bc.seek_calls = 0;
+	fmr(-1, 0, RREQ_FMR_SEEK);
+	bc.khz = 87600;
+	run(50);
+	CHECK(bc.seek_calls >= 2 && !bc.seek_up);
+	run(200);
+	CHECK(bc.seek_calls == 3 && sm.view.fmr_seek_failed && !sm.view.fmr_tuning);
+	fmr(0, 101100, RREQ_FMR_TUNE);
+	run(50);
+	CHECK(!sm.view.fmr_seek_failed && bc.khz == 101100);
+	// FM Radio stays on the 100 kHz points: a tune between rounds to the nearer, and a seek the receiver ends on a
+	// 50 kHz point is moved onto one; the frequency shown never has the 50
+	fmr(0, 98450, RREQ_FMR_TUNE);
+	CHECK(bc.khz == 98500);
+	bc.seek_calls = 0;
+	fmr(1, 0, RREQ_FMR_SEEK);
+	bc.khz = 99950;
+	run(50);
+	CHECK(bc.khz == 100000 && sm.view.fmr_khz == 100000 && sm.view.fmr_khz % 100u == 0u);
 	// Off: the receiver powers down, the channel as before
 	fmr(0, 0, RREQ_FMR);
 	run(100);
 	CHECK(!sm.view.fmr && !bc.on && !bc.audio && hw.rx_hz == 146520000);
-	CHECK(sm.fmr_want_khz == 101100);	// on again with 0: where it last was
+	CHECK(sm.fmr_want_khz == 100000);	// on again with 0: where it last was (the seek's station)
 	fmr(1, 0, RREQ_FMR);
 	run(50);
-	CHECK(bc.khz == 101100);
+	CHECK(bc.khz == 100000);
 	fmr(0, 0, RREQ_FMR);
 
 	// On a broadcast channel FM Radio takes the receiver, and gives it back

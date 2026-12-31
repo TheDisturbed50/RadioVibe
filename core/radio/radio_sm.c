@@ -1182,18 +1182,43 @@ static void fmr_rds_reset(radio_sm_t *sm)
 #endif
 }
 
+static uint32_t fmr_khz_ok(uint32_t khz);
+
 // The receiver's state into the view, each poll while FM Radio plays
 static void fmr_status(radio_sm_t *sm, uint32_t now_ms)
 {
 	bcast_status_t bs;
 	bool got = bcast_read(sm, &bs, now_ms);
-	// A seek moves the frequency on its own: the new station's RDS starts over
-	if (got && bs.khz != sm->view.fmr_khz && sm->view.fmr_khz != 0u) {
-		fmr_rds_reset(sm);
+	// The receiver's seek covers its whole range: a station it stops on outside FM Radio's band is passed by, the
+	// seek going on the same way (twice at most: there may be nothing else)
+	if (got && !bs.tuning && sm->fmr_seek_dir != 0) {
+		if ((bs.khz < RADIO_FMR_LO_KHZ || bs.khz > RADIO_FMR_HI_KHZ) && !bs.seek_failed && sm->fmr_seek_again < 2u &&
+		    board.bcast->seek(sm->fmr_seek_dir > 0)) {
+			sm->fmr_seek_again++;
+			bs.tuning = true;
+		} else {
+			sm->fmr_seek_dir = 0;
+			if (bs.khz >= RADIO_FMR_LO_KHZ && bs.khz <= RADIO_FMR_HI_KHZ) {
+				// A receiver seeking on a finer grid may stop between two 100 kHz points: onto the nearer
+				uint32_t on = fmr_khz_ok(bs.khz);
+				if (on != 0u && on != bs.khz && board.bcast->tune(on)) {
+					bs.khz = on;
+					bs.tuning = true;
+				}
+				sm->fmr_want_khz = bs.khz;
+			} else {
+				sm->fmr_seek_out = true;	// nothing in the band: the receiver is left where it stopped
+			}
+		}
 	}
-	sm->view.fmr_khz = got ? bs.khz : sm->fmr_want_khz;
+	// The receiver's frequency on the 100 kHz points: a seek passing over the band shows no 50 kHz steps
+	uint32_t shown = got ? (bs.khz + RADIO_FMR_GRID_KHZ / 2u) / RADIO_FMR_GRID_KHZ * RADIO_FMR_GRID_KHZ : sm->fmr_want_khz;
+	if (got && sm->view.fmr_khz != 0u && shown != sm->view.fmr_khz) {
+		fmr_rds_reset(sm);	// a seek moved on: the new station's RDS starts over
+	}
+	sm->view.fmr_khz = shown;
 	sm->view.fmr_tuning = got && bs.tuning;
-	sm->view.fmr_seek_failed = got && bs.seek_failed;
+	sm->view.fmr_seek_failed = (got && bs.seek_failed) || sm->fmr_seek_out;
 	sm->view.fmr_stereo = got && bs.stereo;
 	sm->view.fmr_station = got && bs.station;
 	sm->view.fmr_rssi = got ? bs.rssi : 0;
@@ -1203,10 +1228,11 @@ static void fmr_status(radio_sm_t *sm, uint32_t now_ms)
 static uint32_t fmr_khz_ok(uint32_t khz)
 {
 	const hal_bcast_t *b = board.bcast;
-	if (khz < b->lo_khz || khz > b->hi_khz) {
+	khz = (khz + RADIO_FMR_GRID_KHZ / 2u) / RADIO_FMR_GRID_KHZ * RADIO_FMR_GRID_KHZ;	// the nearest 100 kHz point
+	if (khz < b->lo_khz || khz > b->hi_khz || khz < RADIO_FMR_LO_KHZ || khz > RADIO_FMR_HI_KHZ) {
 		return 0;
 	}
-	return khz - khz % (b->grid_khz != 0u ? b->grid_khz : 50u);
+	return khz;
 }
 
 static void fmr_tune(radio_sm_t *sm, uint32_t khz)
@@ -1216,6 +1242,8 @@ static void fmr_tune(radio_sm_t *sm, uint32_t khz)
 		return;
 	}
 	sm->fmr_want_khz = khz;
+	sm->fmr_seek_dir = 0;
+	sm->fmr_seek_out = false;
 	fmr_rds_reset(sm);
 	sm->view.fmr_khz = khz;
 	sm->view.fmr_fault = !sm->bcast_on || !board.bcast->tune(khz);
@@ -1240,7 +1268,7 @@ static void fmr_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 			bcast_power(sm, true);
 			uint32_t khz = (uint32_t)req->arg2 != 0u ? (uint32_t)req->arg2 : sm->fmr_want_khz;
 			if (fmr_khz_ok(khz) == 0u) {
-				khz = board.bcast->lo_khz;
+				khz = RADIO_FMR_LO_KHZ + 100u;	// 88.1, the band's first channel in the Americas
 			}
 			fmr_tune(sm, khz);
 		} else if (sm->fmr_on) {
@@ -1263,6 +1291,9 @@ static void fmr_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 			fmr_rds_reset(sm);
 			sm->view.fmr_tuning = board.bcast->seek(req->arg > 0);
 			sm->view.fmr_seek_failed = false;
+			sm->fmr_seek_dir = sm->view.fmr_tuning ? (int8_t)(req->arg > 0 ? 1 : -1) : 0;
+			sm->fmr_seek_again = 0;
+			sm->fmr_seek_out = false;
 			sm->view.fmr_serial++;
 		}
 		break;

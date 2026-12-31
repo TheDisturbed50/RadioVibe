@@ -26,6 +26,10 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **FM Radio**: Find stations (8, or Menu) goes once round the band and saves each station found as a new preset,
+  named from RDS. FM Radio now covers 88 to 108 MHz only, in 0.1 MHz steps (a seek no longer shows 0.05 MHz steps), Up
+  and Down wrap at the ends, and the backlight stays on while a scan or seek runs.
+
 ## Bringup 99 (v26.12.99) — Dec 31 — FM Radio
 
 - **FM Radio**: a new Tools > FM Radio page for broadcast stations, with seek (4/6), up to 20 presets (1/3, 5 saves),

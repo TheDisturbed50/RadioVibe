@@ -186,6 +186,8 @@ void ui_backlight_hold(int16_t percent);
 #endif
 void ui_go_home(void);
 void ui_toast(const char *text);
+// The backlight stays on (as after a key) while a screen calls this on each tick: a scan the user watches
+void ui_keep_lit(void);
 // Save temporary channel changes and tell the user why a save cannot start
 bool ui_try_save_channel(void);
 void ui_dirty(void);

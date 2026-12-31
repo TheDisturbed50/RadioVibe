@@ -399,6 +399,9 @@ typedef struct {
 	int8_t bcast_volume_out;
 	bool fmr_on;			// FM Radio plays (view.fmr)
 	uint32_t fmr_want_khz;		// FM Radio's last frequency asked for
+	int8_t fmr_seek_dir;		// a seek runs: 1 up, -1 down (0: none)
+	uint8_t fmr_seek_again;		// seeks started again from outside FM Radio's band (RADIO_FMR_LO_KHZ..HI)
+	bool fmr_seek_out;		// the last seek ended outside the band: failed, until the next tune or seek
 #endif
 	int8_t green_out;
 	int8_t red_out;
