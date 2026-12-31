@@ -138,7 +138,7 @@ def aprs_capture(port, out, log):
 
 def p25_capture(port, out, log):
     """The samples the P25 monitor receives, 0.8 s at 24 kHz, saved as p25_monitor.wav (16-bit) for tools/p25cap. Open
-    Tools > P25 Monitor on a P25 frequency with traffic first, and leave it open"""
+    Tools > P25 Monitor on a P25 frequency with traffic first, and leave it open. It waits for a signal before it records"""
     import struct
     import wave
     sys.path.insert(0, os.path.dirname(find("rfoundry_debug.py")))
@@ -150,9 +150,30 @@ def p25_capture(port, out, log):
         if not cap or link.mem_read(addr, 4, 1)[0] != 0x47353250:
             print("-- P25 capture: open Tools > P25 Monitor on the radio first (a build with the P25 monitor)")
             return
-        for ln in lines:
-            if ln.startswith("P25 "):
-                log.write(ln + "\n")
+
+        def syncs():	# the monitor's sync count, None when the page is closed
+            for ln in link.diag()[1]:
+                if ln.startswith("P25 B"):
+                    log.write("%s %s\n" % (time.strftime("%H:%M:%S"), ln))
+                    return int([w for w in ln.split() if w.startswith("S")][0][1:])
+            return None
+
+        # Record while there is a signal: 0.8 s at a time nobody can see is easily missed
+        print("\n-- P25 capture: TRANSMIT NOW and keep transmitting until this says to stop (waiting up to 60 s)")
+        t0 = time.monotonic()
+        seen, streak = syncs(), 0
+        while seen is not None and streak < 2 and time.monotonic() - t0 < 60:
+            time.sleep(0.5)
+            now = syncs()
+            if now is None:
+                break
+            streak = streak + 1 if now > seen else 0
+            seen = now
+        if streak >= 2:
+            print("-- P25 signal found, recording. Keep transmitting...")
+        else:
+            log.write("P25 capture: no P25 signal in %d s, recorded anyway\n" % (time.monotonic() - t0))
+            print("-- No P25 signal heard in that time. Recording what the radio hears anyway...")
         link.mem_arm()
         link.mem_write(addr + 4, 1, 4)
         t0 = time.monotonic()
@@ -165,6 +186,7 @@ def p25_capture(port, out, log):
             log.write("P25 capture: %s (state %d)\n" % (why, st))
             print("-- P25 capture: " + why)
             return
+        print("-- Recorded. You can stop transmitting. Reading it from the radio...")
         _, _, rate, _, pos, lost, hz, rssi = link.mem_read(addr, 4, 8)
         rssi = rssi - (1 << 32) if rssi >= 1 << 31 else rssi
         words = []
