@@ -24,6 +24,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 94 (v26.12.94) — Dec 30 — Spectrum analyzer
+
 - **Spectrum analyzer** (untested on the air): Tools > Spectrum, or a side key set to Spectrum in Settings > Keys, shows
   signal strength across a span around your channel as bars, with a peak hold and a marker. The knob moves the marker,
   Up / Down move the span, 1 / 3 change the step (6.25 to 500 kHz), 7 / 9 the bar width, 5 jumps to the strongest
