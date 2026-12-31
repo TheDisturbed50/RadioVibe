@@ -18,9 +18,12 @@ Ideas in rough priority order. Nothing here is promised.
 - **P25 Phase 1 receive** (experimental, on its own branch, `experimental/p25-rx`).
 - On hold: audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G
   port.
-- On-air checks: the tone monitor (bringup 93), the spectrum analyzer (95), bringups 56–82.
+- On-air checks: the tone monitor (bringup 93), the spectrum analyzer (95), APRS messaging (96), the charge-full
+  backstop and battery log (97), bringups 56–82.
 
 ## Unreleased
+
+## Bringup 97 (v26.12.97) — Dec 31 — Battery log
 
 - **Battery log**: Settings > Power saving > Battery log keeps a sample of the battery a minute after power-on, then
   every 15 minutes and at power-off, in the radio's memory (the last 85 to 170 hours, through power-off and a flat
