@@ -1200,7 +1200,7 @@ static const uint16_t p25_levels[] = {
 	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x00D0u,		// -5 dB: AF Rx Gain2 0x17 to 0x0D, 0.5 dB a code
 	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x0070u,		// -8 dB
 };
-static uint8_t p25_level = 1;
+static uint8_t p25_level;
 static uint16_t p25_noise;	// PA6 with the chip's output muted, rms in 1/16 counts
 #define P25_OVER	8u
 #define P25_RAW_LEN	(AFSK_RX_LEN / P25_OVER)	// samples the DMA's buffer holds: 10.7 ms, an interrupt each half

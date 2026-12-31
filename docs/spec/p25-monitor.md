@@ -8,10 +8,12 @@ the receiver's discriminator and can play samples on the speaker (`board.p25tap`
 
 **Status: experimental.** On a radio (third build): a control channel decodes (1651 of 1655 blocks) and trunked voice
 reads (117 of 117 frames). A portable's direct voice is understood, 11-16 % of its frames damaged, quiet under the raw
-signal. The fourth build, not on a radio yet, has taps fitted on that portable too (0 of 36 frames damaged in its
-recording, 3 before; still 0 with taps from either half of it), the raw signal 5 dB lower and the voice 8 dB louder. In
-simulation, with 150 rms of noise added in the band, it loses 4 % of that recording's voice at its lower level, where the
-third build's taps lost 20 % at the full one. That much noise reproduces the second build's failure 10 dB down.
+signal. The fourth
+build's taps are fitted on that portable too (0 of 36 frames damaged in its recording, 3 before). On a radio 14 % of
+2349 frames were damaged over all three levels, worst at the lowest, and the raw signal was still heard under the voice
+at each. The lowest level's recording showed why it broke off for 100 ms at a time: wrong decisions walked the symbol
+timing off, and it stayed off until the next sync. The fifth build, not on a radio yet, follows the timing slower: 5 of
+that recording's 27 frames damaged, 13 before.
 
 | Part | Host test | Radio |
 |------|-----------|-------|
@@ -84,7 +86,7 @@ frames and syncs first):
 
 | | |
 |--|--|
-| L | the signal's level, keys 1 to 3: as the taps were fitted, 5 dB (as the page starts) and 8 dB lower (less raw signal under the voice) |
+| L | the signal's level, keys 1 to 3: as the taps were fitted, 5 dB and 8 dB lower (less raw signal under the voice) |
 | E | the decisions' mean square error x 100: 3 clean, over 30 most units fail |
 | G | the signal against the taps' level x 100: 100 at L1, 56 at L2, 40 at L3 |
 | N | the input's noise without a signal, rms, measured as the page opens. The signal is 45 x G in the same unit: it needs 10 times N or more |

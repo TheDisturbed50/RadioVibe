@@ -33,6 +33,7 @@ typedef struct { uint32_t hz; int8_t sym[NSYM]; } chan_t;
 static chan_t chans[4];
 static uint32_t now_n;			// samples since the start
 static double noise;			// rms, of P25_TAPS_UNIT
+static uint32_t burst_every;		// samples from one noise burst to the next, 0: none
 static uint32_t tuned;
 static uint32_t rng_state = 0x5EED25;
 
@@ -61,13 +62,16 @@ static double sample(uint32_t n)
 	double nz = noise;
 	if (c == NULL || n / 5 >= NSYM || c->sym[n / 5] == 0)
 		nz = 1.5;
-	else
+	else {
+		if (burst_every != 0 && n % burst_every < 1200)	// 50 ms
+			nz = 0.6;
 		for (int lag = (int)(n % 5); lag < nh + 5; lag += 5) {
 			int k = (int)(n / 5) + 2 - lag / 5;
 
 			if (lag < nh && k >= 0 && k < NSYM)
 				v += path_h[lag] / 1000.0 * c->sym[k];
 		}
+	}
 	v += nz * (w - last) * 0.7071;
 	last = w;
 	return v * P25_TAPS_UNIT + 5300;	// the input's rest level is off the middle
@@ -442,6 +446,25 @@ static void overload(void)
 }
 
 // Noise alone, a long time: nothing is taken for P25
+// Noise bursts through a call: a frame a burst hits is lost, the ones after it are not. The timing must hold through the
+// wrong decisions; walked off by them, it loses the frames up to the next sync
+static void bursts(void)
+{
+	p25_mon_view_t v;
+
+	air_reset(0.1);
+	chans[1].hz = HZ(60);
+	put_call(&chans[1], SYMS(1000), 9, 55, 99);
+	tuned = HZ(60);
+	burst_every = 24000 * 23 / 100;		// against the LDU's 180 ms, so they fall all over it
+	p25_monitor_start(&tap, HZ(60), 0);
+	run_to(5000);
+	p25_monitor_view(&v);
+	burst_every = 0;
+	printf("  noise bursts: %u of %u frames bad\n", (unsigned)v.voice_bad, (unsigned)v.voice);
+	CHECK(v.voice >= 88 && v.voice_bad <= 15, "bursts: %u of %u frames bad", (unsigned)v.voice_bad, (unsigned)v.voice);
+	p25_monitor_stop();
+}
 static void quiet(void)
 {
 	p25_mon_view_t v;
@@ -464,6 +487,7 @@ int main(void)
 	conventional();
 	encrypted_updates();
 	overload();
+	bursts();
 	quiet();
 	printf("p25MonitorTest: %d checks, %d failures\n", checks, failures);
 	return failures != 0;

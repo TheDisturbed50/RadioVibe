@@ -22,7 +22,10 @@
 #define KEY_SHARE	0.25f		// the least share of a key value an output has where the pattern is
 #define CAND_WAIT	3u		// samples a best fit waits for a better one
 #define DUE_WAIT	4u		// a symbol is decided this long after its center: a pattern's fit is through by then
-#define TIME_MU		0.03f
+// The timing follows the decisions slowly, and slower yet while they are poor (view.err over TIME_ERR): wrong decisions
+// walk it off, and all is lost from there to the next sync. Clocks a few ppm apart need under 0.3 samples between syncs
+#define TIME_MU		0.01f
+#define TIME_ERR	0.15f
 #define DC_SETTLE	256u		// samples the input's rest level settles in; then it is followed at about 4 Hz
 #define SAMPLE_US(n)	((uint32_t)(((uint64_t)(n) * 1000000u) / (AIR_DFE_SPS * 4800u)))
 
@@ -252,7 +255,11 @@ __attribute__((hot)) static void symbol(air_dfe_t *m)
 	m->view.err += 0.02f * (e * e - m->view.err);
 	step /= m->view.gain;
 	m->slope2 += 0.02f * (step * step - m->slope2);
-	m->due_f -= TIME_MU * e * step / (m->slope2 + 0.1f);
+	float mu = TIME_MU;
+
+	if (m->view.err > TIME_ERR)
+		mu *= TIME_ERR * TIME_ERR / (m->view.err * m->view.err);
+	m->due_f -= mu * e * step / (m->slope2 + 0.1f);
 	m->due_n += AIR_DFE_SPS;
 	while (m->due_f > 0.5f) {
 		m->due_f -= 1.0f;
