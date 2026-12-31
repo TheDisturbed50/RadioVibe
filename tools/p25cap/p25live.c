@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioVibe Authors
 // A recording of a P25 control channel (16-bit mono, 24 kHz) through the firmware's receiver: air_dfe.c, the framer and the
-// P25 units, each block with its CRC. p25live REC.wav [noise rms, of 4465] [1: list the units]. Build: README.md
+// P25 units, each block with its CRC. p25live REC.wav [noise rms, of 4465] [1: list the units]. A build with -DSYMBOLS
+// writes each symbol for refit.py instead. Build: README.md
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +12,10 @@
 #include "p25/p25.h"
 #include "p25/p25_tsbk.h"
 #include "../../boards/ha2/p25_taps.h"
+#ifdef SYMBOLS
+#define AIR_DFE_TRACE(t, level, y)	printf("%.3f %.0f %.4f\n", (double)(t), (double)(level), (double)(y))
+#include "../../core/air/air_dfe.c"
+#endif
 
 static air_framer_t fr;
 static uint8_t hard[P25_UNIT_BYTES_MAX];
@@ -76,7 +81,9 @@ int main(int argc, char **argv)
 		return 1;
 	for (int i = 0; i < n; i += 120)
 		air_dfe_rx(&m, x + i, (uint16_t)(n - i < 120 ? n - i : 120), (uint32_t)((uint64_t)i * 1000000u / 24000u), i == 0);
+#ifndef SYMBOLS
 	printf("units %d, blocks good %d bad %d, syncs %u (%u off time), error %.3f, level %.2f\n", units, good, bad,
 	       (unsigned)m.view.syncs, (unsigned)m.view.relocks, (double)m.view.err, (double)m.view.gain);
+#endif
 	return 0;
 }

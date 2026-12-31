@@ -235,6 +235,9 @@ __attribute__((hot)) static void symbol(air_dfe_t *m)
 	if (m->force)
 		q = m->sync[AIR_SYNC_SYMS_MAX - 1];
 	e = y - q;
+#ifdef AIR_DFE_TRACE	// tools/p25cap/p25live.c: each symbol's time in samples, decision and level
+	AIR_DFE_TRACE((float)n + m->due_f, q, y);
+#endif
 	emit(m, q, y, n);
 	m->hist_at = (uint8_t)(m->hist_at == 0 ? AIR_DFE_BACK_MAX - 1u : m->hist_at - 1u);
 	m->hist[m->hist_at] = m->hist[m->hist_at + AIR_DFE_BACK_MAX] = q;

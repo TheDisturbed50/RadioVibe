@@ -6,10 +6,12 @@ P25 Phase 1 receive on a radio without a digital modem: Tools > P25 Monitor. Swi
 ([build-config.md](../build-config.md)). Receive only: no P25 channels, no transmit. It needs a board whose MCU samples
 the receiver's discriminator and can play samples on the speaker (`board.p25tap`, `hal/hal_p25tap.h`).
 
-**Status: experimental.** On a radio (second build): it holds a control channel and follows calls, but 25-50 % of blocks
-decode and most voice is damaged, on a direct signal too (74 % of 495 frames, no samples dropped, 22 % load). Cause not
-found yet. That build ran the signal 10 dB lower than the recordings; the next one is back at their level and shows the
-input's noise.
+**Status: experimental.** On a radio (third build): a control channel decodes (1651 of 1655 blocks) and trunked voice
+reads (117 of 117 frames). A portable's direct voice is understood, 11-16 % of its frames damaged, quiet under the raw
+signal. The fourth build, not on a radio yet, has taps fitted on that portable too (0 of 36 frames damaged in its
+recording, 3 before; still 0 with taps from either half of it), the raw signal 5 dB lower and the voice 8 dB louder. In
+simulation, with 150 rms of noise added in the band, it loses 4 % of that recording's voice at its lower level, where the
+third build's taps lost 20 % at the full one. That much noise reproduces the second build's failure 10 dB down.
 
 | Part | Host test | Radio |
 |------|-----------|-------|
@@ -48,7 +50,8 @@ decision-feedback equalizer predicts it from the past decisions and takes it off
 | Decision | the symbol's output less 12 past decisions times the feedback taps |
 | Timing | each sync, and between syncs a loop on the decision error |
 
-The taps are the board's, fitted offline by `tools/p25cap/fit.py`. Nothing trains on the air. A sync fills the
+The taps are the board's, fitted offline by `tools/p25cap/fit.py` and then `refit.py`: taps from one transmitter alone
+read another worse, so they are fitted on several, with noise added. Nothing trains on the air. A sync fills the
 decision history, so the unit it opens is already decoded.
 
 With noise added to the recordings, blocks start to fail near 11 dB S/N at the tap and half of them fail near 7 dB.
@@ -81,9 +84,9 @@ frames and syncs first):
 
 | | |
 |--|--|
-| L | the signal's level, keys 1 to 3: as the taps were fitted, 10 dB and 16 dB lower (less raw signal under the voice) |
+| L | the signal's level, keys 1 to 3: as the taps were fitted, 5 dB (as the page starts) and 8 dB lower (less raw signal under the voice) |
 | E | the decisions' mean square error x 100: 3 clean, over 30 most units fail |
-| G | the signal against the taps' level x 100: 100 at L1, 32 at L2, 16 at L3 |
+| G | the signal against the taps' level x 100: 100 at L1, 56 at L2, 40 at L3 |
 | N | the input's noise without a signal, rms, measured as the page opens. The signal is 45 x G in the same unit: it needs 10 times N or more |
 | C | the processor's load in percent |
 | D | times samples were dropped |

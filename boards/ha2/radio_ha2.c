@@ -1186,20 +1186,21 @@ const hal_afsk_t ha2_afsk = {
 // ---- The P25 monitor's tap (hal_p25tap.h, docs/spec/p25-monitor.md). Receive: the BK4819 in its digital receive mode
 // (bk4819_dmr_rx_enter: the discriminator without the audio filters) on PA6 at 24 kHz. The board loses the low end on the
 // way (-20 dB at 700 Hz, -50 dB at 100 Hz, whatever the chip's filters: bringup 48's recordings), which the taps below
-// undo: fitted by tools/p25cap on six recordings of a P25 control channel. Speaker: the beep's PWM on PA1, counting at
+// undo: fitted by tools/p25cap on recordings of a P25 control channel and of a portable's simplex voice. Speaker: the beep's PWM on PA1, counting at
 // the full clock (11 bits instead of a beep's 6) at 32 kHz, four carrier periods a voice sample
 #include "air/air_dfe.h"
 #include "p25_taps.h"
 // The chip's output feeds the speaker amplifier too, so the raw signal sounds under the decoded voice. Its level can go down
 // for that (P25 Monitor's keys 1-3), at the cost of its margin over PA6's own noise. Level 0 is the one the taps' recordings
-// were made at. The second build ran 10 dB down and lost most of the voice of a strong signal (V495/367, no overload):
-// the noise is measured at each start since (p25_noise)
+// were made at. The second build ran 10 dB down and lost most of the voice of a strong signal (V495/367, no overload): as
+// if PA6 had 150 rms of noise in the band, of the signal's 4465. The taps are fitted with that much and more, and in
+// simulation lose less voice 7 dB down than the first ones did at level 0
 static const uint16_t p25_levels[] = {
 	BK4819_AF_GAIN_DMR,					// as recorded, 280 counts rms
-	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x0030u,		// -10 dB: AF Rx Gain2 0x17 to 0x03, 0.5 dB a code
-	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 1u << 10 | 0x0030u,	// -16 dB: AF Rx Gain1 a step too
+	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x00D0u,		// -5 dB: AF Rx Gain2 0x17 to 0x0D, 0.5 dB a code
+	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x0070u,		// -8 dB
 };
-static uint8_t p25_level;
+static uint8_t p25_level = 1;
 static uint16_t p25_noise;	// PA6 with the chip's output muted, rms in 1/16 counts
 #define P25_OVER	8u
 #define P25_RAW_LEN	(AFSK_RX_LEN / P25_OVER)	// samples the DMA's buffer holds: 10.7 ms, an interrupt each half
@@ -1433,7 +1434,7 @@ static void p25tap_spk_write(const int16_t *pcm)
 
 const hal_p25tap_t ha2_p25tap = {
 	.taps = &p25_taps, .open = p25tap_open, .close = p25tap_close, .tune = p25tap_tune, .read = p25tap_read, .waiting = p25tap_waiting, .drop_over = P25_RING * 3u / 4u,
-	.voice_gain_q8 = 1024,	// 12 dB: the raw signal under the voice stays where it is
+	.voice_gain_q8 = 2560,	// 20 dB, through the peak limiter: decoded speech peaks near 4700, and the raw signal is under it
 	.rssi_dbm = p25tap_rssi, .set_level = p25tap_set_level,
 	.noise = p25tap_noise, .speaker = p25tap_speaker, .spk_ready = p25tap_spk_ready, .spk_write = p25tap_spk_write,
 };

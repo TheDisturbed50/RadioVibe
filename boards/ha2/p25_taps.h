@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioVibe Authors
-// Made by tools/p25cap/fit.py: the equalizer of this board's P25 receive tap (core/air/air_dfe.h), fitted on
-// 6 recordings
-#define P25_TAPS_UNIT	4461.0f
+// Made by tools/p25cap/refit.py: the equalizer of this board's P25 receive tap (core/air/air_dfe.h), fitted on
+// 4 recordings of 2 transmitters
+#define P25_TAPS_UNIT	4465.0f
 static const int16_t p25_fwd[42] = {
-	0, -5281, 63, -890, -2706, -2738, -3270, -4843, -6615, -6427, -5730,
-	-5249, -5053, -4539, -3401, -3935, -3432, -2174, -540, 1036, 4259, 7671,
-	9164, 8504, 7648, 6926, 5663, 4088, 3140, 2779, 2679, 2698, 2756,
-	1096, -19, -516, 461, 751, 461, 507, 1286, -1903,
+	0, -2180, -1178, -2030, -1899, -2298, -2114, -2900, -3685, -3710, -4174,
+	-2767, -500, 2559, 5288, 7028, 6845, 6068, 4773, 4080, 2865, 1544,
+	890, 375, 921, 521, 112, -486, -860, -740, -179, -634, -975,
+	-1052, -443, -793, -545, -926, -987, 175, 1256, -2319,
 };
 static const float p25_back[12] = {
-	-1.05564f, -0.26687f, 0.17272f, 0.43823f, 0.00367f, -0.07932f,
-	-0.09290f, 0.00889f, -0.00754f, 0.01082f, 0.00616f, 0.00618f,
+	-1.35461f, 0.15610f, 0.37316f, 0.06652f, -0.10414f, -0.01164f,
+	-0.01313f, 0.00245f, 0.00206f, 0.00193f, 0.00062f, -0.00045f,
 };
