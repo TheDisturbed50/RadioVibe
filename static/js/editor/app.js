@@ -4,34 +4,35 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=27d30f9593";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=27d30f9593";
-import { equal } from "../flasher/bytes.js?v=27d30f9593";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=27d30f9593";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=27d30f9593";
-import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=27d30f9593";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=39545129c9";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=39545129c9";
+import { equal } from "../flasher/bytes.js?v=39545129c9";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=39545129c9";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=39545129c9";
+import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=39545129c9";
 import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
-	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES } from "../codeplug/records.js?v=27d30f9593";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=27d30f9593";
-import { FastError } from "../codeplug/fastlink.js?v=27d30f9593";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=27d30f9593";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=27d30f9593";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=27d30f9593";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=27d30f9593";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=27d30f9593";
-import { Grid } from "./grid.js?v=27d30f9593";
-import { History } from "./undo.js?v=27d30f9593";
-import { adoptPowers } from "../codeplug/powers.js?v=27d30f9593";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=27d30f9593";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=27d30f9593";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=27d30f9593";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=27d30f9593";
-import { extensions } from "./extensions.js?v=27d30f9593";
-import "./parts.js?v=27d30f9593";
-import * as diag from "../diag.js?v=27d30f9593";
-import { initReporting, reportedLine } from "../report.js?v=27d30f9593";
-import { updateFor } from "../flasher/version.js?v=27d30f9593";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=27d30f9593";
+	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES, FMP_MAX, FMP_NAME, fmpMhzValid,
+	fmpNameValid } from "../codeplug/records.js?v=39545129c9";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=39545129c9";
+import { FastError } from "../codeplug/fastlink.js?v=39545129c9";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=39545129c9";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=39545129c9";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=39545129c9";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=39545129c9";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=39545129c9";
+import { Grid } from "./grid.js?v=39545129c9";
+import { History } from "./undo.js?v=39545129c9";
+import { adoptPowers } from "../codeplug/powers.js?v=39545129c9";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=39545129c9";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=39545129c9";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=39545129c9";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=39545129c9";
+import { extensions } from "./extensions.js?v=39545129c9";
+import "./parts.js?v=39545129c9";
+import * as diag from "../diag.js?v=39545129c9";
+import { initReporting, reportedLine } from "../report.js?v=39545129c9";
+import { updateFor } from "../flasher/version.js?v=39545129c9";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=39545129c9";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -986,6 +987,44 @@ function radioTab(section = "radio") {
 				i === aprsGroups.length - 1 ? monitor : [])) : groupPart({ name: "", ids: [], title: "" }, monitor)),
 			...quick, ...contacts);
 	}
+	// FM Radio's presets (records.js FMP_KEY): Tools > FM Radio steps through them in this order. A row with a frequency
+	// is a preset; every row is read again on each change, after the focus moved on
+	function fmPresetsPart() {
+		if (!has("BCAST_FM")) return [];
+		const rows = Array.from({ length: FMP_MAX }, (_, i) => {
+			const p = (g.fmPresets || [])[i] || { mhz: "", name: "" };
+			return {
+				mhz: h("input", { type: "text", value: p.mhz, maxlength: 6, inputmode: "decimal", spellcheck: "false", id: `fmp-mhz-${i}`,
+					placeholder: t("editor.fmp.mhz"), "aria-label": t("editor.fmp.mhz") + " " + (i + 1) }),
+				name: h("input", { type: "text", value: p.name, maxlength: FMP_NAME, spellcheck: "false", id: `fmp-name-${i}`,
+					placeholder: t("editor.fmp.name"), "aria-label": t("editor.fmp.name") + " " + (i + 1) }),
+			};
+		});
+		const err = h("span", { class: "small ed-err" });
+		const read = () => {
+			const list = [];
+			for (const r of rows) {
+				const mhz = r.mhz.value.trim().replace(",", "."), name = r.name.value.trim();
+				if (!mhz && !name) continue;
+				if (!fmpMhzValid(mhz) || !fmpNameValid(name)) {
+					err.textContent = t("editor.fmp.bad", { max: FMP_NAME });
+					return;
+				}
+				list.push({ mhz: String(Number(mhz)), name });
+			}
+			err.textContent = "";
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, fmPresets: list }));
+		};
+		const later = () => setTimeout(read, 0);
+		for (const r of rows) {
+			r.mhz.addEventListener("change", later);
+			r.name.addEventListener("change", later);
+		}
+		return [h("h3", {}, t("editor.fmp.title")), h("p", { class: "small muted" }, t("editor.fmp.help", { max: FMP_MAX })),
+			h("div", { class: "ed-contacts", style: "display: grid; grid-template-columns: auto 6em 1fr; gap: 0.3em 0.6em; align-items: center; max-width: 28em" },
+				...rows.flatMap((r, i) => [h("span", { class: "small muted" }, String(i + 1)), r.mhz, r.name])),
+			err];
+	}
 	const radioGroups = tabGroups("radio");
 	const parts = [
 		h("div", { class: "form-grid ed-radio-form" },
@@ -1001,6 +1040,7 @@ function radioTab(section = "radio") {
 		// the groups in the radio's order, Signaling tones where the radio has it (else last)
 		...radioGroups.flatMap((gr) => (gr.name === "Signaling tones" ? [...groupPart(gr), ...sigPart()] : groupPart(gr))),
 		...(radioGroups.some((gr) => gr.name === "Signaling tones") ? [] : sigPart()),
+		...fmPresetsPart(),
 	];
 	if (S.conn) {
 		const p = S.conn.probe;

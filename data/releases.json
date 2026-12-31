@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.98",
-   "bringup": 98,
-   "title": "Bringup 98",
-   "summary": "Quick menu tiles; speaker hum",
+   "version": "v26.12.99",
+   "bringup": 99,
+   "title": "Bringup 99",
+   "summary": "FM Radio",
    "date": "2026-12-31",
-   "git": "0245d590",
-   "git_time": 1798742589,
-   "file": "RadioVibe_HA2_bringup98.bin",
-   "notes": "RadioVibe_HA2_bringup98.md",
-   "size": 356864,
-   "sha256": "31e1251dcbd75274fae812a2dad849a5566de70b6ba5f3c33bb6b32bce67aad2",
+   "git": "dd05b373",
+   "git_time": 1798752643,
+   "file": "RadioVibe_HA2_bringup99.bin",
+   "notes": "RadioVibe_HA2_bringup99.md",
+   "size": 361696,
+   "sha256": "2ae57907434cc854f6990b4c1f7d27367c6df6a0dd4699d3b43f752279e617d6",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,BT,BATT_LOG,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]

@@ -5,10 +5,10 @@
 // is built with an error reporting address (site.json "reports"), errors are also sent automatically with the log's
 // last steps (diag.trail) but no wire log or radio data, and the dialog can send the whole report too. ?reporting=0 turns sending off.
 
-import * as diag from "./diag.js?v=27d30f9593";
-import { h, t, num, ROOT, button, download, stopBars } from "./flasher/dom.js?v=27d30f9593";
-import { zip } from "./flasher/zip.js?v=27d30f9593";
-import { reportBody, sendProblemReport, contactOk, practiceFetch } from "./problemreport.js?v=27d30f9593";
+import * as diag from "./diag.js?v=39545129c9";
+import { h, t, num, ROOT, button, download, stopBars } from "./flasher/dom.js?v=39545129c9";
+import { zip } from "./flasher/zip.js?v=39545129c9";
+import { reportBody, sendProblemReport, contactOk, practiceFetch } from "./problemreport.js?v=39545129c9";
 
 // The Sentry browser bundle, loaded only when the site has a reporting address
 const SENTRY_JS = "https://browser.sentry-cdn.com/10.75.3/bundle.min.js";
