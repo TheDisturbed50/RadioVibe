@@ -4,12 +4,12 @@
 import {
 	AMSAT_BULLETIN, buildTleBundle, DEFAULT_SELECTED_IDS, MAX_SELECTED_PROFILES, filterFmSatellites,
 	parseTleCatalog, SATELLITES,
-} from "./satellite-tle.js?v=f941bb5e84";
-import { pushSatelliteBundle } from "./satellite-radio.js?v=f941bb5e84";
+} from "./satellite-tle.js?v=76a88c4f11";
+import { pushSatelliteBundle } from "./satellite-radio.js?v=76a88c4f11";
 import {
 	Link, SerialStream, RFOUNDRY_USB, CABLES, browserErrorKey, probe, serialApi, serialSupported,
-} from "./flasher/link.js?v=f941bb5e84";
-import { page } from "./i18n.js?v=f941bb5e84";
+} from "./flasher/link.js?v=76a88c4f11";
+import { page } from "./i18n.js?v=76a88c4f11";
 
 const { t } = page;
 const fileInput = document.getElementById("satellite-tle-file");

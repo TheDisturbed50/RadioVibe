@@ -4,33 +4,34 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=f941bb5e84";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=f941bb5e84";
-import { equal } from "../flasher/bytes.js?v=f941bb5e84";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=f941bb5e84";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=f941bb5e84";
-import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=f941bb5e84";
-import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js?v=f941bb5e84";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=f941bb5e84";
-import { FastError } from "../codeplug/fastlink.js?v=f941bb5e84";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=f941bb5e84";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=f941bb5e84";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=f941bb5e84";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=f941bb5e84";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=f941bb5e84";
-import { Grid } from "./grid.js?v=f941bb5e84";
-import { History } from "./undo.js?v=f941bb5e84";
-import { adoptPowers } from "../codeplug/powers.js?v=f941bb5e84";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=f941bb5e84";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=f941bb5e84";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=f941bb5e84";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=f941bb5e84";
-import { extensions } from "./extensions.js?v=f941bb5e84";
-import "./parts.js?v=f941bb5e84";
-import * as diag from "../diag.js?v=f941bb5e84";
-import { initReporting, reportedLine } from "../report.js?v=f941bb5e84";
-import { updateFor } from "../flasher/version.js?v=f941bb5e84";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=f941bb5e84";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=76a88c4f11";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=76a88c4f11";
+import { equal } from "../flasher/bytes.js?v=76a88c4f11";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=76a88c4f11";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=76a88c4f11";
+import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=76a88c4f11";
+import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
+	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid } from "../codeplug/records.js?v=76a88c4f11";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=76a88c4f11";
+import { FastError } from "../codeplug/fastlink.js?v=76a88c4f11";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=76a88c4f11";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=76a88c4f11";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=76a88c4f11";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=76a88c4f11";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=76a88c4f11";
+import { Grid } from "./grid.js?v=76a88c4f11";
+import { History } from "./undo.js?v=76a88c4f11";
+import { adoptPowers } from "../codeplug/powers.js?v=76a88c4f11";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=76a88c4f11";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=76a88c4f11";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=76a88c4f11";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=76a88c4f11";
+import { extensions } from "./extensions.js?v=76a88c4f11";
+import "./parts.js?v=76a88c4f11";
+import * as diag from "../diag.js?v=76a88c4f11";
+import { initReporting, reportedLine } from "../report.js?v=76a88c4f11";
+import { updateFor } from "../flasher/version.js?v=76a88c4f11";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=76a88c4f11";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -191,13 +192,37 @@ function renderToolbar(errors) {
 	);
 }
 
+// The form tabs are made again on every change: the field that had focus (by its id) gets it back, so typing and Tab
+// go on where they were
+// A text box keeps what is being typed in it (not yet a change) and its caret
+function focusState() {
+	const a = document.activeElement;
+	if (!a?.id) return null;
+	const text = a.tagName === "INPUT" && a.type === "text";
+	return { id: a.id, value: text ? a.value : null, at: text ? a.selectionStart : null };
+}
+function focusBack(f) {
+	const el = f ? document.getElementById(f.id) : null;
+	if (!el) return;
+	if (f.value !== null && el.value !== f.value) el.value = f.value;
+	if (el !== document.activeElement) el.focus();
+	if (f.at !== null) el.setSelectionRange(f.at, f.at);
+}
+function keepFocus(make) {
+	const f = focusState();
+	view.replaceChildren(make());
+	focusBack(f);
+}
+
 function renderView(p) {
 	const tab = S.tab;
-	if (tab === "radio") return view.replaceChildren(radioTab());
-	if (tab === "themes") return view.replaceChildren(radioTab("themes"));
-	if (tab === "keys") return view.replaceChildren(radioTab("keys"));
+	if (tab === "radio") return keepFocus(() => radioTab());
+	if (tab === "themes") return keepFocus(() => radioTab("themes"));
+	if (tab === "keys") return keepFocus(() => radioTab("keys"));
 	// APRS: the radio's APRS settings above the list, made again with every refresh (an undo, a radio read)
+	const focus = tab === "aprs" ? focusState() : null;
 	const panel = tab === "aprs" ? radioTab("aprs") : null;
+	const refocus = () => focusBack(focus);
 	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
 	if (tab === "systems") return view.replaceChildren(systemsTab(api(), features()));
 	if (tab === "problems") return view.replaceChildren(problemsTab(p));
@@ -209,6 +234,7 @@ function renderView(p) {
 		S.grid.update();
 		const old = view.querySelector(".ed-aprs-settings");
 		if (panel && old) old.replaceWith(panel);
+		refocus();
 		return;
 	}
 	const g = new Grid({
@@ -236,6 +262,7 @@ function renderView(p) {
 	S.grid = { table: tab, shape, g, update };
 	update();
 	view.replaceChildren(...(panel ? [panel] : []), h("div", { class: "ed-bar" }, actions, filter), g.el);
+	refocus();
 }
 
 function tableActions(tab, g) {
@@ -886,9 +913,54 @@ function radioTab(section = "radio") {
 			field("aprsMute", t("editor.pref.aprsMute"), 200, t("editor.pref.aprsMute_help"), (v) => muteListValid(v) ?
 				{ value: muteCalls(v).join(", ") } : { error: t("editor.pref.aprsMute_bad", { max: MUTE_MAX }) })] : [];
 		const aprsGroups = tabGroups("aprs");
+		// the message composer's quick replies (records.js QUICK_KEY), offered in this order when replying
+		const quick = [h("h4", { class: "pref-title" }, t("editor.pref.quickReplies")),
+			h("p", { class: "small muted" }, t("editor.pref.quickReplies_help")),
+			h("div", { class: "form-grid ed-radio-form" }, ...QUICK_NAMES.map((n, i) => field(n, t("editor.pref.quickReply", { n: i + 1 }),
+				QUICK_LEN, null, (v) => quickReplyValid(v.trim()) ? { value: v.trim() } :
+					{ error: t("editor.pref.quickReply_bad", { max: QUICK_LEN }) })))];
+		// APRS contacts (records.js CONTACTS_KEY): the radio's Contacts and the composer's To row offer them in this order.
+		// A row with a callsign is a contact; every row is read again on each change
+		const rows = Array.from({ length: CONTACTS_MAX }, (_, i) => {
+			const c = (g.aprsContacts || [])[i] || { call: "", name: "" };
+			return {
+				call: h("input", { type: "text", value: c.call, maxlength: CONTACT_CALL - 1, spellcheck: "false", id: `ac-call-${i}`,
+					placeholder: t("editor.pref.contactCall"), "aria-label": t("editor.pref.contactCall") + " " + (i + 1) }),
+				name: h("input", { type: "text", value: c.name, maxlength: CONTACT_NAME, spellcheck: "false", id: `ac-name-${i}`,
+					placeholder: t("editor.pref.contactName"), "aria-label": t("editor.pref.contactName") + " " + (i + 1) }),
+			};
+		});
+		const contactErr = h("span", { class: "small ed-err" });
+		const readContacts = () => {
+			const list = [];
+			for (const r of rows) {
+				const call = r.call.value.trim().toUpperCase(), name = r.name.value.trim();
+				r.call.value = call;
+				if (!call && !name) continue;
+				if (!contactCallValid(call) || !contactNameValid(name)) {
+					contactErr.textContent = t("editor.pref.contact_bad", { max: CONTACT_NAME });
+					return;
+				}
+				list.push({ call, name });
+			}
+			contactErr.textContent = "";
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, aprsContacts: list }));
+		};
+		// after the focus moved on (Tab to the name), so the tab made again gives the next box its focus back
+		const later = () => setTimeout(readContacts, 0);
+		for (const r of rows) {
+			r.call.addEventListener("change", later);
+			r.name.addEventListener("change", later);
+		}
+		const contacts = [h("h4", { class: "pref-title" }, t("editor.pref.contacts")),
+			h("p", { class: "small muted" }, t("editor.pref.contacts_help", { max: CONTACTS_MAX })),
+			h("div", { class: "ed-contacts", style: "display: grid; grid-template-columns: auto 8em 1fr; gap: 0.3em 0.6em; align-items: center; max-width: 32em" },
+				...rows.flatMap((r, i) => [h("span", { class: "small muted" }, String(i + 1)), r.call, r.name])),
+			contactErr];
 		return h("details", { class: "ed-aprs-settings", open: "", style: "margin-bottom: 1em" }, h("summary", {}, t("editor.aprs.settings")),
 			...(aprsGroups.length ? aprsGroups.flatMap((gr, i) => groupPart({ ...gr, title: "" },
-				i === aprsGroups.length - 1 ? monitor : [])) : groupPart({ name: "", ids: [], title: "" }, monitor)));
+				i === aprsGroups.length - 1 ? monitor : [])) : groupPart({ name: "", ids: [], title: "" }, monitor)),
+			...quick, ...contacts);
 	}
 	const radioGroups = tabGroups("radio");
 	const parts = [

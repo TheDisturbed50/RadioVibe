@@ -16,9 +16,9 @@
 //
 // The codec is DVSI's and Baofeng's. It only ever moves between the user's radio, files and this browser.
 
-import { concat, crc32, sha256, u32le, le32, startsWith } from "./bytes.js?v=f941bb5e84";
-import { byCodeSha, checkWords } from "./codecmap.js?v=f941bb5e84";
-import { ECC } from "./stub.js?v=f941bb5e84";
+import { concat, crc32, sha256, u32le, le32, startsWith } from "./bytes.js?v=76a88c4f11";
+import { byCodeSha, checkWords } from "./codecmap.js?v=76a88c4f11";
+import { ECC } from "./stub.js?v=76a88c4f11";
 
 // code: as stockfw.js StockError's, for the page's explanation (explain.js) and the error report; "image" is a
 // RadioFoundry image the codec slot can't take (the user's own build), not a vendor file
