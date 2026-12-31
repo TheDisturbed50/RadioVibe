@@ -9677,9 +9677,9 @@ void radio_sm_spectrum(radio_sm_t *sm, const spectrum_cfg_t *cfg, uint32_t now_m
 	changed(sm);
 }
 
-// Each poll: SPECTRUM_POLL_BINS bins, about 15 ms of the poll's 25 at the board's 2-3 ms a bin, so the rest of the
-// task (requests, the beeps) keeps its pace
-#define SPECTRUM_POLL_BINS	6
+// Each poll: SPECTRUM_POLL_BINS bins (3-20 ms each while the reading settles), so the rest of the task (requests, the
+// beeps) keeps its pace
+#define SPECTRUM_POLL_BINS	4
 static void spectrum_poll(radio_sm_t *sm, uint32_t now_ms)
 {
 	(void)now_ms;

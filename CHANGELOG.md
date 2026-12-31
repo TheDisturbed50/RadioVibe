@@ -24,6 +24,9 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Spectrum analyzer fix**: bringup 94's sweep read the floor (-128 dBm) on every step. Each step now keeps the
+  receiver set up as for normal listening and waits for the signal reading to settle (3 to 20 ms) before reading it.
+
 ## Bringup 94 (v26.12.94) — Dec 30 — Spectrum analyzer
 
 - **Spectrum analyzer** (untested on the air): Tools > Spectrum, or a side key set to Spectrum in Settings > Keys, shows
