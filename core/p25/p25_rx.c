@@ -6,6 +6,8 @@
 
 #include "p25.h"
 
+#include <string.h>
+
 #include "../../hal/hal_radio.h"
 #if P25_TRUNK_RX
 #include "p25_tsbk.h"
@@ -39,7 +41,7 @@ static bool takes_blocks(const p25_rx_t *rx, uint8_t duid)
 // The length of a unit of trunking blocks, which its NID does not give: a TSDU's blocks are read one at a time until
 // one says it is the last (a block whose CRC fails still gives its best guess of that flag), a packet's header block
 // says how many follow. Asked again (AIR_HEAD_AGAIN) as each block comes in
-static uint16_t blocks_head(const air_frame_t *f, uint8_t duid)
+static uint16_t blocks_head(p25_rx_t *rx, const air_frame_t *f, uint8_t duid)
 {
 	uint8_t blk[P25_TSBK_BYTES], k = 0;
 	int r;
@@ -50,6 +52,15 @@ static uint16_t blocks_head(const air_frame_t *f, uint8_t duid)
 		return (uint16_t)(AIR_HEAD_AGAIN | p25_block_end_sym(0));
 	k--;
 	r = p25_block_get(f->hard, k, blk);
+#if CONFIG_P25_MONITOR
+	if (duid == P25_DUID_TSDU && k < sizeof(rx->blk) / sizeof(rx->blk[0])) {
+		memcpy(rx->blk[k], blk, sizeof(blk));
+		rx->blk_ok = (uint8_t)((k == 0 ? 0 : rx->blk_ok) | (r >= 0) << k);
+		rx->blk_n = (uint8_t)(k + 1);
+	}
+#else
+	(void)rx;
+#endif
 	if (duid == P25_DUID_PDU) {
 		uint8_t n = (uint8_t)(1 + (blk[6] & 0x7F));
 
@@ -72,7 +83,7 @@ static uint16_t rx_head(const air_frame_t *f, void *ctx)
 #if P25_TRUNK_RX
 	// Asked again for more of a unit of blocks: its NID was read the first time
 	if (f->nsyms > P25_HEAD_SYMS && takes_blocks(rx, rx->cur_duid))
-		return blocks_head(f, rx->cur_duid);
+		return blocks_head(rx, f, rx->cur_duid);
 #endif
 	// A terminator ends the transmission: what comes next brings a sync of its own. Counted on from one, a carrier
 	// held after it reads as a NID of all zeros (a header of NAC 0)
@@ -87,7 +98,7 @@ static uint16_t rx_head(const air_frame_t *f, void *ctx)
 		rx->cur_duid = duid;
 		rx->cur_errs = (int8_t)errs;
 		rx->coasted = 0;
-		return blocks_head(f, duid);
+		return blocks_head(rx, f, duid);
 	}
 #endif
 	if (errs >= 0 && (n = p25_unit_syms(duid)) != 0) {

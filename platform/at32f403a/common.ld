@@ -23,7 +23,7 @@ SECTIONS
 	.text :
 	{
 		. = ALIGN(4);
-		INCLUDE text_hot.ld	/* only the first 256 KB of flash run without wait states */
+		INCLUDE text_hot.ld	/* only the first 128 or 256 KB of flash run without wait states (the ASSERT below) */
 		*(.text) *(.text*) *(.glue_7) *(.glue_7t) *(.eh_frame)
 		KEEP(*(.init)) KEEP(*(.fini))
 		. = ALIGN(4);
@@ -80,6 +80,7 @@ SECTIONS
 	.ARM.attributes 0 : { *(.ARM.attributes) }
 
 	ASSERT(ORIGIN(KEPT) == ORIGIN(RAM) + LENGTH(RAM), "KEPT must follow RAM: the main stack starts below it")
-	ASSERT(__text_hot_end <= 0x08040000, "hot code past the zero-wait 256 KB of flash")
+	/* 256 KB with 96 KB of SRAM, 128 KB with the 224 KB this layout uses when RAM is longer than 96 KB (Artery FAQ0069) */
+	ASSERT(__text_hot_end <= (LENGTH(RAM) > 96K ? 0x08020000 : 0x08040000), "hot code past the zero-wait part of flash")
 	ASSERT(_sidata + SIZEOF(.data) <= ORIGIN(FLASH) + LENGTH(FLASH), "the image is larger than the board's FLASH region")
 }

@@ -146,6 +146,11 @@ typedef struct {
 	int8_t cur_errs;
 	uint8_t last_duid;	// of the unit before, 0xFF none: an LDU with a lost NID is placed after its twin
 	uint8_t coasted;	// units in a row placed that way
+#if CONFIG_P25_MONITOR
+	// The blocks of the TSDU in hand as the head read them, so its reader needn't decode them again
+	uint8_t blk[3][12];
+	uint8_t blk_n, blk_ok;	// blocks read; bit k: block k's CRC held
+#endif
 #if P25_TRUNK_RX
 	bool trunk;		// trunking signaling (TSDU) and multi-block trunking packets are taken too (p25_tsbk.h)
 #endif

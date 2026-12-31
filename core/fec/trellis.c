@@ -76,13 +76,12 @@ void fec_trellis_encode(fec_trellis_rate_t rate, const uint8_t *in, uint8_t *out
 	fec_trellis_interleave(raw, out);
 }
 
-static unsigned bitdist(unsigned a, unsigned b)
+static inline unsigned bitdist(unsigned a, unsigned b)
 {
-	unsigned x = (a ^ b) & 0xF;
-	return (x & 1) + ((x >> 1) & 1) + ((x >> 2) & 1) + ((x >> 3) & 1);
+	return (unsigned)(0x4332322132212110ull >> (4u * ((a ^ b) & 0xF))) & 7u;
 }
 
-int fec_trellis_decode(fec_trellis_rate_t rate, const uint8_t *in, uint8_t *out)
+__attribute__((hot)) int fec_trellis_decode(fec_trellis_rate_t rate, const uint8_t *in, uint8_t *out)
 {
 	uint8_t raw[FEC_TRELLIS_OUT];
 	uint32_t pred[STEPS + 1];	// pred[t + 1]: packed predecessor state per state after step t
@@ -91,7 +90,14 @@ int fec_trellis_decode(fec_trellis_rate_t rate, const uint8_t *in, uint8_t *out)
 	unsigned nst = rate == FEC_TRELLIS_HALF ? 4 : 8;
 	unsigned sb = rate == FEC_TRELLIS_HALF ? 2 : 3;
 
+	uint8_t branch[8][8];		// [input][state]: the table as bits, off the flash
+
 	fec_trellis_deinterleave(in, raw);
+	for (unsigned x = 0; x < nst; x++) {
+		for (unsigned s = 0; s < nst; s++) {
+			branch[x][s] = point_bits[point_for(rate, s, x)];
+		}
+	}
 	for (unsigned s = 0; s < nst; s++) {
 		metric[s] = s ? 0x4000 : 0;	// the encoder starts in state 0
 	}
@@ -104,7 +110,7 @@ int fec_trellis_decode(fec_trellis_rate_t rate, const uint8_t *in, uint8_t *out)
 			unsigned best = 0xFFFF;
 			unsigned from = 0;
 			for (unsigned s = 0; s < nst; s++) {
-				unsigned m = metric[s] + bitdist(point_bits[point_for(rate, s, x)], rx);
+				unsigned m = metric[s] + bitdist(branch[x][s], rx);
 				if (m < best) {
 					best = m;
 					from = s;

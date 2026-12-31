@@ -6,8 +6,7 @@ P25 Phase 1 receive on a radio without a digital modem: Tools > P25 Monitor. Swi
 ([build-config.md](../build-config.md)). Receive only: no P25 channels, no transmit. It needs a board whose MCU samples
 the receiver's discriminator and can play samples on the speaker (`board.p25tap`, `hal/hal_p25tap.h`).
 
-**Status: experimental, not yet tried on a radio.** The receiver decodes recordings from one; everything after it is
-tested on the host only.
+**Status: experimental.** The first build restarted the radio (4); the build after it has not been tried on one.
 
 | Part | Host test | Radio |
 |------|-----------|-------|
@@ -28,7 +27,7 @@ tested on the host only.
 - Phase 2 (TDMA) voice channels are not received.
 - PTT does nothing while the page is open: the frequency is another system's, and the radio would key FM on it.
 - Menu holds the talk group heard (only its calls are followed) and lets it go.
-- Key beeps are silent while voice plays: both use the same output.
+- Key beeps are silent while the page is open: the amplifier would play the raw signal with them.
 
 ## 2. The receiver (`core/air/air_dfe.c`)
 
@@ -59,7 +58,15 @@ With noise added to the recordings, blocks start to fail near 11 dB S/N at the t
 | | |
 |--|--|
 | Flash | 37 KB |
-| Processor | about 310 instructions a sample for the receiver and 210,000 a voice frame for the decoder, counted on an emulated Cortex-M4: 18 million a second during a call |
+| Processor | 11 million instructions a second on a control channel, up to 300,000 in one 25 ms poll, and 210,000 a voice frame more in a call, counted on an emulated Cortex-M4 without flash wait states |
+
+The code that runs per sample, symbol and block is `hot`, so it links into the flash's zero-wait part, and the taps are
+copied to RAM. The first radio build had neither, decoded each block three times and set no limit on a poll: the radio
+task never slept and the watchdog restarted the radio (HANG, cause EA6: 3750 ms without the idle task). Now:
+
+- A poll stops receiving after 12 ms and starts no voice block after 16 ms. Three such polls in a row drop the samples
+  waiting, so an overload costs signal.
+- The radio task rests 5 ms at least between polls while the monitor is on.
 
 ## 5. Debug
 

@@ -362,6 +362,42 @@ static void conventional(void)
 	p25_monitor_stop();
 }
 
+// A processor too slow for it: every look at the clock finds 7 ms gone. A poll must still end in time (the first radio
+// build didn't: the radio task never slept and the watchdog restarted the radio), and the receiver work again after
+static uint32_t slow_t, slow_step;
+static uint32_t slow_us(void) { return slow_t += slow_step; }
+static void overload(void)
+{
+	p25_mon_view_t v;
+	uint32_t worst = 0;
+
+	air_reset(0.05);
+	chans[1].hz = HZ(60);
+	put_call(&chans[1], SYMS(4000), 9, 55, 99);
+	tuned = HZ(60);
+	p25_monitor_start(&tap, HZ(60), 0);
+	slow_step = 7000;
+	while (now_n < 3000 * 24) {
+		uint32_t t = slow_t;
+
+		now_n += 600;
+		p25_monitor_poll(now_n / 24, slow_us);
+		if (slow_t - t > worst)
+			worst = slow_t - t;
+	}
+	CHECK(worst <= 42000, "a poll looked at the clock for %u us", (unsigned)worst);
+	CHECK(now_n - read_n < 2048, "%u samples waiting: the ring overran", (unsigned)(now_n - read_n));
+	p25_monitor_view(&v);
+	CHECK(v.lost > 0, "nothing dropped");
+	slow_step = 0;
+	run_to(5000);
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_VOICE && v.tg == 9, "after the overload: state %u tg %u", v.state, v.tg);
+	run_to(8000);
+	CHECK(matched(99) == 99, "voice after the overload: %d", matched(99));
+	p25_monitor_stop();
+}
+
 // Noise alone, a long time: nothing is taken for P25
 static void quiet(void)
 {
@@ -383,6 +419,7 @@ int main(void)
 	trunked(0.02, true);
 	trunked(0.25, false);
 	conventional();
+	overload();
 	quiet();
 	printf("p25MonitorTest: %d checks, %d failures\n", checks, failures);
 	return failures != 0;

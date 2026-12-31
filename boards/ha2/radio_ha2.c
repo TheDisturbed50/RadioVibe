@@ -837,7 +837,7 @@ static int sine(uint32_t phase)		// phase: a Q32 turn; -127..127
 }
 
 // Every carrier period (20 kHz) while a beep plays: the next point of the sine as the duty
-void TIMER4_IRQHandler(void)
+__attribute__((hot)) void TIMER4_IRQHandler(void)
 {
 	TIMER_INTF(BEEP_TMR) = 0;
 #if CONFIG_P25_MONITOR
@@ -937,8 +937,8 @@ static void beep_tone(uint16_t hz, uint8_t level)
 		amp_off_at = hal_millis() + AMP_HOLD_MS;
 		return;
 	}
-	if (voice_on) {
-		return;			// the P25 monitor's voice has the PWM
+	if (p25_on) {
+		return;			// the amplifier would play the P25 monitor's raw signal, and its voice has the PWM
 	}
 	pcm_s = NULL;		// a recording still playing gives way
 	beep_step = (uint32_t)(((uint64_t)hz << 32) / BEEP_CARRIER_HZ);
@@ -954,8 +954,8 @@ static void beep_tone(uint16_t hz, uint8_t level)
 // beep's silent lead first (beep_lead_ms)
 static void beep_pcm(const int8_t *pcm, uint16_t n, uint8_t level)
 {
-	if (voice_on) {
-		return;
+	if (p25_on) {
+		return;			// as beep_tone
 	}
 	pcm_s = NULL;
 	bool asleep = !amp_on;
@@ -1217,6 +1217,8 @@ static bool p25tap_open(void)
 		return false;
 	}
 	p25_on = true;			// af_update leaves the output alone from here
+	pcm_s = NULL;			// the key beep that opened the page: its amplifier hold would play the raw signal
+	beeping = false;
 	amp(false);
 	beep_stop();
 	p25_7e = bk4819_read(&bk, BK4819_REG_AGC_DC);
@@ -1269,7 +1271,7 @@ static void p25tap_tune(uint32_t hz)
 	tune();
 }
 
-static uint16_t p25tap_read(int16_t *buf, uint16_t max, bool *lost)
+__attribute__((hot)) static uint16_t p25tap_read(int16_t *buf, uint16_t max, bool *lost)
 {
 	uint32_t now = hal_millis(), gap = now - p25_last_ms;
 	uint16_t n = 0, wr_pos;

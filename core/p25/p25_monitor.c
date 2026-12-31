@@ -18,6 +18,12 @@
 #define READS_MAX	24u	// a poll: 120 ms at most, more than the board's ring holds
 #define BLOCKS_MAX	4u	// voice blocks a poll fills at most
 #define VOICE_PRIME	9u	// frames queued before a call plays: one LDU
+// What a poll may take: it runs in the radio task, above the screen and the idle task that feeds the watchdog. Samples not
+// read by the first and voice blocks not started by the second wait for the next poll. LATE_POLLS in a row past the
+// first: the samples waiting are dropped (the receiver finds the next sync), before the board's ring overruns
+#define LATE_POLLS	3u
+#define RX_WORK_US	12000u
+#define VOICE_WORK_US	16000u
 #define QUIET_MS	1500u	// nothing decoded this long: no signal
 
 typedef struct {
@@ -36,6 +42,9 @@ typedef struct {
 	// Voice of a call entered late, whose algorithm isn't known yet: kept until an LDU2 says the call is clear
 	uint8_t wait[P25_VOICE_FRAMES][P25_IMBE_BYTES + 1];
 	uint8_t nwait;
+	uint32_t (*clock)(void);	// microseconds, NULL none; t0: this poll's start
+	uint32_t t0;
+	uint8_t late;		// polls in a row that ran out of time
 	uint8_t quiet;		// silent voice blocks in a row after a call
 	bool known;		// the call's algorithm was heard
 	bool in_call, voice_chan;	// a call is on the air here; the follower is on a voice channel
@@ -143,23 +152,23 @@ static void any_unit(const p25_rx_unit_t *u, void *ctx)
 	m.v.units++;
 	m.v.nac = u->nac;
 	if (u->duid == P25_DUID_TSDU) {
-		bool ok = false;
-		for (uint8_t k = 0; k < P25_TSDU_BLOCKS_MAX && u->nsyms >= p25_block_end_sym(k); k++) {
-			uint8_t blk[P25_TSBK_BYTES];
-			bool crc = p25_block_get(u->air, k, blk) >= 0;
+		const p25_rx_t *rx = &m.call.rx;	// its head read the blocks already
+		bool ok = rx->blk_ok != 0;
+
+		for (uint8_t k = 0; k < rx->blk_n; k++) {
+			bool crc = (rx->blk_ok >> k & 1u) != 0;
 
 			good(crc);
-			ok |= crc;
 			m.v.blocks += crc;
 			m.v.blocks_bad += !crc;
-			if (blk[0] & P25_TSBK_LB)
-				break;
+			if (crc && m.v.trunked)
+				p25_follow_tsbk(&m.follow, rx->blk[k], u->nac, m.now_ms);
 		}
 		if (ok && !m.v.trunked)
 			m.start_follow = true;	// not from inside the framer: the start retunes
-	} else {
-		good(true);
+		return;
 	}
+	good(true);
 	if (m.v.trunked)
 		p25_follow_unit(&m.follow, u, m.now_ms);
 }
@@ -265,6 +274,11 @@ void p25_monitor_stop(void)
 	m.tap->close();
 }
 
+static bool over(uint32_t limit_us)
+{
+	return m.clock != NULL && m.clock() - m.t0 >= limit_us;
+}
+
 static void voice_out(void)
 {
 	for (unsigned k = 0; k < BLOCKS_MAX && (m.playing || m.speaker); k++) {
@@ -280,7 +294,7 @@ static void voice_out(void)
 			while (m.tap->spk_ready())
 				m.tap->spk_write(pcm);
 		}
-		if (!m.tap->spk_ready())
+		if (!m.tap->spk_ready() || over(VOICE_WORK_US))
 			return;
 		imbeVoiceAudioBlock(NULL, pcm, NULL);
 		m.tap->spk_write(pcm);
@@ -299,12 +313,13 @@ static void voice_out(void)
 void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 {
 	int16_t buf[READ_SAMPLES];
-	uint32_t t0;
+	bool late = false;
 
 	if (!on)
 		return;
 	m.now_ms = now_ms;
-	t0 = now_us != NULL ? now_us() : 0;
+	m.clock = now_us;
+	m.t0 = now_us != NULL ? now_us() : 0;
 	for (unsigned k = 0; k < READS_MAX; k++) {
 		bool lost = false;
 		uint16_t n = m.tap->read(buf, READ_SAMPLES, &lost);
@@ -322,8 +337,20 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 			retune();
 			break;
 		}
-		if (k % 4u == 3u)
-			voice_out();	// a long backlog must not run the speaker dry
+		if (over(RX_WORK_US)) {
+			late = true;
+			break;
+		}
+	}
+	m.late = (uint8_t)(late ? m.late + 1u : 0u);
+	if (m.late >= LATE_POLLS) {
+		bool lost;
+
+		for (unsigned k = 0; k < READS_MAX && m.tap->read(buf, READ_SAMPLES, &lost) != 0; k++)
+			;
+		m.late = 0;
+		m.gap = true;
+		m.v.lost++;
 	}
 	if (m.v.trunked) {
 		p25_follow_tick(&m.follow, now_ms);
@@ -331,7 +358,7 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 	}
 	voice_out();
 	if (now_us != NULL)
-		m.v.work_us += now_us() - t0;
+		m.v.work_us += now_us() - m.t0;
 	m.v.rssi_dbm = m.tap->rssi_dbm();
 }
 

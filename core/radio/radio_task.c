@@ -62,6 +62,7 @@
 #endif
 #endif
 #define RADIO_QUEUE_LEN		16
+#define P25_REST_MS		5
 
 static radio_sm_t sm RFOUNDRY_CPU_RAM;	// owned by the radio task; CPU only
 static radio_settings_t pending_settings;	// radio_set_settings -> the radio task, under view_lock
@@ -441,6 +442,13 @@ static void radio_task(void *arg)
 			if ((int32_t)(now - next_poll) >= 0) {	// fell behind: don't try to catch up
 				next_poll = now + period;
 			}
+#if CONFIG_P25_MONITOR
+			// The monitor's poll can take most of a period or more, and now is from before it: whatever it took, the
+			// screen and the idle task (the watchdog's feed) get P25_REST_MS before the next one
+			if (p25_monitor_on() && (int32_t)(next_poll - xTaskGetTickCount()) < (int32_t)pdMS_TO_TICKS(P25_REST_MS)) {
+				next_poll = xTaskGetTickCount() + pdMS_TO_TICKS(P25_REST_MS);
+			}
+#endif
 		}
 		// The copy to the other tasks after a poll (the levels), a wake (a call event) or a change the state machine
 		// counted: not with every tick, where 150 us of copying under the lock 120 times a second showed nothing new

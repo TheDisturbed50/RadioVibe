@@ -51,7 +51,7 @@ void p25_tsbk_seal(uint8_t blk[P25_TSBK_BYTES])
 }
 
 // ── Blocks ──
-int p25_block_decode(const uint8_t *unit, uint8_t k, uint8_t blk[P25_TSBK_BYTES])
+__attribute__((hot)) int p25_block_decode(const uint8_t *unit, uint8_t k, uint8_t blk[P25_TSBK_BYTES])
 {
 	uint8_t in[FEC_TRELLIS_OUT], out[FEC_TRELLIS_IN];
 	uint16_t at = (uint16_t)(BLOCK_AT + k * BLOCK_BITS);

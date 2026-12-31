@@ -26,7 +26,7 @@
 #define SAMPLE_US(n)	((uint32_t)(((uint64_t)(n) * 1000000u) / (AIR_DFE_SPS * 4800u)))
 
 // The forward filter: n (even) taps on n samples, both word aligned or not (a Cortex-M4 loads either)
-static int32_t dot(const int16_t *w, const int16_t *x, uint8_t n)
+__attribute__((hot)) static inline int32_t dot(const int16_t *w, const int16_t *x, uint8_t n)
 {
 	int32_t acc = 0;
 
@@ -61,6 +61,8 @@ bool air_dfe_open(air_dfe_t *m, const air_dfe_taps_t *t, const air_profile_t *p,
 	m->t = t;
 	m->out = out;
 	m->ctx = ctx;
+	memcpy(m->fwd, t->fwd, t->nf * sizeof(m->fwd[0]));
+	memcpy(m->back, t->back, t->nb * sizeof(m->back[0]));
 	m->sync_id = p->sync[0].id;
 	for (uint8_t i = 0; i < AIR_SYNC_SYMS_MAX; i++) {
 		m->sync[i] = air_sym_level(air_sym_get(p->sync[0].syms, i));
@@ -97,7 +99,7 @@ bool air_dfe_open(air_dfe_t *m, const air_dfe_taps_t *t, const air_profile_t *p,
 	return true;
 }
 
-static void flush(air_dfe_t *m)
+__attribute__((hot)) static void flush(air_dfe_t *m)
 {
 	air_chunk_t c = { .t_us = m->out_us, .nsyms = m->nout, .sync_at = m->sync_at, .sync_id = m->sync_id,
 			  .flags = (uint8_t)(m->flags | (m->locked ? 0 : AIR_CHUNK_FREE_RUN)), .hard = m->hard, .soft = m->soft };
@@ -118,7 +120,7 @@ static uint32_t time_of(const air_dfe_t *m, uint32_t n)
 	return d >= 0 ? m->t0_us + SAMPLE_US(d) : m->t0_us - SAMPLE_US(-d);
 }
 
-static void emit(air_dfe_t *m, float level, float y, uint32_t n)
+__attribute__((hot)) static void emit(air_dfe_t *m, float level, float y, uint32_t n)
 {
 	int32_t s = (int32_t)(y * (AIR_SOFT_OUTER / 3.0f));
 
@@ -133,14 +135,15 @@ static void emit(air_dfe_t *m, float level, float y, uint32_t n)
 		flush(m);
 }
 
-static void history(air_dfe_t *m)		// the pattern as the past decisions
+__attribute__((hot)) static void history(air_dfe_t *m)		// the pattern as the past decisions
 {
-	for (uint8_t q = 0; q < m->t->nb; q++)
-		m->hist[q] = m->sync[AIR_SYNC_SYMS_MAX - 1 - q];
+	m->hist_at = 0;
+	for (uint8_t q = 0; q < AIR_DFE_BACK_MAX; q++)
+		m->hist[q] = m->hist[q + AIR_DFE_BACK_MAX] = m->sync[AIR_SYNC_SYMS_MAX - 1 - q];
 }
 
 // How well the pattern fits with its last symbol at output n: the mean square error in symbol levels, and the level
-static float fit(const air_dfe_t *m, uint32_t n, float *gain)
+__attribute__((hot)) static float fit(const air_dfe_t *m, uint32_t n, float *gain)
 {
 	float zp = 0, zz = 0;
 
@@ -173,7 +176,7 @@ static bool sent_ok(const air_dfe_t *m)
 	return errs <= 2;
 }
 
-static void sync_found(air_dfe_t *m)
+__attribute__((hot)) static void sync_found(air_dfe_t *m)
 {
 	// The fit is a parabola around its best sample
 	float den = m->cand_prev - 2.0f * m->cand_m + m->cand_next, f = 0;
@@ -209,9 +212,10 @@ static void sync_found(air_dfe_t *m)
 	m->view.syncs++;
 }
 
-static void symbol(air_dfe_t *m)
+__attribute__((hot)) static void symbol(air_dfe_t *m)
 {
-	const air_dfe_taps_t *t = m->t;
+	const uint8_t nb = m->t->nb;
+	const float *hist = m->hist + m->hist_at;
 	uint32_t n = m->due_n;
 	float a = zat(m, n), step, y, q, e;
 
@@ -221,15 +225,15 @@ static void symbol(air_dfe_t *m)
 		step = a - zat(m, n - 1u);
 	}
 	y = (a + m->due_f * step) / m->view.gain;
-	for (uint8_t i = 0; i < t->nb; i++)
-		y -= t->back[i] * m->hist[i];
+	for (uint8_t i = 0; i < nb; i++)
+		y -= m->back[i] * hist[i];
 	q = y > 2.0f ? 3.0f : y > 0.0f ? 1.0f : y > -2.0f ? -1.0f : -3.0f;
 	if (m->force)
 		q = m->sync[AIR_SYNC_SYMS_MAX - 1];
 	e = y - q;
 	emit(m, q, y, n);
-	memmove(m->hist + 1, m->hist, sizeof(m->hist) - sizeof(m->hist[0]));
-	m->hist[0] = q;
+	m->hist_at = (uint8_t)(m->hist_at == 0 ? AIR_DFE_BACK_MAX - 1u : m->hist_at - 1u);
+	m->hist[m->hist_at] = m->hist[m->hist_at + AIR_DFE_BACK_MAX] = q;
 	if (m->force) {
 		history(m);
 		m->force = false;
@@ -258,7 +262,7 @@ static void symbol(air_dfe_t *m)
 		m->locked = false;
 }
 
-static void search(air_dfe_t *m)
+__attribute__((hot)) static void search(air_dfe_t *m)
 {
 	uint32_t n = m->n;
 	float g, f = fit(m, n, &g);
@@ -278,9 +282,10 @@ static void search(air_dfe_t *m)
 	m->last_m = f;
 }
 
-void air_dfe_rx(air_dfe_t *m, const int16_t *s, uint16_t ns, uint32_t t_us, bool gap)
+__attribute__((hot)) void air_dfe_rx(air_dfe_t *m, const int16_t *s, uint16_t ns, uint32_t t_us, bool gap)
 {
 	const air_dfe_taps_t *t = m->t;
+	const uint8_t nf = t->nf;
 	const float scale = 4.0f / (t->unit * (float)(1 << AIR_DFE_FWD_Q));
 
 	if (gap) {
@@ -292,7 +297,7 @@ void air_dfe_rx(air_dfe_t *m, const int16_t *s, uint16_t ns, uint32_t t_us, bool
 	}
 	// The filter's output for the newest input is centered nf - 1 - nf / 2 samples back
 	m->t0_n = m->n;
-	m->t0_us = t_us - SAMPLE_US(t->nf - 1u - t->nf / 2u);
+	m->t0_us = t_us - SAMPLE_US(nf - 1u - nf / 2u);
 	while (ns--) {
 		float in = *s++;
 
@@ -300,9 +305,9 @@ void air_dfe_rx(air_dfe_t *m, const int16_t *s, uint16_t ns, uint32_t t_us, bool
 			m->dc_n++;
 		m->dc += (in - m->dc) * (m->dc_n < DC_SETTLE ? 1.0f / (float)m->dc_n : 1.0f / 1024.0f);
 		in = (in - m->dc) * 0.25f;	// two bits off, so the sum below fits
-		m->x[m->xi] = m->x[m->xi + t->nf] = (int16_t)(in > 8191.0f ? 8191.0f : in < -8191.0f ? -8191.0f : in);
-		m->xi = (uint8_t)(m->xi + 1u == t->nf ? 0 : m->xi + 1u);
-		m->z[m->n & (AIR_DFE_LINE - 1u)] = (float)dot(t->fwd, m->x + m->xi, t->nf) * scale;
+		m->x[m->xi] = m->x[m->xi + nf] = (int16_t)(in > 8191.0f ? 8191.0f : in < -8191.0f ? -8191.0f : in);
+		m->xi = (uint8_t)(m->xi + 1u == nf ? 0 : m->xi + 1u);
+		m->z[m->n & (AIR_DFE_LINE - 1u)] = (float)dot(m->fwd, m->x + m->xi, nf) * scale;
 		if ((int32_t)(m->n - m->search_n) >= 0)
 			search(m);
 		while ((int32_t)(m->n - m->due_n) >= (int32_t)DUE_WAIT)

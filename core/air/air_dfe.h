@@ -52,7 +52,11 @@ typedef struct {
 	uint16_t dc_n;
 	int16_t x[2 * AIR_DFE_FWD_MAX] __attribute__((aligned(4)));	// input, a doubled ring so the filter reads it in one run
 	float z[AIR_DFE_LINE];		// forward filter outputs, a ring by sample number
-	float hist[AIR_DFE_BACK_MAX];	// decisions, the newest first
+	// The taps, copied: a board may run its constants from slow flash, and these are read a million times a second
+	int16_t fwd[AIR_DFE_FWD_MAX] __attribute__((aligned(4)));
+	float back[AIR_DFE_BACK_MAX];
+	float hist[2 * AIR_DFE_BACK_MAX];	// decisions, the newest first from hist_at: a doubled ring
+	uint8_t hist_at;
 	float pat[AIR_SYNC_SYMS_MAX];	// the pattern as the forward filter gives it, from pat_from on
 	float pat_pow;
 	float key_min[AIR_DFE_KEYS];	// the pattern's largest values: what an output must reach there, to be fitted at all
