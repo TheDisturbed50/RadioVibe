@@ -26,6 +26,9 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Fix: speaker hum after a key press.** The speaker amplifier stayed on, idle, for 5 seconds after each key beep,
+  and a faint hum could be heard for that long. It now goes off after 1 second.
+
 ## Bringup 97 (v26.12.97) — Dec 31 — Battery log
 
 - **Battery log**: Settings > Power saving > Battery log keeps a sample of the battery a minute after power-on, then
