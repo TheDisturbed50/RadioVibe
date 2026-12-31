@@ -129,18 +129,6 @@ static void p25mon_draw(void)
 		sb_str(&b, " D");
 		sb_u32(&b, mon.lost, 1);
 		gfx_text(t, 0, y, buf, mon.load > 70 ? ui_col.warn : ui_col.dim);
-		y += t->h + 2;
-	}
-	if (run && mon.can_cancel && y + t->h < L->hint_y) {
-		sb_init(&b, buf, sizeof buf);
-		sb_str(&b, mon.cancel.on ? "X on " : "X off ");
-		sb_i32(&b, mon.cancel.db);
-		sb_str(&b, "dB ");
-		sb_u32(&b, mon.cancel.us, 1);
-		sb_str(&b, mon.cancel.flip ? "us -" : "us +");
-		if (mon.cancel.listen)
-			sb_str(&b, " SPK");
-		gfx_text(t, 0, y, buf, mon.cancel.on ? ui_col.fg : ui_col.dim);
 	}
 	ui_draw_bottom(&ui_st, mon.held ? TR(P25MON_HINT_RELEASE, "Menu release  Back") : TR(P25MON_HINT, "Menu hold TG  Back"));
 	ui_draw_banner(&ui_st);
@@ -152,16 +140,6 @@ static bool p25mon_key(const input_event_t *ev)
 		return false;
 	if (ev->action >= ACT_DIGIT_1 && ev->action <= ACT_DIGIT_3) {	// the signal level, for tests (the L in the last row)
 		ui_svc_p25_monitor((uint8_t)(3 + ev->action - ACT_DIGIT_1));
-		return true;
-	}
-	if (mon.can_cancel && ev->action >= ACT_DIGIT_0 && ev->action <= ACT_DIGIT_9) {
-		// The raw signal cancelled at the speaker, for tests (the X row): 0 on or off, 4 and 6 its level, 7 and 9 its delay,
-		// 5 the polarity, 8 the speaker on without voice
-		static const uint8_t op[10] = { [0] = HAL_P25TAP_CANCEL_TOGGLE, [4] = HAL_P25TAP_CANCEL_LESS, [5] = HAL_P25TAP_CANCEL_FLIP,
-						[6] = HAL_P25TAP_CANCEL_MORE, [7] = HAL_P25TAP_CANCEL_EARLIER,
-						[8] = HAL_P25TAP_CANCEL_LISTEN, [9] = HAL_P25TAP_CANCEL_LATER };
-
-		ui_svc_p25_monitor((uint8_t)(6u + op[ev->action - ACT_DIGIT_0]));
 		return true;
 	}
 	if (ev->action != ACT_SELECT)

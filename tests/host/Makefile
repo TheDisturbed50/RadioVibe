@@ -1619,19 +1619,15 @@ run-rds: rdsTest
 
 # The spectrum analyzer's sweep bookkeeping (radio-features.md 3.12)
 # The P25 monitor (CONFIG_P25_MONITOR): systems through a real receive path into the decision-feedback receiver
-TESTS   += p25MonitorTest rawcancelTest
+TESTS   += p25MonitorTest
 P25MON  := $(addprefix $(CORE)/p25/,p25_monitor.c p25_unit.c p25_rx.c p25_call.c p25_tsbk.c p25_follow.c) $(CORE)/air/air_dfe.c \
            $(CORE)/air/air_framer.c $(CORE)/imbe/imbeVoice.c $(MBE) $(FEC) $(RXSEEN)
 p25MonitorTest: p25MonitorTest.c p25MonitorPath.h $(ROOT)/boards/ha2/p25_taps.h $(P25MON) $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/air/*.h) $(ROOT)/hal/hal_p25tap.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_P25_MONITOR=1 -o $@ p25MonitorTest.c $(P25MON) -lm
 
 run: run-p25monitor
-rawcancelTest: rawcancelTest.c $(CORE)/dsp/rawcancel.h $(ROOT)/boards/ha2/p25_cancel.h
-	$(CC) $(CFLAGS) -Wshadow -o $@ rawcancelTest.c -lm
-
-run-p25monitor: p25MonitorTest rawcancelTest
+run-p25monitor: p25MonitorTest
 	./p25MonitorTest
-	./rawcancelTest
 
 TESTS   += spectrumTest
 spectrumTest: spectrumTest.c $(ROOT)/core/radio/spectrum.h

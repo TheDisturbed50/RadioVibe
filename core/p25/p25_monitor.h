@@ -45,8 +45,6 @@ typedef struct {
 	uint16_t err_q8, gain_q8;	// air_dfe_view_t err and gain x 256, of the signal now or the last one
 	uint8_t level;			// hal_p25tap_t set_level
 	uint16_t noise;			// hal_p25tap_t noise
-	bool can_cancel;		// hal_p25tap_t cancel, and its state
-	hal_p25tap_cancel_t cancel;
 	uint32_t work_us, span_us;	// time spent receiving, and the signal it covered
 } p25_mon_view_t;
 
@@ -60,8 +58,6 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void));
 void p25_monitor_hold(void);
 // The signal's level at the MCU (hal_p25tap_t set_level)
 void p25_monitor_level(uint8_t level);
-// The raw signal cancelled at the speaker: op is a HAL_P25TAP_CANCEL_*
-void p25_monitor_cancel(uint8_t op);
 void p25_monitor_view(p25_mon_view_t *out);
 
 #endif
