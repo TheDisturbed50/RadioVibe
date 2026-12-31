@@ -13,6 +13,7 @@
 #include "air/air_dfe.h"
 #include "air/air_framer.h"
 #include "imbe/imbeVoice.h"
+#include "mbe/imbe.h"
 
 #define READ_SAMPLES	120u	// 5 ms, on the radio task's stack
 #define READS_MAX	24u	// a poll: 120 ms at most, more than the board's ring holds
@@ -23,6 +24,13 @@
 // about to overrun, the samples waiting are dropped and the receiver finds the next sync
 #define RX_WORK_US	12000u
 #define VOICE_WORK_US	16000u
+// Voice played after its call: the frames, each with its error count, wait in the board's store. They play once no call
+// has come for a while, so an exchange plays whole, or at the first pause once the store is nearly full. Nothing is
+// received meanwhile
+#define STORE_FRAME	(P25_IMBE_BYTES + 1u)
+#define STORE_IDLE_MS	2000u
+#define STORE_PAUSE	12u	// silent frames between two calls
+#define REPLAY_AHEAD	16u	// frames given to the decoder ahead of the one it plays
 #define QUIET_MS	1500u	// nothing decoded this long: no signal
 
 typedef struct {
@@ -48,6 +56,10 @@ typedef struct {
 	bool known;		// the call's algorithm was heard
 	bool in_call, voice_chan;	// a call is on the air here; the follower is on a voice channel
 	bool playing, speaker, gap, start_follow;
+	bool after, storing;	// voice is stored to be played after its call; this call's is
+	bool replay, played;	// the store plays now; it did
+	uint32_t store_n, fed, pulled;	// frames stored, given to the decoder, played
+	uint32_t idle_ms;	// when the last stored call ended
 } mon_t;
 
 static mon_t m;
@@ -67,14 +79,53 @@ static void play(bool start)
 	m.playing = start;
 	if (start) {
 		imbeVoiceRxStart();
-		m.v.calls++;
+		if (!m.replay)
+			m.v.calls++;
 	} else {
 		imbeVoiceRxEnd();
 	}
 }
 
+static uint32_t store_room(uint8_t **mem)	// frames the store holds; 0: it is gone, and what was in it
+{
+	uint32_t len = 0;
+
+	*mem = m.tap->store != NULL ? m.tap->store(&len) : NULL;
+	if (*mem == NULL)
+		m.store_n = 0;
+	return *mem != NULL ? len / STORE_FRAME : 0;
+}
+
+static bool store_voice(const uint8_t *imbe, uint8_t errs)
+{
+	uint8_t *mem;
+	uint32_t room = store_room(&mem);
+
+	if (room == 0)
+		return false;
+	if (m.played) {
+		m.store_n = 0;
+		m.played = false;
+	}
+	if (!m.storing) {
+		m.storing = true;
+		m.v.calls++;
+		for (uint8_t i = 0; m.store_n != 0 && i < STORE_PAUSE && m.store_n < room; i++, m.store_n++) {
+			memcpy(mem + m.store_n * STORE_FRAME, imbe_silence, P25_IMBE_BYTES);
+			mem[m.store_n * STORE_FRAME + P25_IMBE_BYTES] = 0;
+		}
+	}
+	if (m.store_n < room) {		// a longer call loses its end
+		memcpy(mem + m.store_n * STORE_FRAME, imbe, P25_IMBE_BYTES);
+		mem[m.store_n++ * STORE_FRAME + P25_IMBE_BYTES] = errs;
+	}
+	return true;
+}
+
 static void voice_in(const uint8_t *imbe, uint8_t errs)
 {
+	if (m.after && !m.playing && store_voice(imbe, errs))
+		return;
 	play(true);
 	imbeVoiceRxFrame(imbe, errs);
 }
@@ -141,6 +192,9 @@ static void call_end(void *ctx)
 	(void)ctx;
 	m.nwait = 0;
 	m.known = m.in_call = false;
+	if (m.storing)
+		m.idle_ms = m.now_ms;
+	m.storing = false;
 	play(false);
 }
 
@@ -247,6 +301,7 @@ bool p25_monitor_start(const hal_p25tap_t *tap, uint32_t hz, uint32_t now_ms)
 	m.now_ms = now_ms;
 	m.heard_ms = m.enc_ms = now_ms - 60000u;
 	m.gap = true;
+	m.after = tap->store != NULL;
 	p25_call_rx_init(&m.call, P25_NAC_ANY, &sink, NULL);
 	m.call.rx.trunk = true;
 	air_framer_init(&m.fr, &p25_air_mode, &m.call.rx, m.hard, NULL, P25_UNIT_SYMS_MAX);
@@ -297,6 +352,7 @@ static void voice_out(void)
 		if (!m.tap->spk_ready() || over(VOICE_WORK_US))
 			return;
 		imbeVoiceAudioBlock(NULL, pcm, NULL);
+		m.pulled++;
 		m.tap->spk_write(pcm);
 		// The queue still plays after a call's end: the speaker closes once its blocks have been silent a while
 		bool any = false;
@@ -310,6 +366,79 @@ static void voice_out(void)
 	}
 }
 
+static void replay_start(void)
+{
+	air_framer_rx_end(&m.fr);
+	m.replay = true;
+	m.fed = m.pulled = 0;
+	m.tap->raw_mute(true);
+	play(true);
+}
+
+static void replay_end(void)
+{
+	play(false);
+	if (m.speaker) {
+		m.speaker = false;
+		m.tap->speaker(false);
+	}
+	m.tap->raw_mute(false);
+	m.replay = false;
+	m.played = true;
+	m.gap = true;
+	if (m.v.trunked)		// on this channel from now: the time spent playing is not its silence
+		p25_follow_retuned(&m.follow, m.now_ms);
+}
+
+// The stored voice to the decoder while it plays. The samples coming in are silence: dropped
+static void replay_poll(void)
+{
+	int16_t drop[READ_SAMPLES];
+	uint8_t *mem;
+	bool lost;
+
+	for (unsigned k = 0; k < 64u && m.tap->read(drop, READ_SAMPLES, &lost) == READ_SAMPLES; k++)
+		;
+	if (store_room(&mem) == 0) {
+		replay_end();
+		return;
+	}
+	while (m.fed < m.store_n && m.fed - m.pulled < REPLAY_AHEAD) {
+		const uint8_t *f = mem + m.fed++ * STORE_FRAME;
+
+		imbeVoiceRxFrame(f, f[P25_IMBE_BYTES]);
+	}
+	voice_out();
+	if (m.fed == m.store_n)
+		play(false);		// what is queued still plays
+	if (!m.playing && !m.speaker)
+		replay_end();
+}
+
+static bool replay_due(void)
+{
+	uint8_t *mem;
+	uint32_t room;
+
+	if (m.store_n == 0 || m.played || m.in_call || m.storing || m.playing || m.speaker)
+		return false;
+	room = store_room(&mem);
+	if (room == 0)
+		return false;
+	return m.store_n > room - room / 8u || (!m.voice_chan && m.now_ms - m.idle_ms >= STORE_IDLE_MS);
+}
+
+static void work_done(uint32_t now_ms)
+{
+	if (m.clock != NULL)
+		m.v.work_us += m.clock() - m.t0;
+	if (now_ms - m.load_ms >= 1000u) {
+		m.v.load = (uint8_t)((m.v.work_us - m.load_us) / 10u / (now_ms - m.load_ms));
+		m.load_us = m.v.work_us;
+		m.load_ms = now_ms;
+	}
+}
+
 void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 {
 	int16_t buf[READ_SAMPLES];
@@ -319,6 +448,13 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 	m.now_ms = now_ms;
 	m.clock = now_us;
 	m.t0 = now_us != NULL ? now_us() : 0;
+	if (!m.replay && replay_due())
+		replay_start();
+	if (m.replay) {
+		replay_poll();
+		work_done(now_ms);
+		return;
+	}
 	for (unsigned k = 0; k < READS_MAX; k++) {
 		bool lost = false;
 		uint16_t n = m.tap->read(buf, READ_SAMPLES, &lost);
@@ -356,13 +492,7 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 		retune();
 	}
 	voice_out();
-	if (now_us != NULL)
-		m.v.work_us += now_us() - m.t0;
-	if (now_ms - m.load_ms >= 1000u) {
-		m.v.load = (uint8_t)((m.v.work_us - m.load_us) / 10u / (now_ms - m.load_ms));
-		m.load_us = m.v.work_us;
-		m.load_ms = now_ms;
-	}
+	work_done(now_ms);
 	m.v.rssi_dbm = m.tap->rssi_dbm();
 }
 
@@ -372,6 +502,27 @@ void p25_monitor_level(uint8_t level)
 		m.tap->set_level((int8_t)level);
 		m.gap = true;		// the receiver takes the new level with the next sync
 	}
+}
+
+void p25_monitor_after(void)
+{
+	if (!on || m.tap->store == NULL)
+		return;
+	if (m.replay)
+		replay_end();
+	m.after = !m.after;
+	m.storing = false;
+	m.store_n = 0;
+}
+
+void p25_monitor_replay(void)
+{
+	if (!on || m.tap->store == NULL)
+		return;
+	if (m.replay)
+		replay_end();
+	else if (m.store_n != 0 && !m.in_call && !m.playing && !m.speaker)
+		replay_start();
 }
 
 void p25_monitor_hold(void)
@@ -404,7 +555,12 @@ void p25_monitor_view(p25_mon_view_t *out)
 	out->relocks = m.dfe.view.relocks;
 	out->level = m.tap->set_level(-1);
 	out->noise = m.tap->noise();
-	if (m.playing)
+	out->can_after = m.tap->store != NULL;
+	out->after = m.after;
+	out->stored_s = (uint8_t)(m.store_n / 50u);
+	if (m.replay)
+		out->state = P25_MON_REPLAY;
+	else if (m.playing || m.storing)
 		out->state = P25_MON_VOICE;
 	else if (m.now_ms - m.enc_ms < 1000u)
 		out->state = P25_MON_ENCRYPTED;

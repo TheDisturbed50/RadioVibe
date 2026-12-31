@@ -47,6 +47,9 @@ static void p25mon_draw(void)
 	} else if (mon.state == P25_MON_VOICE) {
 		s = mon.emergency ? TR(P25MON_STATE_EMERGENCY, "Emergency call") : TR(P25MON_STATE_VOICE, "Receiving voice");
 		c = mon.emergency ? ui_col.warn : ui_col.rx;
+	} else if (mon.state == P25_MON_REPLAY) {
+		s = TR(P25MON_STATE_REPLAY, "Playing the call");
+		c = ui_col.rx;
 	} else if (mon.state == P25_MON_ENCRYPTED) {
 		s = TR(P25MON_STATE_ENCRYPTED, "Encrypted call");
 		c = ui_col.warn;
@@ -67,7 +70,7 @@ static void p25mon_draw(void)
 	y += sm->h + 1;
 	// The call now, or the last one
 	if (run && mon.have_call && mon.tg != 0) {
-		bool live = mon.state == P25_MON_VOICE;
+		bool live = mon.state == P25_MON_VOICE || mon.state == P25_MON_REPLAY;
 		sb_init(&b, buf, sizeof buf);
 		sb_str(&b, "TG ");
 		sb_u32(&b, mon.tg, 1);
@@ -129,6 +132,17 @@ static void p25mon_draw(void)
 		sb_str(&b, " D");
 		sb_u32(&b, mon.lost, 1);
 		gfx_text(t, 0, y, buf, mon.load > 70 ? ui_col.warn : ui_col.dim);
+		y += t->h + 2;
+	}
+	if (run && mon.can_after && y + t->h < L->hint_y) {	// the keys for voice played after its call, and what is stored
+		sb_init(&b, buf, sizeof buf);
+		sb_str(&b, mon.after ? TR(P25MON_BODY_AFTER, "0 After call") : TR(P25MON_BODY_LIVE, "0 Live"));
+		if (mon.after) {
+			sb_str(&b, TR(P25MON_BODY_REPLAY, "  5 Replay "));
+			sb_u32(&b, mon.stored_s, 1);
+			sb_str(&b, " s");
+		}
+		gfx_text(t, 0, y, buf, ui_col.dim);
 	}
 	ui_draw_bottom(&ui_st, mon.held ? TR(P25MON_HINT_RELEASE, "Menu release  Back") : TR(P25MON_HINT, "Menu hold TG  Back"));
 	ui_draw_banner(&ui_st);
@@ -140,6 +154,12 @@ static bool p25mon_key(const input_event_t *ev)
 		return false;
 	if (ev->action >= ACT_DIGIT_1 && ev->action <= ACT_DIGIT_3) {	// the signal level, for tests (the L in the last row)
 		ui_svc_p25_monitor((uint8_t)(3 + ev->action - ACT_DIGIT_1));
+		return true;
+	}
+	if (mon.can_after && (ev->action == ACT_DIGIT_0 || ev->action == ACT_DIGIT_5)) {
+		if (ev->action == ACT_DIGIT_0)
+			ui_toast(mon.after ? TR(P25MON_TOAST_LIVE, "Voice live") : TR(P25MON_TOAST_AFTER, "Voice after calls"));
+		ui_svc_p25_monitor(ev->action == ACT_DIGIT_0 ? 6 : 7);
 		return true;
 	}
 	if (ev->action != ACT_SELECT)

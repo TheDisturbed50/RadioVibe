@@ -38,6 +38,11 @@ typedef struct {
 	void (*speaker)(bool on);
 	bool (*spk_ready)(void);
 	void (*spk_write)(const int16_t pcm[HAL_P25TAP_BLOCK]);
+	// For voice played after its call, where the raw signal is heard under live voice. store: the memory the call waits
+	// in and its size, NULL while something else has it (what was in it is lost); NULL: the board can't. raw_mute: the
+	// receiver's output off, so the speaker has the voice alone and read gets no signal
+	uint8_t *(*store)(uint32_t *len);
+	void (*raw_mute)(bool on);
 } hal_p25tap_t;
 
 #endif

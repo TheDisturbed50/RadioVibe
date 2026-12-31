@@ -1213,6 +1213,7 @@ static const air_dfe_taps_t p25_taps = {
 };
 
 ha2_p25cap_t ha2_p25cap;
+static uint32_t p25_cap_ms;		// when the last capture was complete
 static uint16_t p25_rd;
 static uint16_t p25_7e, p25_2b;		// the filter words before, put back after
 static struct {				// ... and the channel's tuning
@@ -1356,6 +1357,7 @@ __attribute__((hot)) static uint16_t p25tap_read(int16_t *buf, uint16_t max, boo
 			ha2_p25cap.data[ha2_p25cap.pos++] = v;
 			if (ha2_p25cap.pos >= HA2_P25CAP_LEN) {
 				ha2_p25cap.state = 3u;
+				p25_cap_ms = hal_millis();
 			}
 		}
 	}
@@ -1432,11 +1434,27 @@ static void p25tap_spk_write(const int16_t *pcm)
 	voice_wr = (uint16_t)(w + HAL_P25TAP_BLOCK);
 }
 
+// The capture's buffer holds a call's voice (64 s) while no capture runs. A finished one keeps it 30 s to be read out
+static uint8_t *p25tap_store(uint32_t *len)
+{
+	if (ha2_p25cap.state == 3u && hal_millis() - p25_cap_ms > 30000u) {
+		ha2_p25cap.state = 0;
+	}
+	*len = sizeof(ha2_p25cap.data);
+	return ha2_p25cap.state >= 1u && ha2_p25cap.state <= 3u ? NULL : (uint8_t *)ha2_p25cap.data;
+}
+
+static void p25tap_raw_mute(bool on)
+{
+	wr(BK4819_REG_AF, on ? BK4819_AF_MUTE : BK4819_AF_DMR);
+}
+
 const hal_p25tap_t ha2_p25tap = {
 	.taps = &p25_taps, .open = p25tap_open, .close = p25tap_close, .tune = p25tap_tune, .read = p25tap_read, .waiting = p25tap_waiting, .drop_over = P25_RING * 3u / 4u,
 	.voice_gain_q8 = 2560,	// 20 dB, through the peak limiter: decoded speech peaks near 4700, and the raw signal is under it
 	.rssi_dbm = p25tap_rssi, .set_level = p25tap_set_level,
 	.noise = p25tap_noise, .speaker = p25tap_speaker, .spk_ready = p25tap_spk_ready, .spk_write = p25tap_spk_write,
+	.store = p25tap_store, .raw_mute = p25tap_raw_mute,
 };
 #endif
 

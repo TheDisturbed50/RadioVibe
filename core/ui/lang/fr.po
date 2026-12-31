@@ -5463,6 +5463,11 @@ msgid "Receiving voice"
 msgstr "Réception voix"
 
 #: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_REPLAY"
+msgid "Playing the call"
+msgstr "Lecture de l'appel"
+
+#: core/ui/ui_p25mon.c
 msgctxt "P25MON_STATE_ENCRYPTED"
 msgid "Encrypted call"
 msgstr "Appel chiffré"
@@ -5518,6 +5523,21 @@ msgid "  Skipped "
 msgstr "  Ignorés "
 
 #: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_AFTER"
+msgid "0 After call"
+msgstr "0 Après appel"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_LIVE"
+msgid "0 Live"
+msgstr "0 En direct"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_REPLAY"
+msgid "  5 Replay "
+msgstr "  5 Réécouter "
+
+#: core/ui/ui_p25mon.c
 msgctxt "P25MON_HINT_RELEASE"
 msgid "Menu release  Back"
 msgstr "Menu libérer  Retour"
@@ -5526,6 +5546,16 @@ msgstr "Menu libérer  Retour"
 msgctxt "P25MON_HINT"
 msgid "Menu hold TG  Back"
 msgstr "Menu garder TG  Retour"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_LIVE"
+msgid "Voice live"
+msgstr "Voix en direct"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_AFTER"
+msgid "Voice after calls"
+msgstr "Voix après appels"
 
 #: core/ui/ui_p25mon.c
 msgctxt "P25MON_TOAST_NOT_TRUNKED"

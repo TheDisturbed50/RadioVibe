@@ -5465,6 +5465,11 @@ msgid "Receiving voice"
 msgstr "正在接收语音"
 
 #: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_REPLAY"
+msgid "Playing the call"
+msgstr "正在播放通话"
+
+#: core/ui/ui_p25mon.c
 msgctxt "P25MON_STATE_ENCRYPTED"
 msgid "Encrypted call"
 msgstr "加密呼叫"
@@ -5520,6 +5525,21 @@ msgid "  Skipped "
 msgstr "  已跳过 "
 
 #: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_AFTER"
+msgid "0 After call"
+msgstr "0 通话后播放"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_LIVE"
+msgid "0 Live"
+msgstr "0 直接播放"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_REPLAY"
+msgid "  5 Replay "
+msgstr "  5 重播 "
+
+#: core/ui/ui_p25mon.c
 msgctxt "P25MON_HINT_RELEASE"
 msgid "Menu release  Back"
 msgstr "Menu 取消  返回"
@@ -5528,6 +5548,16 @@ msgstr "Menu 取消  返回"
 msgctxt "P25MON_HINT"
 msgid "Menu hold TG  Back"
 msgstr "Menu 锁定TG  返回"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_LIVE"
+msgid "Voice live"
+msgstr "直接播放"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_AFTER"
+msgid "Voice after calls"
+msgstr "通话后播放"
 
 #: core/ui/ui_p25mon.c
 msgctxt "P25MON_TOAST_NOT_TRUNKED"

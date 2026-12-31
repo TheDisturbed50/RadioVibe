@@ -184,6 +184,7 @@ static bool opened, spk;
 static int opens, spk_ons;
 static uint32_t spk_queue;		// samples the speaker still has, at 8 kHz
 static uint32_t spk_dry;
+static bool store_taken, muted, heard_raw;	// voice was written with the receiver's output on
 static int16_t heard[8000 * 40];
 static uint32_t nheard;
 
@@ -210,6 +211,7 @@ static void t_speaker(bool on) { spk = on; spk_ons += on; spk_queue = 0; }
 static bool t_ready(void) { return spk && spk_queue <= 480; }
 static void t_write(const int16_t *pcm)
 {
+	heard_raw |= !muted;
 	if (nheard + 160 <= sizeof(heard) / sizeof(heard[0])) {
 		memcpy(heard + nheard, pcm, 320);
 		nheard += 160;
@@ -221,7 +223,10 @@ static const air_dfe_taps_t taps = {
 	.nf = sizeof(p25_fwd) / sizeof(p25_fwd[0]), .nb = sizeof(p25_back) / sizeof(p25_back[0]),
 	.fwd = p25_fwd, .unit = P25_TAPS_UNIT, .back = p25_back,
 };
-static const hal_p25tap_t tap = { .taps = &taps, .open = t_open, .close = t_close, .tune = t_tune, .read = t_read, .waiting = t_waiting, .set_level = t_level, .noise = t_noise,
+static uint8_t store[12 * 230];		// 4.6 s of voice
+static uint8_t *t_store(uint32_t *len) { *len = sizeof store; return store_taken ? NULL : store; }
+static void t_mute(bool on) { muted = on; }
+static hal_p25tap_t tap = { .taps = &taps, .open = t_open, .close = t_close, .tune = t_tune, .read = t_read, .waiting = t_waiting, .set_level = t_level, .noise = t_noise,
 	.drop_over = 3072, .voice_gain_q8 = 256,
 	.rssi_dbm = t_rssi, .speaker = t_speaker, .spk_ready = t_ready, .spk_write = t_write };
 
@@ -263,6 +268,7 @@ static void air_reset(double nz)
 	memset(chans, 0, sizeof chans);
 	now_n = nheard = spk_dry = 0;
 	opens = spk_ons = 0;
+	store_taken = muted = heard_raw = false;
 	noise = nz;
 }
 
@@ -465,6 +471,52 @@ static void bursts(void)
 	CHECK(v.voice >= 88 && v.voice_bad <= 15, "bursts: %u of %u frames bad", (unsigned)v.voice_bad, (unsigned)v.voice);
 	p25_monitor_stop();
 }
+// Voice played after its call: silent while the call is on, then all of it with the receiver's output muted. Two calls close
+// together play as one, an encrypted one never, and a store something else has taken leaves the voice live
+static void after_call(void)
+{
+	p25_mon_view_t v;
+	uint32_t n;
+
+	tap.store = t_store;
+	tap.raw_mute = t_mute;
+	air_reset(0.1);
+	chans[1].hz = HZ(60);
+	n = put_call(&chans[1], SYMS(500), 9, 55, 99);
+	put_call(&chans[1], n + SYMS(900), 9, 56, 99);
+	put_enc_call(&chans[1], SYMS(18000), 9, 4);
+	put_call(&chans[1], SYMS(24000), 9, 57, 99);
+	tuned = HZ(60);
+	p25_monitor_start(&tap, HZ(60), 0);
+	run_to(1500);
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_VOICE && v.after && !spk && nheard == 0, "during the call: state %u, %u samples out", v.state, (unsigned)nheard);
+	run_to(n * 5 / 24 + 2500);		// in the second one
+	CHECK(spk_ons == 0, "played between two calls");
+	run_to(17500);
+	p25_monitor_view(&v);
+	CHECK(matched(99) == 99 && !heard_raw, "first call: %d frames, raw %d", matched(99), heard_raw);
+	CHECK(nheard >= 160u * (99 + 99 + 12) && spk_ons == 1 && !spk && !muted && v.calls == 2, "both calls: %u blocks, speaker on %d times, %u calls",
+	      (unsigned)nheard / 160u, spk_ons, v.calls);
+	CHECK(v.state == P25_MON_SEARCH && v.stored_s == 4, "after playing: state %u, %u s kept", v.state, v.stored_s);
+	n = nheard;
+	run_to(23000);
+	CHECK(nheard == n, "an encrypted call was played");
+	p25_monitor_replay();
+	run_to(23200);
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_REPLAY && muted, "played again: state %u", v.state);
+	p25_monitor_replay();
+	run_to(23300);
+	CHECK(!muted && !spk, "stopped by the key");
+	n = nheard;
+	store_taken = true;
+	run_to(27000);
+	CHECK(nheard > n + 160 * 90 && heard_raw, "the store taken: %u blocks live", (unsigned)(nheard - n) / 160u);
+	p25_monitor_stop();
+	tap.store = NULL;
+	tap.raw_mute = NULL;
+}
 static void quiet(void)
 {
 	p25_mon_view_t v;
@@ -488,6 +540,7 @@ int main(void)
 	encrypted_updates();
 	overload();
 	bursts();
+	after_call();
 	quiet();
 	printf("p25MonitorTest: %d checks, %d failures\n", checks, failures);
 	return failures != 0;

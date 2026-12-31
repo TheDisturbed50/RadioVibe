@@ -9701,6 +9701,14 @@ void radio_sm_p25_monitor(radio_sm_t *sm, uint8_t arg, uint32_t now_ms)
 		p25_monitor_hold();
 		return;
 	}
+	if (arg == 6u) {
+		p25_monitor_after();
+		return;
+	}
+	if (arg == 7u) {
+		p25_monitor_replay();
+		return;
+	}
 	if (arg >= 3u) {
 		p25_monitor_level((uint8_t)(arg - 3u));
 		return;

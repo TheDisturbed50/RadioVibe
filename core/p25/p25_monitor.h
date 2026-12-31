@@ -18,9 +18,10 @@ enum {
 	P25_MON_OFF,
 	P25_MON_SEARCH,		// no P25 signal
 	P25_MON_CONTROL,	// a trunked system's control channel
-	P25_MON_VOICE,		// a clear call plays
+	P25_MON_VOICE,		// a clear call plays, or is stored to be played after its end
 	P25_MON_ENCRYPTED,	// a call that is encrypted: silent
 	P25_MON_WAIT,		// on a voice channel: no call yet, or one not yet known to be clear
+	P25_MON_REPLAY,		// the stored voice plays, nothing is received
 };
 
 typedef struct {
@@ -45,6 +46,8 @@ typedef struct {
 	uint16_t err_q8, gain_q8;	// air_dfe_view_t err and gain x 256, of the signal now or the last one
 	uint8_t level;			// hal_p25tap_t set_level
 	uint16_t noise;			// hal_p25tap_t noise
+	bool can_after, after;		// voice can be, and is, played after its call (p25_monitor_after)
+	uint8_t stored_s;		// seconds of voice waiting, or kept from the last call
 	uint32_t work_us, span_us;	// time spent receiving, and the signal it covered
 } p25_mon_view_t;
 
@@ -58,6 +61,11 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void));
 void p25_monitor_hold(void);
 // The signal's level at the MCU (hal_p25tap_t set_level)
 void p25_monitor_level(uint8_t level);
+// Voice played after its call with the receiver's output muted, or live over the raw signal: the other one. On at start
+// where the board can (hal_p25tap_t store)
+void p25_monitor_after(void);
+// Play what is stored now, again if it was played; or stop playing
+void p25_monitor_replay(void);
 void p25_monitor_view(p25_mon_view_t *out);
 
 #endif

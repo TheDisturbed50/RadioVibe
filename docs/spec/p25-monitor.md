@@ -12,13 +12,17 @@ signal. The fourth
 build's taps are fitted on that portable too (0 of 36 frames damaged in its recording, 3 before). On a radio 14 % of
 2349 frames were damaged over all three levels, worst at the lowest, and the raw signal was still heard under the voice
 at each. The lowest level's recording showed why it broke off for 100 ms at a time: wrong decisions walked the symbol
-timing off, and it stayed off until the next sync. The fifth build, not on a radio yet, follows the timing slower: 5 of
-that recording's 27 frames damaged, 13 before.
+timing off, and it stayed off until the next sync. The fifth build follows the timing slower:
+755 of 759 blocks of a control channel good, 5 % of trunked and 7 % of direct voice frames damaged at the lower levels.
+The raw signal still covers the voice. The sixth build added its opposite at the speaker, predicted from the input, with
+level, delay and polarity set by ear: on the radio that changed the noise's tone and not its loudness, so it is out again.
+The seventh build, not on a radio yet, plays voice after its call instead (3.1).
 
 | Part | Host test | Radio |
 |------|-----------|-------|
 | Control channel through the receiver (2) | recordings: 213 of 213 blocks with a good CRC; 141 of 141 with taps fitted on two other recordings | no |
 | Clear voice, trunked and conventional (3) | `p25MonitorTest`: 99 of 99 frames bit exact through the measured path | no |
+| Voice after its call (3.1) | `p25MonitorTest`: silent during the call, then 99 of 99 frames bit exact, the output muted | no |
 | Encrypted calls silent (3) | `p25MonitorTest` | no |
 | The screen | `uiFlowTest` | no |
 | Speaker, CPU load | instruction count only (4) | no |
@@ -63,6 +67,19 @@ With noise added to the recordings, blocks start to fail near 11 dB S/N at the t
 `p25_monitor.c` runs in the radio task's 25 ms poll: samples to the receiver, the framer, the call layer
 ([p25.md](p25.md) 5) and the full-rate decoder ([mbe.md](mbe.md)). One LDU is queued before a call plays.
 
+### 3.1 Voice after its call
+
+Where the receiver's output feeds the speaker amplifier beside the MCU's, live voice has the raw signal over it. The page
+starts with voice played after its call instead, where the board has memory for it (`hal_p25tap_t.store`): the speaker
+stays off during a call and its frames are stored, 12 bytes for 20 ms. They play with the receiver's output muted once no
+call has come for 2 s, or at the first pause once the store is seven eighths full. A call past the store's end loses the
+rest. Nothing is received while they play, so a call that starts meanwhile is entered late or missed. Encrypted calls are
+not stored.
+
+Key 0 changes between this and live voice. Key 5 plays the last calls again, or stops playing.
+
+The store may be shared with a capture for the bench: while one runs, and 30 s after, voice is live.
+
 ## 4. Cost
 
 | | |
@@ -92,3 +109,4 @@ frames and syncs first):
 | N | the input's noise without a signal, rms, measured as the page opens. The signal is 45 x G in the same unit: it needs 10 times N or more |
 | C | the processor's load in percent |
 | D | times samples were dropped |
+| after, live | voice after its call or live (3.1), and the seconds stored |
