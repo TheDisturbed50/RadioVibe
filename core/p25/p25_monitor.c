@@ -25,12 +25,21 @@
 #define RX_WORK_US	12000u
 #define VOICE_WORK_US	16000u
 // Voice played after its call: the frames, each with its error count, wait in the board's store. They play once no call
-// has come for a while, so an exchange plays whole, or at the first pause once the store is nearly full. Nothing is
-// received meanwhile
+// has come for a while, or at the first pause once the store is nearly full. With the receiver's output muted nothing can
+// be decoded, so new calls are looked for besides: on a conventional channel by the signal strength, on a trunked system by
+// a look at the control channel in the voice's pauses. A new call stops the playing, is stored behind the rest, and the
+// playing goes on after it
 #define STORE_FRAME	(P25_IMBE_BYTES + 1u)
-#define STORE_IDLE_MS	2000u
+#define STORE_IDLE_MS	1000u
 #define STORE_PAUSE	12u	// silent frames between two calls
 #define REPLAY_AHEAD	16u	// frames given to the decoder ahead of the one it plays
+#define REPLAY_BACK	15u	// frames heard again when the playing goes on
+#define SIGNAL_DB	10	// this much over the level the playing started at is a new signal
+#define PEEK_MS		1000u	// the least time between two looks at the control channel ...
+#define PEEK_LATE_MS	5000u	// ... and the longest, pause or not
+#define PEEK_BLOCKS	6u	// blocks a look takes: two units, 150 ms
+#define PEEK_MAX_MS	350u
+#define PEEK_PAUSE	3u	// silent voice blocks that make a pause
 #define QUIET_MS	1500u	// nothing decoded this long: no signal
 
 typedef struct {
@@ -59,6 +68,13 @@ typedef struct {
 	bool after, storing;	// voice is stored to be played after its call; this call's is
 	bool replay, played;	// the store plays now; it did
 	uint32_t store_n, fed, pulled;	// frames stored, given to the decoder, played
+	uint32_t at;		// the frame the playing goes on from
+	bool peek;		// the playing rests for a look at the control channel
+	uint32_t peek_ms, peek_blocks;	// when the last look began, and the blocks decoded before it
+	int16_t replay_rssi;	// the signal when the playing started
+	uint8_t strong;		// polls in a row with a stronger one
+	uint8_t hush;		// silent blocks in a row, against ...
+	uint32_t loud;		// ... the voice's level, slowly falling
 	int16_t tone_last[2];	// voice_tone's
 	uint32_t idle_ms;	// when the last stored call ended
 } mon_t;
@@ -68,10 +84,10 @@ static bool on;
 
 // The voice's treble: x + k (x - the mean of its neighbors), the whole scaled so loud speech stays under full scale. A
 // speaker output that draws a straight line between 8 kHz samples loses 2 dB at 2 kHz, 4 at 3 and more above. Tone 1 makes up
-// for that, 2 and 3 lift 2 to 3 kHz over the low end by about 4 and 6 dB, for a small speaker
+// for that, 2 and 3 lift 2 to 3 kHz over the low end by about 4 and 6 dB, for a small speaker: 3 sounded best on one
 #define TONES	4u
 static const uint16_t tone_k[TONES] = { 0, 102, 230, 410 }, tone_gain[TONES] = { 256, 213, 177, 142 };	// Q8
-static uint8_t tone = 1;
+static uint8_t tone = 3;
 
 static void voice_tone(int16_t pcm[HAL_P25TAP_BLOCK], int16_t last[2])
 {
@@ -125,10 +141,12 @@ static bool store_voice(const uint8_t *imbe, uint8_t errs)
 
 	if (room == 0)
 		return false;
-	if (m.played) {
-		m.store_n = 0;
-		m.played = false;
+	if (!m.storing && m.at != 0) {	// what was heard already makes room
+		m.store_n = m.at < m.store_n ? m.store_n - m.at : 0;
+		memmove(mem, mem + m.at * STORE_FRAME, m.store_n * STORE_FRAME);
+		m.at = 0;
 	}
+	m.played = false;
 	if (!m.storing) {
 		m.storing = true;
 		m.v.calls++;
@@ -217,7 +235,8 @@ static void call_end(void *ctx)
 	if (m.storing)
 		m.idle_ms = m.now_ms;
 	m.storing = false;
-	play(false);
+	if (!m.replay)
+		play(false);
 }
 
 // Every unit: the signaling to the follower, which starts with the first block of a control channel
@@ -375,6 +394,14 @@ static void voice_out(void)
 			return;
 		imbeVoiceAudioBlock(NULL, pcm, NULL);
 		m.pulled++;
+		if (m.replay) {
+			uint32_t sum = 0;
+
+			for (unsigned i = 0; i < HAL_P25TAP_BLOCK; i++)
+				sum += (uint32_t)(pcm[i] < 0 ? -pcm[i] : pcm[i]);
+			m.loud = sum > m.loud ? sum : m.loud - m.loud / 128u;
+			m.hush = sum < m.loud / 12u ? (uint8_t)(m.hush < 255u ? m.hush + 1u : 255u) : 0;
+		}
 		voice_tone(pcm, m.tone_last);
 		m.tap->spk_write(pcm);
 		// The queue still plays after a call's end: the speaker closes once its blocks have been silent a while
@@ -393,24 +420,93 @@ static void replay_start(void)
 {
 	air_framer_rx_end(&m.fr);
 	m.replay = true;
-	m.fed = m.pulled = 0;
+	m.peek = false;
+	m.fed = m.pulled = m.at;
+	m.hush = m.strong = 0;
+	m.loud = 0;
+	m.peek_ms = m.now_ms;
+	m.replay_rssi = m.v.rssi_dbm;
 	m.tap->raw_mute(true);
 	play(true);
+}
+
+static void speaker_off(void)
+{
+	if (m.speaker) {
+		m.speaker = false;
+		m.tap->speaker(false);
+	}
+}
+
+static void receive_again(void)
+{
+	m.tap->raw_mute(false);
+	m.gap = true;
+	if (m.v.trunked)		// on this channel from now: the time spent playing is not its silence
+		p25_follow_retuned(&m.follow, m.now_ms);
 }
 
 static void replay_end(void)
 {
 	play(false);
-	if (m.speaker) {
-		m.speaker = false;
-		m.tap->speaker(false);
-	}
-	m.tap->raw_mute(false);
-	m.replay = false;
+	speaker_off();
+	if (!m.peek)
+		receive_again();
+	m.replay = m.peek = false;
 	m.played = true;
-	m.gap = true;
-	if (m.v.trunked)		// on this channel from now: the time spent playing is not its silence
-		p25_follow_retuned(&m.follow, m.now_ms);
+	m.at = m.store_n;
+}
+
+// A new call: the rest is played after it
+static void replay_break(void)
+{
+	play(false);
+	speaker_off();
+	if (!m.peek)
+		receive_again();
+	m.replay = m.peek = false;
+	m.at = m.pulled < m.store_n ? m.pulled : m.store_n;
+	m.at = m.at > REPLAY_BACK ? m.at - REPLAY_BACK : 0;
+	m.idle_ms = m.now_ms;
+}
+
+static void peek_start(void)
+{
+	speaker_off();
+	receive_again();
+	m.peek = true;
+	m.peek_ms = m.now_ms;
+	m.peek_blocks = m.v.blocks;
+}
+
+static void peek_poll(void)
+{
+	if (m.voice_chan || m.in_call) {
+		replay_break();
+	} else if (m.v.blocks - m.peek_blocks >= PEEK_BLOCKS || m.now_ms - m.peek_ms >= PEEK_MAX_MS) {
+		m.tap->raw_mute(true);
+		m.peek = false;
+		m.hush = 0;
+	}
+}
+
+// Something on the channel while the stored voice plays: true when the playing stops or rests for it
+static bool replay_listen(void)
+{
+	uint32_t since = m.now_ms - m.peek_ms;
+
+	if (m.v.trunked) {
+		if (!m.playing || (since < PEEK_LATE_MS && (since < PEEK_MS || m.hush < PEEK_PAUSE)))
+			return false;
+		peek_start();
+		return true;
+	}
+	m.v.rssi_dbm = m.tap->rssi_dbm();
+	m.strong = m.v.rssi_dbm >= m.replay_rssi + SIGNAL_DB ? (uint8_t)(m.strong + 1u) : 0;
+	if (m.strong < 3u)
+		return false;
+	replay_break();
+	return true;
 }
 
 // The stored voice to the decoder while it plays. The samples coming in are silence: dropped
@@ -426,6 +522,8 @@ static void replay_poll(void)
 		replay_end();
 		return;
 	}
+	if (replay_listen())
+		return;
 	while (m.fed < m.store_n && m.fed - m.pulled < REPLAY_AHEAD) {
 		const uint8_t *f = mem + m.fed++ * STORE_FRAME;
 
@@ -473,7 +571,7 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 	m.t0 = now_us != NULL ? now_us() : 0;
 	if (!m.replay && replay_due())
 		replay_start();
-	if (m.replay) {
+	if (m.replay && !m.peek) {
 		replay_poll();
 		work_done(now_ms);
 		return;
@@ -514,7 +612,10 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 		p25_follow_tick(&m.follow, now_ms);
 		retune();
 	}
-	voice_out();
+	if (m.peek)
+		peek_poll();
+	else
+		voice_out();
 	work_done(now_ms);
 	m.v.rssi_dbm = m.tap->rssi_dbm();
 }
@@ -535,7 +636,7 @@ void p25_monitor_after(void)
 		replay_end();
 	m.after = !m.after;
 	m.storing = false;
-	m.store_n = 0;
+	m.store_n = m.at = 0;
 }
 
 void p25_monitor_tone(void)
@@ -549,8 +650,10 @@ void p25_monitor_replay(void)
 		return;
 	if (m.replay)
 		replay_end();
-	else if (m.store_n != 0 && !m.in_call && !m.playing && !m.speaker)
+	else if (m.store_n != 0 && !m.in_call && !m.playing && !m.speaker) {
+		m.at = 0;
 		replay_start();
+	}
 }
 
 void p25_monitor_hold(void)

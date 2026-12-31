@@ -17,8 +17,9 @@ timing off, and it stayed off until the next sync. The fifth build follows the t
 The raw signal still covers the voice. The sixth build added its opposite at the speaker, predicted from the input, with
 level, delay and polarity set by ear: on the radio that changed the noise's tone and not its loudness, so it is out again.
 The seventh build
-plays voice after its call instead (3.1): on the radio no noise at all, the voice clear and a little muffled. The eighth,
-not on a radio yet, gives back the treble its output lost.
+plays voice after its call instead (3.1): on the radio no noise at all, the voice clear and a little muffled. The eighth
+gave back the treble its output lost: tone 3 sounds best. Trunked calls stuttered every second or two below the full
+level. The ninth, not on a radio yet, decides symbols over several paths (2) and looks for new calls while it plays (3.1).
 
 | Part | Host test | Radio |
 |------|-----------|-------|
@@ -55,7 +56,7 @@ decision-feedback equalizer predicts it from the past decisions and takes it off
 | Rest level | followed at about 4 Hz and taken off |
 | Forward filter | 42 taps at 24 kHz (16-bit integers): makes the channel causal |
 | Sync search | the forward filter's output against what the frame sync looks like there, tail included, at every sample. Real syncs fit to 0.04-0.6 (mean square error in symbol levels); nothing else in the recordings read under 5 |
-| Decision | the symbol's output less 12 past decisions times the feedback taps |
+| Decision | the symbol's output less 12 past symbols times the feedback taps, over four paths of past symbols at once. The path with the least error decides each symbol 16 symbols later: a wrong one spoils those after it, which gives its path away. On four recordings of voice at three levels no frame of 126 is damaged, 9 were with one path; with 600 rms of noise added, 14 % are lost where one path lost 39 % (13 % is the recordings' cut ends) |
 | Timing | each sync, and between syncs a loop on the decision error |
 
 The taps are the board's, fitted offline by `tools/p25cap/fit.py` and then `refit.py`: taps from one transmitter alone
@@ -74,12 +75,20 @@ With noise added to the recordings, blocks start to fail near 11 dB S/N at the t
 Where the receiver's output feeds the speaker amplifier beside the MCU's, live voice has the raw signal over it. The page
 starts with voice played after its call instead, where the board has memory for it (`hal_p25tap_t.store`): the speaker
 stays off during a call and its frames are stored, 12 bytes for 20 ms. They play with the receiver's output muted once no
-call has come for 2 s, or at the first pause once the store is seven eighths full. A call past the store's end loses the
-rest. Nothing is received while they play, so a call that starts meanwhile is entered late or missed. Encrypted calls are
+call has come for 1 s, or at the first pause once the store is seven eighths full. A call past the store's end loses the
+rest. Nothing can be decoded while they play, so new calls are looked for:
+
+- On a conventional channel by the signal strength, which the receiver still measures: 10 dB over the level the playing
+  started at, for 75 ms.
+- On a trunked system by a look at the control channel, two units long, in a pause of the voice, a second or more after the
+  last look and five at most. A call granted since is entered late.
+
+The playing then stops, the new call is stored behind the rest, and the playing goes on from 0.3 s before where it stopped.
+Encrypted calls are
 not stored.
 
-Key 4 steps the voice's tone. Drawing a line between 8 kHz samples loses 2 dB at 2 kHz, 4 dB at 3 kHz: tone 1, where the
-radio starts, makes up for it, 2 and 3 are brighter, 0 is as decoded.
+Key 4 steps the voice's tone. Drawing a line between 8 kHz samples loses 2 dB at 2 kHz, 4 dB at 3 kHz: tone 1 makes
+up for it, 2 and 3 are brighter, 0 is as decoded. The radio starts at 3.
 
 Key 0 changes between this and live voice. Key 5 plays the last calls again, or stops playing.
 
@@ -108,9 +117,9 @@ frames and syncs first):
 
 | | |
 |--|--|
-| L | the signal's level, keys 1 to 3: as the taps were fitted, 5 dB and 8 dB lower (less raw signal under the voice) |
+| L | the signal's level, keys 1 to 3: as the taps were fitted, 4 dB higher, 5 dB lower (less raw signal under live voice) |
 | E | the decisions' mean square error x 100: 3 clean, over 30 most units fail |
-| G | the signal against the taps' level x 100: 100 at L1, 56 at L2, 40 at L3 |
+| G | the signal against the taps' level x 100: 100 at L1, 158 at L2, 56 at L3 |
 | N | the input's noise without a signal, rms, measured as the page opens. The signal is 45 x G in the same unit: it needs 10 times N or more |
 | C | the processor's load in percent |
 | D | times samples were dropped |

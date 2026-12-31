@@ -93,6 +93,9 @@ bool air_dfe_open(air_dfe_t *m, const air_dfe_taps_t *t, const air_profile_t *p,
 		}
 		m->key_min[k] = m->pat[m->key[k]] * KEY_SHARE;
 	}
+	for (uint8_t i = 0; i < 4; i++)
+		m->level4[i] = air_sym_level(i);
+	m->npath = 1;
 	m->power = m->level = 1.0f;
 	m->view.gain = 1.0f;
 	m->view.err = 1.0f;
@@ -133,18 +136,93 @@ __attribute__((hot)) static void emit(air_dfe_t *m, float level, float y, uint32
 
 	if (m->nout == 0)
 		m->out_us = time_of(m, n);
-	m->reg = m->reg << 2 | dibit;
 	air_sym_put(m->hard, m->nout, dibit);
 	m->soft[m->nout++] = (int8_t)(s > 127 ? 127 : s < -127 ? -127 : s);
 	if (m->nout == AIR_DFE_CHUNK)
 		flush(m);
 }
 
-__attribute__((hot)) static void history(air_dfe_t *m)		// the pattern as the past decisions
+// The tail of path's symbols from the from-th newest back
+__attribute__((hot)) static inline float tail(const air_dfe_t *m, uint64_t path, uint8_t from)
 {
-	m->hist_at = 0;
-	for (uint8_t q = 0; q < AIR_DFE_BACK_MAX; q++)
-		m->hist[q] = m->hist[q + AIR_DFE_BACK_MAX] = m->sync[AIR_SYNC_SYMS_MAX - 1 - q];
+	const uint8_t nb = m->t->nb;
+	float v = 0;
+
+	path >>= 2u * from;
+	for (uint8_t i = 0; i < nb; i++, path >>= 2)
+		v += m->back[i] * m->level4[path & 3u];
+	return v;
+}
+
+// Send the waiting symbols but the newest keep, as the best path has them. Paths that had another symbol there end
+__attribute__((hot)) static void drain(air_dfe_t *m, uint8_t keep)
+{
+	while (m->nwait > keep) {
+		uint8_t back = (uint8_t)(m->nwait - 1u), k = 0;
+		uint8_t dibit = (uint8_t)(m->path[0] >> 2u * back & 3u);
+
+		emit(m, m->level4[dibit], m->wait_y[m->wait_at] - tail(m, m->path[0], (uint8_t)(back + 1u)), m->wait_n[m->wait_at]);
+		m->wait_at = m->wait_at == AIR_DFE_WAIT ? 0 : (uint8_t)(m->wait_at + 1u);
+		m->nwait = back;
+		for (uint8_t i = 0; i < m->npath; i++)
+			if ((m->path[i] >> 2u * back & 3u) == dibit) {
+				m->path[k] = m->path[i];
+				m->metric[k++] = m->metric[i];
+			}
+		m->npath = k;
+	}
+}
+
+static void history(air_dfe_t *m)		// one path: the pattern
+{
+	m->path[0] = m->sync_reg;
+	m->metric[0] = 0;
+	m->npath = 1;
+}
+
+// Each path with each symbol it may take now (only: a dibit, 4 any): the best AIR_DFE_PATHS go on, one for each past the
+// feedback can tell apart. A wrong decision spoils the ones after it, so its path falls behind the right one's
+__attribute__((hot)) static void extend(air_dfe_t *m, float y, uint8_t only)
+{
+	uint64_t path[4 * AIR_DFE_PATHS];
+	float metric[4 * AIR_DFE_PATHS];
+	const uint64_t seen = (1ull << 2u * m->t->nb) - 1u;
+	uint8_t n = 0, k = 0;
+	float least;
+
+	for (uint8_t i = 0; i < m->npath; i++) {
+		float v = y - tail(m, m->path[i], 0);
+
+		for (uint8_t d = 0; d < 4; d++) {
+			float r = v - m->level4[d];
+
+			if (only < 4 && d != only)
+				continue;
+			path[n] = m->path[i] << 2 | d;
+			metric[n++] = m->metric[i] + r * r;
+		}
+	}
+	while (k < AIR_DFE_PATHS && n != 0) {
+		uint8_t b = 0;
+		bool same = false;
+
+		for (uint8_t i = 1; i < n; i++)
+			if (metric[i] < metric[b])
+				b = i;
+		for (uint8_t i = 0; i < k; i++)
+			same |= ((m->path[i] ^ path[b]) & seen) == 0;
+		if (!same) {
+			m->path[k] = path[b];
+			m->metric[k++] = metric[b];
+		}
+		n--;
+		path[b] = path[n];
+		metric[b] = metric[n];
+	}
+	m->npath = k;
+	least = m->metric[0];
+	for (uint8_t i = 0; i < k; i++)
+		m->metric[i] -= least;
 }
 
 // How well the pattern fits with its last symbol at output n: the mean square error in symbol levels, and the level
@@ -175,7 +253,7 @@ __attribute__((hot)) static float fit(const air_dfe_t *m, uint32_t n, float *gai
 // Whether the pattern's symbols ahead of its last one went out as what they are, or nearly
 static bool sent_ok(const air_dfe_t *m)
 {
-	uint64_t x = (m->reg ^ m->sync_reg >> 2) & ((1ull << 2 * (AIR_SYNC_SYMS_MAX - 1)) - 1u);
+	uint64_t x = (m->path[0] ^ m->sync_reg >> 2) & ((1ull << 2 * (AIR_SYNC_SYMS_MAX - 1)) - 1u);
 	uint8_t errs = 0;
 
 	for (x = (x | x >> 1) & 0x5555555555555555ull; x != 0; x &= x - 1u)
@@ -201,6 +279,7 @@ __attribute__((hot)) static void sync_found(air_dfe_t *m)
 	} else {
 		if (m->locked && m->view.err < ERR_GOOD && m->cand_m > FIT_OFF_TIME)
 			return;
+		drain(m, 0);
 		flush(m);
 		m->flags = AIR_CHUNK_GAP;
 		m->locked = true;
@@ -221,10 +300,9 @@ __attribute__((hot)) static void sync_found(air_dfe_t *m)
 
 __attribute__((hot)) static void symbol(air_dfe_t *m)
 {
-	const uint8_t nb = m->t->nb;
-	const float *hist = m->hist + m->hist_at;
 	uint32_t n = m->due_n;
 	float a = zat(m, n), step, y, q, e;
+	uint8_t at;
 
 	if (m->due_f >= 0.0f) {
 		step = zat(m, n + 1u) - a;
@@ -232,21 +310,23 @@ __attribute__((hot)) static void symbol(air_dfe_t *m)
 		step = a - zat(m, n - 1u);
 	}
 	y = (a + m->due_f * step) / m->view.gain;
-	for (uint8_t i = 0; i < nb; i++)
-		y -= m->back[i] * hist[i];
-	q = y > 2.0f ? 3.0f : y > 0.0f ? 1.0f : y > -2.0f ? -1.0f : -3.0f;
-	if (m->force)
-		q = m->sync[AIR_SYNC_SYMS_MAX - 1];
-	e = y - q;
+	extend(m, y, m->force ? (uint8_t)(m->sync_reg & 3u) : 4);
+	at = (uint8_t)(m->wait_at + m->nwait++);
+	at = at > AIR_DFE_WAIT ? (uint8_t)(at - AIR_DFE_WAIT - 1u) : at;
+	m->wait_y[at] = y;
+	m->wait_n[at] = n;
+	// The timing and the view take the best path's decision as it is now
+	q = m->level4[m->path[0] & 3u];
+	e = y - tail(m, m->path[0], 1) - q;
 #ifdef AIR_DFE_TRACE	// tools/p25cap/p25live.c: each symbol's time in samples, decision and level
-	AIR_DFE_TRACE((float)n + m->due_f, q, y);
+	AIR_DFE_TRACE((float)n + m->due_f, q, q + e);
 #endif
-	emit(m, q, y, n);
-	m->hist_at = (uint8_t)(m->hist_at == 0 ? AIR_DFE_BACK_MAX - 1u : m->hist_at - 1u);
-	m->hist[m->hist_at] = m->hist[m->hist_at + AIR_DFE_BACK_MAX] = q;
-	if (m->force) {
+	if (m->force) {			// a pattern's last symbol: the past is known
+		drain(m, 0);
 		history(m);
 		m->force = false;
+	} else {
+		drain(m, AIR_DFE_WAIT);
 	}
 	if (e > 2.0f)
 		e = 2.0f;
@@ -323,6 +403,7 @@ __attribute__((hot)) void air_dfe_rx(air_dfe_t *m, const int16_t *s, uint16_t ns
 	const float scale = 4.0f / (t->unit * (float)(1 << AIR_DFE_FWD_Q));
 
 	if (gap) {
+		drain(m, 0);
 		flush(m);
 		m->flags = AIR_CHUNK_GAP;
 		m->locked = false;

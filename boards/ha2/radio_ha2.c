@@ -1197,8 +1197,8 @@ const hal_afsk_t ha2_afsk = {
 // simulation lose less voice 7 dB down than the first ones did at level 0
 static const uint16_t p25_levels[] = {
 	BK4819_AF_GAIN_DMR,					// as recorded, 280 counts rms
-	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x00D0u,		// -5 dB: AF Rx Gain2 0x17 to 0x0D, 0.5 dB a code
-	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x0070u,		// -8 dB
+	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x01F0u,		// +4 dB: AF Rx Gain2 0x17 to 0x1F, 0.5 dB a code. PA6 has room for it
+	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x00D0u,		// -5 dB, for live voice
 };
 static uint8_t p25_level;
 static uint16_t p25_noise;	// PA6 with the chip's output muted, rms in 1/16 counts

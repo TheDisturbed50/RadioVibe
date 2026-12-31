@@ -199,6 +199,8 @@ static uint16_t t_read(int16_t *buf, uint16_t max, bool *lost)
 	while (n < max && read_n < now_n) {
 		double v = sample(read_n++);
 
+		if (muted)
+			v = 5300;
 		buf[n++] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
 	}
 	return n;
@@ -206,7 +208,13 @@ static uint16_t t_read(int16_t *buf, uint16_t max, bool *lost)
 static uint16_t t_waiting(void) { return (uint16_t)(now_n - read_n); }
 static uint8_t t_level(int8_t l) { (void)l; return 0; }
 static uint16_t t_noise(void) { return 48; }
-static int16_t t_rssi(void) { return -80; }
+static int16_t t_rssi(void)		// the receiver's output muted or not
+{
+	for (int i = 0; i < 4; i++)
+		if (chans[i].hz == tuned && now_n / 5 < NSYM && chans[i].sym[now_n / 5] != 0)
+			return -80;
+	return -110;
+}
 static void t_speaker(bool on) { spk = on; spk_ons += on; spk_queue = 0; }
 static bool t_ready(void) { return spk && spk_queue <= 480; }
 static void t_write(const int16_t *pcm)
@@ -223,8 +231,9 @@ static const air_dfe_taps_t taps = {
 	.nf = sizeof(p25_fwd) / sizeof(p25_fwd[0]), .nb = sizeof(p25_back) / sizeof(p25_back[0]),
 	.fwd = p25_fwd, .unit = P25_TAPS_UNIT, .back = p25_back,
 };
-static uint8_t store[12 * 230];		// 4.6 s of voice
-static uint8_t *t_store(uint32_t *len) { *len = sizeof store; return store_taken ? NULL : store; }
+static uint8_t store[12 * 800];
+static uint32_t store_len = 12 * 230;	// 4.6 s of voice
+static uint8_t *t_store(uint32_t *len) { *len = store_len; return store_taken ? NULL : store; }
 static void t_mute(bool on) { muted = on; }
 static hal_p25tap_t tap = { .taps = &taps, .open = t_open, .close = t_close, .tune = t_tune, .read = t_read, .waiting = t_waiting, .set_level = t_level, .noise = t_noise,
 	.drop_over = 3072, .voice_gain_q8 = 256,
@@ -468,7 +477,7 @@ static void bursts(void)
 	p25_monitor_view(&v);
 	burst_every = 0;
 	printf("  noise bursts: %u of %u frames bad\n", (unsigned)v.voice_bad, (unsigned)v.voice);
-	CHECK(v.voice >= 88 && v.voice_bad <= 15, "bursts: %u of %u frames bad", (unsigned)v.voice_bad, (unsigned)v.voice);
+	CHECK(v.voice >= 88 && v.voice_bad <= 2, "bursts: %u of %u frames bad", (unsigned)v.voice_bad, (unsigned)v.voice);
 	p25_monitor_stop();
 }
 // Voice played after its call: silent while the call is on, then all of it with the receiver's output muted. Two calls close
@@ -517,6 +526,54 @@ static void after_call(void)
 	tap.store = NULL;
 	tap.raw_mute = NULL;
 }
+// A call that comes while the one before it plays: the playing stops, the new one is stored, both are heard
+static void interrupted(bool trunk)
+{
+	const p25_tsbk_t net = { .opcode = P25_OP_NET_STS_BCST, .kind = P25_TSBK_NET,
+				 .u.net = { .wacn = 0xBEE00, .sysid = 0x142, .ch = CH(CC), .ssc = 0x70 } };
+	const p25_tsbk_t iden = { .opcode = P25_OP_IDEN_UP_VU, .kind = P25_TSBK_IDEN,
+				  .u.iden = { .id = 1, .form = P25_OP_IDEN_UP_VU, .slots = 1, .base = BASE_HZ / 5, .spacing = 100 } };
+	p25_mon_view_t v;
+	uint32_t n, second;
+
+	store_len = sizeof store;
+	tap.store = t_store;
+	tap.raw_mute = t_mute;
+	air_reset(0.1);
+	chans[1].hz = HZ(60);
+	n = put_call(&chans[1], SYMS(3050), 100, 55, 99);
+	second = n + SYMS(2200);
+	put_call(&chans[1], second, 200, 56, 104);
+	if (trunk) {
+		chans[0].hz = HZ(CC);
+		for (uint32_t at = 0; at + 400 < SYMS(30000);) {
+			bool a = at >= SYMS(2850) && at < SYMS(3100), b = at >= second - SYMS(200) && at < second + SYMS(2000);
+			p25_tsbk_t third = iden;
+
+			if (a || b)
+				third = (p25_tsbk_t){ .opcode = P25_OP_GRP_V_GRANT, .kind = P25_TSBK_GRANT,
+						      .u.grant = { .has_svc = true, .ch = CH(60), .tg = a ? 100 : 200, .src = 4242 } };
+			at = put_tsdu(at, &net, &iden, &third);
+		}
+	}
+	tuned = trunk ? HZ(CC) : HZ(60);
+	p25_monitor_start(&tap, tuned, 0);
+	run_to(second * 5 / 24 - 100);
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_REPLAY && v.calls == 1 && nheard > 0, "the first call plays: state %u, %u calls", v.state, v.calls);
+	run_to(28000);
+	p25_monitor_view(&v);
+	printf("  %s, a call while the last one plays: %u of 104 frames of it stored, %u blocks played\n", trunk ? "trunked" : "conventional",
+	       (unsigned)v.voice - 99u, (unsigned)nheard / 160u);
+	CHECK(v.calls == 2 && v.voice >= 99u + (trunk ? 50u : 85u) && v.voice_bad <= 2, "the new call: %u calls, %u frames, %u bad", v.calls,
+	      (unsigned)v.voice, (unsigned)v.voice_bad);
+	CHECK(nheard / 160u >= v.voice && !heard_raw && !muted && !spk, "both heard: %u blocks, raw %d", (unsigned)nheard / 160u, heard_raw);
+	p25_monitor_stop();
+	tap.store = NULL;
+	tap.raw_mute = NULL;
+	store_len = 12 * 230;
+}
+
 // The brighter tones play the same voice, with more of its treble against the low end each time and nothing clipped
 static void tones(void)
 {
@@ -562,8 +619,7 @@ static void quiet(void)
 int main(void)
 {
 	voice_load();
-	for (int i = 0; i < 3; i++)	// from tone 1 to 0, as decoded: the frames compare bit for bit
-		p25_monitor_tone();
+	p25_monitor_tone();		// from tone 3 to 0, as decoded: the frames compare bit for bit
 	trunked(0.02, true);
 	trunked(0.25, false);
 	conventional();
@@ -571,6 +627,8 @@ int main(void)
 	overload();
 	bursts();
 	after_call();
+	interrupted(false);
+	interrupted(true);
 	tones();
 	quiet();
 	printf("p25MonitorTest: %d checks, %d failures\n", checks, failures);

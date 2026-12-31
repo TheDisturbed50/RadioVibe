@@ -26,7 +26,8 @@ typedef struct {
 	uint16_t (*waiting)(void);
 	uint16_t drop_over;
 	int16_t (*rssi_dbm)(void);
-	// The signal's level at the MCU: 0 as the taps were fitted, 1 and up lower, so less of it is heard under the voice;
+	// The signal's level at the MCU: 0 as the taps were fitted, the others the board's to choose: higher over the
+	// input's noise, or lower, so less of it is heard under live voice;
 	// negative asks. Returns the one in force. And the input's own noise, measured by open without a signal, in the
 	// samples' units (rms)
 	uint8_t (*set_level)(int8_t level);

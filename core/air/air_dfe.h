@@ -25,6 +25,8 @@
 #define AIR_DFE_LINE		128	// forward filter outputs kept (a power of two): a sync pattern and the search's look back
 #define AIR_DFE_FWD_Q		13	// the forward taps' scale
 #define AIR_DFE_KEYS		3
+#define AIR_DFE_PATHS		4	// decision paths followed at once
+#define AIR_DFE_WAIT		16	// symbols a decision waits for the ones after it. This and the feedback fit a path's 32
 
 typedef struct air_dfe_taps {
 	uint8_t nf, nb;			// taps; the forward filter's middle one (nf / 2) is the symbol's center. nf even
@@ -55,8 +57,14 @@ typedef struct {
 	// The taps, copied: a board may run its constants from slow flash, and these are read a million times a second
 	int16_t fwd[AIR_DFE_FWD_MAX] __attribute__((aligned(4)));
 	float back[AIR_DFE_BACK_MAX];
-	float hist[2 * AIR_DFE_BACK_MAX];	// decisions, the newest first from hist_at: a doubled ring
-	uint8_t hist_at;
+	// The paths, the best first: their last 32 symbols as dibits (the newest in bits 1-0), and their squared error
+	float level4[4];		// a dibit's level
+	uint64_t path[AIR_DFE_PATHS];
+	float metric[AIR_DFE_PATHS];
+	uint8_t npath;
+	uint8_t nwait, wait_at;		// symbols not sent yet, a ring from wait_at
+	float wait_y[AIR_DFE_WAIT + 1];	// ... their outputs before the feedback
+	uint32_t wait_n[AIR_DFE_WAIT + 1];
 	float pat[AIR_SYNC_SYMS_MAX];	// the pattern as the forward filter gives it, from pat_from on
 	float pat_pow;
 	float key_min[AIR_DFE_KEYS];	// the pattern's largest values: what an output must reach there, to be fitted at all
@@ -68,7 +76,7 @@ typedef struct {
 	float due_f;			// the next symbol's center: sample due_n and this much
 	uint32_t due_n, n;		// n: samples in
 	uint32_t search_n;		// no search before this sample: the line still has outputs from before a gap
-	uint64_t reg, sync_reg;		// the last symbols decided, and the pattern, as dibits, the newest in bits 1-0
+	uint64_t sync_reg;		// the pattern as dibits, the newest in bits 1-0
 	float cand_m, cand_prev, cand_next, last_m, cand_g;
 	uint32_t cand_n;
 	float power, level;		// the input's mean square and rms against the taps' unit
