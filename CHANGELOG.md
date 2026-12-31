@@ -15,14 +15,15 @@ Ideas in rough priority order. Nothing here is promised.
   powered) to win back savings without the click; optionally stock's sleep times (100 / 200 / 400 ms). Also: the
   processor asleep when idle (it runs at full clock between tasks today).
 - **APRS messaging, next steps**: message history kept across power-off.
-- **Broadcast FM band scan** that saves the strongest stations.
+- **FM Radio, next steps**: type a frequency, a key function that opens FM Radio, keep playing after leaving the
+  page.
 - **Real-time tracking** of a station's position.
 - **Bluetooth module name** from the radio's name.
 - **P25 Phase 1 receive** (experimental, on its own branch, `experimental/p25-rx`).
 - On hold: audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G
   port.
 - On-air checks: the tone monitor (bringup 93), the spectrum analyzer (95), APRS messaging (96), the charge-full
-  backstop and battery log (97), bringups 56–82.
+  backstop and battery log (97), the quick menu tiles (98), FM Radio (99, 100), bringups 56–82.
 
 ## Unreleased
 
