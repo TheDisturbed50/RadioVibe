@@ -157,7 +157,6 @@ tools/radiovibe_web.py builds RadioVibe's web tools, which are the HA2's own
 tests/host/ha2FlashTest.c the HA2 board's storage test: it runs boards/ha2/flash_ha2.c itself
 tests/host/ha2flash/FreeRTOS.h the HA2 storage test's stand-in header
 tests/host/ha2flash/task.h the HA2 storage test's stand-in header
-tools/p25cap/* the HA2's P25 capture bench decode: its captures and their path are that radio's
 
 # RadioVibe: a single-radio fork for the HA2, whose front pages, release store and publishing tools name it
 README.md RadioVibe's front page: the firmware is the HA2's
