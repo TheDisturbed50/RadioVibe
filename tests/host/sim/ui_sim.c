@@ -538,6 +538,18 @@ static bool usb_net;	// the USB personality (Tools > USB network)
 static bool usb_up;	// the computer has brought the network adapter up (hal_netif_t.up)
 
 // APRS (Tools > APRS, core/ui/ui_aprs.c): a small stand-in for the engine's view and configuration
+// The simulator's APRS message lists (sim_messages_set), quick replies ("replies:") and contacts ("acontacts:")
+static ui_aprs_contact_t sim_contacts[UI_APRS_CONTACTS];
+static uint8_t sim_ncontacts;
+static char sim_quick[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u];
+static uint8_t sim_quick_n;
+static aprs_msg_t sim_msgs[APRS_MESSAGES];
+static uint8_t sim_nmsg;
+static aprs_sent_t sim_sent[APRS_SENT];
+static uint8_t sim_nsent;
+static aprs_group_t sim_group[APRS_GROUP];
+static uint8_t sim_ngroup;
+
 static struct {
 	bool off;		// "aprs:off": not in this build
 	bool no_call;		// "aprs:nocall": no callsign anywhere
@@ -555,6 +567,10 @@ static struct {
 static void aprs_sim_reset(void)
 {
 	memset(&aprs_sim, 0, sizeof aprs_sim);
+	sim_nmsg = sim_nsent = sim_ngroup = 0;	// the message lists (sim_messages_set)
+	memset(sim_quick, 0, sizeof sim_quick);
+	sim_quick_n = 0;
+	sim_ncontacts = 0;
 	aprs_sim.cfg.region = APRS_REGION_NA;
 	aprs_sim.cfg.ssid = 7;
 	aprs_sim.cfg.path = APRS_PATH_WIDE1_WIDE2;
@@ -579,8 +595,13 @@ bool ui_svc_aprs_view(aprs_view_t *v)
 	v->next_s = aprs_sim.cfg.tx_on ? 245 : 0xFFFFu;
 	v->rf_sent = aprs_sim.sent;
 	v->stations = 2;
-	v->messages = aprs_sim.message ? 1 : 0;
-	v->unread = aprs_sim.message && !aprs_sim.message_read ? 1 : 0;
+	v->messages = sim_nmsg;
+	v->unread = 0;
+	for (uint8_t i = 0; i < sim_nmsg; i++)
+		v->unread = (uint8_t)(v->unread + !sim_msgs[i].read);
+	v->group_unread = 0;
+	for (uint8_t i = 0; i < sim_ngroup; i++)
+		v->group_unread = (uint8_t)(v->group_unread + !sim_group[i].read);
 	return true;
 }
 void ui_svc_aprs_cfg(aprs_cfg_t *c) { *c = aprs_sim.cfg; }
@@ -700,26 +721,145 @@ bool ui_svc_aprs_log(uint8_t i, uint32_t serial, ui_aprs_packet_t *out)
 	}
 	return true;
 }
-uint8_t ui_svc_aprs_msg_count(void) { return aprs_sim.message ? 1 : 0; }
+// The simulator's message lists, newest first: "aprs:message" one unread message; "aprs:chat" two conversations (one
+// with a delivered reply and an unread answer, one whose message went unanswered) and two group messages; messages
+// sent from the composer join them
+
+static void sim_msg_in(const char *from, const char *text, uint32_t ago_ms, bool read)
+{
+	if (sim_nmsg < APRS_MESSAGES)
+		sim_nmsg++;
+	memmove(&sim_msgs[1], &sim_msgs[0], (size_t)(sim_nmsg - 1u) * sizeof sim_msgs[0]);
+	memset(&sim_msgs[0], 0, sizeof sim_msgs[0]);
+	strcpy(sim_msgs[0].from, from);
+	strcpy(sim_msgs[0].text, text);
+	sim_msgs[0].ms = now_ms - ago_ms;
+	sim_msgs[0].read = read;
+}
+
+static void sim_msg_out(const char *to, const char *text, uint32_t ago_ms, uint8_t state)
+{
+	if (sim_nsent < APRS_SENT)
+		sim_nsent++;
+	memmove(&sim_sent[1], &sim_sent[0], (size_t)(sim_nsent - 1u) * sizeof sim_sent[0]);
+	memset(&sim_sent[0], 0, sizeof sim_sent[0]);
+	strncpy(sim_sent[0].to, to, sizeof sim_sent[0].to - 1);
+	strncpy(sim_sent[0].text, text, sizeof sim_sent[0].text - 1);
+	sim_sent[0].ms = now_ms - ago_ms;
+	sim_sent[0].state = state;
+	sim_sent[0].tries = 1;
+}
+
+static void sim_group_in(const char *from, const char *to, const char *text, uint32_t ago_ms)
+{
+	if (sim_ngroup < APRS_GROUP)
+		sim_ngroup++;
+	memmove(&sim_group[1], &sim_group[0], (size_t)(sim_ngroup - 1u) * sizeof sim_group[0]);
+	memset(&sim_group[0], 0, sizeof sim_group[0]);
+	strcpy(sim_group[0].from, from);
+	strcpy(sim_group[0].to, to);
+	strcpy(sim_group[0].text, text);
+	sim_group[0].ms = now_ms - ago_ms;
+}
+
+// "replies:Yes_sir|73|QSY_to_146.52": the codeplug's quick replies ('_' a space), "replies:" none (the built-in ones)
+// "acontacts:QJ4XYZ=Jim|Q2EOC=County_EOC|Q1ABC": the codeplug's APRS contacts ('_' a space)
+uint8_t ui_svc_aprs_contacts(const ui_aprs_contact_t **list)
+{
+	*list = sim_contacts;
+	return sim_ncontacts;
+}
+
+uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u])
+{
+	memcpy(out, sim_quick, sizeof sim_quick);
+	return sim_quick_n;
+}
+
+static void sim_messages_set(const char *arg)
+{
+	sim_nmsg = sim_nsent = sim_ngroup = 0;
+	if (strcmp(arg, "message") == 0) {
+		sim_msg_in("Q4WAB-9", "Hello APRS", 0, false);
+	} else if (strcmp(arg, "chat") == 0) {
+		sim_group_in("Q1CQ", "CQ", "Anyone on 146.52 this morning?", 3600000u);
+		sim_msg_out("Q2EOC", "Shelter status?", 1500000u, APRS_SENT_NO_REPLY);
+		sim_msg_in("QJ4XYZ", "Are you on the net tonight?", 900000u, true);
+		sim_msg_out("QJ4XYZ", "Yes, I'll check in at 7", 840000u, APRS_SENT_DELIVERED);
+		sim_group_in("Q1BUL", "BLN1", "Club net tonight at 7 pm on the 146.94 repeater", 600000u);
+		sim_msg_in("QJ4XYZ", "Great, see you there", 120000u, false);
+	}
+}
+
+uint8_t ui_svc_aprs_msg_count(void) { return sim_nmsg; }
 bool ui_svc_aprs_msg(uint8_t i, aprs_msg_t *out, bool read)
 {
-	if (i != 0 || !aprs_sim.message)
+	if (i >= sim_nmsg)
 		return false;
-	memset(out, 0, sizeof *out);
-	strcpy(out->from, "Q4WAB-9");
-	strcpy(out->text, "Hello APRS");
-	out->ms = aprs_sim.message_ms;
-	out->read = aprs_sim.message_read;
+	*out = sim_msgs[i];
 	if (read)
-		aprs_sim.message_read = true;
+		sim_msgs[i].read = true;
 	return true;
 }
 bool ui_svc_aprs_msg_delete(uint8_t i)
 {
-	if (i != 0 || !aprs_sim.message)
+	if (i >= sim_nmsg)
 		return false;
-	aprs_sim.message = false;
+	memmove(&sim_msgs[i], &sim_msgs[i + 1u], (size_t)(sim_nmsg - i - 1u) * sizeof sim_msgs[0]);
+	sim_nmsg--;
 	return true;
+}
+uint8_t ui_svc_aprs_sent_count(void) { return sim_nsent; }
+bool ui_svc_aprs_sent(uint8_t i, aprs_sent_t *out)
+{
+	if (i >= sim_nsent)
+		return false;
+	*out = sim_sent[i];
+	return true;
+}
+uint8_t ui_svc_aprs_group_count(void) { return sim_ngroup; }
+bool ui_svc_aprs_group(uint8_t i, aprs_group_t *out, bool read)
+{
+	if (i >= sim_ngroup)
+		return false;
+	*out = sim_group[i];
+	if (read)
+		sim_group[i].read = true;
+	return true;
+}
+bool ui_svc_aprs_group_delete(uint8_t i)
+{
+	if (i >= sim_ngroup)
+		return false;
+	memmove(&sim_group[i], &sim_group[i + 1u], (size_t)(sim_ngroup - i - 1u) * sizeof sim_group[0]);
+	sim_ngroup--;
+	return true;
+}
+void ui_svc_aprs_conv_read(const char *peer)
+{
+	for (uint8_t i = 0; i < sim_nmsg; i++)
+		if (strcmp(sim_msgs[i].from, peer) == 0)
+			sim_msgs[i].read = true;
+}
+uint8_t ui_svc_aprs_conv_delete(const char *peer)
+{
+	uint8_t n = 0;
+	for (uint8_t i = 0; i < sim_nmsg;)
+		if (strcmp(sim_msgs[i].from, peer) == 0) {
+			ui_svc_aprs_msg_delete(i);
+			n++;
+		} else {
+			i++;
+		}
+	for (uint8_t i = 0; i < sim_nsent;)
+		if (strcmp(sim_sent[i].to, peer) == 0) {
+			memmove(&sim_sent[i], &sim_sent[i + 1u], (size_t)(sim_nsent - i - 1u) * sizeof sim_sent[0]);
+			sim_nsent--;
+			n++;
+		} else {
+			i++;
+		}
+	return n;
 }
 bool hostlink_request_usb_network(bool network) { usb_net = network; return true; }
 bool hostlink_network_mode(void) { return usb_net; }
@@ -2511,6 +2651,7 @@ bool ui_svc_aprs_send_message(const char *to, const char *text, uint8_t flags)
 	strncpy(sim_rec.last_aprs_to, to, sizeof(sim_rec.last_aprs_to) - 1);
 	strncpy(sim_rec.last_text, text, sizeof(sim_rec.last_text) - 1);
 	sim_rec.last_aprs_flags = flags;
+	sim_msg_out(to, text, 0, APRS_SENT_SENDING);
 	return true;
 }
 bool ui_svc_radio_check(uint32_t id) { sim_rec.radio_checks++; check_id = id; check_due = now_ms + 800; return true; }
@@ -4266,6 +4407,34 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+	if (strcmp(t, "acontacts") == 0) {
+		memset(sim_contacts, 0, sizeof sim_contacts);
+		sim_ncontacts = 0;
+		for (const char *q = arg != NULL ? arg : ""; *q && sim_ncontacts < UI_APRS_CONTACTS;) {
+			size_t n = strcspn(q, "|");
+			const char *eq = memchr(q, '=', n);
+			size_t cl = eq != NULL ? (size_t)(eq - q) : n;
+			ui_aprs_contact_t *c = &sim_contacts[sim_ncontacts++];
+			memcpy(c->call, q, cl < sizeof c->call - 1 ? cl : sizeof c->call - 1);
+			for (size_t j = 0; eq != NULL && j < n - cl - 1 && j < sizeof c->name - 1; j++)
+				c->name[j] = eq[1 + j] == '_' ? ' ' : eq[1 + j];
+			q += n + (q[n] == '|');
+		}
+		return true;
+	}
+	if (strcmp(t, "replies") == 0) {
+		memset(sim_quick, 0, sizeof sim_quick);
+		sim_quick_n = 0;
+		for (const char *q = arg != NULL ? arg : ""; *q && sim_quick_n < UI_QUICK_REPLIES;) {
+			size_t n = strcspn(q, "|");
+			size_t k = n < UI_QUICK_REPLY_LEN ? n : UI_QUICK_REPLY_LEN;
+			for (size_t j = 0; j < k; j++)
+				sim_quick[sim_quick_n][j] = q[j] == '_' ? ' ' : q[j];
+			sim_quick_n++;
+			q += n + (q[n] == '|');
+		}
+		return true;
+	}
 	if (strcmp(t, "zoneexpire") == 0) {
 		zs_sim.pending = false;
 		advance(200);
@@ -4274,9 +4443,11 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "aprs") == 0 && arg != NULL) {	// aprs:off (not built), aprs:nocall, aprs:nopos, aprs:custom (a custom frequency set)
 		aprs_sim.off = strcmp(arg, "off") == 0;
 		aprs_sim.no_call = strcmp(arg, "nocall") == 0;
-		aprs_sim.message = strcmp(arg, "message") == 0;
+		aprs_sim.message = strcmp(arg, "message") == 0 || strcmp(arg, "chat") == 0;
 		if (aprs_sim.message)
 			aprs_sim.message_ms = now_ms;
+		if (aprs_sim.message || strcmp(arg, "nomessages") == 0)
+			sim_messages_set(arg);	// aprs:chat, aprs:message: the message lists
 		aprs_sim.no_pos = strcmp(arg, "nopos") == 0;
 		aprs_sim.weather = strcmp(arg, "weather") == 0;
 		aprs_sim.reordered = strcmp(arg, "reorder") == 0;

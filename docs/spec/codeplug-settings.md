@@ -117,6 +117,8 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x0015 | Auto power off | uint | Minutes without use, 0 never | `settings_t.auto_off_min` | |
 | 0x0016 | Low battery warning | uint | Percent, 0 only the board's low voltage | `settings_t.low_batt_pct` | |
 | 0x0017 | Mic gain | uint | 0-10, 5 as the board sets it | `settings_t.mic_gain` | |
+| 0x001F | Quick replies | record | The message composer's quick replies, in order: up to 6 texts of 32 bytes, NUL padded, printable ASCII. Absent: the built-in replies | none (codeplug data) | |
+| 0x0020 | APRS contacts | record | Up to 16 entries in list order: a callsign (10 bytes, NUL padded, "N0CALL-7") and a name (14 bytes, NUL padded, printable ASCII, may be empty) | none (codeplug data) | APRS in the build (`CONFIG_APRS`) |
 | 0x0100 | Systems | record list | 0x0100-0x01FF: system n's record ([channel-modes.md](channel-modes.md) 7.1) | none (codeplug data) | the system's type built |
 | 0x0200 | System entries | record list | 0x0200-0x02FF: a system's sites, channels and plan rows ([channel-modes.md](channel-modes.md) 7.2) | none | the system's type built |
 | 0x0300 | System secrets | record list | 0x0300-0x03FF: system n's own secret ([channel-modes.md](channel-modes.md) 7.4) | none | the system's type built |

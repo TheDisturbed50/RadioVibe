@@ -1083,6 +1083,12 @@ static void test_messages(void)
 	aprs_set_cfg(&cfg, now);
 	CHECK(aprs_send_message("Q1ABC-9", "Hello"));
 	CHECK(aprs_send_message("Q1ABC-9", "Again"));	// newest message replaces the pending retry
+	{
+		aprs_sent_t e0, e1;
+		CHECK(aprs_sent_count() == 2 && aprs_sent(0, &e0) && aprs_sent(1, &e1));
+		CHECK(strcmp(e0.text, "Again") == 0 && e0.state == APRS_SENT_SENDING && strcmp(e0.to, "Q1ABC-9") == 0);
+		CHECK(strcmp(e1.text, "Hello") == 0 && e1.state == APRS_SENT_NO_REPLY);	// replaced before its ack
+	}
 	CHECK(wait_start(1, 5000));
 	CHECK(nframes == 1);
 	char msgno[8] = "";
@@ -1105,6 +1111,10 @@ static void test_messages(void)
 	aprs_view_t v;
 	aprs_get_view(&v);
 	CHECK(v.msg_acked || !v.msg_pending);
+	{
+		aprs_sent_t e;
+		CHECK(aprs_sent(0, &e) && e.state == APRS_SENT_DELIVERED && e.tries == 2);
+	}
 	// a message to us: kept and acked
 	nframes = 0;
 	rx_line("Q1ABC-9>APRS,WIDE1-1::Q1TST-7  :Hi there{42");
@@ -1121,6 +1131,64 @@ static void test_messages(void)
 	CHECK(aprs_msg_count() == 1 && nframes == 2);
 #else
 	(void)rx_line;
+#endif
+}
+
+// Our message log's other ends (aprs_sent_t): sent once without an ack asked, no reply after the last try, refused;
+// group traffic (aprs_group_t); a conversation read and deleted
+static void test_message_log(void)
+{
+#if CONFIG_APRS_RX
+	reset();
+	aprs_set_test_call("Q1TST");
+	configure(0, false);
+	aprs_sent_t e;
+	CHECK(aprs_send_message_opts("Q1ABC-9", "No ack", 0));
+	CHECK(wait_start(1, 5000));
+	wait_idle();
+	CHECK(aprs_sent(0, &e) && e.state == APRS_SENT_SENT && e.tries == 1);
+	CHECK(aprs_send_message("Q1XYZ", "Anyone?"));
+	run(400u * 1000u);	// three tries, no ack
+	CHECK(aprs_sent(0, &e) && e.state == APRS_SENT_NO_REPLY && e.tries == APRS_MSG_TRIES);
+	CHECK(aprs_send_message("Q1XYZ", "Refuse me"));
+	CHECK(wait_start(hw.starts + 1u, 5000));
+	wait_idle();
+	const char *brace = strchr(frames[nframes - 1], '{');
+	char rej[64];
+	snprintf(rej, sizeof rej, "Q1XYZ>APRS::Q1TST-7  :rej%s", brace != NULL ? brace + 1 : "");
+	rx_line(rej);
+	run(1000u);
+	CHECK(aprs_sent(0, &e) && e.state == APRS_SENT_REJECTED);
+
+	// group traffic: kept apart, never acked, a repeat only moves up
+	int starts = hw.starts;
+	rx_line("Q1BUL>APRS::BLN1     :Net tonight at 7 pm");
+	rx_line("Q1CQ>APRS::CQ       :Anyone on 146.52?");
+	rx_line("Q1BUL>APRS::BLN1     :Net tonight at 7 pm");
+	rx_line("Q1OTH>APRS::Q1ZZZ    :Not ours{5");	// to another station: not group traffic
+	run(10u * 1000u);
+	CHECK(hw.starts == starts && aprs_group_count() == 2);
+	aprs_group_t g;
+	CHECK(aprs_group(0, &g, false) && strcmp(g.from, "Q1BUL") == 0 && strcmp(g.to, "BLN1") == 0 && !g.read);
+	CHECK(aprs_group(1, &g, true) && strcmp(g.to, "CQ") == 0);	// opened: read from now on
+	CHECK(aprs_group(1, &g, false) && g.read);
+	aprs_view_t v;
+	aprs_get_view(&v);
+	CHECK(v.group_unread == 1);
+	CHECK(aprs_group_delete(1) && aprs_group_count() == 1);
+	CHECK(aprs_group_addressee("BLNA") && aprs_group_addressee("NWS-WARN") && aprs_group_addressee("QST") &&
+	      !aprs_group_addressee("BLN") && !aprs_group_addressee("CQSRVR") && !aprs_group_addressee("Q1ABC"));
+
+	// a conversation: read together, deleted together (both ways)
+	rx_line("Q1XYZ>APRS::Q1TST-7  :One{11");
+	rx_line("Q1XYZ>APRS::Q1TST-7  :Two{12");
+	rx_line("Q1ABC-9>APRS::Q1TST-7  :Other{13");
+	run(20u * 1000u);
+	CHECK(aprs_msg_count() == 3);
+	aprs_conv_read("Q1XYZ");
+	aprs_get_view(&v);
+	CHECK(v.unread == 1);
+	CHECK(aprs_conv_delete("Q1XYZ") == 4 && aprs_msg_count() == 1 && aprs_sent_count() == 1);	// 2 in, 2 out
 #endif
 }
 
@@ -2768,6 +2836,7 @@ int main(void)
 	test_messages();
 	test_message_ends_blocked();
 	test_third_party_messages();
+	test_message_log();
 	test_message_options();
 	test_message_replaces_pending();
 	test_message_ends_while_blocked();

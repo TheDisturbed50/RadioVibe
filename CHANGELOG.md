@@ -8,21 +8,33 @@ Firmware builds are called *bringups* while the port is young. Releases install 
 
 Ideas in rough priority order. Nothing here is promised.
 
-- **Next build, battery saver**: a test that puts back one step of the deeper sleep (the front end off while asleep,
-  the chip kept powered) to win back savings without the click; optionally stock's sleep times (100 / 200 / 400 ms).
-  Also: the processor asleep when idle (it runs at full clock between tasks today).
-- **APRS messaging**: reply from the packet page, threaded message view, CSMA and ACK/retry handling like the stock
-  beta firmware, NOCALL fallback, third-party packet unwrap.
-- **Bluetooth, next steps**: headset audio (the module's audio path to the radio), the module's name.
-- **Audio over the Programming Cable**.
-- **Broadcast FM, next steps**: RDS station name and text, the RDS clock as a time source before a GPS fix, a band
-  scan that saves the strongest stations.
+- **Battery saver, deeper sleep**: put back one step of the deeper sleep (the front end off while asleep, the chip kept
+  powered) to win back savings without the click; optionally stock's sleep times (100 / 200 / 400 ms). Also: the
+  processor asleep when idle (it runs at full clock between tasks today).
+- **APRS messaging, next steps**: message history kept across power-off.
+- **Broadcast FM band scan** that saves the strongest stations.
 - **Real-time tracking** of a station's position.
-- **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
-- **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
-- On-air checks of bringups 56–82.
+- **Bluetooth module name** from the radio's name.
+- **P25 Phase 1 receive** (experimental, on its own branch, `experimental/p25-rx`).
+- On hold: audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G
+  port.
+- On-air checks: the tone monitor (bringup 93), the spectrum analyzer (95), bringups 56–82.
 
 ## Unreleased
+
+- **APRS conversations**: Messages lists one row per station with the latest message to or from it. Opening a row
+  shows the whole conversation, oldest first and scrolled to the newest, with how each of your messages went:
+  sending, delivered, no reply, refused or sent. Menu replies; # offers Reply and Delete conversation. The radio keeps
+  the last 12 messages to you and 8 of yours (cleared at power-off).
+- **APRS group messages**: bulletins (BLN), announcements, NWS weather bulletins and CQ / QST / ALL messages go to a
+  Group messages list of their own (never acknowledged, no message alert); # replies to the sender.
+- **Reply anywhere**: the new-message banner's # opens the conversation, and a packet's page (packet log, Monitor
+  Mode) replies to its sender with #.
+- **APRS contacts and quick replies from the Codeplug Editor** (APRS tab): up to 16 contacts (callsign and name) and
+  up to 6 quick replies. On the HA2, Contacts in the main menu lists the contacts, the composer's To callsign row
+  offers them first, and their names show in Messages. The composer starts on the first quick reply when replying.
+- **Web**: on the Codeplug Editor's settings tabs, focus and what you're typing stay put when a change redraws the
+  tab.
 
 ## Bringup 95 (v26.12.95) — Dec 30 — Spectrum analyzer fix
 

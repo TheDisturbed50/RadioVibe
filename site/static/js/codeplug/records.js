@@ -384,6 +384,65 @@ export function muteListValid(text) {
 	const calls = muteCalls(text);
 	return calls.length <= MUTE_MAX && calls.every((c) => MUTE_CALL.test(c));
 }
+// The message composer's quick replies (key 0x001F): up to 6 texts of 32 bytes, NUL padded, printable ASCII. The
+// editor keeps them as quickReply1..6; all empty: the record goes, and the radio offers its built-in replies
+export const QUICK_KEY = 0x001F;
+export const QUICK_MAX = 6;
+export const QUICK_LEN = 32;
+export const QUICK_NAMES = Array.from({ length: QUICK_MAX }, (_, i) => `quickReply${i + 1}`);
+export function quickReplyValid(text) {
+	return String(text ?? "").length <= QUICK_LEN && /^[\x20-\x7e]*$/.test(String(text ?? ""));
+}
+function decodeQuickReplies(v) {
+	const out = Object.fromEntries(QUICK_NAMES.map((n) => [n, ""]));
+	for (let i = 0; v && i < QUICK_MAX && (i + 1) * QUICK_LEN <= v.length; i++)
+		out[QUICK_NAMES[i]] = String.fromCharCode(...v.slice(i * QUICK_LEN, (i + 1) * QUICK_LEN)).replace(/\0.*$/s, "");
+	return out;
+}
+function encodeQuickReplies(s) {
+	const texts = QUICK_NAMES.map((n) => String(s[n] ?? "").trim()).filter(Boolean);
+	const b = new Uint8Array(texts.length * QUICK_LEN);
+	texts.forEach((t, i) => [...t].slice(0, QUICK_LEN).forEach((ch, j) => (b[i * QUICK_LEN + j] = ch.charCodeAt(0))));
+	return b;
+}
+
+// APRS contacts (key 0x0020): up to 16 entries of a callsign (10 bytes) and a name (14 bytes), NUL padded, printable
+// ASCII. The editor keeps them as aprsContacts, [{call, name}] in the radio's order; none: the record goes
+export const CONTACTS_KEY = 0x0020;
+export const CONTACTS_MAX = 16;
+export const CONTACT_CALL = 10;
+export const CONTACT_NAME = 14;
+const CONTACT_CALL_RE = /^[A-Z0-9]{1,6}(-(1[0-5]|[1-9]))?$/;
+export function contactCallValid(call) { return CONTACT_CALL_RE.test(String(call ?? "")); }
+export function contactNameValid(name) {
+	const n = String(name ?? "");
+	return n.length <= CONTACT_NAME && /^[\x20-\x7e]*$/.test(n);
+}
+export function contactsValid(list) {
+	return Array.isArray(list) && list.length <= CONTACTS_MAX &&
+		list.every((c) => contactCallValid(c.call) && contactNameValid(c.name));
+}
+function decodeContacts(v) {
+	const out = [];
+	const one = CONTACT_CALL + CONTACT_NAME;
+	const field = (a, b) => String.fromCharCode(...v.slice(a, b)).replace(/\0.*$/s, "");
+	for (let i = 0; v && (i + 1) * one <= v.length && i < CONTACTS_MAX; i++) {
+		const call = field(i * one, i * one + CONTACT_CALL);
+		if (call) out.push({ call, name: field(i * one + CONTACT_CALL, (i + 1) * one) });
+	}
+	return out;
+}
+function encodeContacts(list) {
+	const one = CONTACT_CALL + CONTACT_NAME;
+	const b = new Uint8Array(list.length * one);
+	list.forEach((c, i) => {
+		[...c.call].forEach((ch, j) => (b[i * one + j] = ch.charCodeAt(0)));
+		[...c.name].slice(0, CONTACT_NAME).forEach((ch, j) => (b[i * one + CONTACT_CALL + j] = ch.charCodeAt(0)));
+	});
+	return b;
+}
+const sameContacts = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+
 function decodeMuteList(v) {
 	if (!v) return "";
 	const calls = [];
@@ -418,6 +477,10 @@ export function decodeGeneral(b) {
 		customTheme: decodeTheme(getValue(kv, THEME_KEY)),
 		// the beacon alerts' mute list (key 0x001E: 10-byte NUL padded callsigns) as "N0CALL, N0CALL-7"
 		aprsMute: decodeMuteList(getValue(kv, MUTE_KEY)),
+		// the composer's quick replies (key 0x001F) as quickReply1..6, "" where unset
+		...decodeQuickReplies(getValue(kv, QUICK_KEY)),
+		// APRS contacts (key 0x0020): [{call, name}]
+		aprsContacts: decodeContacts(getValue(kv, CONTACTS_KEY)),
 		// the radio's other Settings rows (kv.js getMenuKeys): {key: value}
 		menuKeys: getMenuKeys(kv),
 	};
@@ -455,6 +518,23 @@ export function encodeGeneral(s, b) {
 			const entries = dedupe(area.entries);
 			const bytes = encodeMuteList(s.aprsMute);
 			putArea(b, bytes.length ? setValue(entries, MUTE_KEY, bytes) : deleteValue(entries, MUTE_KEY));
+		}
+	}
+	if (QUICK_NAMES.some((n) => s[n] !== undefined && (was[n] ?? "") !== (s[n] ?? "")) &&
+	    QUICK_NAMES.every((n) => quickReplyValid(s[n]))) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			const bytes = encodeQuickReplies(s);
+			putArea(b, bytes.length ? setValue(entries, QUICK_KEY, bytes) : deleteValue(entries, QUICK_KEY));
+		}
+	}
+	if (s.aprsContacts !== undefined && !sameContacts(was.aprsContacts, s.aprsContacts) && contactsValid(s.aprsContacts)) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			const bytes = encodeContacts(s.aprsContacts);
+			putArea(b, bytes.length ? setValue(entries, CONTACTS_KEY, bytes) : deleteValue(entries, CONTACTS_KEY));
 		}
 	}
 	if (s.menuKeys !== undefined) {

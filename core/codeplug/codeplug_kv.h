@@ -61,6 +61,17 @@
 #define CODEPLUG_KEY_APRS_MUTE	0x001Eu
 #define CODEPLUG_APRS_MUTES	16u
 #define CODEPLUG_APRS_MUTE_LEN	10u
+// record: the message composer's quick replies, up to CODEPLUG_QUICK_REPLIES texts of CODEPLUG_QUICK_REPLY_LEN bytes
+// each, NUL padded, printable ASCII, in the composer's order; absent or empty: the built-in ones (translated)
+#define CODEPLUG_KEY_QUICK_REPLIES	0x001Fu
+// record: APRS contacts, up to CODEPLUG_APRS_CONTACTS entries of a callsign (CODEPLUG_APRS_CONTACT_CALL bytes, NUL padded,
+// "N0CALL-7") and a name (CODEPLUG_APRS_CONTACT_NAME bytes, NUL padded, printable ASCII, may be empty), in list order
+#define CODEPLUG_KEY_APRS_CONTACTS	0x0020u
+#define CODEPLUG_APRS_CONTACTS	16u
+#define CODEPLUG_APRS_CONTACT_CALL	10u
+#define CODEPLUG_APRS_CONTACT_NAME	14u
+#define CODEPLUG_QUICK_REPLIES	6u
+#define CODEPLUG_QUICK_REPLY_LEN	32u
 #define CODEPLUG_KEY_KNOB_HOME	0x0019u		// enum: the channel knob on Home, 0 channel (VFO: frequency), 1 zone, 2 squelch
 
 // Key families (record lists): record n is base + n (docs/spec/channel-modes.md 3). Every range is reserved whole,

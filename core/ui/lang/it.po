@@ -1142,7 +1142,7 @@ msgctxt "APRS_TOAST_UNMUTED"
 msgid "Unmuted in Monitor Mode"
 msgstr "Riattivato nel monitor"
 
-#: core/ui/ui_aprs.c core/ui/ui_bt.c
+#: core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK scegli  Indietro"
@@ -1326,6 +1326,16 @@ msgstr "ultima posizione"
 msgctxt "APRS_TITLE_PACKET"
 msgid "Packet"
 msgstr "Pacchetto"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_PKT_HINT_MORE_REPLY"
+msgid "Up/Dn more  # reply"
+msgstr "Su/Giù altro  # rispondi"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_PKT_HINT_REPLY"
+msgid "# reply  Back"
+msgstr "# rispondi  Indietro"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_ROW_MSG"
@@ -2378,6 +2388,16 @@ msgid "Contacts: not in this build"
 msgstr "Contatti: non in questa build"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_GROUP"
+msgid "Group messages"
+msgstr "Messaggi di gruppo"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_VALUE_NEW"
+msgid " new"
+msgstr " nuovi"
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_ROW_NEW_APRS"
 msgid "New APRS message"
 msgstr "Nuovo messaggio APRS"
@@ -2418,6 +2438,11 @@ msgid "Delete"
 msgstr "Elimina"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_REPLY"
+msgid "Reply "
+msgstr "Rispondi "
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_TOAST_DELETED"
 msgid "Message deleted"
 msgstr "Messaggio eliminato"
@@ -2441,6 +2466,81 @@ msgstr "A "
 msgctxt "HINT_OK_CHOOSE_MORE_BACK"
 msgid "OK choose  # more  Back"
 msgstr "OK scegli  # altro  Indietro"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_SENDING"
+msgid "sending"
+msgstr "invio in corso"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_DELIVERED"
+msgid "delivered"
+msgstr "consegnato"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_NO_REPLY"
+msgid "no reply"
+msgstr "nessuna risposta"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_REFUSED"
+msgid "refused"
+msgstr "rifiutato"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_SENT"
+msgid "sent"
+msgstr "inviato"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_TO"
+msgid " to "
+msgstr " a "
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_YOU"
+msgid "You"
+msgstr "Tu"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_EMPTY"
+msgid "No messages"
+msgstr "Nessun messaggio"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_HINT"
+msgid "Menu reply  # more"
+msgstr "Menu rispondi  # altro"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_REPLY"
+msgid "Reply"
+msgstr "Rispondi"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_DELETE"
+msgid "Delete conversation"
+msgstr "Elimina conversazione"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_TOAST_CONV_DELETED"
+msgid "Conversation deleted"
+msgstr "Conversazione eliminata"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_ROW_TYPE_CALLSIGN"
+msgid "Type a callsign..."
+msgstr "Scrivi nominativo..."
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CONTACTS_HINT"
+msgid "OK message  # chat  Back"
+msgstr "OK messaggio  # chat  Indietro"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CONTACTS_EMPTY"
+msgid "No contacts. Add them in the Codeplug Editor."
+msgstr "Nessun contatto. Aggiungili nel Codeplug Editor."
 
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "CALL_VALUE_TO_YOU"

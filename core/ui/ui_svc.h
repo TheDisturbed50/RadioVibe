@@ -328,6 +328,19 @@ void ui_svc_emergency_poll(void);
 // The beacon alerts' mute list (codeplug key CODEPLUG_KEY_APRS_MUTE): whether call is on it (an entry without an SSID
 // mutes every SSID of that call), and putting it on / taking it off (false: not saved, or the list is full)
 bool ui_svc_aprs_muted(const char *call);
+// The APRS contacts from the codeplug (CODEPLUG_KEY_APRS_CONTACTS), in the editor's order: how many, *list the radio's
+// copy (read again when the codeplug changes)
+#define UI_APRS_CONTACTS	16u
+typedef struct {
+	char call[11];
+	char name[15];
+} ui_aprs_contact_t;
+uint8_t ui_svc_aprs_contacts(const ui_aprs_contact_t **list);
+// The message composer's quick replies from the codeplug (CODEPLUG_KEY_QUICK_REPLIES): how many there are (0: the
+// built-in ones), each NUL ended in out
+#define UI_QUICK_REPLIES	6u
+#define UI_QUICK_REPLY_LEN	32u
+uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u]);
 bool ui_svc_aprs_mute_set(const char *call, bool mute);
 // Every UI pass: fire UI_EV_APRS_MESSAGE when a new message addressed to us arrives (CONFIG_APRS_RX; weak no-op without it)
 void ui_svc_aprs_msg_poll(void);

@@ -606,6 +606,10 @@ void aprs_ax25_view(aprs_view_t *v)
 	for (uint8_t i = 0; i < aprs_s.nmsg; i++) {
 		v->unread = (uint8_t)(v->unread + (aprs_s.msgs[i].read ? 0u : 1u));
 	}
+	v->group_unread = 0;
+	for (uint8_t i = 0; i < aprs_s.ngroup; i++) {
+		v->group_unread = (uint8_t)(v->group_unread + (aprs_s.group[i].read ? 0u : 1u));
+	}
 #endif
 }
 
@@ -665,6 +669,35 @@ void aprs_ax25_tick(uint32_t now_ms)
 	}
 }
 
+// A string into dst, cut to fit, always ended
+static void copy_cut(char *dst, size_t cap, const char *src)
+{
+	size_t n = strlen(src);
+	if (n >= cap)
+		n = cap - 1u;
+	memcpy(dst, src, n);
+	dst[n] = '\0';
+}
+
+// Our message log (aprs_sent_t): an entry by its id, its state moved on
+static aprs_sent_t *sent_find(uint16_t id)
+{
+	for (uint8_t i = 0; i < aprs_s.nsent; i++) {
+		if (aprs_s.sent[i].id == id)
+			return &aprs_s.sent[i];
+	}
+	return NULL;
+}
+
+static void sent_state(uint16_t id, uint8_t state)
+{
+	aprs_sent_t *e = sent_find(id);
+	if (e != NULL && e->state != state) {
+		e->state = state;
+		aprs_changed();
+	}
+}
+
 void aprs_ax25_service(void)
 {
 	// This half's view fields first: the returns below leave them set
@@ -678,6 +711,8 @@ void aprs_ax25_service(void)
 	}
 	if (aprs_s.out.acked || aprs_s.out.tries >= APRS_MSG_TRIES) {	// even when blocked: nothing is left to send
 		aprs_s.out.active = false;
+		if (!aprs_s.out.acked)
+			sent_state(aprs_s.out.sent_id, APRS_SENT_NO_REPLY);	// the last try's wait ran out
 		aprs_changed();
 		return;
 	}
@@ -691,8 +726,13 @@ void aprs_ax25_service(void)
 		own_to_is(aprs_s.info, n);
 		aprs_s.out.tries++;
 		aprs_s.out.next_ms = aprs_s.now + (MSG_RETRY_MS << (aprs_s.out.tries - 1u));
-		if (!aprs_s.out.want_ack)
+		aprs_sent_t *e = sent_find(aprs_s.out.sent_id);
+		if (e != NULL)
+			e->tries = aprs_s.out.tries;
+		if (!aprs_s.out.want_ack) {
 			aprs_s.out.active = false;
+			sent_state(aprs_s.out.sent_id, APRS_SENT_SENT);
+		}
 		aprs_changed();
 	}
 }
@@ -868,17 +908,52 @@ void aprs_ysf_heard(const char *src, int32_t lat, int32_t lon, uint32_t now_ms)
 		voice_heard(call, "YSF", lat, lon, now_ms);
 }
 
+// A message to a group (aprs_group_t): the same text from the same station again only moves it up, read or not
+static void group_in(const char *from, const aprs_parsed_t *p)
+{
+	char text[sizeof aprs_s.group[0].text];
+	size_t k = p->text_len < sizeof text - 1u ? p->text_len : sizeof text - 1u;
+	memcpy(text, p->text, k);
+	text[k] = '\0';
+	aprs_group_t g;
+	memset(&g, 0, sizeof g);
+	uint8_t at = aprs_s.ngroup;
+	for (uint8_t i = 0; i < aprs_s.ngroup; i++) {
+		if (strcmp(aprs_s.group[i].from, from) == 0 && strcmp(aprs_s.group[i].to, p->addressee) == 0 &&
+		    strcmp(aprs_s.group[i].text, text) == 0) {
+			g = aprs_s.group[i];
+			at = i;
+			break;
+		}
+	}
+	if (at == aprs_s.ngroup) {
+		if (aprs_s.ngroup < APRS_GROUP)
+			aprs_s.ngroup++;
+		at = (uint8_t)(aprs_s.ngroup - 1u);	// the oldest goes when the list is full
+		copy_cut(g.from, sizeof g.from, from);
+		copy_cut(g.to, sizeof g.to, p->addressee);
+		memcpy(g.text, text, k + 1u);
+	}
+	memmove(&aprs_s.group[1], &aprs_s.group[0], (size_t)at * sizeof(aprs_group_t));
+	g.ms = aprs_s.now;
+	aprs_s.group[0] = g;
+	aprs_changed();
+}
+
 static void message_in(const ax25_frame_t *f, const aprs_parsed_t *p)
 {
 	char from[AX25_CALL_LEN + 4], me[AX25_CALL_LEN + 4];
 	addr_text(&f->src, from);
 	addr_text(&aprs_s.me, me);
 	if (strcmp(p->addressee, me) != 0) {
+		if (!p->ack && !p->rej && aprs_group_addressee(p->addressee))
+			group_in(from, p);
 		return;
 	}
 	if (p->ack || p->rej) {
 		if (aprs_s.out.active && strcmp(aprs_s.out.to, from) == 0 && strcmp(aprs_s.out.msgno, p->msgno) == 0) {
 			aprs_s.out.acked = p->ack;
+			sent_state(aprs_s.out.sent_id, p->ack ? APRS_SENT_DELIVERED : APRS_SENT_REJECTED);
 			if (p->rej)
 				aprs_s.out.active = false;
 			else
@@ -1366,11 +1441,25 @@ bool aprs_send_message_opts(const char *to, const char *text, uint8_t flags)
 		UNLOCK();
 		return false;
 	}
+	if (aprs_s.out.active && !aprs_s.out.acked)
+		sent_state(aprs_s.out.sent_id, APRS_SENT_NO_REPLY);	// replaced before its ack came
 	memset(&aprs_s.out, 0, sizeof(aprs_s.out));
 	aprs_s.out.active = true;
+	if (aprs_s.nsent < APRS_SENT)
+		aprs_s.nsent++;
+	memmove(&aprs_s.sent[1], &aprs_s.sent[0], (size_t)(aprs_s.nsent - 1u) * sizeof(aprs_sent_t));
+	aprs_sent_t *e = &aprs_s.sent[0];
+	memset(e, 0, sizeof *e);
+	aprs_s.sent_serial = (uint16_t)(aprs_s.sent_serial + 1u ? aprs_s.sent_serial + 1u : 1u);
+	e->id = aprs_s.sent_serial;
+	e->ms = aprs_s.now;
+	e->state = APRS_SENT_SENDING;
+	aprs_s.out.sent_id = e->id;
 	aprs_s.out.want_ack = (flags & APRS_MSG_ACK) != 0;
 	ax25_addr_format(&x, false, aprs_s.out.to);
 	memcpy(aprs_s.out.text, text, xl + 1u);
+	copy_cut(e->to, sizeof e->to, aprs_s.out.to);
+	memcpy(e->text, text, xl + 1u);
 	if (aprs_s.out.want_ack) {
 		aprs_s.msg_seq = (uint16_t)(aprs_s.msg_seq % 999u + 1u);
 		uint16_t s = aprs_s.msg_seq;
@@ -1389,6 +1478,35 @@ bool aprs_send_message_opts(const char *to, const char *text, uint8_t flags)
 	aprs_changed();
 	UNLOCK();
 	return true;
+}
+
+uint8_t aprs_sent_count(void)
+{
+	LOCK();
+	uint8_t n = aprs_s.nsent;
+	UNLOCK();
+	return n;
+}
+
+bool aprs_sent(uint8_t i, aprs_sent_t *out)
+{
+	LOCK();
+	bool ok = i < aprs_s.nsent;
+	if (ok)
+		*out = aprs_s.sent[i];
+	UNLOCK();
+	return ok;
+}
+
+// A group's addressee (APRS101 chapter 14, and the common CQ / QST / ALL): bulletins and announcements "BLN" plus a
+// number or letter (and a group name), the NWS's weather bulletins "NWS..." and "SKY...", calls to all stations
+bool aprs_group_addressee(const char *to)
+{
+	if (strncmp(to, "BLN", 3) == 0)
+		return to[3] != '\0';
+	if (strncmp(to, "NWS", 3) == 0 || strncmp(to, "SKY", 3) == 0)
+		return true;
+	return strcmp(to, "CQ") == 0 || strcmp(to, "QST") == 0 || strcmp(to, "ALL") == 0;
 }
 
 bool aprs_send_message(const char *to, const char *text)
@@ -1496,6 +1614,83 @@ static bool message_get(uint8_t i, aprs_msg_t *out, bool read)
 
 bool aprs_msg(uint8_t i, aprs_msg_t *out) { return message_get(i, out, true); }
 bool aprs_msg_peek(uint8_t i, aprs_msg_t *out) { return message_get(i, out, false); }
+
+uint8_t aprs_group_count(void)
+{
+	LOCK();
+	uint8_t n = aprs_s.ngroup;
+	UNLOCK();
+	return n;
+}
+
+bool aprs_group(uint8_t i, aprs_group_t *out, bool read)
+{
+	LOCK();
+	bool ok = i < aprs_s.ngroup;
+	if (ok) {
+		*out = aprs_s.group[i];
+		if (read && !aprs_s.group[i].read) {
+			aprs_s.group[i].read = true;
+			aprs_changed();
+		}
+	}
+	UNLOCK();
+	return ok;
+}
+
+bool aprs_group_delete(uint8_t i)
+{
+	LOCK();
+	bool ok = i < aprs_s.ngroup;
+	if (ok) {
+		memmove(&aprs_s.group[i], &aprs_s.group[i + 1u], (aprs_s.ngroup - i - 1u) * sizeof aprs_s.group[0]);
+		aprs_s.ngroup--;
+		aprs_changed();
+	}
+	UNLOCK();
+	return ok;
+}
+
+void aprs_conv_read(const char *peer)
+{
+	LOCK();
+	for (uint8_t i = 0; i < aprs_s.nmsg; i++) {
+		if (!aprs_s.msgs[i].read && strcmp(aprs_s.msgs[i].from, peer) == 0) {
+			aprs_s.msgs[i].read = true;
+			aprs_changed();
+		}
+	}
+	UNLOCK();
+}
+
+uint8_t aprs_conv_delete(const char *peer)
+{
+	LOCK();
+	uint8_t n = 0;
+	for (uint8_t i = 0; i < aprs_s.nmsg;) {
+		if (strcmp(aprs_s.msgs[i].from, peer) == 0) {
+			memmove(&aprs_s.msgs[i], &aprs_s.msgs[i + 1u], (aprs_s.nmsg - i - 1u) * sizeof aprs_s.msgs[0]);
+			aprs_s.nmsg--;
+			n++;
+		} else {
+			i++;
+		}
+	}
+	for (uint8_t i = 0; i < aprs_s.nsent;) {
+		// one still waiting for its ack stays until it ends, so its delivery is still shown
+		if (strcmp(aprs_s.sent[i].to, peer) == 0 && aprs_s.sent[i].state != APRS_SENT_SENDING) {
+			memmove(&aprs_s.sent[i], &aprs_s.sent[i + 1u], (aprs_s.nsent - i - 1u) * sizeof aprs_s.sent[0]);
+			aprs_s.nsent--;
+			n++;
+		} else {
+			i++;
+		}
+	}
+	if (n != 0u)
+		aprs_changed();
+	UNLOCK();
+	return n;
+}
 
 bool aprs_msg_delete(uint8_t i)
 {

@@ -22,6 +22,7 @@
 #include "settings/settings.h"
 #include "radio/ref_trim.h"
 #include "storage/storage.h"
+#include "codeplug/codeplug_kv.h"
 #include "crash/crash.h"
 #include "codeplug/codeplug.h"
 #include "codeplug/codeplug_kv.h"
@@ -2285,4 +2286,34 @@ static bool key_follow(uint8_t id, int32_t value)
 	job.temp = id;
 	job.id = (uint32_t)value;
 	return storage_job_post(key_follow_job, NULL);
+}
+
+_Static_assert(UI_QUICK_REPLIES == CODEPLUG_QUICK_REPLIES && UI_QUICK_REPLY_LEN == CODEPLUG_QUICK_REPLY_LEN,
+	       "the UI's quick replies are the codeplug record's");
+
+// The quick replies, read again when the codeplug's settings area changes: a text with a byte outside printable
+// ASCII ends there (the editor writes only those)
+uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u])
+{
+	static uint8_t raw[CODEPLUG_QUICK_REPLIES * CODEPLUG_QUICK_REPLY_LEN];
+	static uint8_t serial = 0xFFu;
+	static int len;
+	if (codeplug_kv_serial() != serial) {
+		serial = codeplug_kv_serial();
+		memset(raw, 0, sizeof raw);
+		len = codeplug_kv_get(CODEPLUG_KEY_QUICK_REPLIES, raw, sizeof raw);
+	}
+	uint8_t n = 0;
+	for (uint8_t i = 0; len > 0 && i < CODEPLUG_QUICK_REPLIES; i++) {
+		const uint8_t *r = raw + i * CODEPLUG_QUICK_REPLY_LEN;
+		uint8_t k = 0;
+		while (k < CODEPLUG_QUICK_REPLY_LEN && r[k] >= 0x20u && r[k] <= 0x7Eu) {
+			out[n][k] = (char)r[k];
+			k++;
+		}
+		out[n][k] = '\0';
+		if (k > 0)
+			n++;
+	}
+	return n;
 }

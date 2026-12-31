@@ -58,6 +58,9 @@ ui_state_t ui_st;
 ui_target_t ui_target;
 zone_t ui_tmp_zone;	// ui_nav.h
 channel_t ui_tmp_ch;	// ui_nav.h
+#if CONFIG_APRS_RX
+static char banner_aprs_from[AX25_CALL_LEN + 4];	// the APRS banner's sender: Open goes to the conversation
+#endif
 static const radio_view_t *view;
 static const radio_view_t view_none;	// until the first tick (const: flash, not RAM)
 #if CONFIG_DUAL_WATCH
@@ -792,6 +795,7 @@ static void handle_event(const ui_event_t *ev)
 		break;
 #if CONFIG_APRS_RX
 	case UI_EV_APRS_MESSAGE:
+		str_copy(banner_aprs_from, sizeof banner_aprs_from, ev->name);	// Open goes to the conversation
 		sb_str(&b, TR(APRS_BANNER_MSG_FROM, "APRS message from "));
 		sb_str(&b, ev->name);
 		banner(UI_BANNER_APRS_MESSAGE, false, 0, title, ev->text);
@@ -916,7 +920,7 @@ static void banner_open(void)
 #endif
 #if CONFIG_APRS_RX
 	else if (kind == UI_BANNER_APRS_MESSAGE)
-		ui_push(SCR_MESSAGES, 0);
+		ui_aprs_chat_open(banner_aprs_from);
 #endif
 	else
 		ui_open_actions(&t);

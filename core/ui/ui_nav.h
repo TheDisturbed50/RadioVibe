@@ -53,6 +53,9 @@ typedef enum {
 	// and the question for a device that linked unasked
 	SCR_BT, SCR_BT_FOUND, SCR_BT_PAIRED, SCR_BT_DEVICE, SCR_BT_ASK, SCR_BT_FORGET_ALL,
 	SCR_SPECTRUM,			// Tools > Spectrum (CONFIG_SPECTRUM, ui_spectrum.c)
+	SCR_APRS_CHAT, SCR_APRS_CHAT_MORE,	// an APRS conversation (arg 0x8000 | i: group message i), its actions
+	SCR_APRS_GROUP,			// APRS group traffic: bulletins, announcements, CQ
+	SCR_APRS_CONTACTS,		// APRS contacts (arg 1: the composer's To row picks one)
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
 #endif
@@ -185,6 +188,7 @@ void ui_focus_changed(void);
 // Open the actions for a target (SCR_ACTIONS)
 void ui_open_actions(const ui_target_t *t);
 void ui_aprs_compose(const char *call);
+void ui_aprs_chat_open(const char *peer);	// the APRS conversation with peer (Messages)
 // Send a position beacon now and say so (Tools > APRS > Send position now, or a key set to Send APRS beacon)
 void ui_aprs_beacon_now(void);
 #if CONFIG_CONTACT_EDIT

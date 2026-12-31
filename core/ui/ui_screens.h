@@ -292,6 +292,9 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 // that scrolls with it (head draws it), none when head is NULL
 int ui_draw_text_page_big(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels, bool big, int head_px, void (*head)(int y, int h));
+// The smallest font's page with its title always shown, idle too (an APRS conversation: who it is with)
+int ui_draw_text_page_titled(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, bool labels);
 // No scan lines while quiet (a screen read for its text), whatever Settings > Display > Scan lines says
 void ui_scanlines_quiet(bool quiet);
 // Rows that fit below the title (and header) on this display, for paging

@@ -19,6 +19,14 @@ bool ui_svc_aprs_send_message(const char *to, const char *text, uint8_t flags);
 uint8_t ui_svc_aprs_msg_count(void);
 bool ui_svc_aprs_msg(uint8_t i, aprs_msg_t *out, bool read);
 bool ui_svc_aprs_msg_delete(uint8_t i);
+// Our messages and their delivery (aprs_sent_t), group traffic (aprs_group_t), a conversation read or deleted
+uint8_t ui_svc_aprs_sent_count(void);
+bool ui_svc_aprs_sent(uint8_t i, aprs_sent_t *out);
+uint8_t ui_svc_aprs_group_count(void);
+bool ui_svc_aprs_group(uint8_t i, aprs_group_t *out, bool read);
+bool ui_svc_aprs_group_delete(uint8_t i);
+void ui_svc_aprs_conv_read(const char *peer);
+uint8_t ui_svc_aprs_conv_delete(const char *peer);
 uint8_t ui_svc_aprs_station_count(void);
 bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out);
 bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out);

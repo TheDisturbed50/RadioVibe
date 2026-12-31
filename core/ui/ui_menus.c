@@ -112,7 +112,8 @@ static bool hub_present(uint8_t e)
 	bool calls = CONFIG_DMR || CONFIG_YSF;
 	switch (e) {
 	case HUB_LAST_CALLER: return calls && hub_has_last();
-	case HUB_CONTACTS: case HUB_RECENT: return calls;
+	case HUB_CONTACTS: return calls || CONFIG_APRS_AFSK;	// without calls: the APRS contacts
+	case HUB_RECENT: return calls;
 	case HUB_MESSAGES: return (ui_svc_features() & UI_FEAT_SMS) || CONFIG_APRS_AFSK;
 	case HUB_CHANNELS: return CONFIG_CHANNEL_LIST;
 	default: return true;
@@ -203,6 +204,10 @@ static void hub_select(uint16_t i, bool hold)
 			return;
 		}
 		ui_open_caller_actions();	// the last DMR caller (a YSF call has no actions)
+		return;
+	}
+	if (e == HUB_CONTACTS && !(CONFIG_DMR || CONFIG_YSF)) {
+		ui_push(SCR_APRS_CONTACTS, 0);	// no calls on this radio: its contacts are APRS stations
 		return;
 	}
 	if (!CONFIG_CHANNEL_LIST && e == HUB_CHANNELS) {
@@ -481,7 +486,22 @@ static const ui_scr_def_t actions_screen = {
 
 static const tr_id_t canned[] = { TRN(MSG_BODY_CANNED_OK, "OK"), TRN(MSG_BODY_CANNED_ON_MY_WAY, "On my way"),
 	TRN(MSG_BODY_CANNED_CALL_ME, "Call me"), TRN(MSG_BODY_CANNED_CANT_TALK, "Can't talk now") };
-#define CANNED_N	(sizeof canned / sizeof canned[0])
+#define CANNED_BUILTIN	(sizeof canned / sizeof canned[0])
+// The quick replies: the codeplug's (Codeplug Editor), else the built-in ones above. CANNED_N reads them again
+static char quick[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u];
+static uint8_t quick_n;
+static uint16_t canned_count(void)
+{
+	quick_n = ui_svc_quick_replies(quick);
+	return quick_n ? quick_n : (uint16_t)CANNED_BUILTIN;
+}
+#define CANNED_N	canned_count()
+static const char *canned_text(uint16_t i)
+{
+	if (i < quick_n)
+		return quick[i];
+	return i < CANNED_BUILTIN ? tr(canned[i]) : "";	// fewer than two of the codeplug's: the message screen's rows
+}
 // The inbox body and composer cannot be on screen at the same time.
 static char message_buffer[UI_MSG_TEXT_MAX + 48];
 static char aprs_to[AX25_CALL_LEN + 4];
@@ -518,7 +538,7 @@ static void compose_item(uint16_t i, ui_item_t *it)
 		sbuf_t b;
 		sb_init(&b, it->label, sizeof it->label);
 		sb_chr(&b, '"');
-		sb_str(&b, tr(canned[i]));
+		sb_str(&b, canned_text(i));
 		sb_chr(&b, '"');
 	} else if (i == CANNED_N) {
 		str_copy(it->label, sizeof it->label, TR(MSG_ROW_WRITE, "Write..."));
@@ -574,7 +594,11 @@ static void compose_select(uint16_t i, bool hold)
 	if (compose_aprs()) {
 		if (i == 0) {
 #if CONFIG_APRS_AFSK
-			ui_text_open_to(aprs_to, sizeof(aprs_to) - 1u);
+			const ui_aprs_contact_t *cl;
+			if (ui_svc_aprs_contacts(&cl) > 0)
+				ui_push(SCR_APRS_CONTACTS, 1);	// pick a contact, or type a callsign
+			else
+				ui_text_open_to(aprs_to, sizeof(aprs_to) - 1u);
 #endif
 			return;
 		}
@@ -582,7 +606,7 @@ static void compose_select(uint16_t i, bool hold)
 	}
 	if (i < CANNED_N) {
 		bool aprs = compose_aprs();
-		send_text(tr(canned[i]), aprs, -1);
+		send_text(canned_text(i), aprs, -1);
 	}
 	else if (i == CANNED_N) {
 #if CONFIG_DMR_SMS || CONFIG_APRS_AFSK
@@ -609,6 +633,8 @@ static void compose_enter(void)
 	str_copy(aprs_to, sizeof aprs_to, compose_aprs() ? aprs_compose_to : "");
 	aprs_compose_to[0] = 0;
 	aprs_message_flags = APRS_MSG_ACK;
+	if (compose_aprs() && aprs_to[0])
+		ui_frame()->focus = 1;	// a reply: the callsign is set, the first reply is what's chosen
 }
 
 static const ui_scr_def_t compose_screen = {
@@ -843,16 +869,100 @@ static bool aprs_new_available(void)
 #endif
 }
 
+// An APRS station's name in the contacts (Codeplug Editor), NULL when it has none
+static const char *aprs_contact_name(const char *call)
+{
+	const ui_aprs_contact_t *cl;
+	uint8_t n = ui_svc_aprs_contacts(&cl);
+	for (uint8_t i = 0; i < n; i++)
+		if (strcmp(cl[i].call, call) == 0)
+			return cl[i].name[0] ? cl[i].name : NULL;
+	return NULL;
+}
+
+// APRS conversations (docs/spec/aprs.md 10): one row per station, the messages from it and ours to it together, the
+// newest first; group traffic (bulletins, CQ) behind a row of its own
+typedef struct {
+	char peer[AX25_CALL_LEN + 4];
+	uint32_t ms;		// its newest message
+	int8_t in, out;		// that message: msgs[in] or sent[out] (-1: the other)
+	bool unread;
+} conv_t;
+#define CONV_MAX	(APRS_MESSAGES + APRS_SENT)
+static conv_t convs[CONV_MAX];
+static uint8_t nconv;
+
+static conv_t *conv_for(const char *peer)
+{
+	for (uint8_t i = 0; i < nconv; i++)
+		if (strcmp(convs[i].peer, peer) == 0)
+			return &convs[i];
+	if (nconv >= CONV_MAX)
+		return NULL;
+	conv_t *c = &convs[nconv++];
+	memset(c, 0, sizeof *c);
+	str_copy(c->peer, sizeof c->peer, peer);
+	c->in = c->out = -1;
+	return c;
+}
+
+// The conversations again from the two lists (each newest first): a station's first entry in each is its newest
+static void convs_build(void)
+{
+	nconv = 0;
+	uint8_t n = ui_svc_aprs_msg_count();
+	for (uint8_t i = 0; i < n; i++) {
+		aprs_msg_t m;
+		if (!ui_svc_aprs_msg(i, &m, false))
+			break;
+		conv_t *c = conv_for(m.from);
+		if (c == NULL)
+			continue;
+		if (c->in < 0 && c->out < 0) {
+			c->ms = m.ms;
+			c->in = (int8_t)i;
+		}
+		c->unread |= !m.read;
+	}
+	n = ui_svc_aprs_sent_count();
+	for (uint8_t i = 0; i < n; i++) {
+		aprs_sent_t e;
+		if (!ui_svc_aprs_sent(i, &e))
+			break;
+		conv_t *c = conv_for(e.to);
+		if (c == NULL || c->out >= 0)
+			continue;
+		if (c->in < 0 || (int32_t)(e.ms - c->ms) > 0) {
+			c->ms = e.ms;
+			c->in = -1;
+		}
+		c->out = (int8_t)i;
+	}
+	// newest first (a few entries: insertion sort)
+	for (uint8_t i = 1; i < nconv; i++) {
+		conv_t c = convs[i];
+		uint8_t j = i;
+		while (j > 0 && (int32_t)(c.ms - convs[j - 1u].ms) > 0) {
+			convs[j] = convs[j - 1u];
+			j--;
+		}
+		convs[j] = c;
+	}
+}
+
+static bool group_row(void) { return ui_svc_aprs_group_count() > 0; }
+
 static uint16_t msgs_count(void)
 {
-	return ui_svc_msg_count() + ui_svc_aprs_msg_count() + (aprs_new_available() ? 1u : 0u);
+	convs_build();
+	return ui_svc_msg_count() + nconv + (group_row() ? 1u : 0u) + (aprs_new_available() ? 1u : 0u);
 }
 
 // Both inboxes are newest first. Merge their small RAM lists by age for the shared Messages screen.
 static bool msg_row(uint16_t row, bool *aprs, uint16_t *index)
 {
 	uint16_t d = 0, a = 0;
-	uint16_t nd = ui_svc_msg_count(), na = ui_svc_aprs_msg_count();
+	uint16_t nd = ui_svc_msg_count(), na = nconv;
 	if (row >= nd + na)
 		return false;
 	for (uint16_t n = 0; n <= row; n++) {
@@ -866,10 +976,7 @@ static bool msg_row(uint16_t row, bool *aprs, uint16_t *index)
 					return false;
 				dmr_age = dm.age_ms;
 			}
-			aprs_msg_t am;
-			if (!ui_svc_aprs_msg((uint8_t)a, &am, false))
-				return false;
-			take_aprs = ui_st.now_ms - am.ms < dmr_age;
+			take_aprs = ui_st.now_ms - convs[a].ms < dmr_age;
 		}
 		*aprs = take_aprs;
 		*index = take_aprs ? a++ : d++;
@@ -880,8 +987,21 @@ static bool msg_row(uint16_t row, bool *aprs, uint16_t *index)
 static void msgs_item(uint16_t i, ui_item_t *it)
 {
 	uint16_t dmr_count = ui_svc_msg_count();
-	uint16_t aprs_count = ui_svc_aprs_msg_count();
-	if (aprs_new_available() && i == dmr_count + aprs_count) {
+	uint16_t aprs_count = nconv;
+	if (group_row() && i == dmr_count + aprs_count) {
+		// "Group messages  2 new"
+		str_copy(it->label, sizeof it->label, TR(MSG_ROW_GROUP, "Group messages"));
+		aprs_view_t v;
+		if (ui_svc_aprs_view(&v) && v.group_unread > 0) {
+			sbuf_t b;
+			sb_init(&b, it->value, sizeof it->value);
+			sb_u32(&b, v.group_unread, 1);
+			sb_str(&b, TR(MSG_VALUE_NEW, " new"));
+			it->flags |= UI_ITEM_WARN;
+		}
+		return;
+	}
+	if (aprs_new_available() && i == dmr_count + aprs_count + (group_row() ? 1u : 0u)) {
 		str_copy(it->label, sizeof it->label, TR(MSG_ROW_NEW_APRS, "New APRS message"));
 		return;
 	}
@@ -890,17 +1010,27 @@ static void msgs_item(uint16_t i, ui_item_t *it)
 	if (!msg_row(i, &aprs, &index))
 		return;
 	if (aprs) {
-		aprs_msg_t m;
-		if (!ui_svc_aprs_msg((uint8_t)index, &m, false))
-			return;
+		// "QJ4XYZ: Great, see you there", ours with the arrow ahead
+		const conv_t *c = &convs[index];
 		sbuf_t b;
 		sb_init(&b, it->label, sizeof it->label);
-		sb_str(&b, m.from);
+		if (c->in < 0)
+			sb_str(&b, GLYPH_ARROW);
+		const char *nm = aprs_contact_name(c->peer);
+		sb_str(&b, nm != NULL ? nm : c->peer);
 		sb_str(&b, ": ");
-		sb_str(&b, m.text);
-		ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - m.ms);
+		if (c->in >= 0) {
+			aprs_msg_t m;
+			if (ui_svc_aprs_msg((uint8_t)c->in, &m, false))
+				sb_str(&b, m.text);
+		} else {
+			aprs_sent_t e;
+			if (ui_svc_aprs_sent((uint8_t)c->out, &e))
+				sb_str(&b, e.text);
+		}
+		ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - c->ms);
 		it->flags |= UI_ITEM_PREVIEW;
-		if (!m.read)
+		if (c->unread)
 			it->flags |= UI_ITEM_WARN;
 		return;
 	}
@@ -926,13 +1056,20 @@ static void msgs_item(uint16_t i, ui_item_t *it)
 static void msgs_select(uint16_t i, bool hold)
 {
 	(void)hold;
-	if (aprs_new_available() && i == ui_svc_msg_count() + ui_svc_aprs_msg_count())
+	uint16_t base = (uint16_t)(ui_svc_msg_count() + nconv);
+	if (group_row() && i == base)
+		ui_push(SCR_APRS_GROUP, 0);
+	else if (aprs_new_available() && i == base + (group_row() ? 1u : 0u))
 		ui_aprs_compose("");
 	else {
 		bool aprs;
 		uint16_t index;
 		if (msg_row(i, &aprs, &index)) {
-			uint16_t arg = aprs ? (uint16_t)(MSG_APRS_ARG | index) : ui_svc_msg_get(index, NULL);
+			if (aprs) {
+				ui_aprs_chat_open(convs[index].peer);
+				return;
+			}
+			uint16_t arg = ui_svc_msg_get(index, NULL);
 			if (arg != 0)
 				ui_push(SCR_MESSAGE, arg);
 		}
@@ -958,9 +1095,7 @@ static void msgs_context(uint16_t i)
 	if (!msg_row(i, &aprs, &index))
 		return;
 	if (aprs) {
-		aprs_msg_t m;
-		if (ui_svc_aprs_msg((uint8_t)index, &m, false))
-			ui_aprs_compose(m.from);
+		ui_aprs_compose(convs[index].peer);
 		return;
 	}
 	ui_target_t t;
@@ -1022,6 +1157,15 @@ static void msg_item(uint16_t i, ui_item_t *it)
 		TRN(MSG_ROW_CALL, "Call"), TRN(MSG_ROW_DELETE, "Delete") };
 	uint8_t a = msg_action(i);
 	str_copy(it->label, sizeof it->label, tr(names[a]));
+	if ((a == MV_REPLY_OK || a == MV_REPLY_WAY) && canned_count() > 0u && quick_n) {
+		// the codeplug's quick replies: Reply "their text"
+		sbuf_t b;
+		sb_init(&b, it->label, sizeof it->label);
+		sb_str(&b, TR(MSG_ROW_REPLY, "Reply "));
+		sb_chr(&b, '"');
+		sb_str(&b, canned_text(a == MV_REPLY_OK ? 0u : 1u));
+		sb_chr(&b, '"');
+	}
 	if ((a == MV_REPLY_OK || a == MV_REPLY_WAY) && !message_aprs() && !(feats() & UI_FEAT_SMS))
 		it->flags |= UI_ITEM_DIM;
 	if (a == MV_CALL && message_aprs())
@@ -1049,10 +1193,12 @@ static void msg_select(uint16_t i, bool hold)
 			if (ui_svc_aprs_msg(message_aprs_index(), &m, false)) {
 				str_copy(aprs_to, sizeof aprs_to, m.from);
 				aprs_message_flags = APRS_MSG_ACK;
-				send_text(tr(i == MV_REPLY_OK ? canned[0] : canned[1]), true, -1);
+				(void)canned_count();
+				send_text(canned_text(i == MV_REPLY_OK ? 0u : 1u), true, -1);
 			}
 		} else {
-			send_text(tr(i == MV_REPLY_OK ? canned[0] : canned[1]), false, message_id());
+			(void)canned_count();
+			send_text(canned_text(i == MV_REPLY_OK ? 0u : 1u), false, message_id());
 		}
 		break;
 	case MV_CALL:
@@ -1183,6 +1329,277 @@ static uint16_t msg_read_count(void) { return 1; }
 static const ui_scr_def_t message_read_screen = {
 	.name = "message-read", .flags = SF_FIELD | SF_NO_STRIP, .key = msg_read_key, .draw = msg_read_draw,
 	.enter = msg_read_enter, .count = msg_read_count, .target = msg_target,
+};
+
+// ======================= APRS conversation and group traffic =======================
+// SCR_APRS_CHAT: one station's messages, oldest first, scrolled to the newest, each under a dim line "QJ4XYZ, 15m
+// ago:" or "You, 14m ago, delivered:". arg CHAT_GROUP | i: group message i instead (its sender, addressee and text).
+// Menu replies (to the sender), # gives the actions (Reply, Delete)
+#define CHAT_GROUP	0x8000u
+static char chat_peer[AX25_CALL_LEN + 4];
+static char chat_text[1400];
+static uint16_t chat_first, chat_max;
+
+void ui_aprs_chat_open(const char *peer)
+{
+	str_copy(chat_peer, sizeof chat_peer, peer);
+	ui_push(SCR_APRS_CHAT, 0);
+}
+
+static bool chat_group(void) { return (ui_frame()->arg & CHAT_GROUP) != 0; }
+static uint8_t chat_group_index(void) { return (uint8_t)(ui_frame()->arg & 0xFFu); }
+
+static const char *sent_word(uint8_t state)
+{
+	switch (state) {
+	case APRS_SENT_SENDING: return TR(APRS_CHAT_SENDING, "sending");
+	case APRS_SENT_DELIVERED: return TR(APRS_CHAT_DELIVERED, "delivered");
+	case APRS_SENT_NO_REPLY: return TR(APRS_CHAT_NO_REPLY, "no reply");
+	case APRS_SENT_REJECTED: return TR(APRS_CHAT_REFUSED, "refused");
+	default: return TR(APRS_CHAT_SENT, "sent");
+	}
+}
+
+// The thread as text: the newest messages that fit chat_text, oldest first
+static void chat_build(void)
+{
+	sbuf_t b;
+	sb_init(&b, chat_text, sizeof chat_text);
+	if (chat_group()) {
+		aprs_group_t g;
+		if (!ui_svc_aprs_group(chat_group_index(), &g, true)) {
+			sb_str(&b, TR(MSG_TOAST_DELETED, "Message deleted"));
+			return;
+		}
+		str_copy(chat_peer, sizeof chat_peer, g.from);
+		sb_str(&b, g.from);
+		sb_str(&b, TR(APRS_CHAT_TO, " to "));
+		sb_str(&b, g.to);
+		sb_str(&b, ", ");
+		sb_age_long(&b, ui_st.now_ms - g.ms);
+		sb_str(&b, ":\n");
+		sb_str(&b, g.text);
+		return;
+	}
+	ui_svc_aprs_conv_read(chat_peer);
+	// the station's messages, newest first: (list, index), merged by age
+	uint8_t in_i[APRS_MESSAGES], out_i[APRS_SENT], nin = 0, nout = 0;
+	uint8_t n = ui_svc_aprs_msg_count();
+	for (uint8_t i = 0; i < n && nin < APRS_MESSAGES; i++) {
+		aprs_msg_t m;
+		if (ui_svc_aprs_msg(i, &m, false) && strcmp(m.from, chat_peer) == 0)
+			in_i[nin++] = i;
+	}
+	n = ui_svc_aprs_sent_count();
+	for (uint8_t i = 0; i < n && nout < APRS_SENT; i++) {
+		aprs_sent_t e;
+		if (ui_svc_aprs_sent(i, &e) && strcmp(e.to, chat_peer) == 0)
+			out_i[nout++] = i;
+	}
+	// oldest first: walk both lists from their ends
+	int a = nin - 1, o = nout - 1;
+	bool any = false;
+	while (a >= 0 || o >= 0) {
+		aprs_msg_t m;
+		aprs_sent_t e;
+		bool have_m = a >= 0 && ui_svc_aprs_msg(in_i[a], &m, false);
+		bool have_e = o >= 0 && ui_svc_aprs_sent(out_i[o], &e);
+		if (!have_m && !have_e)
+			break;
+		bool take_in = have_m && (!have_e || (int32_t)(e.ms - m.ms) > 0);
+		if (any)
+			sb_str(&b, "\n\n");	// a blank line between messages
+		any = true;
+		if (take_in) {
+			const char *nm = aprs_contact_name(m.from);
+			sb_str(&b, nm != NULL ? nm : m.from);
+			sb_str(&b, ", ");
+			sb_age_long(&b, ui_st.now_ms - m.ms);
+			sb_str(&b, ":\n");
+			sb_str(&b, m.text);
+			a--;
+		} else {
+			sb_str(&b, TR(APRS_CHAT_YOU, "You"));
+			sb_str(&b, ", ");
+			sb_age_long(&b, ui_st.now_ms - e.ms);
+			sb_str(&b, ", ");
+			sb_str(&b, sent_word(e.state));
+			sb_str(&b, ":\n");
+			sb_str(&b, e.text);
+			o--;
+		}
+	}
+	if (!any)
+		sb_str(&b, TR(APRS_CHAT_EMPTY, "No messages"));
+}
+
+static void chat_enter(void)
+{
+	chat_first = 0xFFFFu;	// the newest: clamped to the last page at the draw
+}
+
+static void chat_draw(void)
+{
+	chat_build();
+	const char *nm = aprs_contact_name(chat_peer);
+	chat_max = (uint16_t)ui_draw_text_page_titled(ui_view(), &ui_st, chat_group() ? TR(MSG_ROW_GROUP,
+		"Group messages") : nm != NULL ? nm : chat_peer, chat_text, &chat_first, true);
+	ui_draw_bottom(&ui_st, TR(APRS_CHAT_HINT, "Menu reply  # more"));
+	ui_draw_banner(&ui_st);
+}
+
+static bool chat_key(const input_event_t *ev)
+{
+	if (text_page_key(ev, &chat_first, chat_max))
+		return true;
+	if (ev->gesture != GESTURE_PRESS)
+		return false;
+	if (ev->action == ACT_SELECT) {
+		ui_aprs_compose(chat_peer);
+		return true;
+	}
+	if (ev->action == ACT_CONTEXT) {
+		ui_push(SCR_APRS_CHAT_MORE, ui_frame()->arg);
+		return true;
+	}
+	return false;
+}
+
+static uint16_t chat_count(void) { return 1; }
+
+static const ui_scr_def_t chat_screen = {
+	.name = "aprs-chat", .flags = SF_FIELD | SF_NO_STRIP, .key = chat_key, .draw = chat_draw, .enter = chat_enter,
+	.count = chat_count,
+};
+
+// The conversation's actions (arg: the conversation screen's)
+enum { CM_REPLY, CM_DELETE, CM_COUNT };
+static uint16_t chat_more_count(void) { return CM_COUNT; }
+static void chat_more_item(uint16_t i, ui_item_t *it)
+{
+	str_copy(it->label, sizeof it->label, i == CM_REPLY ? TR(APRS_CHAT_REPLY, "Reply") :
+		chat_group() ? TR(MSG_ROW_DELETE, "Delete") : TR(APRS_CHAT_DELETE, "Delete conversation"));
+}
+static void chat_more_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	if (i == CM_REPLY) {
+		ui_pop();
+		ui_aprs_compose(chat_peer);
+		return;
+	}
+	bool done = chat_group() ? ui_svc_aprs_group_delete(chat_group_index()) : ui_svc_aprs_conv_delete(chat_peer) > 0;
+	ui_pop();
+	if (done) {
+		ui_pop();	// the conversation is gone: back to the list
+		ui_toast(chat_group() ? TR(MSG_TOAST_DELETED, "Message deleted") :
+			TR(APRS_TOAST_CONV_DELETED, "Conversation deleted"));
+	} else {
+		ui_toast(TR(MSG_TOAST_DELETE_FAILED, "Couldn't delete: try again"));
+	}
+}
+static const char *chat_more_title(void) { return chat_peer; }
+static const ui_scr_def_t chat_more_screen = {
+	.name = "aprs-chat-more", .flags = SF_LIST | SF_FIELD, .hint = TRN(HINT_OK_CHOOSE_BACK, "OK choose  Back"),
+	.count = chat_more_count, .item = chat_more_item, .select = chat_more_select, .title = chat_more_title,
+};
+
+// SCR_APRS_GROUP: group traffic, newest first: "BLN1 Q1BUL: Club net tonight..."
+static uint16_t agroup_count(void) { return ui_svc_aprs_group_count(); }
+static void agroup_item(uint16_t i, ui_item_t *it)
+{
+	aprs_group_t g;
+	if (!ui_svc_aprs_group((uint8_t)i, &g, false))
+		return;
+	sbuf_t b;
+	sb_init(&b, it->label, sizeof it->label);
+	sb_str(&b, g.to);
+	sb_chr(&b, ' ');
+	sb_str(&b, g.from);
+	sb_str(&b, ": ");
+	sb_str(&b, g.text);
+	ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - g.ms);
+	it->flags |= UI_ITEM_PREVIEW;
+	if (!g.read)
+		it->flags |= UI_ITEM_WARN;
+}
+static void agroup_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	ui_push(SCR_APRS_CHAT, (uint16_t)(CHAT_GROUP | i));
+}
+static void agroup_context(uint16_t i)
+{
+	aprs_group_t g;
+	if (ui_svc_aprs_group((uint8_t)i, &g, false))
+		ui_aprs_compose(g.from);	// # replies to the sender
+}
+static const ui_scr_def_t agroup_screen = {
+	.name = "aprs-group", .flags = SF_LIST | SF_FIELD, .prefix = TRN(MSG_ROW_GROUP, "Group messages"),
+	.hint = TRN(MSG_HINT_LIST, "OK open  # reply  Back"), .empty = TRN(MSG_EMPTY, "No messages yet"),
+	.count = agroup_count, .item = agroup_item, .select = agroup_select, .context = agroup_context,
+};
+
+// SCR_APRS_CONTACTS: the APRS contacts (Codeplug Editor), each its name and callsign. arg 0: OK writes to the station,
+// # opens the conversation with it; arg 1: the composer's To row, OK picks the station, the first row types a callsign
+static bool contacts_pick(void) { return ui_frame()->arg == 1u; }
+static uint16_t acontacts_count(void)
+{
+	const ui_aprs_contact_t *cl;
+	return (uint16_t)(ui_svc_aprs_contacts(&cl) + (contacts_pick() ? 1u : 0u));
+}
+static void acontacts_item(uint16_t i, ui_item_t *it)
+{
+	if (contacts_pick()) {
+		if (i == 0) {
+			str_copy(it->label, sizeof it->label, TR(MSG_ROW_TYPE_CALLSIGN, "Type a callsign..."));
+			return;
+		}
+		i--;
+	}
+	const ui_aprs_contact_t *cl;
+	if (i >= ui_svc_aprs_contacts(&cl))
+		return;
+	str_copy(it->label, sizeof it->label, cl[i].name[0] ? cl[i].name : cl[i].call);
+	if (cl[i].name[0])
+		str_copy(it->value, sizeof it->value, cl[i].call);
+}
+static void acontacts_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	const ui_aprs_contact_t *cl;
+	uint8_t n = ui_svc_aprs_contacts(&cl);
+	if (contacts_pick()) {
+		ui_pop();	// back to the composer
+		if (i == 0) {
+#if CONFIG_APRS_AFSK
+			ui_text_open_to(aprs_to, sizeof(aprs_to) - 1u);
+#endif
+		} else if (i - 1u < n) {
+			str_copy(aprs_to, sizeof aprs_to, cl[i - 1u].call);
+			ui_frame()->focus = 1;	// the first reply next
+			ui_dirty();
+		}
+		return;
+	}
+	if (i < n)
+		ui_aprs_compose(cl[i].call);
+}
+static void acontacts_context(uint16_t i)
+{
+	const ui_aprs_contact_t *cl;
+	if (!contacts_pick() && i < ui_svc_aprs_contacts(&cl))
+		ui_aprs_chat_open(cl[i].call);
+}
+static const char *acontacts_hint(void)
+{
+	return contacts_pick() ? TR(HINT_OK_CHOOSE_BACK, "OK choose  Back") : TR(APRS_CONTACTS_HINT, "OK message  # chat  Back");
+}
+static const ui_scr_def_t acontacts_screen = {
+	.name = "aprs-contacts", .flags = SF_LIST | SF_FIELD | SF_HINT_FN, .prefix = TRN(TITLE_CONTACTS, "Contacts"),
+	.hint_fn = acontacts_hint,
+	.empty = TRN(APRS_CONTACTS_EMPTY, "No contacts. Add them in the Codeplug Editor."),
+	.count = acontacts_count, .item = acontacts_item, .select = acontacts_select, .context = acontacts_context,
 };
 
 // ======================= Recent =======================
@@ -9029,6 +9446,8 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 	[SCR_HOME] = &home_screen, [SCR_QUICK] = &quick_screen, [SCR_HUB] = &hub_screen,
 	[SCR_FIND] = &ui_find_screen, [SCR_ACTIONS] = &actions_screen, [SCR_CONTACTS] = &contacts_screen,
 	[SCR_MESSAGES] = &messages_screen, [SCR_MESSAGE] = &message_screen, [SCR_COMPOSE] = &compose_screen,
+	[SCR_APRS_CHAT] = &chat_screen, [SCR_APRS_CHAT_MORE] = &chat_more_screen, [SCR_APRS_GROUP] = &agroup_screen,
+	[SCR_APRS_CONTACTS] = &acontacts_screen,
 	[SCR_MESSAGE_READ] = &message_read_screen,
 	[SCR_RECENT] = &recent_screen, [SCR_ZONES] = &channels_screen, [SCR_ZONE] = &zone_screen,
 	[SCR_TOOLS] = &tools_screen, [SCR_SETTINGS] = &settings_screen, [SCR_GROUP] = &group_screen,

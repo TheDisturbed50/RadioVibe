@@ -37,6 +37,14 @@ WEAK bool ui_svc_aprs_msg(uint8_t i, aprs_msg_t *out, bool read)
 	(void)i; (void)out; (void)read; return false;
 }
 WEAK bool ui_svc_aprs_msg_delete(uint8_t i) { (void)i; return false; }
+WEAK uint8_t ui_svc_aprs_sent_count(void) { return 0; }
+WEAK uint8_t ui_svc_aprs_contacts(const ui_aprs_contact_t **list) { *list = NULL; return 0; }
+WEAK bool ui_svc_aprs_sent(uint8_t i, aprs_sent_t *out) { (void)i; (void)out; return false; }
+WEAK uint8_t ui_svc_aprs_group_count(void) { return 0; }
+WEAK bool ui_svc_aprs_group(uint8_t i, aprs_group_t *out, bool read) { (void)i; (void)out; (void)read; return false; }
+WEAK bool ui_svc_aprs_group_delete(uint8_t i) { (void)i; return false; }
+WEAK void ui_svc_aprs_conv_read(const char *peer) { (void)peer; }
+WEAK uint8_t ui_svc_aprs_conv_delete(const char *peer) { (void)peer; return 0; }
 WEAK uint8_t ui_svc_aprs_station_count(void) { return 0; }
 WEAK bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out) { (void)i; (void)out; return false; }
 WEAK bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out) { (void)call; (void)out; return false; }
@@ -1044,6 +1052,13 @@ static void head_draw(int y, int h)
 }
 
 
+// A message to the packet's sender: our callsign set, a sender that isn't us
+static bool packet_reply_ok(void)
+{
+	aprs_view_t v;
+	return pkt.call[0] != '\0' && ui_svc_aprs_view(&v) && v.call[0] != '\0' && strcmp(v.call, pkt.call) != 0;
+}
+
 static void packet_draw(void)
 {
 	const char *text = packet_text();	// reads the packet
@@ -1052,10 +1067,18 @@ static void packet_draw(void)
 	const font_t *f = L->medium != NULL ? L->medium : L->small;
 	pkt_max = (uint16_t)ui_draw_text_page_big(ui_view(), &ui_st, TR(APRS_TITLE_PACKET, "Packet"), text,
 		&pkt_first, true, true, head.on || head.wx ? 4 * f->h : 0, head_draw);
+	if (packet_reply_ok())	// # sends the station a message
+		ui_draw_bottom(&ui_st, pkt_max > 0 ? TR(APRS_PKT_HINT_MORE_REPLY, "Up/Dn more  # reply") :
+			TR(APRS_PKT_HINT_REPLY, "# reply  Back"));
 }
 
 static bool packet_key(const input_event_t *ev)
 {
+	if (ev->action == ACT_CONTEXT && ev->gesture == GESTURE_PRESS) {
+		if (packet_reply_ok())
+			ui_aprs_compose(pkt.call);
+		return true;
+	}
 	int dir = ev->action == ACT_NAV_UP ? -1 : ev->action == ACT_NAV_DOWN ? 1 :
 		ev->action == ACT_ENC_STEP ? (ev->value > 0 ? 1 : -1) : 0;
 	if (dir == 0 || (ev->gesture != GESTURE_PRESS && ev->gesture != GESTURE_REPEAT && ev->gesture != GESTURE_LONG &&

@@ -61,7 +61,11 @@ typedef struct {
 		uint32_t next_ms;
 		bool acked;
 		bool want_ack;
+		uint16_t sent_id;	// its entry in sent[]
 	} out;
+	aprs_sent_t sent[APRS_SENT];	// our messages, newest first
+	uint8_t nsent;
+	uint16_t sent_serial;
 	uint16_t msg_seq;
 	uint8_t ring[OUT_RING];		// frames for the host, each a 16-bit length, the type byte and the data
 	uint16_t r_head, r_len;
@@ -85,6 +89,8 @@ typedef struct {
 	uint8_t nst;
 	aprs_msg_t msgs[APRS_MESSAGES];
 	uint8_t nmsg;
+	aprs_group_t group[APRS_GROUP];
+	uint8_t ngroup;
 	aprs_log_t log[APRS_LOG];	// a ring: log_head the next slot, nlog the entries in it
 	uint8_t log_head, nlog;
 	uint32_t log_serial;

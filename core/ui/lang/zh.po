@@ -1144,7 +1144,7 @@ msgctxt "APRS_TOAST_UNMUTED"
 msgid "Unmuted in Monitor Mode"
 msgstr "已在监听中恢复"
 
-#: core/ui/ui_aprs.c core/ui/ui_bt.c
+#: core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK 选  返回"
@@ -1328,6 +1328,16 @@ msgstr "last position"
 msgctxt "APRS_TITLE_PACKET"
 msgid "Packet"
 msgstr "数据包"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_PKT_HINT_MORE_REPLY"
+msgid "Up/Dn more  # reply"
+msgstr "上/下 更多  # 回复"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_PKT_HINT_REPLY"
+msgid "# reply  Back"
+msgstr "# 回复  返回"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_ROW_MSG"
@@ -2380,6 +2390,16 @@ msgid "Contacts: not in this build"
 msgstr "联系人：本版本无"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_GROUP"
+msgid "Group messages"
+msgstr "群组消息"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_VALUE_NEW"
+msgid " new"
+msgstr " 新"
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_ROW_NEW_APRS"
 msgid "New APRS message"
 msgstr "新 APRS 消息"
@@ -2420,6 +2440,11 @@ msgid "Delete"
 msgstr "删除"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_REPLY"
+msgid "Reply "
+msgstr "回复 "
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_TOAST_DELETED"
 msgid "Message deleted"
 msgstr "消息已删除"
@@ -2443,6 +2468,81 @@ msgstr "至 "
 msgctxt "HINT_OK_CHOOSE_MORE_BACK"
 msgid "OK choose  # more  Back"
 msgstr "OK 选  # 更多  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_SENDING"
+msgid "sending"
+msgstr "发送中"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_DELIVERED"
+msgid "delivered"
+msgstr "已送达"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_NO_REPLY"
+msgid "no reply"
+msgstr "无回应"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_REFUSED"
+msgid "refused"
+msgstr "拒收"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_SENT"
+msgid "sent"
+msgstr "已发送"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_TO"
+msgid " to "
+msgstr " 发给 "
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_YOU"
+msgid "You"
+msgstr "你"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_EMPTY"
+msgid "No messages"
+msgstr "无消息"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_HINT"
+msgid "Menu reply  # more"
+msgstr "Menu 回复  # 更多"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_REPLY"
+msgid "Reply"
+msgstr "回复"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_DELETE"
+msgid "Delete conversation"
+msgstr "删除对话"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_TOAST_CONV_DELETED"
+msgid "Conversation deleted"
+msgstr "对话已删除"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_ROW_TYPE_CALLSIGN"
+msgid "Type a callsign..."
+msgstr "输入呼号..."
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CONTACTS_HINT"
+msgid "OK message  # chat  Back"
+msgstr "OK 消息  # 对话  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CONTACTS_EMPTY"
+msgid "No contacts. Add them in the Codeplug Editor."
+msgstr "无联系人。请在 Codeplug Editor 中添加。"
 
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "CALL_VALUE_TO_YOU"

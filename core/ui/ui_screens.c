@@ -4109,10 +4109,21 @@ static size_t label_len(const char *t)
 	return 0;
 }
 
+static bool text_page_top;	// ui_draw_text_page_titled: the title bar, idle too
+
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
 {
 	return ui_draw_text_page_big(v, s, title, text, first, labels, false, 0, NULL);
+}
+
+int ui_draw_text_page_titled(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, bool labels)
+{
+	text_page_top = true;
+	int r = ui_draw_text_page_big(v, s, title, text, first, labels, false, 0, NULL);
+	text_page_top = false;
+	return r;
 }
 
 // big: the medium font (8x16 on a 160 px panel) for a page read at a glance, at arm's length (APRS Monitor Mode's
@@ -4128,7 +4139,7 @@ int ui_draw_text_page_big(const radio_view_t *v, const ui_state_t *s, const char
 	gfx_clear(ui_col.bg);
 	// No status strip while idle: the page gets the whole height. A call or a transmission brings it back (P2: the
 	// TX / RX pill is never hidden)
-	int y = v->state != RS_IDLE ? ui_draw_top(v, s, NULL, title) : 0;
+	int y = v->state != RS_IDLE ? ui_draw_top(v, s, NULL, title) : text_page_top ? ui_draw_top(v, s, title, NULL) : 0;
 	int y_end = list_bottom(s);
 	int rows = (y_end - y) / f->h;
 	if (rows < 1)

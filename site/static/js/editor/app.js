@@ -10,7 +10,8 @@ import { equal } from "../flasher/bytes.js";
 import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js";
 import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js";
 import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
-import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js";
+import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
+	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js";
 import { FastError } from "../codeplug/fastlink.js";
 import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js";
@@ -191,13 +192,37 @@ function renderToolbar(errors) {
 	);
 }
 
+// The form tabs are made again on every change: the field that had focus (by its id) gets it back, so typing and Tab
+// go on where they were
+// A text box keeps what is being typed in it (not yet a change) and its caret
+function focusState() {
+	const a = document.activeElement;
+	if (!a?.id) return null;
+	const text = a.tagName === "INPUT" && a.type === "text";
+	return { id: a.id, value: text ? a.value : null, at: text ? a.selectionStart : null };
+}
+function focusBack(f) {
+	const el = f ? document.getElementById(f.id) : null;
+	if (!el) return;
+	if (f.value !== null && el.value !== f.value) el.value = f.value;
+	if (el !== document.activeElement) el.focus();
+	if (f.at !== null) el.setSelectionRange(f.at, f.at);
+}
+function keepFocus(make) {
+	const f = focusState();
+	view.replaceChildren(make());
+	focusBack(f);
+}
+
 function renderView(p) {
 	const tab = S.tab;
-	if (tab === "radio") return view.replaceChildren(radioTab());
-	if (tab === "themes") return view.replaceChildren(radioTab("themes"));
-	if (tab === "keys") return view.replaceChildren(radioTab("keys"));
+	if (tab === "radio") return keepFocus(() => radioTab());
+	if (tab === "themes") return keepFocus(() => radioTab("themes"));
+	if (tab === "keys") return keepFocus(() => radioTab("keys"));
 	// APRS: the radio's APRS settings above the list, made again with every refresh (an undo, a radio read)
+	const focus = tab === "aprs" ? focusState() : null;
 	const panel = tab === "aprs" ? radioTab("aprs") : null;
+	const refocus = () => focusBack(focus);
 	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
 	if (tab === "systems") return view.replaceChildren(systemsTab(api(), features()));
 	if (tab === "problems") return view.replaceChildren(problemsTab(p));
@@ -209,6 +234,7 @@ function renderView(p) {
 		S.grid.update();
 		const old = view.querySelector(".ed-aprs-settings");
 		if (panel && old) old.replaceWith(panel);
+		refocus();
 		return;
 	}
 	const g = new Grid({
@@ -236,6 +262,7 @@ function renderView(p) {
 	S.grid = { table: tab, shape, g, update };
 	update();
 	view.replaceChildren(...(panel ? [panel] : []), h("div", { class: "ed-bar" }, actions, filter), g.el);
+	refocus();
 }
 
 function tableActions(tab, g) {
@@ -886,9 +913,54 @@ function radioTab(section = "radio") {
 			field("aprsMute", t("editor.pref.aprsMute"), 200, t("editor.pref.aprsMute_help"), (v) => muteListValid(v) ?
 				{ value: muteCalls(v).join(", ") } : { error: t("editor.pref.aprsMute_bad", { max: MUTE_MAX }) })] : [];
 		const aprsGroups = tabGroups("aprs");
+		// the message composer's quick replies (records.js QUICK_KEY), offered in this order when replying
+		const quick = [h("h4", { class: "pref-title" }, t("editor.pref.quickReplies")),
+			h("p", { class: "small muted" }, t("editor.pref.quickReplies_help")),
+			h("div", { class: "form-grid ed-radio-form" }, ...QUICK_NAMES.map((n, i) => field(n, t("editor.pref.quickReply", { n: i + 1 }),
+				QUICK_LEN, null, (v) => quickReplyValid(v.trim()) ? { value: v.trim() } :
+					{ error: t("editor.pref.quickReply_bad", { max: QUICK_LEN }) })))];
+		// APRS contacts (records.js CONTACTS_KEY): the radio's Contacts and the composer's To row offer them in this order.
+		// A row with a callsign is a contact; every row is read again on each change
+		const rows = Array.from({ length: CONTACTS_MAX }, (_, i) => {
+			const c = (g.aprsContacts || [])[i] || { call: "", name: "" };
+			return {
+				call: h("input", { type: "text", value: c.call, maxlength: CONTACT_CALL - 1, spellcheck: "false", id: `ac-call-${i}`,
+					placeholder: t("editor.pref.contactCall"), "aria-label": t("editor.pref.contactCall") + " " + (i + 1) }),
+				name: h("input", { type: "text", value: c.name, maxlength: CONTACT_NAME, spellcheck: "false", id: `ac-name-${i}`,
+					placeholder: t("editor.pref.contactName"), "aria-label": t("editor.pref.contactName") + " " + (i + 1) }),
+			};
+		});
+		const contactErr = h("span", { class: "small ed-err" });
+		const readContacts = () => {
+			const list = [];
+			for (const r of rows) {
+				const call = r.call.value.trim().toUpperCase(), name = r.name.value.trim();
+				r.call.value = call;
+				if (!call && !name) continue;
+				if (!contactCallValid(call) || !contactNameValid(name)) {
+					contactErr.textContent = t("editor.pref.contact_bad", { max: CONTACT_NAME });
+					return;
+				}
+				list.push({ call, name });
+			}
+			contactErr.textContent = "";
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, aprsContacts: list }));
+		};
+		// after the focus moved on (Tab to the name), so the tab made again gives the next box its focus back
+		const later = () => setTimeout(readContacts, 0);
+		for (const r of rows) {
+			r.call.addEventListener("change", later);
+			r.name.addEventListener("change", later);
+		}
+		const contacts = [h("h4", { class: "pref-title" }, t("editor.pref.contacts")),
+			h("p", { class: "small muted" }, t("editor.pref.contacts_help", { max: CONTACTS_MAX })),
+			h("div", { class: "ed-contacts", style: "display: grid; grid-template-columns: auto 8em 1fr; gap: 0.3em 0.6em; align-items: center; max-width: 32em" },
+				...rows.flatMap((r, i) => [h("span", { class: "small muted" }, String(i + 1)), r.call, r.name])),
+			contactErr];
 		return h("details", { class: "ed-aprs-settings", open: "", style: "margin-bottom: 1em" }, h("summary", {}, t("editor.aprs.settings")),
 			...(aprsGroups.length ? aprsGroups.flatMap((gr, i) => groupPart({ ...gr, title: "" },
-				i === aprsGroups.length - 1 ? monitor : [])) : groupPart({ name: "", ids: [], title: "" }, monitor)));
+				i === aprsGroups.length - 1 ? monitor : [])) : groupPart({ name: "", ids: [], title: "" }, monitor)),
+			...quick, ...contacts);
 	}
 	const radioGroups = tabGroups("radio");
 	const parts = [

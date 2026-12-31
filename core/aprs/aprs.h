@@ -34,7 +34,9 @@
 #define APRS_INTERVAL_DEFAULT	600		// s, when automatic beacons are turned on without SmartBeaconing
 #define APRS_STATUS_MAX		40
 #define APRS_STATIONS		12
-#define APRS_MESSAGES		4
+#define APRS_MESSAGES		12	// messages to us kept (RAM), newest first
+#define APRS_SENT		8	// our messages kept with their delivery state (aprs_sent_t)
+#define APRS_GROUP		8	// group traffic kept: bulletins, announcements, CQ (aprs_group_t)
 #define APRS_MSG_TRIES		3
 
 typedef enum {
@@ -120,6 +122,7 @@ typedef struct {
 	uint32_t txq_dropped;	// frames the full RF transmit queue refused (any source; a message waits instead)
 	uint32_t igated, is_to_rf, digi_sent;
 	uint8_t stations, messages, unread;
+	uint8_t group_unread;	// group messages not opened yet (aprs_group_t)
 	bool rf_active;		// the radio is on the APRS frequency for us now
 	bool msg_pending;	// our message waiting for its ack / its next try
 	uint8_t msg_tries;
@@ -159,6 +162,30 @@ typedef struct {
 	uint32_t ms;
 	bool read;
 } aprs_msg_t;
+
+// One of our messages and how it went (newest first, APRS_SENT kept): SENDING until its ack, its last try's wait or its
+// one transmission (no ack asked: SENT). A newer message to anyone ends a message still waiting (NO_REPLY)
+enum { APRS_SENT_SENDING, APRS_SENT_DELIVERED, APRS_SENT_NO_REPLY, APRS_SENT_REJECTED, APRS_SENT_SENT };
+typedef struct {
+	char to[AX25_CALL_LEN + 4];
+	char text[68];
+	uint32_t ms;
+	uint16_t id;		// the message's own serial (aprs_state_t), for its updates
+	uint8_t state;		// APRS_SENT_*
+	uint8_t tries;		// transmissions so far
+} aprs_sent_t;
+
+// A message to a group (APRS101 chapter 14: bulletins BLNn / BLNnNAME, announcements BLNA..BLNZ, NWS weather, CQ, QST,
+// ALL), newest first, APRS_GROUP kept. The same text from the same station again (bulletins repeat) only moves it up
+typedef struct {
+	char from[AX25_CALL_LEN + 4];
+	char to[10];		// the addressee: "BLN1", "BLNAWX", "CQ"
+	char text[68];
+	uint32_t ms;
+	bool read;
+} aprs_group_t;
+// Whether an addressee is a group's (aprs_ax25.c)
+bool aprs_group_addressee(const char *to);
 
 // The packet log (receive builds): the last APRS_LOG packets heard from other stations, each as its TNC2 text
 // ("SRC>DST,PATH:info", cut at APRS_LOG_RAW - 1), newest first. serial counts every packet logged, so a screen keeps
@@ -259,6 +286,12 @@ uint8_t aprs_msg_count(void);
 bool aprs_msg(uint8_t i, aprs_msg_t *out);		// 0 = newest; marks it read
 bool aprs_msg_peek(uint8_t i, aprs_msg_t *out);	// leaves unread state alone
 bool aprs_msg_delete(uint8_t i);
+uint8_t aprs_group_count(void);
+bool aprs_group(uint8_t i, aprs_group_t *out, bool read);	// 0 = newest; read marks it read
+bool aprs_group_delete(uint8_t i);
+// A conversation: the messages from peer marked read; or every message from and to peer deleted (the count deleted)
+void aprs_conv_read(const char *peer);
+uint8_t aprs_conv_delete(const char *peer);
 #endif
 
 // --- The host link (aprs_host.c) ---
@@ -294,6 +327,9 @@ bool aprs_send_status(const char *text);
 // A message with acks and retries; false when one is still waiting or the text is unusable
 bool aprs_send_message(const char *to, const char *text);
 bool aprs_send_message_opts(const char *to, const char *text, uint8_t flags);
+// Our messages with their delivery state (aprs_sent_t), 0 = newest
+uint8_t aprs_sent_count(void);
+bool aprs_sent(uint8_t i, aprs_sent_t *out);
 // RAM-only override for bench tests (debug link): the callsign ("" = back to the settings / codeplug)
 void aprs_set_test_call(const char *call);
 // A KISS data frame (AX.25 without FCS) from the host for RF: checked (our callsign as the source, rate limit)
@@ -328,6 +364,8 @@ static inline void aprs_rx_release(void) {}
 static inline uint32_t aprs_mute_hz(void) { return 0u; }
 static inline bool aprs_send_status(const char *text) { (void)text; return false; }
 static inline bool aprs_send_message(const char *to, const char *text) { (void)to; (void)text; return false; }
+static inline uint8_t aprs_sent_count(void) { return 0u; }
+static inline bool aprs_sent(uint8_t i, aprs_sent_t *out) { (void)i; (void)out; return false; }
 static inline bool aprs_send_message_opts(const char *to, const char *text, uint8_t flags)
 {
 	(void)to;
