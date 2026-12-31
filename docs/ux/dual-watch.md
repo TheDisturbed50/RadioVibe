@@ -62,8 +62,8 @@ Two panes of the same size, A over B: neither channel is second class. Each pane
 | Row | Shows |
 |---|---|
 | Tag | The letter in a box as tall as the pane; under the letter, an arrow (▶) on the selected pane only |
-| 1 | Channel number and name (the VFO: its frequency); at the right, the PTT pill (selected pane) or TX |
-| 2 | What PTT talks to (DMR: "TG 3100 USA"), or the frequency (FM); the VFO: "VFO" and its mode ("VFO FM", "VFO P25"). While a call comes in, the caller (without one: "FM signal", "AM signal", "P25 call", "NXDN call"), and the RX pill at the right |
+| 1 | Channel number and name (the VFO: its frequency), across the whole row. The PTT pill comes here only while row 2 can't hold it (below) |
+| 2 | What PTT talks to (DMR: "TG 3100 USA"), or the frequency (FM); the VFO: "VFO" and its mode ("VFO FM", "VFO P25"). At the right, the PTT pill (selected pane) or TX. While a call comes in, the caller (without one: "FM signal", "AM signal", "P25 call", "NXDN call"), and the RX pill at the right |
 | 3 | Frequency, timeslot and color code, or tone and width; in AM "Air Band AM" (where there is room) |
 | 4 | The zone (where there is room: B may be in another zone than A). Where row 3 has room, the zone sits at its right instead |
 
@@ -74,12 +74,15 @@ digit; OK or # tunes it.
 <img src="screens/160x120i5/home_dual_vfo_entry.png" width="200" alt="Frequency entry on the selected B VFO pane">
 
 **Which channel PTT uses** (asked for: "easy to tell which one transmits"): the selected pane's tag is filled and has
-the arrow, and its row 1 always has the **PTT** pill. The other pane has neither. While transmitting, the tag and pill
+the arrow, and it always has the **PTT** pill, at the right of row 2, beside the frequency, so a long channel name has
+row 1's whole width. The pill moves up beside the name only where row 2 is too full for it and the name leaves room:
+while a call comes in on that pane, or where row 2's chips would fit without the pill but not with it. The other pane
+has neither. While transmitting, the tag and pill
 turn red and say **TX**, and the line under the panes says "TALKING on A" with the time.
 
 **Where a call is coming in**: that pane's tag and text turn green, row 2 names the caller with an **RX** pill at its
 right, and the line under the panes says "Receiving on B" with the meter. On the selected pane the pane shows both
-PTT (row 1) and RX (row 2). The other pane dims.
+PTT (row 1, beside the name) and RX (row 2). The other pane dims.
 
 **Under the panes**: the state line (TALKING or Receiving) when there is one, then the last calls, newest first, each with its pane's letter: "B Joe
 Smith TG 91 10s ago". Each pane says how long ago its own last call ended, "Heard 7s ago" (or "7s ago") at the right

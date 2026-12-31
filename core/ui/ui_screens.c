@@ -3338,7 +3338,8 @@ static void dual_name(const ui_state_t *s, int i, char *buf, size_t len)
 }
 
 // The largest font up to the layout's name font in which pane i's name fits whole next to its number and the
-// widest pill (PTT)
+// widest pill (PTT), so the name's size is the same whichever row the pill takes; a long name in the smallest font
+// then has the whole row when the pill is on row 2
 static const font_t *dual_name_font(const ui_state_t *s, int i, const font_t *nf)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3495,30 +3496,62 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	int x0 = dual_x0(nf);
 	int rx_end = w;
 
-	// Row 1, right: PTT on the selected pane, always (TX while transmitting), so where PTT goes stays plain with
-	// calls on both; RX is on row 2. A name that doesn't fit whole beside it keeps the row: the pill goes to the
-	// right of row 3, where there is one
+	// PTT on the selected pane, always (TX while transmitting), so where PTT goes stays plain with calls on both. It
+	// sits at the right of row 2 beside the frequency, so the name has row 1's whole width. Where row 2 is too full
+	// for it (a caller with the RX pill, the chips on a small panel) and the name leaves room on row 1, it goes there
 	int y1 = ty, pill_h = sm->h;
 	const font_t *f = dual_nf != NULL ? dual_nf : nf;
 	const char *word = tx ? "TX" : "PTT";
-	bool pill3 = false;
-	if ((tx || sel) && ft->detail != NULL) {
-		dual_name(s, i, buf, sizeof buf);
-		int need = gfx_text_width(f, buf);
-		if (!p->vfo) {
-			sb_init(&b, fit, sizeof fit);
-			sb_u32(&b, p->number, 1);
-			need += gfx_text_width(dual_num_font(f), fit) + dual_num_font(f)->w / 2;
+	bool pill = tx || sel, pill1 = false;
+	if (pill) {
+		const font_t *tf0 = ft->target;
+		sb_init(&b, buf, sizeof buf);
+		if (rx) {
+			sb_str(&b, p->caller[0] ? p->caller : TR(STATE_RECEIVING, "Receiving"));
+		} else if (p->mode == RADIO_MODE_DMR) {
+			sb_str(&b, p->target[0] ? p->target : "DMR");
+		} else if (p->vfo) {
+			sb_str(&b, "VFO ");
+			sb_str(&b, dual_mode_word(p));
+		} else {
+			sb_freq(&b, p->rx_hz);
+			sb_str(&b, " MHz");
 		}
-		// Row 3 has room for it after the frequency and chips
-		dual_row3(p, dual_r3, sizeof dual_r3);
-		int room3 = w - x0 - gfx_text_width(ft->detail, dual_r3) - 2 * ft->detail->w;
-		pill3 = x0 + need > w - dual_pill_w(word) - sm->w / 2 - 1 && room3 >= dual_pill_w(word);
+		int left = x0 + gfx_text_width(tf0, buf);
+		bool fits2 = true;
+		if (rx) {
+			// While a call comes in, the caller's longest form (its distance, the YSF mode) keeps row 2 where the
+			// name leaves room for the pill on row 1
+			fits2 = false;
+		} else if (ft->detail == NULL && p->detail[0]) {
+			// The chips at the right of row 2, in their shortest form: the pill moves up only for chips that fit
+			// without it and not with it (chips that never fit are left out either way)
+			char form[48];
+			bool alt = true;
+			int cw = 0;
+			for (int level = 0; alt; level++) {
+				gfx_text_alt(p->detail, level, form, sizeof form, &alt);
+				cw = gfx_text_width(sm, form);
+			}
+			bool alone = left + sm->w + cw <= w;
+			fits2 = !alone || left + sm->w + cw + sm->w / 2 + 1 + dual_pill_w(word) <= w;
+		}
+		if (!fits2) {
+			dual_name(s, i, buf, sizeof buf);
+			int need = gfx_text_width(f, buf);
+			if (!p->vfo) {
+				sb_init(&b, fit, sizeof fit);
+				sb_u32(&b, p->number, 1);
+				need += gfx_text_width(dual_num_font(f), fit) + dual_num_font(f)->w / 2;
+			}
+			pill1 = x0 + need <= w - dual_pill_w(word) - sm->w / 2 - 1;
+		}
 	}
-	if ((tx || sel) && !pill3) {
+	if (pill1) {
 		rx_end -= dual_pill_w(word);
 		dual_pill(sm, rx_end, y1 + (nf->h - pill_h + 1) / 2, pill_h, word, tx);
 		rx_end -= sm->w / 2 + 1;
+		pill = false;	// drawn on row 1
 	}
 
 	// Row 1, left: the channel number (medium, the channel number's color) and name in the names' font; the VFO: its
@@ -3608,14 +3641,19 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		rc = ui_col.rx;
 	}
 	int r2 = w;
+	if (pill) {	// PTT (TX) at the far right of row 2
+		r2 -= dual_pill_w(word);
+		dual_pill(sm, r2, y2 + (tf->h - pill_h + 1) / 2, pill_h, word, tx);
+		r2 -= sm->w / 2 + 1;
+	}
 	if (rx) {	// the RX pill at the right of the caller
 		r2 -= dual_pill_w("RX");
 		gfx_pill(sm, r2, y2 + (tf->h - pill_h + 1) / 2, pill_h, "RX", ui_col.pill_dark_fg, ui_col.rx);
 		r2 -= sm->w / 2 + 1;
 	} else if (right[0]) {
 		int need = gfx_text_width(tf, buf) + sm->w;
-		int nx = dual_right(sm, w, y2, tf->h, x0 + need, right, rc);
-		if (nx < w)
+		int nx = dual_right(sm, r2, y2, tf->h, x0 + need, right, rc);
+		if (nx < r2)
 			r2 = nx - sm->w;
 	}
 	gfx_text_fit(tf, buf, r2 - x0, fit, sizeof fit);
@@ -3626,11 +3664,6 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		const font_t *df = ft->detail;
 		int y3 = y2 + tf->h;
 		int r3 = w;
-		if (pill3) {
-			r3 -= dual_pill_w(word);
-			dual_pill(sm, r3, y3 + (df->h - pill_h + 1) / 2, pill_h, word, tx);
-			r3 -= sm->w / 2 + 1;
-		}
 		dual_row3(p, dual_r3, sizeof dual_r3);
 		color_t c3 = ui_col.dim;
 #if CONFIG_YSF
