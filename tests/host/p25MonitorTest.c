@@ -517,6 +517,34 @@ static void after_call(void)
 	tap.store = NULL;
 	tap.raw_mute = NULL;
 }
+// The brighter tones play the same voice, with more of its treble against the low end each time and nothing clipped
+static void tones(void)
+{
+	double before = 0;
+
+	for (int k = 0; k < 4; k++) {
+		double low = 0, high = 0;
+		int full = 0;
+
+		air_reset(0.02);
+		chans[1].hz = HZ(60);
+		put_call(&chans[1], SYMS(500), 9, 55, 99);
+		tuned = HZ(60);
+		p25_monitor_start(&tap, HZ(60), 0);
+		run_to(4500);
+		p25_monitor_stop();
+		for (uint32_t i = 1; i < nheard; i++) {
+			double s = heard[i] + heard[i - 1], d = heard[i] - heard[i - 1];
+
+			low += s * s;
+			high += d * d;
+			full += heard[i] == 32767 || heard[i] == -32768;
+		}
+		CHECK(nheard > 160 * 99 && high / low > before * 1.2 && full == 0, "tone %d: treble %.4f after %.4f, %d clipped", k, high / low, before, full);
+		before = high / low;
+		p25_monitor_tone();
+	}
+}
 static void quiet(void)
 {
 	p25_mon_view_t v;
@@ -534,6 +562,8 @@ static void quiet(void)
 int main(void)
 {
 	voice_load();
+	for (int i = 0; i < 3; i++)	// from tone 1 to 0, as decoded: the frames compare bit for bit
+		p25_monitor_tone();
 	trunked(0.02, true);
 	trunked(0.25, false);
 	conventional();
@@ -541,6 +571,7 @@ int main(void)
 	overload();
 	bursts();
 	after_call();
+	tones();
 	quiet();
 	printf("p25MonitorTest: %d checks, %d failures\n", checks, failures);
 	return failures != 0;

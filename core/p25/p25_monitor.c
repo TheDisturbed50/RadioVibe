@@ -59,11 +59,33 @@ typedef struct {
 	bool after, storing;	// voice is stored to be played after its call; this call's is
 	bool replay, played;	// the store plays now; it did
 	uint32_t store_n, fed, pulled;	// frames stored, given to the decoder, played
+	int16_t tone_last[2];	// voice_tone's
 	uint32_t idle_ms;	// when the last stored call ended
 } mon_t;
 
 static mon_t m;
 static bool on;
+
+// The voice's treble: x + k (x - the mean of its neighbors), the whole scaled so loud speech stays under full scale. A
+// speaker output that draws a straight line between 8 kHz samples loses 2 dB at 2 kHz, 4 at 3 and more above. Tone 1 makes up
+// for that, 2 and 3 lift 2 to 3 kHz over the low end by about 4 and 6 dB, for a small speaker
+#define TONES	4u
+static const uint16_t tone_k[TONES] = { 0, 102, 230, 410 }, tone_gain[TONES] = { 256, 213, 177, 142 };	// Q8
+static uint8_t tone = 1;
+
+static void voice_tone(int16_t pcm[HAL_P25TAP_BLOCK], int16_t last[2])
+{
+	if (tone == 0)
+		return;
+	for (unsigned i = 0; i < HAL_P25TAP_BLOCK; i++) {	// a sample late: it needs the next one
+		int32_t x = pcm[i], y = last[0] + ((int32_t)tone_k[tone] * (2 * last[0] - last[1] - x)) / 512;
+
+		last[1] = last[0];
+		last[0] = (int16_t)x;
+		y = y * tone_gain[tone] / 256;
+		pcm[i] = (int16_t)(y > 32767 ? 32767 : y < -32768 ? -32768 : y);
+	}
+}
 
 static void good(bool ok)	// a unit or block decoded or not, into the quality shown
 {
@@ -353,6 +375,7 @@ static void voice_out(void)
 			return;
 		imbeVoiceAudioBlock(NULL, pcm, NULL);
 		m.pulled++;
+		voice_tone(pcm, m.tone_last);
 		m.tap->spk_write(pcm);
 		// The queue still plays after a call's end: the speaker closes once its blocks have been silent a while
 		bool any = false;
@@ -515,6 +538,11 @@ void p25_monitor_after(void)
 	m.store_n = 0;
 }
 
+void p25_monitor_tone(void)
+{
+	tone = (uint8_t)((tone + 1u) % TONES);
+}
+
 void p25_monitor_replay(void)
 {
 	if (!on || m.tap->store == NULL)
@@ -557,6 +585,7 @@ void p25_monitor_view(p25_mon_view_t *out)
 	out->noise = m.tap->noise();
 	out->can_after = m.tap->store != NULL;
 	out->after = m.after;
+	out->tone = tone;
 	out->stored_s = (uint8_t)(m.store_n / 50u);
 	if (m.replay)
 		out->state = P25_MON_REPLAY;

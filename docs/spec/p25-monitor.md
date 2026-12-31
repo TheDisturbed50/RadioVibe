@@ -16,13 +16,15 @@ timing off, and it stayed off until the next sync. The fifth build follows the t
 755 of 759 blocks of a control channel good, 5 % of trunked and 7 % of direct voice frames damaged at the lower levels.
 The raw signal still covers the voice. The sixth build added its opposite at the speaker, predicted from the input, with
 level, delay and polarity set by ear: on the radio that changed the noise's tone and not its loudness, so it is out again.
-The seventh build, not on a radio yet, plays voice after its call instead (3.1).
+The seventh build
+plays voice after its call instead (3.1): on the radio no noise at all, the voice clear and a little muffled. The eighth,
+not on a radio yet, gives back the treble its output lost.
 
 | Part | Host test | Radio |
 |------|-----------|-------|
 | Control channel through the receiver (2) | recordings: 213 of 213 blocks with a good CRC; 141 of 141 with taps fitted on two other recordings | no |
 | Clear voice, trunked and conventional (3) | `p25MonitorTest`: 99 of 99 frames bit exact through the measured path | no |
-| Voice after its call (3.1) | `p25MonitorTest`: silent during the call, then 99 of 99 frames bit exact, the output muted | no |
+| Voice after its call (3.1) | `p25MonitorTest`: silent during the call, then 99 of 99 frames bit exact, the output muted | yes: no raw signal heard, the voice clear |
 | Encrypted calls silent (3) | `p25MonitorTest` | no |
 | The screen | `uiFlowTest` | no |
 | Speaker, CPU load | instruction count only (4) | no |
@@ -76,6 +78,9 @@ call has come for 2 s, or at the first pause once the store is seven eighths ful
 rest. Nothing is received while they play, so a call that starts meanwhile is entered late or missed. Encrypted calls are
 not stored.
 
+Key 4 steps the voice's tone. Drawing a line between 8 kHz samples loses 2 dB at 2 kHz, 4 dB at 3 kHz: tone 1, where the
+radio starts, makes up for it, 2 and 3 are brighter, 0 is as decoded.
+
 Key 0 changes between this and live voice. Key 5 plays the last calls again, or stops playing.
 
 The store may be shared with a capture for the bench: while one runs, and 30 s after, voice is live.
@@ -109,4 +114,5 @@ frames and syncs first):
 | N | the input's noise without a signal, rms, measured as the page opens. The signal is 45 x G in the same unit: it needs 10 times N or more |
 | C | the processor's load in percent |
 | D | times samples were dropped |
+| T | the voice's tone (3.1) |
 | after, live | voice after its call or live (3.1), and the seconds stored |

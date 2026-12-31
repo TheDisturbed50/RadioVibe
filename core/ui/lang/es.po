@@ -5548,6 +5548,11 @@ msgid "Menu hold TG  Back"
 msgstr "Menu fijar TG  Atrás"
 
 #: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_TONE"
+msgid "Voice tone "
+msgstr "Tono de voz "
+
+#: core/ui/ui_p25mon.c
 msgctxt "P25MON_TOAST_LIVE"
 msgid "Voice live"
 msgstr "Voz en vivo"
