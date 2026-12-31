@@ -14,7 +14,7 @@
 // ctx: {radio (radios.json entry), board (its flash-boards.json entry), fb (flash-boards.json), log(line)}. A probe that
 // sends anything that changes the radio's state (a restart) says so in its note.
 
-import { Link, probe as linkProbe, RFOUNDRY_USB } from "./link.js?v=76a88c4f11";
+import { Link, probe as linkProbe, RFOUNDRY_USB } from "./link.js?v=27d30f9593";
 
 const PROBES = new Map();
 

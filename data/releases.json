@@ -4,18 +4,18 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.97",
-   "bringup": 97,
-   "title": "Bringup 97",
-   "summary": "Battery log; charging ends",
+   "version": "v26.12.98",
+   "bringup": 98,
+   "title": "Bringup 98",
+   "summary": "Quick menu tiles; speaker hum",
    "date": "2026-12-31",
-   "git": "0c4da786",
-   "git_time": 1798734633,
-   "file": "RadioVibe_HA2_bringup97.bin",
-   "notes": "RadioVibe_HA2_bringup97.md",
-   "size": 355964,
-   "sha256": "aed6489a7b40e1fe7386de0f6ca551b6ba3b8681d0d8f16962abe496998a3293",
-   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+   "git": "0245d590",
+   "git_time": 1798742589,
+   "file": "RadioVibe_HA2_bringup98.bin",
+   "notes": "RadioVibe_HA2_bringup98.md",
+   "size": 356864,
+   "sha256": "31e1251dcbd75274fae812a2dad849a5566de70b6ba5f3c33bb6b32bce67aad2",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,BT,BATT_LOG,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }

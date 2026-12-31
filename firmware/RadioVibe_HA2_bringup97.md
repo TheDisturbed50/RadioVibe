@@ -1,3 +1,0 @@
-- **Battery log**: Settings > Power saving > Battery log keeps a battery sample a minute after power-on, every 15 minutes and at power-off, in flash (the last 85 to 170 hours). Graph, drain rate (%/h) and time left; hold 0 clears it.
-- **Web**: the Debug page reads the battery log over the Programming Cable, graphs it and saves a CSV.
-- **Fix**: charging no longer shows red forever. After 30 minutes at 8.3 V or more on the charger the radio counts the battery full (green light, full icon).
