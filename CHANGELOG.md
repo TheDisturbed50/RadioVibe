@@ -22,6 +22,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 96 (v26.12.96) — Dec 30 — APRS messaging
+
 - **APRS conversations**: Messages lists one row per station with the latest message to or from it. Opening a row
   shows the whole conversation, oldest first and scrolled to the newest, with how each of your messages went:
   sending, delivered, no reply, refused or sent. Menu replies; # offers Reply and Delete conversation. The radio keeps

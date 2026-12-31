@@ -513,6 +513,22 @@
    "size": 347576,
    "sha256": "e3f7bcddc7b2071c4e0dad7882bb8e61499b1c4e2a36a51b735fa3f0f9472953",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+  },
+  {
+   "board": "ha2",
+   "variant": "full",
+   "version": "v26.12.96",
+   "bringup": 96,
+   "title": "Bringup 96",
+   "summary": "APRS messaging: conversations, group messages, contacts",
+   "date": "2026-12-30",
+   "git": "d2abedab",
+   "git_time": 1798701407,
+   "file": "RadioVibe_HA2_bringup96.bin",
+   "notes": "RadioVibe_HA2_bringup96.md",
+   "size": 352740,
+   "sha256": "ce6dda6d1ef1d9ccca043201ca78f9806593e33e9cd1f46fd98d337f75f7b31b",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }
