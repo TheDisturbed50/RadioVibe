@@ -1,0 +1,2 @@
+- **FM Radio**: Find stations (8, or Menu) saves each station found round the band as a new preset, named from RDS.
+- **FM Radio**: 88 to 108 MHz only, in 0.1 MHz steps (no 0.05 MHz steps while seeking); Up and Down wrap at the ends; the backlight stays on during scans and seeks.
