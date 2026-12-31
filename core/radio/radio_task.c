@@ -68,6 +68,10 @@ static radio_settings_t shared_settings;	// the published copy, under view_lock
 // settings are the ones in force soon, so radio_get_settings answers with them
 static uint32_t settings_sent, settings_taken, settings_published;
 static radio_view_t shared_view;	// the published copy, under view_lock
+#if CONFIG_SPECTRUM
+static spectrum_cfg_t pending_spectrum;	// radio_req_spectrum -> the radio task, under view_lock
+static spectrum_t shared_spectrum;	// the published sweep, under view_lock
+#endif
 #if CONFIG_SATELLITE_TLE
 static radio_satellite_view_t shared_satellite_view;
 // A static for now, not pvPortMalloc: the RTOS heap holds every task stack and, where it is only the CPU RAM the statics
@@ -172,6 +176,10 @@ static void publish(void)
 	shared_roamd = radio_roamd;
 #endif
 	shared_view = sm.view;
+#if CONFIG_SPECTRUM
+	if (sm.spec.on || shared_spectrum.on)
+		shared_spectrum = sm.spec;
+#endif
 #if CONFIG_SATELLITE_TLE
 	shared_satellite_view.tracking = sm.satellite_view;
 	shared_satellite_view.valid = sm.satellite_view.tracking && satellite_live.pass_valid;
@@ -374,6 +382,15 @@ static void radio_task(void *arg)
 				} else if (req.type == RREQ_SETTINGS) {
 					apply_pending_settings();
 				}
+#if CONFIG_SPECTRUM
+				else if (req.type == RREQ_SPECTRUM) {
+					spectrum_cfg_t c;
+					xSemaphoreTake(view_lock, portMAX_DELAY);
+					c = pending_spectrum;
+					xSemaphoreGive(view_lock);
+					radio_sm_spectrum(&sm, req.arg ? &c : NULL, hal_millis());
+				}
+#endif
 #if CONFIG_SATELLITE_TLE
 				else if (req.type == RREQ_SATELLITE_TRACK) {
 					satellite_request(req.arg != 0, (uint8_t)req.arg2, hal_millis());
@@ -761,6 +778,26 @@ void radio_req_volume_hold(bool hold) { post(RREQ_VOLUME_HOLD, hold, pdMS_TO_TIC
 void radio_req_clear_temporary(void) { post(RREQ_CLEAR_TEMP, 0, 0); }
 void radio_req_split(uint8_t split) { post(RREQ_SPLIT, split, 0); }
 void radio_req_retune(void) { post(RREQ_RETUNE, 0, pdMS_TO_TICKS(50)); }
+
+#if CONFIG_SPECTRUM
+void radio_req_spectrum(const spectrum_cfg_t *cfg)
+{
+	xSemaphoreTake(view_lock, portMAX_DELAY);
+	pending_spectrum = *cfg;
+	xSemaphoreGive(view_lock);
+	post(RREQ_SPECTRUM, 1, pdMS_TO_TICKS(50));
+}
+
+void radio_req_spectrum_off(void) { post(RREQ_SPECTRUM, 0, pdMS_TO_TICKS(50)); }
+
+bool radio_get_spectrum(spectrum_t *out)
+{
+	xSemaphoreTake(view_lock, portMAX_DELAY);
+	*out = shared_spectrum;
+	xSemaphoreGive(view_lock);
+	return out->on;
+}
+#endif
 void radio_req_reload(void) { post(RREQ_RELOAD, 0, pdMS_TO_TICKS(50)); }
 void radio_req_bandwidth(radio_bw_t bw) { post(RREQ_BANDWIDTH, bw, 0); }
 void radio_req_tone(uint8_t which, subtone_t tone) { post(RREQ_TONE, radio_tone_arg(which, tone), 0); }

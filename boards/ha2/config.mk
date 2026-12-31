@@ -34,6 +34,7 @@ CONFIG_BT01 ?= n
 BOARD_UNSUPPORTED += BT01	# Anytone's speaker microphone protocol; this module speaks another dialect
 # Broadcast FM: an RDA5807-class tuner on PA11 / PA12 (bcast_ha2.c), from the stock firmware's FM driver
 CONFIG_BCAST_FM ?= y
+CONFIG_SPECTRUM ?= y
 # The GNSS receiver on USART1 with its supply on PA8 (gps_ha2.c), found from the stock firmware; detected at start
 CONFIG_GPS ?= y
 CONFIG_VOX ?= n

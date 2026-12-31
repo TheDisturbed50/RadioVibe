@@ -116,7 +116,7 @@ the next call ([DMR privacy](09-dmr.md#privacy)).
 
 | You see | It means |
 |---|---|
-| **PTT**, a filled letter and an arrow | This is the selected channel: **PTT** talks here |
+| **PTT**, a filled letter and an arrow | This is the selected channel: **PTT** talks here. The **PTT** pill sits beside the frequency, so a long channel name gets the whole top line. It moves up beside the name while a call comes in on that channel |
 | **TX** (red) and "TALKING on A" | You are transmitting on A |
 | **RX** (green) and "Receiving on B" | A call is coming in on B. The channel shows who is calling, with RX at the right of that line |
 | "B Joe Smith TG 91 10s ago" | The last calls, newest first, with their channel |
@@ -212,5 +212,35 @@ Starting dual watch stops a zone scan. With **Large text** on (Settings > Displa
 marked with an arrow.
 
 [Design and layouts for every display](../ux/dual-watch.md)
+
+## Spectrum
+
+**Tools > Spectrum** shows signal strength across a span of frequencies around the channel you're on, as bars. Use it to
+find activity near a frequency, then tune to it. It's offered only on radios whose receiver can sweep
+([feature matrix](../feature-matrix.md)). A side key can open it too: set a key to **Spectrum** in Settings > Keys.
+
+While the page is open, the receiver sweeps the span instead of listening to your channel, so you hear no audio and the
+scan or dual watch pauses. **Back** returns to the channel. **PTT** still transmits on your channel, and the sweep
+starts again after you let go.
+
+| You see | It means |
+|---|---|
+| The top line | The marker's frequency, its signal in dBm, and the step at the right |
+| Bars | The signal at each step. Bright bars are above -100 dBm |
+| Short amber marks | The peak hold: the strongest signal each step reached, falling back slowly |
+| Dotted line | The marker |
+| Dim dotted lines | Every 20 dB, from -40 dBm at the top |
+| Bottom line | The frequencies at the ends and the middle of the span |
+
+| Key | Does |
+|---|---|
+| The knob, **4** / **6** | Moves the marker |
+| **Up** / **Down** | Moves the span up or down by a quarter |
+| **1** / **3** | A smaller or larger step (6.25 kHz to 500 kHz), centered on the marker |
+| **7** / **9** | Narrower or wider bars. Narrower bars show more steps and sweep more slowly |
+| **5** | Puts the marker on the strongest signal |
+| **0** | Turns the peak hold on or off |
+| **Menu** | Tunes the VFO to the marker and returns to Home |
+| **Back** | Returns to the channel |
 
 The radio core can also scan a VFO range set by two frequencies. There is no menu item for that yet.

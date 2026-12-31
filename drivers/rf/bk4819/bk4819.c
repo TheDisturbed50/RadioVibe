@@ -540,3 +540,37 @@ bk4819_tone_t bk4819_tone_scan_read(bk4819_t *dev, uint16_t *ctcss_x10, uint32_t
 	}
 	return BK4819_TONE_NONE;
 }
+
+static const uint8_t sweep_regs[BK4819_SWEEP_SAVED] = { 0x30, 0x37, 0x3D, 0x43, 0x47, 0x48, 0x7E };
+
+void bk4819_sweep_begin(bk4819_t *dev, uint16_t saved[BK4819_SWEEP_SAVED])
+{
+	for (unsigned i = 0; i < BK4819_SWEEP_SAVED; i++)
+		saved[i] = bk4819_read(dev, sweep_regs[i]);
+	bk4819_write(dev, BK4819_REG_BANDWIDTH, 0x3028u);
+	bk4819_write(dev, BK4819_REG_ENABLES, dev->idle);
+	bk4819_write(dev, BK4819_REG_ENABLES, BK4819_STATE_RX & ~0x0300u);
+	dev->state = BK4819_STATE_RX & ~0x0300u;
+	bk4819_write(dev, 0x7E, (uint16_t)(saved[6] & ~0x0080u));
+}
+
+void bk4819_sweep_tune(bk4819_t *dev, uint32_t hz)
+{
+	write_freq(dev, hz);
+	bk4819_write(dev, BK4819_REG_ENABLES, 0);
+	bk4819_write(dev, BK4819_REG_ENABLES, dev->state);
+}
+
+uint16_t bk4819_sweep_read(bk4819_t *dev, void (*delay_ms)(uint32_t ms))
+{
+	for (unsigned i = 0; i < 30u && (bk4819_read(dev, 0x63) & 0xFFu) >= 0xFFu; i++)
+		delay_ms(1);
+	return bk4819_read(dev, 0x67);
+}
+
+void bk4819_sweep_end(bk4819_t *dev, const uint16_t saved[BK4819_SWEEP_SAVED])
+{
+	for (unsigned i = 0; i < BK4819_SWEEP_SAVED; i++)
+		bk4819_write(dev, sweep_regs[i], saved[i]);
+	dev->state = saved[0];
+}

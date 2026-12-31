@@ -52,6 +52,7 @@ typedef enum {
 	// Settings > Connections > Bluetooth (UI_BT, ui_bt.c): the page, a search's devices, the paired devices, one,
 	// and the question for a device that linked unasked
 	SCR_BT, SCR_BT_FOUND, SCR_BT_PAIRED, SCR_BT_DEVICE, SCR_BT_ASK, SCR_BT_FORGET_ALL,
+	SCR_SPECTRUM,			// Tools > Spectrum (CONFIG_SPECTRUM, ui_spectrum.c)
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
 #endif
@@ -134,7 +135,7 @@ typedef struct {
 	bool (*key)(const input_event_t *ev);		// screen keys before the list's own (true: used)
 	void (*draw)(void);				// own drawing instead of the list
 	void (*enter)(void);				// on push
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM
 	void (*leave)(void);				// on leaving the stack (BACK, Home, replaced)
 #endif
 	const ui_filter_def_t *filter;			// SF_FILTER: the rows before filtering (NULL: not a filtered list)
@@ -161,6 +162,9 @@ const radio_view_t *ui_view(void);
 ui_frame_t *ui_frame(void);
 uint8_t ui_depth(void);
 void ui_push(uint8_t scr, uint16_t arg);
+#if CONFIG_SPECTRUM
+bool ui_spectrum_due(uint32_t now);	// ui_spectrum.c: the spectrum screen is due a redraw
+#endif
 // A packet of the APRS log on its page (ui_aprs.c); popup: Monitor Mode's, closing on its own after Settings >
 // Display > APRS popup. ui_aprs_popup_due: that time is up (from the opening or the last key)
 void ui_aprs_show_packet(uint32_t serial, bool popup);

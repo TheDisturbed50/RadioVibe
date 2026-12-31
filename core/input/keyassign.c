@@ -26,6 +26,9 @@ static const uint8_t fn_action[KEYFN_COUNT] = {
 #if CONFIG_APRS_AFSK
 	[KEYFN_APRS_BEACON] = ACT_APRS_BEACON,
 #endif
+#if CONFIG_SPECTRUM
+	[KEYFN_SPECTRUM] = ACT_SPECTRUM,
+#endif
 };
 
 bool keyassign_allowed(uint8_t fn, bool hold)
@@ -48,6 +51,11 @@ bool keyassign_allowed(uint8_t fn, bool hold)
 #endif
 #if !CONFIG_APRS_AFSK
 	if (fn == KEYFN_APRS_BEACON) {
+		return false;
+	}
+#endif
+#if !CONFIG_SPECTRUM
+	if (fn == KEYFN_SPECTRUM) {
 		return false;
 	}
 #endif

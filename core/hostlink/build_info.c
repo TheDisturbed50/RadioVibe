@@ -78,6 +78,9 @@ static const char features[] =
 #if CONFIG_APRS_IGATE
 	"APRS_IGATE,"
 #endif
+#if CONFIG_SPECTRUM
+	"SPECTRUM,"
+#endif
 #if CONFIG_DMR_DATA_CORE
 	"DMR_DATA_CORE,"
 #endif

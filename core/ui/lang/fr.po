@@ -733,6 +733,11 @@ msgid "Talk target: DMR channels only"
 msgstr "Cible : DMR seul"
 
 #: core/ui/ui_app.c core/ui/ui_menus.c
+msgctxt "WHY_SPECTRUM_NOT_ON_RADIO"
+msgid "Spectrum: not on this radio"
+msgstr "Spectre : pas sur cette radio"
+
+#: core/ui/ui_app.c core/ui/ui_menus.c
 msgctxt "SET_LABEL_TG_NAME_FIRST"
 msgid "Talkgroup name first"
 msgstr "Nom du TG d'abord"
@@ -4212,6 +4217,11 @@ msgctxt "WX_TITLE"
 msgid "Rooms"
 msgstr "Salons"
 
+#: core/ui/ui_menus.c core/ui/ui_spectrum.c
+msgctxt "TITLE_SPECTRUM"
+msgid "Spectrum"
+msgstr "Spectre"
+
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
@@ -6726,6 +6736,31 @@ msgstr "Ce firmware vise peut-être une autre version de cette radio"
 msgctxt "DIAG_HINT"
 msgid "* more  Back"
 msgstr "* plus  Retour"
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_HINT"
+msgid "Menu tune  Back"
+msgstr "Menu accorder  Retour"
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_BODY_SWEEPING"
+msgid "Sweeping..."
+msgstr "Balayage..."
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_STEP"
+msgid "Step "
+msgstr "Pas "
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_PEAK_ON"
+msgid "Peak hold on"
+msgstr "Maintien des crêtes activé"
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_PEAK_OFF"
+msgid "Peak hold off"
+msgstr "Maintien des crêtes désactivé"
 
 #: core/ui/ui_storage.c
 msgctxt "STORAGE_PART_FIRMWARE"

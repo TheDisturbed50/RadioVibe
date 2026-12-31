@@ -2718,6 +2718,7 @@
  "editor.keyfn.22": "Directo/Inverso",
  "editor.keyfn.23": "Salas",
  "editor.keyfn.24": "Enviar baliza APRS",
+ "editor.keyfn.25": "Espectro",
  "editor.boot.title": "Imagen de inicio",
  "editor.boot.help": "Se muestra en lugar del logotipo al encender la radio, {w} × {h} píxeles. Una imagen de otra proporción se recorta para llenar la pantalla.",
  "editor.boot.pick": "Elegir imagen",

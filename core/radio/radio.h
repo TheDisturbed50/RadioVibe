@@ -639,6 +639,14 @@ void radio_get_channel_profile(channel_t *ch);
 #if CONFIG_SATELLITE_TLE
 bool radio_get_satellite_path(satellite_path_view_t *path);
 bool radio_get_satellite_view(radio_satellite_view_t *view);
+#if CONFIG_SPECTRUM
+#include "radio/spectrum.h"
+// The spectrum analyzer (radio/spectrum.h): start or move a sweep on cfg, end it; the sweep as last published (false:
+// none running)
+void radio_req_spectrum(const spectrum_cfg_t *cfg);
+void radio_req_spectrum_off(void);
+bool radio_get_spectrum(spectrum_t *out);
+#endif
 void radio_req_satellite_scan(bool enabled);
 void radio_get_satellite_scan(uint8_t *status, uint8_t *completed, uint8_t *total, uint8_t *passes);
 bool radio_get_satellite_pass(uint8_t rank, radio_satellite_pass_t *pass);

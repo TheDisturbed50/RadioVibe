@@ -137,6 +137,11 @@ typedef struct {
 	// the code the same signal reads as inverted (UINT16_MAX when none). False: nothing heard, or not looking
 	void (*tone_scan)(bool on);
 	bool (*tone_heard)(subtone_t *t, uint16_t *dcs_inv);
+	// Optional: the spectrum analyzer (CONFIG_SPECTRUM, radio/spectrum.h). sweep(true) takes the receiver for a sweep
+	// (audio off); sweep(false) gives it back, and the core tunes again with rx(). False: not now (transmitting).
+	// sweep_rssi(hz): tune to hz, wait for the reading and return the signal there in dBm. Both from the radio task
+	bool (*sweep)(bool on);
+	int16_t (*sweep_rssi)(uint32_t hz);
 	// rx_sleep also works on a DMR channel (a trunked system's power save, dmr-trunking.md 7.13): the modem keeps
 	// running, the receiver is off; waking tunes back and the core restarts the modem's receive
 	bool rx_sleep_dmr;

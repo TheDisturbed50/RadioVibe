@@ -248,6 +248,13 @@ static const flow_t flows[] = {
 	{ "Tone monitor: CTCSS in a menu", "toneheard:c1003", "ok", "shows=CTCSS_100.0", 1, false },
 	{ "Tone monitor: dual watch's channel", "toneheard:d023/047,b", "", "shows=B:_DCS_023N/047I", 0, false },
 #endif
+#if CONFIG_SPECTRUM
+	// The spectrum analyzer from Tools (its last row) and from a side key set to Spectrum; Menu tunes the VFO to the
+	// marker (the strongest signal after 5) and goes Home
+	{ "Spectrum: from Tools", "", "ok 6 up ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 4, false },
+	{ "Spectrum: side key", "", "spectrumkey", "screen=spectrum", 1, false },
+	{ "Spectrum: tune to the strongest", "", "spectrumkey 5 ok", "screen=home", 3, false },
+#endif
 #if CONFIG_BCAST_RDS
 	// Broadcast FM with RDS: the station's name, programme type and RadioText where the activity was
 	{ "Broadcast home: RDS", "bcastplay:KSKA bcastpty:22 bcastrt:Morning_Edition", "",
@@ -1718,16 +1725,36 @@ static const flow_t flows_k[] = {
 #if CONFIG_APRS_AFSK
 	{ "K top key hold: Send APRS beacon last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=24 shows=Send_APRS_beacon",
 	  1, false },
+#if CONFIG_SPECTRUM
+	{ "K top key hold: Spectrum last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=25 shows=Spectrum", 1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
+#else
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
+#endif
+#else
+#if CONFIG_SPECTRUM
+	{ "K top key hold: Spectrum last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=25 shows=Spectrum", 1, false },
 	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
 #else
 	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
 #endif
+#endif
 #elif CONFIG_APRS_AFSK
 	{ "K top key hold: Send APRS beacon last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=24 shows=Send_APRS_beacon",
 	  1, false },
+#if CONFIG_SPECTRUM
+	{ "K top key hold: Spectrum last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=25 shows=Spectrum", 1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
+#else
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
+#endif
+#else
+#if CONFIG_SPECTRUM
+	{ "K top key hold: Spectrum last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=25 shows=Spectrum", 1, false },
 	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
 #else
 	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1, false },
+#endif
 #endif
 	{ "K top key hold: TG name / number after call back", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
 	  "set47=19 shows=TG_name", 1, false },

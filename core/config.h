@@ -341,6 +341,9 @@
 #ifndef CONFIG_BCAST_RDS
 #define CONFIG_BCAST_RDS		CONFIG_BCAST_FM
 #endif
+#ifndef CONFIG_SPECTRUM
+#define CONFIG_SPECTRUM			0
+#endif
 #ifndef CONFIG_RX_EXT
 #define CONFIG_RX_EXT			1
 #endif

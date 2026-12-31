@@ -2718,6 +2718,7 @@
  "editor.keyfn.22": "脱网/反向",
  "editor.keyfn.23": "房间",
  "editor.keyfn.24": "发送 APRS 信标",
+ "editor.keyfn.25": "扫频",
  "editor.boot.title": "开机图片",
  "editor.boot.help": "电台开机时代替徽标显示，{w} × {h} 像素。其他比例的图片会被裁剪以填满屏幕。",
  "editor.boot.pick": "选择图片",

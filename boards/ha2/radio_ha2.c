@@ -1294,6 +1294,55 @@ static void p25cap_poll(int16_t rssi_dbm)
 }
 #endif
 
+#if CONFIG_SPECTRUM
+// The spectrum analyzer's sweep (hal_radio.h sweep, sweep_rssi), as stock V1.00.07.007 runs its "spectrumGraph" task
+// (0x080A5B1C): begin (0x08033AA4) saves seven registers and narrows the receiver, each step sets the frequency and
+// restarts the receiver (0x08033B40, 0x08032F08) with the band's receive path (0x08016D8C), waits 2 ms, then reads
+// 0x67 once 0x63 says it is ready (0x08033A78); the end (0x08033B1C) writes the seven back
+static uint16_t sweep_saved[BK4819_SWEEP_SAVED];
+static bool sweeping;
+static int8_t sweep_uhf = -1;	// the receive path set for the sweep (-1: none yet)
+
+static bool sweep(bool on)
+{
+	if (!chip_ok || transmitting)
+		return false;
+	if (on == sweeping)
+		return true;
+	if (on) {
+		audio(false);
+		bk4819_sweep_begin(&bk, sweep_saved);
+		sweep_uhf = -1;
+	} else {
+		bk4819_sweep_end(&bk, sweep_saved);
+		af_written = 0xFFFFu;	// 0x47 came back as it was: write the AF output as audio() has it again
+		af_update();
+	}
+	sweeping = on;
+	return true;
+}
+
+static int16_t sweep_rssi(uint32_t hz)
+{
+	if (!sweeping)
+		return -160;
+	int8_t uhf = hz >= VHF_UHF_SPLIT_HZ;
+	if (uhf != sweep_uhf) {	// one receive path at a time, as tune()
+		sweep_uhf = uhf;
+		if (uhf) {
+			mcu_pin_write(PIN_RX_VHF, false);
+			mcu_pin_write(PIN_RX_UHF, true);
+		} else {
+			mcu_pin_write(PIN_RX_UHF, false);
+			mcu_pin_write(PIN_RX_VHF, true);
+		}
+	}
+	bk4819_sweep_tune(&bk, hz);
+	hal_delay_ms(2);
+	return bk4819_rssi_dbm(bk4819_sweep_read(&bk, hal_delay_ms));
+}
+#endif
+
 #if CONFIG_SUBTONE
 // The tone monitor: the chip's CTCSS / DCS scan on a channel with no RX tone. The scan's registers and its words as
 // stock V1.00.07.007 reads them (0x08009F92 starts the scan, 0x08009FBC reads 0x69 / 0x6A, then 0x68): DCS as a
@@ -1346,6 +1395,10 @@ const hal_radio_t ha2_radio = {
 #if CONFIG_SUBTONE
 	.tone_scan = tone_scan,
 	.tone_heard = tone_heard,
+#endif
+#if CONFIG_SPECTRUM
+	.sweep = sweep,
+	.sweep_rssi = sweep_rssi,
 #endif
 #if CONFIG_AM_RX
 	.rx_am = rx_am,

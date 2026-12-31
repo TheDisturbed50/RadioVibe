@@ -68,6 +68,7 @@ extern const ui_scr_def_t ui_aprs_log_screen, ui_aprs_packet_screen;
 extern const ui_scr_def_t ui_fixed_pos_screen;	// ui_position.c
 #endif
 extern const ui_scr_def_t ui_gps_screen;	// ui_gps.c
+extern const ui_scr_def_t ui_spectrum_screen;	// ui_spectrum.c
 extern const ui_scr_def_t ui_storage_screen;	// ui_storage.c
 #if CONFIG_SATELLITE_TLE
 extern const ui_scr_def_t ui_satellite_screen;	// ui_satellite.c
@@ -6708,7 +6709,8 @@ void ui_crash_tick(uint32_t now_ms)
 
 // Every tool keeps its number on every radio and build, so a key path (OK 6 7: Diagnostics; tests/hil/test_ui.py and the
 // user guide) is the same everywhere. A build without diagnostics skips 7, and one without satellite skips 9.
-enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_ROOMS, T_COUNT };
+enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_ROOMS, T_SPECTRUM,
+	T_COUNT };
 
 // A tool this build doesn't have is left out of the list
 static bool tool_shown(uint16_t i)
@@ -6727,11 +6729,12 @@ static bool tool_shown(uint16_t i)
 	case T_SFR: if (!CONFIG_SFR) return false; break;
 	case T_ROAM: if (!CONFIG_DMR_ROAMING) return false; break;
 	case T_APRS: if (!CONFIG_APRS) return false; break;
+	case T_SPECTRUM: if (!(feats() & UI_FEAT_SPECTRUM)) return false; break;
 	default: break;
 	}
 #endif
 	return (i != T_DIAG || CONFIG_DIAG) && i != T_ZONE_OFFER && (i != T_SATELLITE || CONFIG_SATELLITE_TLE) &&
-	       (i != T_ROOMS || CONFIG_YSF);
+	       (i != T_ROOMS || CONFIG_YSF) && (i != T_SPECTRUM || CONFIG_SPECTRUM);
 }
 
 static uint16_t tools_last;	// the highest tool's number, found on each count (the list counts before the hint)
@@ -6778,7 +6781,7 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
 					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
-					 TRN(WX_TITLE, "Rooms") };
+					 TRN(WX_TITLE, "Rooms"), TRN(TITLE_SPECTRUM, "Spectrum") };
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
 		return;
@@ -6885,6 +6888,14 @@ static void tools_select(uint16_t row, bool hold)
 	case T_APRS: ui_push(SCR_APRS, 0); break;
 	case T_ZONE_OFFER: ui_push(SCR_OFFER, 0); break;
 	case T_SATELLITE: ui_push(SCR_SATELLITE_PASSES, 0); break;
+#if CONFIG_SPECTRUM
+	case T_SPECTRUM:
+		if (feats() & UI_FEAT_SPECTRUM)
+			ui_push(SCR_SPECTRUM, 0);
+		else
+			ui_toast(TR(WHY_SPECTRUM_NOT_ON_RADIO, "Spectrum: not on this radio"));
+		break;
+#endif
 #if CONFIG_YSF
 	case T_ROOMS: ui_rooms_open(); break;
 #endif
@@ -7012,6 +7023,9 @@ static const int16_t v_keyfn_press[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_MONITO
 #if CONFIG_APRS_AFSK
 					 KEYFN_APRS_BEACON,
 #endif
+#if CONFIG_SPECTRUM
+					 KEYFN_SPECTRUM,
+#endif
 };
 static const tr_id_t n_keyfn_press[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN_VALUE_NOTHING, "Nothing"),
 	TRN(KEYFN_VALUE_MONITOR, "Monitor"), TRN(KEYFN_VALUE_TALK_TARGET, "Talk target"),
@@ -7041,6 +7055,9 @@ static const tr_id_t n_keyfn_press[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYF
 #if CONFIG_APRS_AFSK
 					     TRN(KEYFN_VALUE_APRS_BEACON, "Send APRS beacon"),
 #endif
+#if CONFIG_SPECTRUM
+					     TRN(TITLE_SPECTRUM, "Spectrum"),
+#endif
 };
 static const int16_t v_keyfn_hold[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_TALK_TARGET, KEYFN_POWER, KEYFN_ZONE_UP,
 					KEYFN_ZONE_DOWN, KEYFN_SCAN, KEYFN_SCAN_SKIP, KEYFN_MONITOR_TOGGLE,
@@ -7063,6 +7080,9 @@ static const int16_t v_keyfn_hold[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_TALK_TA
 #endif
 #if CONFIG_APRS_AFSK
 					KEYFN_APRS_BEACON,
+#endif
+#if CONFIG_SPECTRUM
+					KEYFN_SPECTRUM,
 #endif
 };
 static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN_VALUE_NOTHING, "Nothing"),
@@ -7091,6 +7111,9 @@ static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN
 #endif
 #if CONFIG_APRS_AFSK
 					    TRN(KEYFN_VALUE_APRS_BEACON, "Send APRS beacon"),
+#endif
+#if CONFIG_SPECTRUM
+					    TRN(TITLE_SPECTRUM, "Spectrum"),
 #endif
 };
 #endif
@@ -9060,6 +9083,9 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 	[SCR_CHPICK] = &chpick_screen,
 #endif
 #endif
+#endif
+#if CONFIG_SPECTRUM
+	[SCR_SPECTRUM] = &ui_spectrum_screen,
 #endif
 #if CONFIG_GPS_SKY
 	[SCR_GPS] = &ui_gps_screen,

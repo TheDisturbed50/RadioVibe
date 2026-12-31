@@ -258,4 +258,16 @@ void bk4819_tone_scan(bk4819_t *dev, bool on);
 // 0.4843), BK4819_TONE_NONE for neither
 bk4819_tone_t bk4819_tone_scan_read(bk4819_t *dev, uint16_t *ctcss_x10, uint32_t *dcs_word);
 
+// A spectrum sweep (docs/spec/radio-features.md, spectrum analyzer), as a BK4819 radio's stock firmware runs one:
+// begin saves the registers it changes (0x30 0x37 0x3D 0x43 0x47 0x48 0x7E, in saved[]) and sets the receiver up for
+// quick steps: 0x43 = 0x3028 (the narrow filter), 0x30 receiving with bits 9:8 clear (no AF output), 0x7E bit 7
+// clear. sweep_tune: the frequency, then 0x30 off and back on so the receiver starts over there. sweep_read: once the
+// chip's 0x63 reads under 0xFF (a reading is ready: up to 30 waits of 1 ms), 0x67 (bk4819_rssi_dbm). sweep_end writes
+// the saved registers back; the caller tunes again
+#define BK4819_SWEEP_SAVED	7
+void bk4819_sweep_begin(bk4819_t *dev, uint16_t saved[BK4819_SWEEP_SAVED]);
+void bk4819_sweep_tune(bk4819_t *dev, uint32_t hz);
+uint16_t bk4819_sweep_read(bk4819_t *dev, void (*delay_ms)(uint32_t ms));
+void bk4819_sweep_end(bk4819_t *dev, const uint16_t saved[BK4819_SWEEP_SAVED]);
+
 #endif

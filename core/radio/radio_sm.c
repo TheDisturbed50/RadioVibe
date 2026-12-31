@@ -9651,8 +9651,51 @@ static void vfo_step_size_request(radio_sm_t *sm, const radio_req_t *req, uint32
 	}
 }
 
+#if CONFIG_SPECTRUM
+// The spectrum analyzer (radio/spectrum.h, radio-features.md 3.12)
+void radio_sm_spectrum(radio_sm_t *sm, const spectrum_cfg_t *cfg, uint32_t now_ms)
+{
+	if (cfg == NULL) {
+		if (!sm->spec.on)
+			return;
+		sm->spec.on = false;
+		board.radio->sweep(false);
+		tune(sm, now_ms);	// back on the channel, the squelch and scan from where they were
+		return;
+	}
+	if (board.radio->sweep == NULL || board.radio->sweep_rssi == NULL || sm->ptt || sm->view.state == RS_TX ||
+	    sm->hotspot || BENCH_HELD(sm))
+		return;
+	if (!sm->spec.on) {
+		end_reception(sm, now_ms);
+		outputs(sm);	// the speaker closes before the receiver leaves the channel
+		if (!board.radio->sweep(true))
+			return;
+	}
+	spectrum_reset(&sm->spec, cfg);
+	sm->spec.on = true;
+	changed(sm);
+}
+
+// Each poll: SPECTRUM_POLL_BINS bins, about 15 ms of the poll's 25 at the board's 2-3 ms a bin, so the rest of the
+// task (requests, the beeps) keeps its pace
+#define SPECTRUM_POLL_BINS	6
+static void spectrum_poll(radio_sm_t *sm, uint32_t now_ms)
+{
+	(void)now_ms;
+	for (unsigned k = 0; k < SPECTRUM_POLL_BINS; k++) {
+		int16_t dbm = board.radio->sweep_rssi(spectrum_bin_hz(&sm->spec.cfg, sm->spec.next));
+		spectrum_put(&sm->spec, dbm);
+	}
+}
+#endif
+
 static void ptt_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 {
+#if CONFIG_SPECTRUM
+	if (req->arg != 0 && sm->spec.on)
+		radio_sm_spectrum(sm, NULL, now_ms);	// PTT ends a sweep: the channel is back before keying
+#endif
 #if CONFIG_SATELLITE_TLE && CONFIG_FM_TX_TONES
 	if (sm->satellite_arm_active) {
 		return;	// Keep the operator-requested arm burst at its full duration
@@ -10890,6 +10933,13 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 #endif
 #if CONFIG_POSITION
 	position_tick(now_ms);	// before APRS reads the position
+#endif
+#if CONFIG_SPECTRUM
+	if (sm->spec.on) {
+		spectrum_poll(sm, now_ms);	// the receiver is the sweep's: no squelch, scan, APRS or battery saving
+		outputs(sm);
+		return;
+	}
 #endif
 #if CONFIG_APRS
 	aprs_poll(sm, now_ms);	// before battery saving: beacons are due while the receiver sleeps too

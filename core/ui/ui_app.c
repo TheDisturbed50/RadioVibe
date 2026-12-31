@@ -164,7 +164,7 @@ static void update_focus_target(void)
 		ui_svc_focus_target(0, false);
 }
 
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM
 // Screens from the top down to stack level `from` leave the stack: each runs its leave hook (the backlight tests give
 // the light back)
 static void left(uint8_t from)
@@ -2526,6 +2526,14 @@ void ui_app_key(const input_event_t *ev)
 			ui_aprs_beacon_now();
 			return;
 #endif
+#if CONFIG_SPECTRUM
+		case ACT_SPECTRUM:
+			if (!(ui_svc_features() & UI_FEAT_SPECTRUM))
+				ui_toast(TR(WHY_SPECTRUM_NOT_ON_RADIO, "Spectrum: not on this radio"));
+			else if (ui_frame()->scr != SCR_SPECTRUM)
+				ui_push(SCR_SPECTRUM, 0);
+			return;
+#endif
 #if CONFIG_DMR
 		case ACT_TALK_LABEL:
 			// Saved like Settings > Display > Talkgroup name first, so the choice survives a power cycle
@@ -3054,6 +3062,11 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		memcpy(ui_st.tone, tone, sizeof tone);
 		dirty = true;
 	}
+#endif
+#if CONFIG_SPECTRUM
+	// The spectrum screen follows the sweep: drawn again a few times a second
+	if (ui_frame()->scr == SCR_SPECTRUM && ui_spectrum_due(now))
+		dirty = true;
 #endif
 #if CONFIG_BCAST_RDS
 	// A RadioText longer than its lines moves on every 3 s (draw_rds): Home drawn again once a second

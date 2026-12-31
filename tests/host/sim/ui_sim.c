@@ -6,7 +6,8 @@
 //
 // Script tokens (separated by spaces):
 //   up down left right ok back quick ctx 0..9 tt mon user1..user4 emerg enc+ enc-   a short press (counted);
-//   powerkey zone+ zone- scankey skipkey monkey splitkey lockkey cbkey homekey dualkey abkey: what a reassigned side key sends
+//   powerkey zone+ zone- scankey skipkey monkey splitkey lockkey cbkey homekey dualkey abkey spectrumkey: what a
+//                       reassigned side key sends
 //   long:<key>          a long press (counted)
 //   ptt / ptt:<ms>      PTT pressed for 1 s / ms (counted); pttdown ... pttup holds it
 //   mondown ... monup   the monitor key held (FM: the squelch held open)
@@ -2231,6 +2232,36 @@ bool ui_svc_scan(bool on)
 	changed();
 	return true;
 }
+#if CONFIG_SPECTRUM
+// The spectrum analyzer: a whole sweep at once of a made-up band, a noise floor near -120 dBm with carriers on the
+// channel's frequency and 25 kHz steps around it, so a render shows bars, peaks and the marker
+static spectrum_t sim_spec;
+bool ui_svc_spectrum(const spectrum_cfg_t *cfg)
+{
+	spectrum_reset(&sim_spec, cfg);
+	sim_spec.on = true;
+	for (unsigned pass = 0; pass < 2; pass++)
+		for (unsigned i = 0; i < sim_spec.cfg.bins; i++) {
+			uint32_t hz = spectrum_bin_hz(&sim_spec.cfg, i);
+			int32_t d = (int32_t)(hz - cfg->center_hz);
+			int16_t dbm = (int16_t)(-121 + (int)((hz / 7919u + pass * 3u) % 6u));
+			if (d == 0)
+				dbm = -62;
+			else if (d == 3 * 25000)
+				dbm = -85;
+			else if (d == -5 * 25000)
+				dbm = pass ? -110 : -78;	// a carrier that went away: its peak stays
+			spectrum_put(&sim_spec, dbm);
+		}
+	return true;
+}
+void ui_svc_spectrum_off(void) { sim_spec.on = false; }
+bool ui_svc_spectrum_get(spectrum_t *out)
+{
+	*out = sim_spec;
+	return out->on;
+}
+#endif
 // Roaming as the radio core does it, without sites to search: roam now "moves" at once
 bool ui_svc_roam(uint8_t cmd)
 {
@@ -3286,6 +3317,7 @@ static const struct { const char *name; uint8_t action; } keys[] = {
 	{ "lockkey", ACT_LOCK }, { "cbkey", ACT_CALL_BACK },
 	{ "homekey", ACT_HOME_ZONE }, { "copykey", ACT_COPY_VFO },
 	{ "dualkey", ACT_DUAL_WATCH }, { "abkey", ACT_AB },	// dual watch's side key functions
+	{ "spectrumkey", ACT_SPECTRUM },	// the spectrum analyzer's side key function
 	{ "vfokey", ACT_VFO_TOGGLE },		// a VFO/MR key in the board's key map, or a side key set to VFO/Channel
 	{ "labelkey", ACT_TALK_LABEL },
 	{ "skipkey", ACT_SCAN_SKIP },
@@ -3301,7 +3333,8 @@ static bool on_map(uint8_t action, bool lng)
 {
 	if ((action >= ACT_POWER && action <= ACT_VOLUME) || action == ACT_VFO_TOGGLE || action == ACT_DUAL_WATCH ||
 	    action == ACT_AB || action == ACT_TALK_TARGET || action == ACT_TALK_LABEL ||
-	    action == ACT_SCAN_SKIP || action == ACT_MONITOR_TOGGLE || action == ACT_SPLIT || action == ACT_YSF_ROOMS)
+	    action == ACT_SCAN_SKIP || action == ACT_MONITOR_TOGGLE || action == ACT_SPLIT || action == ACT_YSF_ROOMS ||
+	    action == ACT_SPECTRUM)
 		// any side key can be set to send these; the few-key map has none, but a radio with side keys and no QUICK key
 		// is the case the key lock needs on it
 		return board.side_key_count != 0 || cur_map == SIM_MAP_F;

@@ -2718,6 +2718,7 @@
  "editor.keyfn.22": "Talkaround/Rev",
  "editor.keyfn.23": "Rooms",
  "editor.keyfn.24": "Send APRS beacon",
+ "editor.keyfn.25": "Spectrum",
  "editor.boot.title": "Boot picture",
  "editor.boot.help": "Shown in place of the logo when the radio starts, {w} × {h} pixels. A picture of another shape is cropped to fill the screen.",
  "editor.boot.pick": "Choose picture",

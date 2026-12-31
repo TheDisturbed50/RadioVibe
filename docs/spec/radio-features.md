@@ -525,6 +525,20 @@ with no RX tone, not in AM or broadcast, not in hotspot mode, the core asks the 
 | An RX tone set | its own decoder keeps the sub-audio register: no scan, nothing shown |
 | BK4819 | `bk4819_tone_scan`: 0x51 = 0x0300 starts the scan (0 stops it); `bk4819_tone_scan_read`: 0x69 bit 15 clear is DCS, the word 0x69 bits 11:0 then 0x6A bits 11:0; else 0x68 bit 15 clear is CTCSS, bits 12:0 x 0.4843 in Hz x 10. As a BK4819 radio's stock firmware runs its tone scan |
 
+### 3.12 Spectrum analyzer (CONFIG_SPECTRUM)
+
+Tools > Spectrum (`core/ui/ui_spectrum.c`) and the key function Spectrum (`KEYFN_SPECTRUM`): signal strength across a
+span as bars. Offered where the board's radio has `hal_radio_t` sweep and sweep_rssi (`UI_FEAT_SPECTRUM`).
+
+| Item | Behavior |
+|---|---|
+| Sweep | `radio_sm_spectrum` (RREQ_SPECTRUM): the reception ends and the speaker closes, then `sweep(true)` takes the receiver. Each poll reads `SPECTRUM_POLL_BINS` bins with `sweep_rssi(hz)` into `spectrum_t` (`radio/spectrum.h`); no squelch, scan, dual watch, APRS or battery saving runs meanwhile |
+| Span | `bins` steps of `step_hz`, the center at bin bins / 2. Bins = the panel width / the bar width (1, 2 or 4 px), at most `SPECTRUM_BINS_MAX`. Steps 6.25, 8.33, 12.5, 25, 50, 100, 200, 500 kHz |
+| Peak hold | each bin's highest reading, falling 1 dB a sweep |
+| End | `sweep(false)`, then the channel tuned again. Leaving the screen ends it; so does PTT, before keying. The screen starts the sweep again once the transmission is over |
+| Menu | the VFO tuned to the marker (`radio_req_vfo_set`), then Home |
+| BK4819 | `bk4819_sweep_begin`: saves 0x30 0x37 0x3D 0x43 0x47 0x48 0x7E, 0x43 = 0x3028, receive with 0x30 bits 9:8 clear, 0x7E bit 7 clear. `bk4819_sweep_tune`: 0x38/0x39, then 0x30 off and back on. The board waits 2 ms, then `bk4819_sweep_read` waits for 0x63 under 0xFF (up to 30 x 1 ms) and reads 0x67. `bk4819_sweep_end` writes the saved registers back. As a BK4819 radio's stock firmware sweeps |
+
 ## 4. Beeps (CONFIG_BEEP)
 
 | Beep | Sound | When |
