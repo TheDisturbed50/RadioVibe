@@ -22,7 +22,17 @@ typedef struct {
 	// Up to max samples at 24 kHz since the last call, signed, the taps' scale. *lost: samples were dropped before
 	// them (the ring holds 80 ms or more)
 	uint16_t (*read)(int16_t *buf, uint16_t max, bool *lost);
+	// Samples waiting to be read, and how many mean the reader can't keep up (the ring is about to overrun)
+	uint16_t (*waiting)(void);
+	uint16_t drop_over;
 	int16_t (*rssi_dbm)(void);
+	// The signal's level at the MCU: 0 as the taps were fitted, 1 and up lower, so less of it is heard under the voice;
+	// negative asks. Returns the one in force. And the input's own noise, measured by open without a signal, in the
+	// samples' units (rms)
+	uint8_t (*set_level)(int8_t level);
+	uint16_t (*noise)(void);
+	// The voice's gain, Q8 (256: as decoded), through a peak limiter
+	uint16_t voice_gain_q8;
 	// Decoded voice: the speaker on or off, whether it takes another block now (its queue holds 4: a radio poll and
 	// what may hold it up), a block
 	void (*speaker)(bool on);

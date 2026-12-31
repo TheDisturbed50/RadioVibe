@@ -37,11 +37,14 @@ typedef struct {
 	bool have_call, unit_call, emergency, call_enc;
 	uint16_t tg;
 	uint32_t src;
+	uint8_t load;		// percent of the processor's time, over the last second
 	uint8_t quality;	// percent of the last units decoded without an error the codes could not correct
 	uint16_t calls, skipped;	// calls played, encrypted grants not followed
 	// For the debug link
 	uint32_t syncs, relocks, units, blocks, blocks_bad, voice, voice_bad, lost;
-	uint16_t err_q8, gain_q8;	// air_dfe_view_t err and gain x 256
+	uint16_t err_q8, gain_q8;	// air_dfe_view_t err and gain x 256, of the signal now or the last one
+	uint8_t level;			// hal_p25tap_t set_level
+	uint16_t noise;			// hal_p25tap_t noise
 	uint32_t work_us, span_us;	// time spent receiving, and the signal it covered
 } p25_mon_view_t;
 
@@ -53,6 +56,8 @@ bool p25_monitor_on(void);
 void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void));
 // Follow only the talk group of the call now (or the last one), or every one again
 void p25_monitor_hold(void);
+// The signal's level at the MCU (hal_p25tap_t set_level)
+void p25_monitor_level(uint8_t level);
 void p25_monitor_view(p25_mon_view_t *out);
 
 #endif

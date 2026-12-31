@@ -198,6 +198,9 @@ static uint16_t t_read(int16_t *buf, uint16_t max, bool *lost)
 	}
 	return n;
 }
+static uint16_t t_waiting(void) { return (uint16_t)(now_n - read_n); }
+static uint8_t t_level(int8_t l) { (void)l; return 0; }
+static uint16_t t_noise(void) { return 48; }
 static int16_t t_rssi(void) { return -80; }
 static void t_speaker(bool on) { spk = on; spk_ons += on; spk_queue = 0; }
 static bool t_ready(void) { return spk && spk_queue <= 480; }
@@ -214,7 +217,8 @@ static const air_dfe_taps_t taps = {
 	.nf = sizeof(p25_fwd) / sizeof(p25_fwd[0]), .nb = sizeof(p25_back) / sizeof(p25_back[0]),
 	.fwd = p25_fwd, .unit = P25_TAPS_UNIT, .back = p25_back,
 };
-static const hal_p25tap_t tap = { .taps = &taps, .open = t_open, .close = t_close, .tune = t_tune, .read = t_read,
+static const hal_p25tap_t tap = { .taps = &taps, .open = t_open, .close = t_close, .tune = t_tune, .read = t_read, .waiting = t_waiting, .set_level = t_level, .noise = t_noise,
+	.drop_over = 3072, .voice_gain_q8 = 256,
 	.rssi_dbm = t_rssi, .speaker = t_speaker, .spk_ready = t_ready, .spk_write = t_write };
 
 static void run_to(uint32_t ms)
@@ -321,7 +325,7 @@ static void trunked(double nz, bool strict)
 	}
 	run_to(9000);
 	p25_monitor_view(&v);
-	CHECK(v.hz == HZ(CC) && (!strict || (v.skipped > 0 && v.call_enc && v.tg == 300)), "encrypted grant: hz %u skipped %u tg %u", (unsigned)v.hz,
+	CHECK(v.hz == HZ(CC) && (!strict || (v.skipped > 0 && v.tg == 100)), "encrypted grant: hz %u skipped %u tg %u", (unsigned)v.hz,
 	      v.skipped, v.tg);
 	run_to(12200);
 	p25_monitor_view(&v);
@@ -362,6 +366,45 @@ static void conventional(void)
 	p25_monitor_stop();
 }
 
+// Two encrypted calls at once on a busy system: their channels granted once, then named in update after update, which say
+// nothing about encryption. One more whose grant claims a clear call. After one look at each the receiver stays
+static void encrypted_updates(void)
+{
+	const p25_tsbk_t net = { .opcode = P25_OP_NET_STS_BCST, .kind = P25_TSBK_NET,
+				 .u.net = { .wacn = 0xBEE00, .sysid = 0x142, .ch = CH(CC), .ssc = 0x70 } };
+	const p25_tsbk_t iden = { .opcode = P25_OP_IDEN_UP_VU, .kind = P25_TSBK_IDEN,
+				  .u.iden = { .id = 1, .form = P25_OP_IDEN_UP_VU, .slots = 1, .base = BASE_HZ / 5, .spacing = 100 } };
+	p25_mon_view_t v;
+	unsigned away = 0, k = 0;
+
+	air_reset(0.05);
+	chans[0].hz = HZ(CC);
+	chans[1].hz = HZ(60);
+	chans[2].hz = HZ(61);
+	chans[3].hz = HZ(62);
+	for (uint32_t at = 0; at + 400 < SYMS(24000); k++) {
+		const p25_tsbk_t updt = { .opcode = P25_OP_GRP_V_UPDT, .kind = P25_TSBK_GRANT,
+					  .u.grant = { .ch = CH(60), .tg = 400, .ch2 = CH(61), .tg2 = 401 } };
+		const p25_tsbk_t liar = { .opcode = P25_OP_GRP_V_GRANT, .kind = P25_TSBK_GRANT,
+					  .u.grant = { .has_svc = true, .svc = 0, .ch = CH(62), .tg = 402, .src = 9 } };
+
+		at = put_tsdu(at, &net, k % 4 == 0 ? &iden : &net, at < SYMS(1500) ? &net : k % 3 == 0 ? &liar : &updt);
+	}
+	for (int c = 1; c < 4; c++)
+		put_enc_call(&chans[c], SYMS(1000), (uint16_t)(399 + c), 60);
+	tuned = HZ(CC);
+	p25_monitor_start(&tap, HZ(CC), 0);
+	run_to(8000);
+	while (now_n < 20000 * 24) {
+		run_to(now_n / 24 + 25);
+		p25_monitor_view(&v);
+		away += v.hz != HZ(CC);
+	}
+	CHECK(away == 0, "off the control channel in %u of 480 polls", away);
+	CHECK(v.skipped > 0 && nheard == 0, "skipped %u, %u samples played", v.skipped, (unsigned)nheard);
+	p25_monitor_stop();
+}
+
 // A processor too slow for it: every look at the clock finds 7 ms gone. A poll must still end in time (the first radio
 // build didn't: the radio task never slept and the watchdog restarted the radio), and the receiver work again after
 static uint32_t slow_t, slow_step;
@@ -386,7 +429,7 @@ static void overload(void)
 			worst = slow_t - t;
 	}
 	CHECK(worst <= 42000, "a poll looked at the clock for %u us", (unsigned)worst);
-	CHECK(now_n - read_n < 2048, "%u samples waiting: the ring overran", (unsigned)(now_n - read_n));
+	CHECK(now_n - read_n < 4096, "%u samples waiting: the ring overran", (unsigned)(now_n - read_n));
 	p25_monitor_view(&v);
 	CHECK(v.lost > 0, "nothing dropped");
 	slow_step = 0;
@@ -419,6 +462,7 @@ int main(void)
 	trunked(0.02, true);
 	trunked(0.25, false);
 	conventional();
+	encrypted_updates();
 	overload();
 	quiet();
 	printf("p25MonitorTest: %d checks, %d failures\n", checks, failures);

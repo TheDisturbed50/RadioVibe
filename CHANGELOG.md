@@ -26,7 +26,7 @@ Ideas in rough priority order. Nothing here is promised.
 
 - **P25 Monitor** (experimental, `experimental/p25-rx` branch only, untested on the radio): Tools > P25 Monitor receives
   P25 Phase 1 on the channel's frequency. It follows the clear calls of a trunked system from its control channel, plays
-  their voice, and shows the talk group, radio ID, system and site. Encrypted calls stay silent. Receive only, and PTT does
+  their voice, and shows the talk group, radio ID, system and site. Encrypted calls stay silent and their talk groups are left out. Receive only, and PTT does
   nothing while the page is open. A decision-feedback equalizer makes up for the low frequencies the HA2's audio path
   cuts, which had parked this: 213 of 213 control channel blocks decode from the recordings of bringups 46–49.
 

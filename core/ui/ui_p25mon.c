@@ -105,7 +105,30 @@ static void p25mon_draw(void)
 		sb_u32(&b, mon.quality, 1);
 		sb_str(&b, TR(P25MON_BODY_CALLS, "%  Calls "));
 		sb_u32(&b, mon.calls, 1);
+		if (mon.skipped != 0) {
+			sb_str(&b, TR(P25MON_BODY_SKIPPED, "  Skipped "));
+			sb_u32(&b, mon.skipped, 1);
+		}
 		gfx_text(t, 0, y, buf, ui_col.dim);
+	}
+	y += t->h + 2;
+	// The receiver's own numbers, for reports while this is experimental: the level chosen (keys 1-3), the decisions'
+	// error and the signal against the taps' (x 100), the input's noise, the processor's load, times samples were dropped
+	if (run && y + t->h < L->hint_y) {
+		sb_init(&b, buf, sizeof buf);
+		sb_chr(&b, 'L');
+		sb_u32(&b, mon.level + 1u, 1);
+		sb_str(&b, " E");
+		sb_u32(&b, mon.err_q8 * 100u / 256u, 1);
+		sb_str(&b, " G");
+		sb_u32(&b, mon.gain_q8 * 100u / 256u, 1);
+		sb_str(&b, " N");
+		sb_u32(&b, mon.noise, 1);
+		sb_str(&b, " C");
+		sb_u32(&b, mon.load, 1);
+		sb_str(&b, " D");
+		sb_u32(&b, mon.lost, 1);
+		gfx_text(t, 0, y, buf, mon.load > 70 ? ui_col.warn : ui_col.dim);
 	}
 	ui_draw_bottom(&ui_st, mon.held ? TR(P25MON_HINT_RELEASE, "Menu release  Back") : TR(P25MON_HINT, "Menu hold TG  Back"));
 	ui_draw_banner(&ui_st);
@@ -113,7 +136,13 @@ static void p25mon_draw(void)
 
 static bool p25mon_key(const input_event_t *ev)
 {
-	if (ev->gesture != GESTURE_PRESS || ev->action != ACT_SELECT)
+	if (ev->gesture != GESTURE_PRESS)
+		return false;
+	if (ev->action >= ACT_DIGIT_1 && ev->action <= ACT_DIGIT_3) {	// the signal level, for tests (the L in the last row)
+		ui_svc_p25_monitor((uint8_t)(3 + ev->action - ACT_DIGIT_1));
+		return true;
+	}
+	if (ev->action != ACT_SELECT)
 		return false;
 	if (!mon.trunked)
 		ui_toast(TR(P25MON_TOAST_NOT_TRUNKED, "Trunked systems only"));

@@ -5513,6 +5513,11 @@ msgid "%  Calls "
 msgstr "%  Chiamate "
 
 #: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_SKIPPED"
+msgid "  Skipped "
+msgstr "  Saltate "
+
+#: core/ui/ui_p25mon.c
 msgctxt "P25MON_HINT_RELEASE"
 msgid "Menu release  Back"
 msgstr "Menu libera  Indietro"

@@ -221,7 +221,7 @@ typedef enum {
 #if CONFIG_RADIO_DETOUR
 	RREQ_DETOUR,		// a detour: arg RADIO_DETOUR_MARK (arg2: backstop ms) or _RETURN
 #endif
-	RREQ_P25_MONITOR,	// the P25 monitor: arg 0 off, 1 on, 2 hold its talk group or let it go (radio_sm_p25_monitor)
+	RREQ_P25_MONITOR,	// the P25 monitor: arg 0 off, 1 on, 2 hold its talk group or let it go, 3-5 the signal level 0-2 (radio_sm_p25_monitor)
 	RREQ_SPECTRUM,		// radio_task.c: arg 1 a sweep on the pending spectrum_cfg_t (radio_sm_spectrum), 0 its end
 	// New request types go above
 

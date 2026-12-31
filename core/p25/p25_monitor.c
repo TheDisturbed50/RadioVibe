@@ -19,9 +19,8 @@
 #define BLOCKS_MAX	4u	// voice blocks a poll fills at most
 #define VOICE_PRIME	9u	// frames queued before a call plays: one LDU
 // What a poll may take: it runs in the radio task, above the screen and the idle task that feeds the watchdog. Samples not
-// read by the first and voice blocks not started by the second wait for the next poll. LATE_POLLS in a row past the
-// first: the samples waiting are dropped (the receiver finds the next sync), before the board's ring overruns
-#define LATE_POLLS	3u
+// read by the first and voice blocks not started by the second wait for the next poll. With the board's ring
+// about to overrun, the samples waiting are dropped and the receiver finds the next sync
 #define RX_WORK_US	12000u
 #define VOICE_WORK_US	16000u
 #define QUIET_MS	1500u	// nothing decoded this long: no signal
@@ -44,7 +43,7 @@ typedef struct {
 	uint8_t nwait;
 	uint32_t (*clock)(void);	// microseconds, NULL none; t0: this poll's start
 	uint32_t t0;
-	uint8_t late;		// polls in a row that ran out of time
+	uint32_t load_ms, load_us;	// the last second's start, for view.load
 	uint8_t quiet;		// silent voice blocks in a row after a call
 	bool known;		// the call's algorithm was heard
 	bool in_call, voice_chan;	// a call is on the air here; the follower is on a voice channel
@@ -257,6 +256,7 @@ bool p25_monitor_start(const hal_p25tap_t *tap, uint32_t hz, uint32_t now_ms)
 	}
 	imbeVoiceInit(NULL);	// no PCM stream: the poll pulls the blocks
 	imbeVoiceBegin(&m.voice, VOICE_PRIME, 1);
+	imbeVoiceSetSpkGainQ8(m.tap->voice_gain_q8);
 	on = true;
 	return true;
 }
@@ -313,7 +313,6 @@ static void voice_out(void)
 void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 {
 	int16_t buf[READ_SAMPLES];
-	bool late = false;
 
 	if (!on)
 		return;
@@ -337,18 +336,18 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 			retune();
 			break;
 		}
-		if (over(RX_WORK_US)) {
-			late = true;
+		if (over(RX_WORK_US))
 			break;
-		}
 	}
-	m.late = (uint8_t)(late ? m.late + 1u : 0u);
-	if (m.late >= LATE_POLLS) {
+	if (m.dfe.locked && m.dfe.since < 900u) {	// with a signal; without one the last signal's stay
+		m.v.err_q8 = (uint16_t)(m.dfe.view.err * 256.0f);
+		m.v.gain_q8 = (uint16_t)(m.dfe.view.gain * 256.0f);
+	}
+	if (m.tap->waiting() > m.tap->drop_over) {
 		bool lost;
 
-		for (unsigned k = 0; k < READS_MAX && m.tap->read(buf, READ_SAMPLES, &lost) != 0; k++)
+		for (unsigned k = 0; k < 64u && m.tap->read(buf, READ_SAMPLES, &lost) != 0; k++)
 			;
-		m.late = 0;
 		m.gap = true;
 		m.v.lost++;
 	}
@@ -359,7 +358,20 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 	voice_out();
 	if (now_us != NULL)
 		m.v.work_us += now_us() - m.t0;
+	if (now_ms - m.load_ms >= 1000u) {
+		m.v.load = (uint8_t)((m.v.work_us - m.load_us) / 10u / (now_ms - m.load_ms));
+		m.load_us = m.v.work_us;
+		m.load_ms = now_ms;
+	}
 	m.v.rssi_dbm = m.tap->rssi_dbm();
+}
+
+void p25_monitor_level(uint8_t level)
+{
+	if (on) {
+		m.tap->set_level((int8_t)level);
+		m.gap = true;		// the receiver takes the new level with the next sync
+	}
 }
 
 void p25_monitor_hold(void)
@@ -387,16 +399,11 @@ void p25_monitor_view(p25_mon_view_t *out)
 		out->rfss = f.rfss;
 		out->site = f.site;
 		out->skipped = f.enc_skip;
-		if (f.refused == P25_REFUSE_ENC && !m.playing) {
-			out->have_call = true;
-			out->call_enc = true;
-			out->tg = f.refused_tg;
-		}
 	}
 	out->syncs = m.dfe.view.syncs;
 	out->relocks = m.dfe.view.relocks;
-	out->err_q8 = (uint16_t)(m.dfe.view.err * 256.0f);
-	out->gain_q8 = (uint16_t)(m.dfe.view.gain * 256.0f);
+	out->level = m.tap->set_level(-1);
+	out->noise = m.tap->noise();
 	if (m.playing)
 		out->state = P25_MON_VOICE;
 	else if (m.now_ms - m.enc_ms < 1000u)

@@ -8,7 +8,9 @@
 #include <string.h>
 
 // It sits in memory the caller places, with the engine; the tightest radio lends both from its vocoder
+#if !P25_FOLLOW_ENC_MEM
 _Static_assert(sizeof(p25_follow_t) <= 480, "the trunking follower grew past its budget");
+#endif
 
 #define IDEN_VALID	0x01
 #define IDEN_PROG	0x02	// programmed: never replaced off air
@@ -246,6 +248,50 @@ static void refuse(p25_follow_t *f, uint8_t why, uint16_t tg)
 	f->view.refused_tg = tg;
 }
 
+#if P25_FOLLOW_ENC_MEM
+// Talk groups whose calls were encrypted: their updates carry no service options, and with several such calls on at once
+// left_tg knows one. A group noted from a grant is forgotten when a grant says clear; one whose call's own signaling said
+// encrypted (proven) isn't, as its grants have been wrong. Both after their time
+static bool enc_known(p25_follow_t *f, uint16_t tg, uint32_t now)
+{
+	for (uint8_t i = 0; i < P25_FOLLOW_ENC_MEM; i++)
+		if (f->enc_tg[i] == tg)
+			return !elapsed(now, f->t_enc[i], f->enc_proven >> i & 1u ? P25_FOLLOW_PROVEN_MS : P25_FOLLOW_ENC_MS);
+	return false;
+}
+
+static void enc_note(p25_follow_t *f, uint16_t tg, bool enc, bool proven, uint32_t now)
+{
+	uint8_t at = P25_FOLLOW_ENC_MEM;
+
+	if (!tg)
+		return;
+	for (uint8_t i = 0; i < P25_FOLLOW_ENC_MEM && at == P25_FOLLOW_ENC_MEM; i++)
+		if (f->enc_tg[i] == tg)
+			at = i;
+	if (!enc) {
+		if (at < P25_FOLLOW_ENC_MEM && !(f->enc_proven >> at & 1u))
+			f->enc_tg[at] = 0;
+		return;
+	}
+	if (at == P25_FOLLOW_ENC_MEM) {		// a free place, or the oldest
+		at = 0;
+		for (uint8_t i = 1; i < P25_FOLLOW_ENC_MEM && f->enc_tg[at]; i++)
+			if (!f->enc_tg[i] || now - f->t_enc[i] > now - f->t_enc[at])
+				at = i;
+	}
+	if (f->enc_tg[at] != tg)
+		f->enc_proven &= ~(1u << at);
+	if (proven)
+		f->enc_proven |= 1u << at;
+	f->enc_tg[at] = tg;
+	f->t_enc[at] = now;
+}
+#else
+#define enc_note(f, tg, enc, proven, now)	((void)0)
+#define enc_known(f, tg, now)			false
+#endif
+
 // One grant (a group's or a unit to unit call's) on channel ch: followed if wanted and playable. True if followed
 static bool consider(p25_follow_t *f, uint8_t op, bool unit, uint16_t ch, uint16_t tg, uint32_t dst, uint32_t src,
 		     bool has_svc, uint8_t svc, uint32_t now)
@@ -280,6 +326,14 @@ static bool consider(p25_follow_t *f, uint8_t op, bool unit, uint16_t ch, uint16
 		f->left_tg = tg;
 		f->left_enc = true;
 		f->t_left = now;
+		if (!unit)
+			enc_note(f, tg, true, false, now);
+		return false;
+	}
+	if (!unit && has_svc)
+		enc_note(f, tg, false, false, now);
+	if (!unit && (c->flags & P25_FOLLOW_SKIP_ENC) && enc_known(f, tg, now)) {
+		count(&f->view.enc_skip);
 		return false;
 	}
 	if (!(i->flags & IDEN_VALID) || !(hz = chan_hz(f, ch))) {
@@ -941,6 +995,7 @@ void p25_follow_call(p25_follow_t *f, const p25_call_t *c, uint32_t now)
 		if (f->cfg->flags & P25_FOLLOW_SKIP_ENC) {
 			count(&f->view.enc_skip);
 			refuse(f, P25_REFUSE_ENC, f->view.tg);
+			enc_note(f, f->view.tg, true, true, now);
 			leave(f, LEAVE_ENC, now);
 		}
 	} else if (c->have_lc && !f->view.src) {

@@ -6,7 +6,10 @@ P25 Phase 1 receive on a radio without a digital modem: Tools > P25 Monitor. Swi
 ([build-config.md](../build-config.md)). Receive only: no P25 channels, no transmit. It needs a board whose MCU samples
 the receiver's discriminator and can play samples on the speaker (`board.p25tap`, `hal/hal_p25tap.h`).
 
-**Status: experimental.** The first build restarted the radio (4); the build after it has not been tried on one.
+**Status: experimental.** On a radio (second build): it holds a control channel and follows calls, but 25-50 % of blocks
+decode and most voice is damaged, on a direct signal too (74 % of 495 frames, no samples dropped, 22 % load). Cause not
+found yet. That build ran the signal 10 dB lower than the recordings; the next one is back at their level and shows the
+input's noise.
 
 | Part | Host test | Radio |
 |------|-----------|-------|
@@ -22,7 +25,9 @@ the receiver's discriminator and can play samples on the speaker (`board.p25tap`
   saving stop meanwhile. Back tunes the channel again.
 - A frequency that carries a trunked system's control channel starts the follower
   ([p25-trunking.md](p25-trunking.md) 4), listen only, for every talk group. After a call the receiver goes back.
-- An encrypted call is never decoded. A grant marked encrypted is not followed. A call entered without its header is
+- An encrypted call is never decoded. A grant marked encrypted is not followed, and its talk group is remembered for 30
+  minutes, because the updates that follow a grant say nothing about encryption. A call that turns out encrypted although
+  its grant said clear has its group left out for 5 minutes. Up to 24 groups. A call entered without its header is
   held back until its encryption sync says clear, up to 360 ms.
 - Phase 2 (TDMA) voice channels are not received.
 - PTT does nothing while the page is open: the frequency is another system's, and the radio would key FM on it.
@@ -64,12 +69,21 @@ The code that runs per sample, symbol and block is `hot`, so it links into the f
 copied to RAM. The first radio build had neither, decoded each block three times and set no limit on a poll: the radio
 task never slept and the watchdog restarted the radio (HANG, cause EA6: 3750 ms without the idle task). Now:
 
-- A poll stops receiving after 12 ms and starts no voice block after 16 ms. Three such polls in a row drop the samples
-  waiting, so an overload costs signal.
+- A poll stops receiving after 12 ms and starts no voice block after 16 ms. With the board's ring three quarters full the
+  samples waiting are dropped, so an overload costs signal.
+- Satellite pass searches wait while the monitor is on.
 - The radio task rests 5 ms at least between polls while the monitor is on.
 
 ## 5. Debug
 
-The diagnostics line `P25 B<good>/<bad> V<frames>/<bad> S<syncs> E<error> G<level> C<load>% L<overruns>`: blocks, voice
-frames, syncs found, the decisions' mean square error x 100 (3 clean, over 30 noise), the level against the taps' x 100
-(100 as fitted), the share of the processor and reads that came too late.
+The page's last row and the diagnostics line `P25 B<good>/<bad> V<frames>/<bad> S<syncs> L E G N C D` (blocks, voice
+frames and syncs first):
+
+| | |
+|--|--|
+| L | the signal's level, keys 1 to 3: as the taps were fitted, 10 dB and 16 dB lower (less raw signal under the voice) |
+| E | the decisions' mean square error x 100: 3 clean, over 30 most units fail |
+| G | the signal against the taps' level x 100: 100 at L1, 32 at L2, 16 at L3 |
+| N | the input's noise without a signal, rms, measured as the page opens. The signal is 45 x G in the same unit: it needs 10 times N or more |
+| C | the processor's load in percent |
+| D | times samples were dropped |

@@ -81,12 +81,17 @@ void at32a_adc_stream_start(uint8_t ch, uint32_t hz, uint16_t *buf, uint16_t len
 	RCU_AHBEN |= RCU_AHBEN_DMA0EN;
 	(void)RCU_AHBEN;
 	ch &= 0x1Fu;
-	// The longest sample time (239.5 cycles, 12.6 us a conversion at 20 MHz): within a period at 64 kHz, and its
+	// The longest sample time whose conversion fits the period (239.5 cycles, 12.6 us at 20 MHz, up to about 75 kHz): its
 	// aperture is a first low-pass against what the pin carries past the band
+	static const uint16_t conv[8] = { 14, 20, 26, 41, 54, 68, 84, 252 };	// cycles a conversion, by sample time code
+	uint32_t period = at32a_apb2_hz() / 6u / hz, code = 7;		// the ADC clock is APB2 / 6 (clock.c)
+	while (code > 0 && conv[code] + 2u > period) {
+		code--;
+	}
 	if (ch < 10u) {
-		ADC_SAMPT1(STREAM_ADC) = 7u << (3u * ch);
+		ADC_SAMPT1(STREAM_ADC) = code << (3u * ch);
 	} else {
-		ADC_SAMPT0(STREAM_ADC) = 7u << (3u * (ch - 10u));
+		ADC_SAMPT0(STREAM_ADC) = code << (3u * (ch - 10u));
 	}
 	ADC_RSQ0(STREAM_ADC) = 0;	// one conversion
 	ADC_RSQ2(STREAM_ADC) = ch;

@@ -71,6 +71,7 @@ typedef struct {
 	uint64_t reg, sync_reg;		// the last symbols decided, and the pattern, as dibits, the newest in bits 1-0
 	float cand_m, cand_prev, cand_next, last_m, cand_g;
 	uint32_t cand_n;
+	float power, level;		// the input's mean square and rms against the taps' unit
 	float slope2;			// the outputs' mean square step, for the timing loop
 	uint32_t t0_us, t0_n;		// sample t0_n came at t0_us
 	uint16_t since;			// symbols since a sync (saturates)

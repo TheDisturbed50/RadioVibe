@@ -15,8 +15,9 @@
 // between two samples), and nothing else in the same recordings reads under 5
 #define FIT_MAX		2.0f		// the worst taken ...
 #define FIT_OFF_TIME	0.8f		// ... off the timing in hand, while that one is good
-#define GAIN_MIN	0.6f		// the levels a pattern may have against the taps'
-#define GAIN_MAX	1.6f
+#define GAIN_MIN	0.5f		// the levels a pattern may have against the input's own, followed over about 20 ms
+#define GAIN_MAX	2.0f
+#define LEVEL_MIN	0.1f		// a level under this is no signal
 #define ERR_GOOD	0.30f		// view.err under this: the timing in hand is good
 #define KEY_SHARE	0.25f		// the least share of a key value an output has where the pattern is
 #define CAND_WAIT	3u		// samples a best fit waits for a better one
@@ -89,6 +90,7 @@ bool air_dfe_open(air_dfe_t *m, const air_dfe_taps_t *t, const air_profile_t *p,
 		}
 		m->key_min[k] = m->pat[m->key[k]] * KEY_SHARE;
 	}
+	m->power = m->level = 1.0f;
 	m->view.gain = 1.0f;
 	m->view.err = 1.0f;
 	m->slope2 = 1.0f;
@@ -150,7 +152,9 @@ __attribute__((hot)) static float fit(const air_dfe_t *m, uint32_t n, float *gai
 	for (uint8_t k = 0; k < AIR_DFE_KEYS; k++) {	// nearly every place that is not the pattern ends here
 		float z = zat(m, n - (uint32_t)(AIR_SYNC_SYMS_MAX - 1 - m->key[k]) * AIR_DFE_SPS);
 
-		if (m->key_min[k] > 0 ? z < m->key_min[k] : z > m->key_min[k])
+		float least = m->key_min[k] * m->level;
+
+		if (least > 0 ? z < least : z > least)
 			return 1e9f;
 	}
 	for (uint8_t i = SEARCH_FROM; i < AIR_SYNC_SYMS_MAX; i++) {
@@ -160,7 +164,7 @@ __attribute__((hot)) static float fit(const air_dfe_t *m, uint32_t n, float *gai
 		zz += z * z;
 	}
 	*gain = zp / m->pat_pow;
-	if (*gain < GAIN_MIN || *gain > GAIN_MAX)
+	if (*gain < GAIN_MIN * m->level || *gain > GAIN_MAX * m->level)
 		return 1e9f;
 	return (zz - zp * *gain) / (*gain * *gain * (AIR_SYNC_SYMS_MAX - SEARCH_FROM));
 }
@@ -282,6 +286,26 @@ __attribute__((hot)) static void search(air_dfe_t *m)
 	m->last_m = f;
 }
 
+// The input's rms against what the taps are fitted for (1), followed over 20 ms: the sync search takes levels around it,
+// so the board's level needn't be exact
+__attribute__((hot)) static void input_level(air_dfe_t *m, const int16_t *s, uint16_t n)
+{
+	float p = 0, k = (float)n * (1.0f / 480.0f);
+
+	if (n == 0)
+		return;
+	for (uint16_t i = 0; i < n; i++) {
+		float v = s[i] - m->dc;
+
+		p += v * v;
+	}
+	p /= (float)n * m->t->unit * m->t->unit;
+	m->power += (p - m->power) * (k > 1.0f ? 1.0f : k);
+	m->level = __builtin_sqrtf(m->power);
+	if (m->level < LEVEL_MIN)
+		m->level = LEVEL_MIN;
+}
+
 __attribute__((hot)) void air_dfe_rx(air_dfe_t *m, const int16_t *s, uint16_t ns, uint32_t t_us, bool gap)
 {
 	const air_dfe_taps_t *t = m->t;
@@ -298,6 +322,7 @@ __attribute__((hot)) void air_dfe_rx(air_dfe_t *m, const int16_t *s, uint16_t ns
 	// The filter's output for the newest input is centered nf - 1 - nf / 2 samples back
 	m->t0_n = m->n;
 	m->t0_us = t_us - SAMPLE_US(nf - 1u - nf / 2u);
+	input_level(m, s, ns);
 	while (ns--) {
 		float in = *s++;
 

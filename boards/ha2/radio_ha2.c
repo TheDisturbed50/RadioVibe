@@ -1190,19 +1190,29 @@ const hal_afsk_t ha2_afsk = {
 // the full clock (11 bits instead of a beep's 6) at 32 kHz, four carrier periods a voice sample
 #include "air/air_dfe.h"
 #include "p25_taps.h"
-// The chip's output feeds the speaker amplifier too, so the raw signal sounds under the decoded voice. Its level goes down
-// 10 dB for the monitor: AF Rx Gain2 from the digital mode's 0x17 to 0x03, 0.5 dB a code, the last before mute. PA6 has
-// about 3 counts of noise of its own against the signal's 280, and decoding holds to 18 dB down (tools/p25cap)
-#define P25_AF_GAIN	((BK4819_AF_GAIN_DMR & ~0x03F0u) | 0x0030u)
-#define P25_AF_LEVEL	0.3162f
+// The chip's output feeds the speaker amplifier too, so the raw signal sounds under the decoded voice. Its level can go down
+// for that (P25 Monitor's keys 1-3), at the cost of its margin over PA6's own noise. Level 0 is the one the taps' recordings
+// were made at. The second build ran 10 dB down and lost most of the voice of a strong signal (V495/367, no overload):
+// the noise is measured at each start since (p25_noise)
+static const uint16_t p25_levels[] = {
+	BK4819_AF_GAIN_DMR,					// as recorded, 280 counts rms
+	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 0x0030u,		// -10 dB: AF Rx Gain2 0x17 to 0x03, 0.5 dB a code
+	(BK4819_AF_GAIN_DMR & ~0x0FF0u) | 1u << 10 | 0x0030u,	// -16 dB: AF Rx Gain1 a step too
+};
+static uint8_t p25_level;
+static uint16_t p25_noise;	// PA6 with the chip's output muted, rms in 1/16 counts
+#define P25_OVER	8u
+#define P25_RAW_LEN	(AFSK_RX_LEN / P25_OVER)	// samples the DMA's buffer holds: 10.7 ms, an interrupt each half
+#define P25_RING	4096u				// 170 ms of samples
+static int16_t p25_ring[P25_RING];
+static volatile uint16_t p25_wr;		// samples written, running free
 static const air_dfe_taps_t p25_taps = {
 	.nf = sizeof(p25_fwd) / sizeof(p25_fwd[0]), .nb = sizeof(p25_back) / sizeof(p25_back[0]),
-	.fwd = p25_fwd, .unit = P25_TAPS_UNIT * P25_AF_LEVEL, .back = p25_back,
+	.fwd = p25_fwd, .unit = P25_TAPS_UNIT, .back = p25_back,
 };
 
 ha2_p25cap_t ha2_p25cap;
-static uint16_t p25_pos;
-static uint32_t p25_last_ms;
+static uint16_t p25_rd;
 static uint16_t p25_7e, p25_2b;		// the filter words before, put back after
 static struct {				// ... and the channel's tuning
 	uint32_t hz;
@@ -1210,6 +1220,50 @@ static struct {				// ... and the channel's tuning
 	subtone_t tone;
 	bool scan;
 } p25_was;
+
+// Half the DMA's buffer is in: its readings summed, P25_OVER a sample
+__attribute__((hot)) void MCU_ADC_STREAM_HANDLER(void)
+{
+	mcu_adc_stream_ack();
+	// The DMA writes one half: the other is the one that filled
+	const uint16_t *src = mcu_adc_stream_pos(AFSK_RX_LEN) % AFSK_RX_LEN < AFSK_RX_LEN / 2u ? &afsk_rx_buf[AFSK_RX_LEN / 2u] :
+			      afsk_rx_buf;
+	uint16_t w = p25_wr;
+
+	for (unsigned i = 0; i < P25_RAW_LEN / 2u; i++) {
+		uint32_t sum = 0;
+
+		for (unsigned k = 0; k < P25_OVER; k++) {
+			sum += *src++;		// 12 bits: the data register's others are 0
+		}
+		p25_ring[w++ % P25_RING] = (int16_t)(((int32_t)sum - (int32_t)(2048u * P25_OVER)) * (int32_t)(16u / P25_OVER));
+	}
+	p25_wr = w;
+}
+
+// The rms of the last 21 ms of samples about their mean
+static uint16_t p25_rms(void)
+{
+	const uint16_t n = 512, from = (uint16_t)(p25_wr - n);
+	int32_t mean = 0;
+	uint32_t root = 0;
+	uint64_t sq = 0;
+
+	for (uint16_t i = 0; i < n; i++) {
+		mean += p25_ring[(uint16_t)(from + i) % P25_RING];
+	}
+	mean /= n;
+	for (uint16_t i = 0; i < n; i++) {
+		int32_t d = p25_ring[(uint16_t)(from + i) % P25_RING] - mean;
+
+		sq += (uint64_t)((int64_t)d * d);
+	}
+	sq /= n;
+	while ((uint64_t)(root + 1u) * (root + 1u) <= sq && root < 0xFFFFu) {
+		root++;
+	}
+	return (uint16_t)root;
+}
 
 static bool p25tap_open(void)
 {
@@ -1221,6 +1275,14 @@ static bool p25tap_open(void)
 	beeping = false;
 	amp(false);
 	beep_stop();
+	wr(BK4819_REG_AF, BK4819_AF_MUTE);
+	mcu_pin_analog(PIN_AFSK_RX);
+	p25_rd = p25_wr = 0;
+	mcu_adc_stream_start(ADC_CH_AFSK_RX, HA2_P25CAP_HZ * P25_OVER, afsk_rx_buf, AFSK_RX_LEN);
+	NVIC_SetPriority(MCU_ADC_STREAM_IRQn, 6);	// no RTOS call in it
+	NVIC_EnableIRQ(MCU_ADC_STREAM_IRQn);
+	hal_delay_ms(40);
+	p25_noise = p25_rms();
 	p25_7e = bk4819_read(&bk, BK4819_REG_AGC_DC);
 	p25_2b = bk4819_read(&bk, BK4819_REG_AF_FILTER);
 	bk4819_set_state(&bk, BK4819_STATE_IDLE);
@@ -1234,11 +1296,8 @@ static bool p25tap_open(void)
 	rx_tone = (subtone_t){ TONE_NONE, 0 };
 	tone_scan_on = false;
 	tune();
-	wr(BK4819_REG_AF_GAIN, P25_AF_GAIN);	// bk4819_dmr_rx_end writes the channel's back
-	mcu_pin_analog(PIN_AFSK_RX);
-	mcu_adc_stream_start(ADC_CH_AFSK_RX, HA2_P25CAP_HZ, afsk_rx_buf, AFSK_RX_LEN);
-	p25_pos = 0;
-	p25_last_ms = hal_millis();
+	wr(BK4819_REG_AF_GAIN, p25_levels[p25_level]);	// bk4819_dmr_rx_end writes the channel's back
+	p25_rd = p25_wr;
 	ha2_p25cap.magic = HA2_P25CAP_MAGIC;
 	ha2_p25cap.rate = HA2_P25CAP_HZ;
 	ha2_p25cap.len = HA2_P25CAP_LEN;
@@ -1248,7 +1307,9 @@ static bool p25tap_open(void)
 
 static void p25tap_close(void)
 {
+	NVIC_DisableIRQ(MCU_ADC_STREAM_IRQn);
 	mcu_adc_stream_stop();
+	NVIC_ClearPendingIRQ(MCU_ADC_STREAM_IRQn);
 	bk4819_set_state(&bk, BK4819_STATE_IDLE);
 	bk4819_dmr_rx_end(&bk);
 	wr(BK4819_REG_AGC_DC, p25_7e);
@@ -1273,12 +1334,12 @@ static void p25tap_tune(uint32_t hz)
 
 __attribute__((hot)) static uint16_t p25tap_read(int16_t *buf, uint16_t max, bool *lost)
 {
-	uint32_t now = hal_millis(), gap = now - p25_last_ms;
-	uint16_t n = 0, wr_pos;
+	uint16_t n = 0;
 
-	// A read comes until the ring is empty, so only the first of a poll can find it overrun
-	p25_last_ms = now;
-	*lost = gap >= AFSK_RX_LEN * 1000u / HA2_P25CAP_HZ;
+	*lost = (uint16_t)(p25_wr - p25_rd) > P25_RING;
+	if (*lost) {
+		p25_rd = (uint16_t)(p25_wr - P25_RING / 2u);
+	}
 	if (ha2_p25cap.state == 1u) {
 		ha2_p25cap.pos = ha2_p25cap.lost = 0;
 		ha2_p25cap.hz = rx_hz;
@@ -1286,20 +1347,37 @@ __attribute__((hot)) static uint16_t p25tap_read(int16_t *buf, uint16_t max, boo
 		ha2_p25cap.state = 2u;
 	}
 	ha2_p25cap.lost += *lost;
-	wr_pos = (uint16_t)(mcu_adc_stream_pos(AFSK_RX_LEN) % AFSK_RX_LEN);
-	while (n < max && p25_pos != wr_pos) {
-		uint16_t raw = afsk_rx_buf[p25_pos] & 0xFFFu;
+	while (n < max && p25_rd != p25_wr) {
+		int16_t v = p25_ring[p25_rd++ % P25_RING];
 
-		p25_pos = (uint16_t)((p25_pos + 1u) % AFSK_RX_LEN);
-		buf[n++] = (int16_t)(((int)raw - 2048) * 16);
+		buf[n++] = v;
 		if (ha2_p25cap.state == 2u) {
-			ha2_p25cap.data[ha2_p25cap.pos++] = raw;
+			ha2_p25cap.data[ha2_p25cap.pos++] = v;
 			if (ha2_p25cap.pos >= HA2_P25CAP_LEN) {
 				ha2_p25cap.state = 3u;
 			}
 		}
 	}
 	return n;
+}
+
+static uint16_t p25tap_waiting(void)
+{
+	return (uint16_t)(p25_wr - p25_rd);
+}
+
+static uint8_t p25tap_set_level(int8_t level)
+{
+	if (level >= 0 && (size_t)level < sizeof(p25_levels) / sizeof(p25_levels[0])) {
+		p25_level = (uint8_t)level;
+		wr(BK4819_REG_AF_GAIN, p25_levels[p25_level]);
+	}
+	return p25_level;
+}
+
+static uint16_t p25tap_noise(void)
+{
+	return p25_noise;
 }
 
 static int16_t p25tap_rssi(void)
@@ -1354,8 +1432,10 @@ static void p25tap_spk_write(const int16_t *pcm)
 }
 
 const hal_p25tap_t ha2_p25tap = {
-	.taps = &p25_taps, .open = p25tap_open, .close = p25tap_close, .tune = p25tap_tune, .read = p25tap_read,
-	.rssi_dbm = p25tap_rssi, .speaker = p25tap_speaker, .spk_ready = p25tap_spk_ready, .spk_write = p25tap_spk_write,
+	.taps = &p25_taps, .open = p25tap_open, .close = p25tap_close, .tune = p25tap_tune, .read = p25tap_read, .waiting = p25tap_waiting, .drop_over = P25_RING * 3u / 4u,
+	.voice_gain_q8 = 1024,	// 12 dB: the raw signal under the voice stays where it is
+	.rssi_dbm = p25tap_rssi, .set_level = p25tap_set_level,
+	.noise = p25tap_noise, .speaker = p25tap_speaker, .spk_ready = p25tap_spk_ready, .spk_write = p25tap_spk_write,
 };
 #endif
 

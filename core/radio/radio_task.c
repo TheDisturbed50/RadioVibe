@@ -430,6 +430,9 @@ static void radio_task(void *arg)
 			}
 		}
 		#if CONFIG_SATELLITE_TLE
+#if CONFIG_P25_MONITOR
+		if (!p25_monitor_on())	// its pass search takes the time the receiver needs
+#endif
 		satellite_run(hal_millis());
 		#endif
 		if ((int32_t)(now - next_poll) >= 0) {

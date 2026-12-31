@@ -117,11 +117,11 @@ typedef struct {
 } ha2_afsk_cap_t;
 extern ha2_afsk_cap_t ha2_afsk_cap;
 
-// The P25 monitor's tap (radio_ha2.c) and its capture: the samples the monitor receives, 12-bit readings at 24 kHz, for
+// The P25 monitor's tap (radio_ha2.c) and its capture: the samples the monitor receives, signed 16 bit at 24 kHz, for
 // the bench (tools/ha2_update.py --p25-capture; tools/p25cap fits the equalizer's taps on them). A tool writes state 1
 // while Tools > P25 Monitor is open; full, the radio sets 3
-#define HA2_P25CAP_MAGIC	0x46353250u	// 'P25F'; bringups 46-94 recorded on their own ('P25E' and older)
-#define HA2_P25CAP_LEN		20480u		// 0.85 s
+#define HA2_P25CAP_MAGIC	0x47353250u	// 'P25G'
+#define HA2_P25CAP_LEN		19200u		// 0.8 s
 #define HA2_P25CAP_HZ		24000u
 typedef struct {
 	uint32_t magic;
@@ -129,7 +129,7 @@ typedef struct {
 	uint32_t rate, len, pos, lost;	// pos: samples recorded; lost: times the ring overran
 	uint32_t hz;			// the frequency recorded
 	int32_t rssi_dbm;		// the signal at the start
-	uint16_t data[HA2_P25CAP_LEN];
+	int16_t data[HA2_P25CAP_LEN];
 } ha2_p25cap_t;
 extern ha2_p25cap_t ha2_p25cap;
 extern const hal_p25tap_t ha2_p25tap;

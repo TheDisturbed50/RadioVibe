@@ -21,6 +21,14 @@
 #define P25_FOLLOW_WACN_ANY	0xFFFFFFu	// any value over 20 bits
 #define P25_FOLLOW_SYSID_ANY	0xFFFFu		// any value over 12 bits
 #define P25_FOLLOW_IDENS	16
+// Talk groups remembered as encrypted (P25_FOLLOW_SKIP_ENC): 224 bytes, so only where the RAM is there for it
+#if CONFIG_P25_MONITOR
+#define P25_FOLLOW_ENC_MEM	24
+#else
+#define P25_FOLLOW_ENC_MEM	0
+#endif
+#define P25_FOLLOW_ENC_MS	1800000		// remembered this long after their last encrypted grant,
+#define P25_FOLLOW_PROVEN_MS	300000		// or a call found encrypted though its grant didn't say so (a mixed group is heard again)
 #define P25_FOLLOW_LEARN	4		// control channels learned off air (secondary, adjacent sites)
 
 // Timers, ms
@@ -229,6 +237,11 @@ typedef struct {
 	bool have_id;		// the candidate's system identity matched
 	volatile uint8_t seq;	// odd while view is written
 	p25_follow_acc_t acc;
+#if P25_FOLLOW_ENC_MEM
+	uint16_t enc_tg[P25_FOLLOW_ENC_MEM];	// 0: free
+	uint32_t t_enc[P25_FOLLOW_ENC_MEM];
+	uint32_t enc_proven;		// bit i: enc_tg[i] from the call itself
+#endif
 	rx_seen_t seen;		// P25_FOLLOW_BAD_CRC: blocks that failed their CRC lately
 	p25_follow_iden_e iden[P25_FOLLOW_IDENS];
 	p25_follow_view_t view;

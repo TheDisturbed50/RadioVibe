@@ -93,10 +93,10 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 		if (!radio_get_p25_monitor(&v)) {
 			return false;
 		}
-		snprintf(buf, len, "P25 B%lu/%lu V%lu/%lu S%lu E%u G%u C%lu%% L%lu", (unsigned long)v.blocks,
+		snprintf(buf, len, "P25 B%lu/%lu V%lu/%lu S%lu L%u E%u G%u N%u C%u D%lu", (unsigned long)v.blocks,
 			 (unsigned long)v.blocks_bad, (unsigned long)v.voice, (unsigned long)v.voice_bad,
-			 (unsigned long)v.syncs, v.err_q8 * 100u / 256u, v.gain_q8 * 100u / 256u,
-			 (unsigned long)(v.span_us >= 100u ? v.work_us / (v.span_us / 100u) : 0u), (unsigned long)v.lost);
+			 (unsigned long)v.syncs, v.level + 1u, v.err_q8 * 100u / 256u, v.gain_q8 * 100u / 256u, v.noise, v.load,
+			 (unsigned long)v.lost);
 		return true;
 	}
 #endif

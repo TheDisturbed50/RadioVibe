@@ -137,7 +137,7 @@ def aprs_capture(port, out, log):
 
 
 def p25_capture(port, out, log):
-    """The samples the P25 monitor receives, 0.85 s at 24 kHz, saved as p25_monitor.wav (16-bit) for tools/p25cap. Open
+    """The samples the P25 monitor receives, 0.8 s at 24 kHz, saved as p25_monitor.wav (16-bit) for tools/p25cap. Open
     Tools > P25 Monitor on a P25 frequency with traffic first, and leave it open"""
     import struct
     import wave
@@ -147,7 +147,7 @@ def p25_capture(port, out, log):
         _, lines = link.diag()
         cap = [ln.split() for ln in lines if ln.startswith("P25 cap ")]
         addr = int(cap[0][2], 16) if cap else 0
-        if not cap or link.mem_read(addr, 4, 1)[0] != 0x46353250:
+        if not cap or link.mem_read(addr, 4, 1)[0] != 0x47353250:
             print("-- P25 capture: open Tools > P25 Monitor on the radio first (a build with the P25 monitor)")
             return
         for ln in lines:
@@ -171,12 +171,12 @@ def p25_capture(port, out, log):
         n = (pos + 1) // 2
         while len(words) < n:
             words += link.mem_read(addr + 32 + 4 * len(words), 4, min(64, n - len(words)))
-        raw = [v for w in words for v in (w & 0xFFFF, w >> 16)][:pos]
+        raw = [v - 65536 if v > 32767 else v for w in words for v in (w & 0xFFFF, w >> 16)][:pos]
         with wave.open(os.path.join(out, "p25_monitor.wav"), "wb") as w:
             w.setnchannels(1)
             w.setsampwidth(2)
             w.setframerate(rate)
-            w.writeframes(b"".join(struct.pack("<h", (v - 2048) * 16) for v in raw))
+            w.writeframes(b"".join(struct.pack("<h", v) for v in raw))
         log.write("P25 capture: %d samples at %d Hz on %.5f MHz, signal %d dBm, level %d..%d, %d overruns\n"
                   % (pos, rate, hz / 1e6, rssi, min(raw), max(raw), lost))
         print("-- P25 capture saved (%.5f MHz, %d dBm)" % (hz / 1e6, rssi))
@@ -240,7 +240,7 @@ def main():
     ap.add_argument("--squelch-log", type=int, metavar="SECONDS",
                     help="after the report, log the receiver's noise and squelch this long (a quiet channel)")
     ap.add_argument("--p25-capture", action="store_true",
-                    help="after the report, record 0.85 s of what the P25 monitor receives (p25_monitor.wav, for "
+                    help="after the report, record 0.8 s of what the P25 monitor receives (p25_monitor.wav, for "
                          "tools/p25cap): open Tools > P25 Monitor on a P25 frequency with traffic first")
     ap.add_argument("--out", help="the report folder (default: reports/RadioVibe report DATE TIME in the tools folder)")
     a = ap.parse_args()
