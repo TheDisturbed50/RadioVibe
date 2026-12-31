@@ -44,6 +44,10 @@
 #if CONFIG_P25
 #include "radio/radio_p25.h"	// P25 conventional (docs/spec/p25.md 7)
 #endif
+#if CONFIG_P25_MONITOR
+#include "p25/p25_monitor.h"
+#include "hal_time.h"
+#endif
 #if CONFIG_IMBE
 #include "imbe/imbeVoice.h"	// full-rate voice (P25, YSF's VW)
 #endif
@@ -9690,8 +9694,42 @@ static void spectrum_poll(radio_sm_t *sm, uint32_t now_ms)
 }
 #endif
 
+#if CONFIG_P25_MONITOR
+void radio_sm_p25_monitor(radio_sm_t *sm, uint8_t arg, uint32_t now_ms)
+{
+	if (arg == 2u) {
+		p25_monitor_hold();
+		return;
+	}
+	if (arg == 0u) {
+		if (p25_monitor_on()) {
+			p25_monitor_stop();
+			tune(sm, now_ms);	// back on the channel, the squelch and scan from where they were
+			changed(sm);
+		}
+		return;
+	}
+	if (board.p25tap == NULL || p25_monitor_on() || sm->ptt || sm->view.state == RS_TX || sm->hotspot || BENCH_HELD(sm))
+		return;
+#if CONFIG_SPECTRUM
+	radio_sm_spectrum(sm, NULL, now_ms);
+#endif
+#if CONFIG_APRS_RX
+	aprs_rx_release();	// it samples the same input
+#endif
+	end_reception(sm, now_ms);
+	outputs(sm);		// the speaker closes before the receiver leaves the channel
+	p25_monitor_start(board.p25tap, sm->view.ch.rx_hz, now_ms);
+	changed(sm);
+}
+#endif
+
 static void ptt_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 {
+#if CONFIG_P25_MONITOR
+	if (req->arg != 0 && p25_monitor_on())
+		return;
+#endif
 #if CONFIG_SPECTRUM
 	if (req->arg != 0 && sm->spec.on)
 		radio_sm_spectrum(sm, NULL, now_ms);	// PTT ends a sweep: the channel is back before keying
@@ -10933,6 +10971,12 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 #endif
 #if CONFIG_POSITION
 	position_tick(now_ms);	// before APRS reads the position
+#endif
+#if CONFIG_P25_MONITOR
+	if (p25_monitor_on()) {
+		p25_monitor_poll(now_ms, hal_micros);	// as the sweep below
+		return;
+	}
 #endif
 #if CONFIG_SPECTRUM
 	if (sm->spec.on) {

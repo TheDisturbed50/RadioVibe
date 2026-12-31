@@ -2232,6 +2232,32 @@ bool ui_svc_scan(bool on)
 	changed();
 	return true;
 }
+#if CONFIG_P25_MONITOR
+// The P25 monitor: a trunked system with a call on it; UI_SIM_P25MON (a P25_MON_* number) shows another state
+static p25_mon_view_t sim_p25mon;
+void ui_svc_p25_monitor(uint8_t arg)
+{
+	const char *st = getenv("UI_SIM_P25MON");
+	if (arg == 2) {
+		sim_p25mon.held = !sim_p25mon.held;
+		return;
+	}
+	sim_p25mon = (p25_mon_view_t){ 0 };
+	if (arg == 0)
+		return;
+	sim_p25mon = (p25_mon_view_t){ .state = st != NULL ? (uint8_t)atoi(st) : P25_MON_VOICE, .trunked = true, .hz = 154650000u,
+		.rssi_dbm = -78, .nac = 0x143, .wacn = 0x12345, .sysid = 0x142, .rfss = 1, .site = 29, .have_call = true, .tg = 1234,
+		.src = 1234567, .quality = 98, .calls = 12 };
+	if (sim_p25mon.state == P25_MON_SEARCH)
+		sim_p25mon.nac = 0xFFFF, sim_p25mon.have_call = false;
+	sim_p25mon.call_enc = sim_p25mon.state == P25_MON_ENCRYPTED;
+}
+bool ui_svc_p25_monitor_get(p25_mon_view_t *out)
+{
+	*out = sim_p25mon;
+	return out->state != P25_MON_OFF;
+}
+#endif
 #if CONFIG_SPECTRUM
 // The spectrum analyzer: a whole sweep at once of a made-up band, a noise floor near -120 dBm with carriers on the
 // channel's frequency and 25 kHz steps around it, so a render shows bars, peaks and the marker

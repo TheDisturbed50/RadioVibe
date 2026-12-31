@@ -221,6 +221,7 @@ typedef enum {
 #if CONFIG_RADIO_DETOUR
 	RREQ_DETOUR,		// a detour: arg RADIO_DETOUR_MARK (arg2: backstop ms) or _RETURN
 #endif
+	RREQ_P25_MONITOR,	// the P25 monitor: arg 0 off, 1 on, 2 hold its talk group or let it go (radio_sm_p25_monitor)
 	RREQ_SPECTRUM,		// radio_task.c: arg 1 a sweep on the pending spectrum_cfg_t (radio_sm_spectrum), 0 its end
 	// New request types go above
 
@@ -713,6 +714,11 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms);
 // The spectrum analyzer: a sweep on cfg (the receiver leaves the channel, audio off), or with NULL its end (the channel
 // tuned again). PTT ends a sweep. A board without sweep_rssi never starts one
 void radio_sm_spectrum(radio_sm_t *sm, const spectrum_cfg_t *cfg, uint32_t now_ms);
+#endif
+#if CONFIG_P25_MONITOR
+// The P25 monitor (p25/p25_monitor.h) on the channel's frequency, arg as RREQ_P25_MONITOR's. PTT does nothing while it
+// runs: the channel is some system's, and this radio would key FM there
+void radio_sm_p25_monitor(radio_sm_t *sm, uint8_t arg, uint32_t now_ms);
 #endif
 // Every RADIO_POLL_MS: status, squelch, audio, LEDs, TX time-out
 void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms);

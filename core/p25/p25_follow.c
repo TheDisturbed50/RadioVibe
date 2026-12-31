@@ -2,7 +2,7 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // The P25 trunking follower (p25_follow.h, docs/spec/p25-trunking.md 4) and its transmit side (5).
 #include "../config.h"
-#if CONFIG_P25_TRUNK	// the whole file
+#if P25_TRUNK_RX	// the whole file
 #include "p25_follow.h"
 
 #include <string.h>

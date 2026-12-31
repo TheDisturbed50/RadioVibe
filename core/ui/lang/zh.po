@@ -4224,6 +4224,11 @@ msgctxt "TITLE_SPECTRUM"
 msgid "Spectrum"
 msgstr "扫频"
 
+#: core/ui/ui_menus.c core/ui/ui_p25mon.c
+msgctxt "TITLE_P25_MONITOR"
+msgid "P25 Monitor"
+msgstr "P25监听"
+
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
@@ -5438,6 +5443,96 @@ msgstr "其他固件的电台频率？新建会清除联系人、呼号和 ID。
 msgctxt "CPLUG_TITLE_OLD"
 msgid "Old codeplug"
 msgstr "旧电台频率"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_STARTING"
+msgid "Starting..."
+msgstr "正在启动..."
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_REFUSED"
+msgid "Receiver in use"
+msgstr "接收机忙"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_EMERGENCY"
+msgid "Emergency call"
+msgstr "紧急呼叫"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_VOICE"
+msgid "Receiving voice"
+msgstr "正在接收语音"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_ENCRYPTED"
+msgid "Encrypted call"
+msgstr "加密呼叫"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_CONTROL"
+msgid "Control channel"
+msgstr "主信道"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_WAIT"
+msgid "Voice channel"
+msgstr "语音信道"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_NO_SIGNAL"
+msgid "No P25 signal"
+msgstr "无P25信号"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_HOLD"
+msgid "HOLD"
+msgstr "锁定"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_VALUE_ENCRYPTED"
+msgid "encrypted"
+msgstr "已加密"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_FROM"
+msgid " from "
+msgstr " 来自 "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_SITE"
+msgid "  Site "
+msgstr "  站点 "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_DECODE"
+msgid "Decode "
+msgstr "解码 "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_CALLS"
+msgid "%  Calls "
+msgstr "%  呼叫 "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_HINT_RELEASE"
+msgid "Menu release  Back"
+msgstr "Menu 取消  返回"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_HINT"
+msgid "Menu hold TG  Back"
+msgstr "Menu 锁定TG  返回"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_NOT_TRUNKED"
+msgid "Trunked systems only"
+msgstr "仅限集群系统"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_NO_CALL"
+msgid "No call heard yet"
+msgstr "尚未收到呼叫"
 
 #: core/ui/ui_position.c
 msgctxt "POS_LABEL_LATITUDE"

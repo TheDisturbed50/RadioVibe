@@ -1,0 +1,68 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioVibe Authors -->
+# P25 monitor
+
+P25 Phase 1 receive on a radio without a digital modem: Tools > P25 Monitor. Switch: `CONFIG_P25_MONITOR`
+([build-config.md](../build-config.md)). Receive only: no P25 channels, no transmit. It needs a board whose MCU samples
+the receiver's discriminator and can play samples on the speaker (`board.p25tap`, `hal/hal_p25tap.h`).
+
+**Status: experimental, not yet tried on a radio.** The receiver decodes recordings from one; everything after it is
+tested on the host only.
+
+| Part | Host test | Radio |
+|------|-----------|-------|
+| Control channel through the receiver (2) | recordings: 213 of 213 blocks with a good CRC; 141 of 141 with taps fitted on two other recordings | no |
+| Clear voice, trunked and conventional (3) | `p25MonitorTest`: 99 of 99 frames bit exact through the measured path | no |
+| Encrypted calls silent (3) | `p25MonitorTest` | no |
+| The screen | `uiFlowTest` | no |
+| Speaker, CPU load | instruction count only (4) | no |
+
+## 1. Behavior
+
+- The monitor listens on the channel's frequency while its page is open. Scan, dual watch, squelch, APRS and battery
+  saving stop meanwhile. Back tunes the channel again.
+- A frequency that carries a trunked system's control channel starts the follower
+  ([p25-trunking.md](p25-trunking.md) 4), listen only, for every talk group. After a call the receiver goes back.
+- An encrypted call is never decoded. A grant marked encrypted is not followed. A call entered without its header is
+  held back until its encryption sync says clear, up to 360 ms.
+- Phase 2 (TDMA) voice channels are not received.
+- PTT does nothing while the page is open: the frequency is another system's, and the radio would key FM on it.
+- Menu holds the talk group heard (only its calls are followed) and lets it go.
+- Key beeps are silent while voice plays: both use the same output.
+
+## 2. The receiver (`core/air/air_dfe.c`)
+
+C4FM has most of its energy near DC. An audio path with a high-pass of several orders loses it, and no linear filter
+brings it back without raising the noise there. The lost part is the high-pass's tail of symbols already sent, so a
+decision-feedback equalizer predicts it from the past decisions and takes it off:
+
+| Stage | What it does |
+|-------|--------------|
+| Rest level | followed at about 4 Hz and taken off |
+| Forward filter | 42 taps at 24 kHz (16-bit integers): makes the channel causal |
+| Sync search | the forward filter's output against what the frame sync looks like there, tail included, at every sample. Real syncs fit to 0.04-0.6 (mean square error in symbol levels); nothing else in the recordings read under 5 |
+| Decision | the symbol's output less 12 past decisions times the feedback taps |
+| Timing | each sync, and between syncs a loop on the decision error |
+
+The taps are the board's, fitted offline by `tools/p25cap/fit.py`. Nothing trains on the air. A sync fills the
+decision history, so the unit it opens is already decoded.
+
+With noise added to the recordings, blocks start to fail near 11 dB S/N at the tap and half of them fail near 7 dB.
+
+## 3. Voice
+
+`p25_monitor.c` runs in the radio task's 25 ms poll: samples to the receiver, the framer, the call layer
+([p25.md](p25.md) 5) and the full-rate decoder ([mbe.md](mbe.md)). One LDU is queued before a call plays.
+
+## 4. Cost
+
+| | |
+|--|--|
+| Flash | 37 KB |
+| Processor | about 310 instructions a sample for the receiver and 210,000 a voice frame for the decoder, counted on an emulated Cortex-M4: 18 million a second during a call |
+
+## 5. Debug
+
+The diagnostics line `P25 B<good>/<bad> V<frames>/<bad> S<syncs> E<error> G<level> C<load>% L<overruns>`: blocks, voice
+frames, syncs found, the decisions' mean square error x 100 (3 clean, over 30 noise), the level against the taps' x 100
+(100 as fitted), the share of the processor and reads that came too late.

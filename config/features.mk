@@ -325,6 +325,11 @@ CONFIG_APRS_IGATE ?= $(if $(and $(filter y,$(CONFIG_APRS_RX)),$(filter y,$(CONFI
 # an air interface provider (board.air) lists it in BOARD_NOT_WRITTEN. Needs DMR: its talk groups are the codeplug's
 # contacts and RX group lists
 CONFIG_P25 ?= $(CONFIG_DMR)
+# The P25 monitor, Tools > P25 Monitor (core/p25/p25_monitor.c, docs/spec/p25-monitor.md): P25 Phase 1 received, clear
+# voice played and a trunked system's calls followed, on a radio without a digital modem whose MCU samples the
+# discriminator (board.p25tap). Receive only, no P25 channels, no DMR needed; not beside P25, which does all of it. About
+# 45 KB. Off unless a board's config turns it on
+CONFIG_P25_MONITOR ?= n
 # NXDN conventional voice (core/nxdn, docs/spec/nxdn.md): 4800 and 9600 bit/s frames, the call layer and its engine
 # on the air interface, and the NXDN channel mode. Voice frames go to and from the vocoder the board already hosts for
 # DMR, through the DMR voice path; nothing of the vocoder is in it. Needs DMR
@@ -346,6 +351,10 @@ CONFIG_AIR := $(if $(filter y,$(CONFIG_P25) $(CONFIG_NXDN) $(CONFIG_YSF)),y,n)
 # codec's audio on: P25 and YSF VW receive and show calls there, without the codec. Unless its DMR modem carries the
 # microphone and the speaker as PCM (BOARD_MODEM_PCM := y, hal_dmr_modem_t.pcm_start): P25 and VW voice run on that
 CONFIG_IMBE := $(if $(filter y,$(BOARD_NO_PCM)),$(if $(filter y,$(BOARD_MODEM_PCM)),$(if $(filter y,$(CONFIG_P25) $(CONFIG_YSF)),y,n),n),$(if $(filter y,$(CONFIG_P25) $(CONFIG_YSF)),y,n))
+# The P25 monitor's voice goes to board.p25tap, not to the PCM audio BOARD_NO_PCM is about
+ifeq ($(CONFIG_P25_MONITOR),y)
+CONFIG_IMBE := y
+endif
 CONFIG_MBE2400 := n
 CONFIG_MBE := $(if $(filter y,$(CONFIG_IMBE) $(CONFIG_MBE2400)),y,n)
 # the soft modem's adaptive receive options (air_profile_t.rx_opts, docs/spec/air-interface.md 6.3): an equalizer and
@@ -377,7 +386,7 @@ CONFIG_SATELLITE_TLE ?= $(if $(filter y,$(CONFIG_DEBUGLINK)),y,n)
 
 FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR TASK_STACKS \
 	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP DEBUG_MEM CPS_OPENFW CPS_FAST VFO DIAG BENCH_DIAG FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS UI_HIDE_ABSENT SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
-	RX_EXT VOX REF_TRIM SPEAKER_SELECT VIBRATE BT BT_AUDIO BT_HOSTLINK BT01 GPS STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM BCAST_RDS SPECTRUM APRS APRS_AFSK APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT P25 P25_TRUNK P25_PHASE2 NXDN NXDN_SCRAMBLER YSF AIR_RX_ADAPT
+	RX_EXT VOX REF_TRIM SPEAKER_SELECT VIBRATE BT BT_AUDIO BT_HOSTLINK BT01 GPS STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM BCAST_RDS SPECTRUM APRS APRS_AFSK APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT P25 P25_MONITOR P25_TRUNK P25_PHASE2 NXDN NXDN_SCRAMBLER YSF AIR_RX_ADAPT
 
 # The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
 # first). Empty when it names none, which counts as a narrow panel
@@ -469,6 +478,7 @@ $(if $(and $(call feature_on,NXDN_SCRAMBLER),$(if $(call feature_on,NXDN),,x)),$
 $(if $(and $(call feature_on,P25_TRUNK),$(if $(call feature_on,P25),,x)),$(error CONFIG_P25_TRUNK=y needs CONFIG_P25=y))
 $(if $(and $(call feature_on,P25_PHASE2),$(if $(and $(call feature_on,P25_TRUNK),$(call feature_on,DMR)),,x)),$(error CONFIG_P25_PHASE2=y needs CONFIG_P25_TRUNK=y and CONFIG_DMR=y))
 $(if $(and $(call feature_on,P25),$(if $(call feature_on,DMR),,x)),$(error CONFIG_P25=y needs CONFIG_DMR=y (its talk groups are the codeplug's contacts)))
+$(if $(and $(call feature_on,P25_MONITOR),$(call feature_on,P25)),$(error CONFIG_P25_MONITOR=y is for a build without CONFIG_P25))
 $(if $(and $(call feature_on,NXDN),$(if $(call feature_on,DMR),,x)),$(error CONFIG_NXDN=y needs CONFIG_DMR=y (its voice is the DMR vocoder's)))
 $(if $(and $(call feature_on,YSF),$(if $(call feature_on,DMR),,x)),$(error CONFIG_YSF=y needs CONFIG_DMR=y (its voice is the DMR vocoder's)))
 $(if $(and $(call feature_on,AIR_RX_ADAPT),$(if $(call feature_on,AIR),,x)),$(error CONFIG_AIR_RX_ADAPT=y needs CONFIG_P25=y, CONFIG_NXDN=y or CONFIG_YSF=y (an air-framed mode)))

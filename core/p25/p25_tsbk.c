@@ -2,7 +2,7 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // P25 trunking signaling blocks and their messages (p25_tsbk.h, docs/spec/p25-trunking.md).
 #include "../config.h"
-#if CONFIG_P25_TRUNK	// the whole file
+#if P25_TRUNK_RX	// the whole file
 #include "p25_tsbk.h"
 
 #include <string.h>

@@ -962,7 +962,7 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 # the long-press rules; uiSim renders screens to PNG (make ui-gallery: docs/ux/screens/, contact sheets in
 # docs/ux/screens/sheets/). Built without the __attribute__ override above so the weak service stubs
 # (ui_svc_stub.c) give way to the simulator's.
-UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_spectrum.c $(CORE)/ui/ui_storage.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/ui/ui_bt.c $(CORE)/bt/bt_kind.c $(CORE)/radio/tones.c \
+UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_spectrum.c $(CORE)/ui/ui_p25mon.c $(CORE)/ui/ui_storage.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/ui/ui_bt.c $(CORE)/bt/bt_kind.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
            $(CORE)/radio/radio_bcast.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
@@ -971,7 +971,7 @@ ABOUT_H := out/gen/rfoundry_about.h
 $(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/AUTHORS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
 UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen \
            '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE \
-           -DCONFIG_BT=1 -DCONFIG_SPECTRUM=1
+           -DCONFIG_BT=1 -DCONFIG_SPECTRUM=1 -DCONFIG_P25_MONITOR=1
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite
@@ -1618,6 +1618,17 @@ run-rds: rdsTest
 .PHONY: run-rds
 
 # The spectrum analyzer's sweep bookkeeping (radio-features.md 3.12)
+# The P25 monitor (CONFIG_P25_MONITOR): systems through a real receive path into the decision-feedback receiver
+TESTS   += p25MonitorTest
+P25MON  := $(addprefix $(CORE)/p25/,p25_monitor.c p25_unit.c p25_rx.c p25_call.c p25_tsbk.c p25_follow.c) $(CORE)/air/air_dfe.c \
+           $(CORE)/air/air_framer.c $(CORE)/imbe/imbeVoice.c $(MBE) $(FEC) $(RXSEEN)
+p25MonitorTest: p25MonitorTest.c p25MonitorPath.h $(ROOT)/boards/ha2/p25_taps.h $(P25MON) $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/air/*.h) $(ROOT)/hal/hal_p25tap.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_P25_MONITOR=1 -o $@ p25MonitorTest.c $(P25MON) -lm
+
+run: run-p25monitor
+run-p25monitor: p25MonitorTest
+	./p25MonitorTest
+
 TESTS   += spectrumTest
 spectrumTest: spectrumTest.c $(ROOT)/core/radio/spectrum.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ spectrumTest.c

@@ -1,0 +1,389 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioVibe Authors
+// The P25 monitor (core/p25/p25_monitor.c) and its decision-feedback receiver (core/air/air_dfe.c): a trunked system
+// and a conventional channel, modulated through a real radio's receive path (p25MonitorPath.h), into the monitor as the
+// radio task runs it: 25 ms polls, retunes where it asks, and the voice compared with the reference decoder's.
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "air/air_dfe.h"
+#include "air/air_syms.h"
+#include "imbe/imbeVoice.h"
+#include "p25/p25.h"
+#include "p25/p25_monitor.h"
+#include "p25/p25_tsbk.h"
+#include "p25MonitorPath.h"
+#include "../../boards/ha2/p25_taps.h"	// the taps the radio runs
+
+static int failures, checks;
+#define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+#define NAC		0x143
+#define BASE_HZ		154000000u
+#define CH(n)		(uint16_t)(1u << 12 | (n))
+#define HZ(n)		(BASE_HZ + (n) * 12500u)
+#define CC		52	// 154.650 MHz
+#define NSYM		(4800 * 40)
+#define ENC_ALG		0x84
+
+// ── The air: a symbol stream per channel, 0 = no carrier ──
+typedef struct { uint32_t hz; int8_t sym[NSYM]; } chan_t;
+static chan_t chans[4];
+static uint32_t now_n;			// samples since the start
+static double noise;			// rms, of P25_TAPS_UNIT
+static uint32_t tuned;
+static uint32_t rng_state = 0x5EED25;
+
+static double gauss(void)
+{
+	double u, v;
+
+	rng_state = rng_state * 1664525u + 1013904223u;
+	u = (rng_state >> 8) / 16777217.0 + 1e-9;
+	rng_state = rng_state * 1664525u + 1013904223u;
+	v = (rng_state >> 8) / 16777217.0;
+	return sqrt(-2 * log(u)) * cos(2 * M_PI * v);
+}
+
+static double sample(uint32_t n)
+{
+	static double last;
+	const int nh = (int)(sizeof(path_h) / sizeof(path_h[0]));
+	double v = 0, w = gauss();
+	const chan_t *c = NULL;
+
+	for (int i = 0; i < 4; i++)
+		if (chans[i].hz == tuned)
+			c = &chans[i];
+	// The discriminator's noise rises with frequency; with no carrier it is loud
+	double nz = noise;
+	if (c == NULL || n / 5 >= NSYM || c->sym[n / 5] == 0)
+		nz = 1.5;
+	else
+		for (int lag = (int)(n % 5); lag < nh + 5; lag += 5) {
+			int k = (int)(n / 5) + 2 - lag / 5;
+
+			if (lag < nh && k >= 0 && k < NSYM)
+				v += path_h[lag] / 1000.0 * c->sym[k];
+		}
+	v += nz * (w - last) * 0.7071;
+	last = w;
+	return v * P25_TAPS_UNIT + 5300;	// the input's rest level is off the middle
+}
+
+static uint32_t put_unit(chan_t *c, uint32_t at, const uint8_t *unit, uint16_t first, uint16_t n)
+{
+	for (uint16_t i = 0; i < n && at < NSYM; i++)
+		c->sym[at++] = air_sym_level(air_sym_get(unit, (uint16_t)(first + i)));
+	return at;
+}
+
+static uint32_t put_tsdu(uint32_t at, const p25_tsbk_t *a, const p25_tsbk_t *b, const p25_tsbk_t *d)
+{
+	const p25_tsbk_t *m[3] = { a, b, d };
+	uint8_t unit[P25_UNIT_BYTES_MAX] = { 0 };
+
+	p25_unit_begin(unit, p25_blocks_syms(3), NAC, P25_DUID_TSDU, P25_SS_IDLE);
+	for (uint8_t k = 0; k < 3; k++) {
+		uint8_t blk[P25_TSBK_BYTES];
+		p25_tsbk_t t = *m[k];
+
+		t.last = k == 2;
+		p25_tsbk_make(&t, blk);
+		p25_block_put(unit, k, blk);
+	}
+	return put_unit(&chans[0], at, unit, 0, p25_blocks_syms(3));
+}
+
+// ── Voice: the test set's frames, and what they decode to ──
+static uint8_t frames[104][P25_IMBE_BYTES];
+static int16_t want[104][160];
+static imbe_voice_mem_t ref_mem;
+
+static void voice_load(void)
+{
+	FILE *f = fopen("../data/voice/test_transmission.imbe", "rb");
+	imbe_mem_t d = { .s = &ref_mem.st, .p = &ref_mem.pr, .mbe = { .s = &ref_mem.ms, .prev = &ref_mem.prev,
+			 .cur = &ref_mem.cur, .buf = ref_mem.buf } };
+
+	if (f == NULL || fread(frames, P25_IMBE_BYTES, 104, f) != 104) {
+		printf("no test voice\n");
+		exit(1);
+	}
+	fclose(f);
+	imbe_dec_init(&d);
+	for (int i = 0; i < 104; i++)
+		imbe_dec_frame(&d, frames[i], 0, want[i]);
+}
+
+static uint32_t put_call(chan_t *c, uint32_t at, uint16_t tg, uint32_t src, int n)
+{
+	p25_call_tx_t t;
+	p25_lc_t lc = { .lcf = P25_LCF_GROUP, .tgid = tg, .src = src };
+	int k = 0;
+
+	p25_call_tx_begin(&t, NAC, &lc, P25_SS_IDLE);
+	while (!p25_call_tx_done(&t)) {
+		uint16_t first, m = p25_call_tx_ready(&t, &first);
+
+		if (m != 0) {
+			at = put_unit(c, at, t.unit, first, m);
+			p25_call_tx_sent(&t, m);
+		} else if (k < n && p25_call_tx_wants_voice(&t)) {
+			p25_call_tx_voice(&t, frames[k++]);
+			if (k == n)
+				p25_call_tx_end(&t, frames[0]);
+		} else {
+			break;
+		}
+	}
+	return at;
+}
+
+// An encrypted call: its header and LDU2s name the algorithm. The voice in it is clear here, so a monitor that played
+// it anyway would be heard
+static uint32_t put_enc_call(chan_t *c, uint32_t at, uint16_t tg, int pairs)
+{
+	uint8_t unit[P25_UNIT_BYTES_MAX], hdr[P25_HDR_BYTES] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, ENC_ALG, 0x12, 0x34, tg >> 8, tg & 255 };
+	uint8_t es[P25_ES_BYTES] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, ENC_ALG, 0x12, 0x34 }, lcb[P25_LC_BYTES], lsd[2] = { 0, 0 };
+	p25_lc_t lc = { .lcf = P25_LCF_GROUP, .tgid = tg, .src = 777 };
+
+	memset(unit, 0, sizeof unit);
+	p25_unit_begin(unit, p25_unit_syms(P25_DUID_HDU), NAC, P25_DUID_HDU, P25_SS_IDLE);
+	p25_hdu_put(unit, hdr);
+	at = put_unit(c, at, unit, 0, p25_unit_syms(P25_DUID_HDU));
+	p25_lc_build(&lc, lcb);
+	for (int i = 0; i < pairs * 2; i++) {
+		uint8_t duid = i & 1 ? P25_DUID_LDU2 : P25_DUID_LDU1;
+
+		memset(unit, 0, sizeof unit);
+		p25_unit_begin(unit, P25_LDU_SYMS, NAC, duid, P25_SS_IDLE);
+		if (i & 1)
+			p25_ldu_es_put(unit, es);
+		else
+			p25_ldu_lc_put(unit, lcb);
+		p25_ldu_lsd_put(unit, lsd);
+		for (uint8_t v = 0; v < 9; v++)
+			p25_ldu_voice_put(unit, v, frames[(i * 9 + v) % 104]);
+		at = put_unit(c, at, unit, 0, P25_LDU_SYMS);
+	}
+	memset(unit, 0, sizeof unit);
+	p25_unit_begin(unit, p25_unit_syms(P25_DUID_TDU), NAC, P25_DUID_TDU, P25_SS_IDLE);
+	return put_unit(c, at, unit, 0, p25_unit_syms(P25_DUID_TDU));
+}
+
+// ── The radio ──
+static uint32_t read_n;
+static bool opened, spk;
+static int opens, spk_ons;
+static uint32_t spk_queue;		// samples the speaker still has, at 8 kHz
+static uint32_t spk_dry;
+static int16_t heard[8000 * 40];
+static uint32_t nheard;
+
+static bool t_open(void) { opened = true; opens++; read_n = now_n; return true; }
+static void t_close(void) { opened = false; }
+static void t_tune(uint32_t hz) { tuned = hz; }
+static uint16_t t_read(int16_t *buf, uint16_t max, bool *lost)
+{
+	uint16_t n = 0;
+
+	*lost = false;
+	while (n < max && read_n < now_n) {
+		double v = sample(read_n++);
+
+		buf[n++] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+	}
+	return n;
+}
+static int16_t t_rssi(void) { return -80; }
+static void t_speaker(bool on) { spk = on; spk_ons += on; spk_queue = 0; }
+static bool t_ready(void) { return spk && spk_queue <= 480; }
+static void t_write(const int16_t *pcm)
+{
+	if (nheard + 160 <= sizeof(heard) / sizeof(heard[0])) {
+		memcpy(heard + nheard, pcm, 320);
+		nheard += 160;
+	}
+	spk_queue += 160;
+}
+
+static const air_dfe_taps_t taps = {
+	.nf = sizeof(p25_fwd) / sizeof(p25_fwd[0]), .nb = sizeof(p25_back) / sizeof(p25_back[0]),
+	.fwd = p25_fwd, .unit = P25_TAPS_UNIT, .back = p25_back,
+};
+static const hal_p25tap_t tap = { .taps = &taps, .open = t_open, .close = t_close, .tune = t_tune, .read = t_read,
+	.rssi_dbm = t_rssi, .speaker = t_speaker, .spk_ready = t_ready, .spk_write = t_write };
+
+static void run_to(uint32_t ms)
+{
+	while (now_n < ms * 24) {
+		now_n += 600;		// a radio poll: 25 ms
+		if (spk) {
+			spk_dry += spk_queue < 200;
+			spk_queue -= spk_queue < 200 ? spk_queue : 200;
+		}
+		p25_monitor_poll(now_n / 24, NULL);
+	}
+}
+
+// How many of the reference's blocks 0..n-1 were played, in order and bit for bit
+static int matched(int n)
+{
+	uint32_t at = 0;
+	int k = 0;
+
+	for (; at + 160 <= nheard && k < n; at += 160)
+		if (memcmp(heard + at, want[k], 320) == 0)
+			k++;
+	return k;
+}
+
+static double heard_rms(uint32_t from)
+{
+	double s = 0;
+
+	for (uint32_t i = from; i < nheard; i++)
+		s += (double)heard[i] * heard[i];
+	return nheard > from ? sqrt(s / (nheard - from)) : 0;
+}
+
+static void air_reset(double nz)
+{
+	memset(chans, 0, sizeof chans);
+	now_n = nheard = spk_dry = 0;
+	opens = spk_ons = 0;
+	noise = nz;
+}
+
+#define SYMS(ms) ((uint32_t)(ms) * 24 / 5)
+
+// 3 s: a clear call on TG 100 (granted 150 ms ahead). 8 s: a call granted as encrypted. 12 s: one whose grant doesn't
+// say so but whose header does. 16 s: a clear call on TG 200
+static void trunked(double nz, bool strict)
+{
+	const p25_tsbk_t net = { .opcode = P25_OP_NET_STS_BCST, .kind = P25_TSBK_NET,
+				 .u.net = { .wacn = 0xBEE00, .sysid = 0x142, .ch = CH(CC), .ssc = 0x70 } };
+	const p25_tsbk_t rfss = { .opcode = P25_OP_RFSS_STS_BCST, .kind = P25_TSBK_RFSS,
+				  .u.site = { .sysid = 0x142, .rfss = 1, .site = 29, .ch = CH(CC), .ssc = 0x70 } };
+	const p25_tsbk_t iden = { .opcode = P25_OP_IDEN_UP_VU, .kind = P25_TSBK_IDEN,
+				  .u.iden = { .id = 1, .form = P25_OP_IDEN_UP_VU, .slots = 1, .base = BASE_HZ / 5, .spacing = 100 } };
+	const struct { uint32_t ms, end; uint16_t ch, tg; uint8_t svc; } g[] = {
+		{ 2850, 3000, 60, 100, 0 }, { 7850, 9500, 61, 300, P25_SVC_PROTECTED }, { 11850, 12000, 61, 301, 0 },
+		{ 15850, 16000, 60, 200, 0 } };
+	p25_mon_view_t v;
+
+	air_reset(nz);
+	chans[0].hz = HZ(CC);
+	chans[1].hz = HZ(60);
+	chans[2].hz = HZ(61);
+	for (uint32_t at = 0; at + 400 < SYMS(24000);) {
+		p25_tsbk_t third = iden;
+
+		for (unsigned i = 0; i < sizeof(g) / sizeof(g[0]); i++)
+			if (at >= SYMS(g[i].ms) - 360 && at < SYMS(g[i].end))
+				third = (p25_tsbk_t){ .opcode = P25_OP_GRP_V_GRANT, .kind = P25_TSBK_GRANT,
+						      .u.grant = { .has_svc = true, .svc = g[i].svc, .ch = CH(g[i].ch), .tg = g[i].tg, .src = 4242 } };
+		at = put_tsdu(at, &net, &rfss, &third);
+	}
+	put_call(&chans[1], SYMS(3050), 100, 1234567, 99);
+	put_enc_call(&chans[2], SYMS(12050), 301, 4);
+	put_call(&chans[1], SYMS(16050), 200, 7654321, 99);
+
+	tuned = HZ(CC);
+	CHECK(p25_monitor_start(&tap, HZ(CC), 0), "start refused");
+	run_to(2000);
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_CONTROL && v.trunked && v.nac == NAC && v.wacn == 0xBEE00 && v.sysid == 0x142 && v.site == 29,
+	      "control channel: state %u nac %03X wacn %05X sys %03X site %u", v.state, v.nac, (unsigned)v.wacn, v.sysid, v.site);
+	CHECK(v.quality >= (strict ? 90 : 80), "quality %u", v.quality);
+	run_to(4000);
+	p25_monitor_view(&v);
+	CHECK((v.state == P25_MON_VOICE || (!strict && v.state == P25_MON_WAIT)) && v.tg == 100 && v.src == 1234567 && v.hz == HZ(60), "call: state %u tg %u src %u hz %u",
+	      v.state, v.tg, (unsigned)v.src, (unsigned)v.hz);
+	run_to(6500);
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_CONTROL && v.hz == HZ(CC) && !spk, "back: state %u hz %u speaker %d", v.state, (unsigned)v.hz, spk);
+	int k = matched(99);
+	printf("  noise %.2f: first call %d of 99 frames bit exact, speaker dry %u times, voice bad %u of %u\n", nz, k,
+	       (unsigned)spk_dry, (unsigned)v.voice_bad, (unsigned)v.voice);
+	if (strict)
+		CHECK(k == 99 && spk_dry == 0, "voice: %d frames, dry %u", k, (unsigned)spk_dry);
+	else
+		CHECK(v.voice >= 90 && v.voice_bad * 6 < v.voice, "voice %u bad %u", (unsigned)v.voice, (unsigned)v.voice_bad);
+	uint32_t after = nheard;
+	if (!strict) {		// this run holds talk group 100: the clear call on 200 is not followed
+		p25_monitor_hold();
+		p25_monitor_view(&v);
+		CHECK(v.held, "not held");
+	}
+	run_to(9000);
+	p25_monitor_view(&v);
+	CHECK(v.hz == HZ(CC) && (!strict || (v.skipped > 0 && v.call_enc && v.tg == 300)), "encrypted grant: hz %u skipped %u tg %u", (unsigned)v.hz,
+	      v.skipped, v.tg);
+	run_to(12200);
+	p25_monitor_view(&v);
+	CHECK(!strict || v.state == P25_MON_ENCRYPTED, "encrypted header: state %u hz %u", v.state, (unsigned)v.hz);
+	run_to(15000);
+	CHECK(heard_rms(after) == 0, "an encrypted call was played: rms %.0f", heard_rms(after));
+	run_to(17000);
+	p25_monitor_view(&v);
+	if (strict)
+		CHECK(v.state == P25_MON_VOICE && v.tg == 200 && v.src == 7654321, "second call: state %u tg %u", v.state, v.tg);
+	else
+		CHECK(v.state == P25_MON_CONTROL && v.hz == HZ(CC), "held, and followed another: state %u tg %u", v.state, v.tg);
+	p25_monitor_stop();
+	CHECK(!opened && !spk && !p25_monitor_on(), "stop left something on");
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_OFF, "view after stop");
+}
+
+// A conventional channel: silence, then a call entered from its start, a second one held on by the same signal
+static void conventional(void)
+{
+	p25_mon_view_t v;
+
+	air_reset(0.1);
+	chans[1].hz = HZ(60);
+	put_call(&chans[1], SYMS(1000), 9, 55, 99);
+	tuned = HZ(60);
+	p25_monitor_start(&tap, HZ(60), 0);
+	run_to(900);
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_SEARCH && v.syncs == 0, "noise: state %u, %u syncs", v.state, (unsigned)v.syncs);
+	run_to(2000);
+	p25_monitor_view(&v);
+	CHECK(v.state == P25_MON_VOICE && !v.trunked && v.tg == 9 && v.src == 55, "conventional: state %u tg %u", v.state, v.tg);
+	run_to(5000);
+	CHECK(matched(99) == 99, "conventional voice: %d frames", matched(99));
+	CHECK(!spk && spk_ons == 1, "speaker after the call");
+	p25_monitor_stop();
+}
+
+// Noise alone, a long time: nothing is taken for P25
+static void quiet(void)
+{
+	p25_mon_view_t v;
+
+	air_reset(0);
+	tuned = 1;
+	p25_monitor_start(&tap, 1, 0);
+	run_to(120000);
+	p25_monitor_view(&v);
+	CHECK(v.units == 0 && v.calls == 0 && nheard == 0, "noise gave %u units", (unsigned)v.units);
+	printf("  two minutes of noise: %u false syncs, %u units\n", (unsigned)v.syncs, (unsigned)v.units);
+	p25_monitor_stop();
+}
+
+int main(void)
+{
+	voice_load();
+	trunked(0.02, true);
+	trunked(0.25, false);
+	conventional();
+	quiet();
+	printf("p25MonitorTest: %d checks, %d failures\n", checks, failures);
+	return failures != 0;
+}

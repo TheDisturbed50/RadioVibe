@@ -146,7 +146,7 @@ typedef struct {
 	int8_t cur_errs;
 	uint8_t last_duid;	// of the unit before, 0xFF none: an LDU with a lost NID is placed after its twin
 	uint8_t coasted;	// units in a row placed that way
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 	bool trunk;		// trunking signaling (TSDU) and multi-block trunking packets are taken too (p25_tsbk.h)
 #endif
 } p25_rx_t;
@@ -175,7 +175,7 @@ typedef struct {
 	// corrected, packed (P25_VOICE_ERRS_*)
 	void (*voice)(const uint8_t imbe[P25_IMBE_BYTES], uint8_t errs, void *ctx);
 	void (*end)(void *ctx);				// a terminator, or the signal is gone
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 	// Every unit taken, before the call layer reads it (NULL: none). Trunking signaling goes only here
 	void (*unit)(const p25_rx_unit_t *u, void *ctx);
 #endif
@@ -224,7 +224,7 @@ void p25_call_tx_voice(p25_call_tx_t *t, const uint8_t imbe[P25_IMBE_BYTES]);
 void p25_call_tx_end(p25_call_tx_t *t, const uint8_t silence[P25_IMBE_BYTES]);
 // True once the terminator's last symbol went out
 bool p25_call_tx_done(const p25_call_tx_t *t);
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 // A unit the caller made in t->unit (nsyms symbols, an inbound trunking block): sent alone, then done
 void p25_call_tx_single(p25_call_tx_t *t, uint16_t nsyms);
 #endif

@@ -133,6 +133,16 @@ static bool transmitting;
 static bool afsk_listen;		// APRS receive is listening (afsk_rx_start)
 static bool bcast_audio;		// the broadcast tuner plays (ha2_bcast_audio): the amplifier on, the BK4819 muted
 static volatile bool bt_spk_mute, bt_mic;
+static bool p25_on;			// the P25 monitor has the receiver (p25tap_open)
+static volatile bool voice_on;		// its voice has the beep's PWM (p25tap_speaker): no beeps meanwhile
+#if CONFIG_P25_MONITOR
+#define VOICE_CARRIER_HZ	32000u		// four carrier periods a sample of the 8 kHz voice
+#define VOICE_RING		1024u		// 128 ms, 80 of them used; a power of two: the counts below run free
+static int16_t voice_ring[VOICE_RING];
+static volatile uint16_t voice_rd, voice_wr;	// samples taken (the interrupt) and written (the radio task)
+static uint8_t voice_sub;		// carrier period within the sample
+static int16_t voice_last;		// the sample before, for the line between the two
+#endif
 // The headset's link is up: the AF output (the module's input too) is muted with the squelch closed, or the headset
 // hears the receiver's hiss (bringup 86 on the air). On a packet channel the link closes as the audio ends
 // (BT_RADIO_QUIET), and the decoder has its audio below the squelch back. Set from the key scan, applied by the radio
@@ -248,12 +258,11 @@ static uint16_t af_written = 0xFFFFu;
 static bool am_on;			// the air band set-up is on (rx_am)
 #define BK_AF_AM	0x6740u		// 0x47 for AM audio, type 7 (stock 0x0803317A, mode 15)
 
-static bool p25cap_busy(void);
 
 static void af_update(void)
 {
-	if (!chip_ok || transmitting || p25cap_busy()) {
-		return;			// tx() mutes it; tx_off() comes back here; the P25 capture holds its own
+	if (!chip_ok || transmitting || p25_on) {
+		return;			// tx() mutes it; tx_off() comes back here; the P25 monitor holds its own
 	}
 	uint16_t on = am_on ? BK_AF_AM : BK_AF_FM;
 	uint16_t v = bcast_audio ? BK4819_AF_MUTE : audio_open || (afsk_listen && !amp_on && !bt_routed) ? on :
@@ -732,12 +741,10 @@ bool ha2_chip_reg(uint8_t chip, uint8_t page, uint8_t reg, uint32_t *val, bool w
 	return true;
 }
 
-static void p25cap_poll(int16_t rssi_dbm);
 
 static void status(radio_status_t *st)
 {
 	amp_settle();
-	p25cap_poll(bk4819_rssi_dbm(last_rssi_raw));
 	st->unlocked = false;
 	st->carrier = false;
 	if (!chip_ok || rx_hz == 0u) {
@@ -782,8 +789,8 @@ static void status(radio_status_t *st)
 // skips the squelch readings while asleep and for the first ones after waking (radio_sm.h RADIO_SAVE_SETTLE_MS)
 static void rx_sleep(bool sleep)
 {
-	if (!chip_ok || transmitting || sleep == rx_asleep || (sleep && p25cap_busy())) {
-		return;		// the P25 capture keeps the receiver awake
+	if (!chip_ok || transmitting || sleep == rx_asleep || (sleep && p25_on)) {
+		return;		// the P25 monitor keeps the receiver awake
 	}
 	rx_asleep = sleep;
 	if (sleep) {
@@ -833,6 +840,24 @@ static int sine(uint32_t phase)		// phase: a Q32 turn; -127..127
 void TIMER4_IRQHandler(void)
 {
 	TIMER_INTF(BEEP_TMR) = 0;
+#if CONFIG_P25_MONITOR
+	if (voice_on) {
+		// The P25 monitor's voice: a line between samples, four carrier periods long; at rest when the ring is dry
+		const int half = (int)(BEEP_PR / 2u);
+		int next = voice_rd != voice_wr ? voice_ring[voice_rd % VOICE_RING] : 0;
+		int v = (voice_last * (int)(4u - voice_sub) + next * (int)voice_sub) / 4;
+
+		if (++voice_sub >= 4u) {
+			voice_sub = 0;
+			voice_last = (int16_t)next;
+			if (voice_rd != voice_wr) {
+				voice_rd++;
+			}
+		}
+		BEEP_C2DT = (uint32_t)(half + v * (half - 1) / 32768);
+		return;
+	}
+#endif
 	const int8_t *pcm = pcm_s;
 	if (pcm != NULL) {
 		// A recording: each sample for two carrier periods (HAL_BEEP_PCM_HZ), after the lead's silent ones
@@ -864,7 +889,7 @@ static void beep_stop(void)
 // The amplifier off once a beep's hold has run out, with nothing else playing. Radio task (status polls)
 static void amp_settle(void)
 {
-	if (amp_on && !beeping && pcm_s == NULL && !audio_open && !bcast_audio && (int32_t)(hal_millis() - amp_off_at) >= 0) {
+	if (amp_on && !voice_on && !beeping && pcm_s == NULL && !audio_open && !bcast_audio && (int32_t)(hal_millis() - amp_off_at) >= 0) {
 		amp(false);
 		beep_stop();
 		af_update();
@@ -905,9 +930,15 @@ static void beep_tone(uint16_t hz, uint8_t level)
 			return;
 		}
 		beeping = false;
+		if (voice_on) {
+			return;
+		}
 		beep_amp = 0;		// the PWM stays at half duty through the hold: no step at the next beep
 		amp_off_at = hal_millis() + AMP_HOLD_MS;
 		return;
+	}
+	if (voice_on) {
+		return;			// the P25 monitor's voice has the PWM
 	}
 	pcm_s = NULL;		// a recording still playing gives way
 	beep_step = (uint32_t)(((uint64_t)hz << 32) / BEEP_CARRIER_HZ);
@@ -923,6 +954,9 @@ static void beep_tone(uint16_t hz, uint8_t level)
 // beep's silent lead first (beep_lead_ms)
 static void beep_pcm(const int8_t *pcm, uint16_t n, uint8_t level)
 {
+	if (voice_on) {
+		return;
+	}
 	pcm_s = NULL;
 	bool asleep = !amp_on;
 	beeping = false;	// the sine's over; the recording keeps the amplifier on (amp_settle)
@@ -1137,140 +1171,6 @@ static void afsk_rx_stop(void)
 	af_update();
 }
 
-// --- The P25 capture experiment (ha2.h ha2_p25cap_t) ---
-// The radio task's status poll drives it: asked (state 1), it takes PA6's ADC stream (refused while APRS receive has
-// it or the radio sends), puts the BK4819 in its digital receive mode (mode 0) and retunes, or leaves FM (mode 1),
-// mutes the speaker, and streams PA6 at 24 kHz into the ring; each poll copies the new samples into data. Full, the
-// stream stops, the chip goes back to FM receive and the speaker to the squelch (state 3)
-ha2_p25cap_t ha2_p25cap;
-static uint16_t p25cap_pos;
-static uint32_t p25cap_last_ms;
-static uint16_t p25cap_7e, p25cap_2b, p25cap_48;	// the filter and gain words before the capture, put back after it
-
-// Modes: bit 0 FM audio (else the digital receive mode), bit 1 the RX DC filter off (0x7E bits 2-0 = 0), bit 2
-// de-emphasis off (0x2B bit 13), bit 3 the RX 3 kHz low pass off (0x2B bit 14). Bringup 48: which of the BK4819's
-// filters takes the low end off the PA6 signal. Bits 15-8: the received audio this many dB lower (0x48's Gain2 in
-// 0.5 dB codes, then Gain1 in 6 dB steps). Bringup 49: FM audio fits PA6's range without clipping
-static bool p25cap_digital(void)
-{
-	return (ha2_p25cap.mode & 1u) == 0u;
-}
-
-static uint16_t p25cap_gain_down(uint16_t r48, unsigned db)
-{
-	unsigned g1 = (r48 >> 10) & 3u, g2 = (r48 >> 4) & 0x3Fu, codes = db * 2u;
-	while (codes > 0u) {
-		if (g2 > 3u) {
-			g2--;
-			codes--;
-		} else if (g1 > 0u) {
-			g1--;
-			g2 = g2 + 12u > 0x3Fu ? 0x3Fu : g2 + 12u;
-		} else {
-			break;
-		}
-	}
-	return (uint16_t)((r48 & 0xF00Fu) | (g1 << 10) | (g2 << 4));
-}
-
-static bool p25cap_busy(void)
-{
-	return ha2_p25cap.state == 2u;
-}
-
-static void p25cap_end(void)
-{
-	mcu_adc_stream_stop();
-	if (p25cap_digital()) {
-		bk4819_set_state(&bk, BK4819_STATE_IDLE);
-		bk4819_dmr_rx_end(&bk);
-	}
-	wr(BK4819_REG_AGC_DC, p25cap_7e);
-	wr(BK4819_REG_AF_FILTER, p25cap_2b);
-	if (!p25cap_digital()) {
-		wr(BK4819_REG_AF_GAIN, p25cap_48);
-	}
-	if (p25cap_digital()) {
-		tune();
-	}
-	ha2_p25cap.state = 3u;
-	af_written = 0xFFFFu;
-	af_update();
-}
-
-static void p25cap_poll(int16_t rssi_dbm)
-{
-	ha2_p25cap.magic = HA2_P25CAP_MAGIC;
-	ha2_p25cap.rate = HA2_P25CAP_HZ;
-	ha2_p25cap.len = HA2_P25CAP_LEN;
-	if (ha2_p25cap.state == 1u) {
-		if (!chip_ok || transmitting || afsk_listen || rx_hz == 0u) {
-			ha2_p25cap.state = 4u;
-			return;
-		}
-		ha2_p25cap.hz = rx_hz;
-		ha2_p25cap.rssi_dbm = rssi_dbm;
-		ha2_p25cap.pos = 0;
-		ha2_p25cap.lost = 0;
-		ha2_p25cap.state = 2u;		// af_update leaves the output alone from here
-		amp(false);
-		p25cap_7e = bk4819_read(&bk, BK4819_REG_AGC_DC);
-		p25cap_2b = bk4819_read(&bk, BK4819_REG_AF_FILTER);
-		p25cap_48 = bk4819_read(&bk, BK4819_REG_AF_GAIN);
-		if (p25cap_digital()) {
-			bk4819_set_state(&bk, BK4819_STATE_IDLE);
-			bk4819_dmr_rx_enter(&bk);	// 0x47 = 0x6143: the output on, digital
-		} else {
-			wr(BK4819_REG_AF, BK_AF_FM);
-		}
-		uint16_t r7e = bk4819_read(&bk, BK4819_REG_AGC_DC), r2b = bk4819_read(&bk, BK4819_REG_AF_FILTER);
-		if (ha2_p25cap.mode & 2u) {
-			r7e &= (uint16_t)~7u;
-		}
-		if (ha2_p25cap.mode & 4u) {
-			r2b |= 0x2000u;
-		}
-		if (ha2_p25cap.mode & 8u) {
-			r2b |= 0x4000u;
-		}
-		wr(BK4819_REG_AGC_DC, r7e);
-		wr(BK4819_REG_AF_FILTER, r2b);
-		uint16_t r48 = bk4819_read(&bk, BK4819_REG_AF_GAIN);
-		if ((ha2_p25cap.mode >> 8) & 0xFFu) {
-			r48 = p25cap_gain_down(r48, (ha2_p25cap.mode >> 8) & 0xFFu);
-			wr(BK4819_REG_AF_GAIN, r48);
-		}
-		ha2_p25cap.reg48 = r48;
-		ha2_p25cap.reg7e = r7e;
-		ha2_p25cap.reg2b = r2b;
-		if (p25cap_digital()) {
-			tune();
-		}
-		mcu_pin_analog(PIN_AFSK_RX);
-		mcu_adc_stream_start(ADC_CH_AFSK_RX, HA2_P25CAP_HZ, afsk_rx_buf, AFSK_RX_LEN);
-		p25cap_pos = 0;
-		p25cap_last_ms = hal_millis();
-		return;
-	}
-	if (ha2_p25cap.state != 2u) {
-		return;
-	}
-	uint32_t now = hal_millis(), gap = now - p25cap_last_ms;
-	p25cap_last_ms = now;
-	uint32_t ring_ms = AFSK_RX_LEN * 1000u / HA2_P25CAP_HZ;
-	if (gap > ring_ms) {
-		ha2_p25cap.lost += (gap - ring_ms) * HA2_P25CAP_HZ / 1000u;
-	}
-	uint16_t wr_pos = mcu_adc_stream_pos(AFSK_RX_LEN) % AFSK_RX_LEN;
-	while (p25cap_pos != wr_pos && ha2_p25cap.pos < HA2_P25CAP_LEN) {
-		ha2_p25cap.data[ha2_p25cap.pos++] = (uint16_t)(afsk_rx_buf[p25cap_pos] & 0xFFFu);
-		p25cap_pos = (uint16_t)((p25cap_pos + 1u) % AFSK_RX_LEN);
-	}
-	if (ha2_p25cap.pos >= HA2_P25CAP_LEN) {
-		p25cap_end();
-	}
-}
-
 const hal_afsk_t ha2_afsk = {
 	.tx_start = afsk_tx_start,
 	.tx_busy = afsk_tx_busy,
@@ -1282,16 +1182,179 @@ const hal_afsk_t ha2_afsk = {
 	.rx_stats = afsk_rx_stats,
 };
 #endif
-#if !CONFIG_APRS_AFSK
-static bool p25cap_busy(void)
+#if CONFIG_P25_MONITOR
+// ---- The P25 monitor's tap (hal_p25tap.h, docs/spec/p25-monitor.md). Receive: the BK4819 in its digital receive mode
+// (bk4819_dmr_rx_enter: the discriminator without the audio filters) on PA6 at 24 kHz. The board loses the low end on the
+// way (-20 dB at 700 Hz, -50 dB at 100 Hz, whatever the chip's filters: bringup 48's recordings), which the taps below
+// undo: fitted by tools/p25cap on six recordings of a P25 control channel. Speaker: the beep's PWM on PA1, counting at
+// the full clock (11 bits instead of a beep's 6) at 32 kHz, four carrier periods a voice sample
+#include "air/air_dfe.h"
+#include "p25_taps.h"
+// The chip's output feeds the speaker amplifier too, so the raw signal sounds under the decoded voice. Its level goes down
+// 10 dB for the monitor: AF Rx Gain2 from the digital mode's 0x17 to 0x03, 0.5 dB a code, the last before mute. PA6 has
+// about 3 counts of noise of its own against the signal's 280, and decoding holds to 18 dB down (tools/p25cap)
+#define P25_AF_GAIN	((BK4819_AF_GAIN_DMR & ~0x03F0u) | 0x0030u)
+#define P25_AF_LEVEL	0.3162f
+static const air_dfe_taps_t p25_taps = {
+	.nf = sizeof(p25_fwd) / sizeof(p25_fwd[0]), .nb = sizeof(p25_back) / sizeof(p25_back[0]),
+	.fwd = p25_fwd, .unit = P25_TAPS_UNIT * P25_AF_LEVEL, .back = p25_back,
+};
+
+ha2_p25cap_t ha2_p25cap;
+static uint16_t p25_pos;
+static uint32_t p25_last_ms;
+static uint16_t p25_7e, p25_2b;		// the filter words before, put back after
+static struct {				// ... and the channel's tuning
+	uint32_t hz;
+	radio_bw_t bw;
+	subtone_t tone;
+	bool scan;
+} p25_was;
+
+static bool p25tap_open(void)
 {
-	return false;
+	if (!chip_ok || transmitting || afsk_listen || p25_on || rx_hz == 0u || bcast_audio || am_on) {
+		return false;
+	}
+	p25_on = true;			// af_update leaves the output alone from here
+	amp(false);
+	beep_stop();
+	p25_7e = bk4819_read(&bk, BK4819_REG_AGC_DC);
+	p25_2b = bk4819_read(&bk, BK4819_REG_AF_FILTER);
+	bk4819_set_state(&bk, BK4819_STATE_IDLE);
+	bk4819_dmr_rx_enter(&bk);	// 0x47 = 0x6143: the output on, digital
+	// The taps are this filter's, and the chip's tone decoders stay off the discriminator
+	p25_was.hz = rx_hz;
+	p25_was.bw = rx_bw;
+	p25_was.tone = rx_tone;
+	p25_was.scan = tone_scan_on;
+	rx_bw = RADIO_BW_12K5;
+	rx_tone = (subtone_t){ TONE_NONE, 0 };
+	tone_scan_on = false;
+	tune();
+	wr(BK4819_REG_AF_GAIN, P25_AF_GAIN);	// bk4819_dmr_rx_end writes the channel's back
+	mcu_pin_analog(PIN_AFSK_RX);
+	mcu_adc_stream_start(ADC_CH_AFSK_RX, HA2_P25CAP_HZ, afsk_rx_buf, AFSK_RX_LEN);
+	p25_pos = 0;
+	p25_last_ms = hal_millis();
+	ha2_p25cap.magic = HA2_P25CAP_MAGIC;
+	ha2_p25cap.rate = HA2_P25CAP_HZ;
+	ha2_p25cap.len = HA2_P25CAP_LEN;
+	ha2_p25cap.state = 0;
+	return true;
 }
 
-static void p25cap_poll(int16_t rssi_dbm)
+static void p25tap_close(void)
 {
-	(void)rssi_dbm;
+	mcu_adc_stream_stop();
+	bk4819_set_state(&bk, BK4819_STATE_IDLE);
+	bk4819_dmr_rx_end(&bk);
+	wr(BK4819_REG_AGC_DC, p25_7e);
+	wr(BK4819_REG_AF_FILTER, p25_2b);
+	if (ha2_p25cap.state == 1u || ha2_p25cap.state == 2u) {
+		ha2_p25cap.state = 4u;
+	}
+	rx_hz = p25_was.hz;
+	rx_bw = p25_was.bw;
+	rx_tone = p25_was.tone;
+	tone_scan_on = p25_was.scan;
+	p25_on = false;
+	af_written = 0xFFFFu;
+	af_update();
 }
+
+static void p25tap_tune(uint32_t hz)
+{
+	rx_hz = hz;
+	tune();
+}
+
+static uint16_t p25tap_read(int16_t *buf, uint16_t max, bool *lost)
+{
+	uint32_t now = hal_millis(), gap = now - p25_last_ms;
+	uint16_t n = 0, wr_pos;
+
+	// A read comes until the ring is empty, so only the first of a poll can find it overrun
+	p25_last_ms = now;
+	*lost = gap >= AFSK_RX_LEN * 1000u / HA2_P25CAP_HZ;
+	if (ha2_p25cap.state == 1u) {
+		ha2_p25cap.pos = ha2_p25cap.lost = 0;
+		ha2_p25cap.hz = rx_hz;
+		ha2_p25cap.rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
+		ha2_p25cap.state = 2u;
+	}
+	ha2_p25cap.lost += *lost;
+	wr_pos = (uint16_t)(mcu_adc_stream_pos(AFSK_RX_LEN) % AFSK_RX_LEN);
+	while (n < max && p25_pos != wr_pos) {
+		uint16_t raw = afsk_rx_buf[p25_pos] & 0xFFFu;
+
+		p25_pos = (uint16_t)((p25_pos + 1u) % AFSK_RX_LEN);
+		buf[n++] = (int16_t)(((int)raw - 2048) * 16);
+		if (ha2_p25cap.state == 2u) {
+			ha2_p25cap.data[ha2_p25cap.pos++] = raw;
+			if (ha2_p25cap.pos >= HA2_P25CAP_LEN) {
+				ha2_p25cap.state = 3u;
+			}
+		}
+	}
+	return n;
+}
+
+static int16_t p25tap_rssi(void)
+{
+	last_rssi_raw = bk4819_read(&bk, 0x67) & 0x1FFu;
+	return bk4819_rssi_dbm(last_rssi_raw);
+}
+
+// The voice's PWM period, and back to the beep's. The amplifier is off, or the duty at half in both
+static void p25tap_speaker(bool on)
+{
+	if (on == voice_on) {
+		return;
+	}
+	if (on) {
+		pcm_s = NULL;
+		beeping = false;
+		voice_rd = voice_wr = voice_sub = 0;
+		voice_last = 0;
+		BEEP_CTRL1 = 0;
+		BEEP_DIV = 0;
+		BEEP_PR = SystemCoreClock / VOICE_CARRIER_HZ - 1u;
+		BEEP_C2DT = SystemCoreClock / VOICE_CARRIER_HZ / 2u;
+		BEEP_SWEVT = 1u;
+		voice_on = true;
+		BEEP_CTRL1 = (1u << 7) | 1u;
+		mcu_pin_af(PIN_BEEP, 0, false);
+		amp(true);
+	} else {
+		amp(false);
+		BEEP_CTRL1 = 0;
+		voice_on = false;
+		mcu_pin_out(PIN_BEEP, false, false);
+		BEEP_DIV = SystemCoreClock / BEEP_COUNT_HZ - 1u;
+		BEEP_PR = BEEP_PERIOD - 1u;
+	}
+}
+
+static bool p25tap_spk_ready(void)
+{
+	return voice_on && (uint16_t)(voice_wr - voice_rd) <= 3u * HAL_P25TAP_BLOCK;
+}
+
+static void p25tap_spk_write(const int16_t *pcm)
+{
+	uint16_t w = voice_wr;
+
+	for (unsigned i = 0; i < HAL_P25TAP_BLOCK; i++) {
+		voice_ring[(uint16_t)(w + i) % VOICE_RING] = pcm[i];
+	}
+	voice_wr = (uint16_t)(w + HAL_P25TAP_BLOCK);
+}
+
+const hal_p25tap_t ha2_p25tap = {
+	.taps = &p25_taps, .open = p25tap_open, .close = p25tap_close, .tune = p25tap_tune, .read = p25tap_read,
+	.rssi_dbm = p25tap_rssi, .speaker = p25tap_speaker, .spk_ready = p25tap_spk_ready, .spk_write = p25tap_spk_write,
+};
 #endif
 
 #if CONFIG_SPECTRUM

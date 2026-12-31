@@ -639,6 +639,13 @@ void radio_get_channel_profile(channel_t *ch);
 #if CONFIG_SATELLITE_TLE
 bool radio_get_satellite_path(satellite_path_view_t *path);
 bool radio_get_satellite_view(radio_satellite_view_t *view);
+#if CONFIG_P25_MONITOR
+#include "p25/p25_monitor.h"
+// The P25 monitor on the channel's frequency: 0 off, 1 on, 2 hold the talk group heard or let it go; its view (false:
+// it isn't running)
+void radio_req_p25_monitor(uint8_t arg);
+bool radio_get_p25_monitor(p25_mon_view_t *out);
+#endif
 #if CONFIG_SPECTRUM
 #include "radio/spectrum.h"
 // The spectrum analyzer (radio/spectrum.h): start or move a sweep on cfg, end it; the sweep as last published (false:

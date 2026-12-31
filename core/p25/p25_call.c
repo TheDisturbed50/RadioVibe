@@ -5,7 +5,7 @@
 // TIA-102.BAAA-A's.
 
 #include "p25.h"
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 #include "p25_tsbk.h"
 #endif
 
@@ -41,7 +41,7 @@ static void on_unit(const p25_rx_unit_t *u, void *ctx)
 	c->stats.units++;
 	if (p25_unit_sys_no_tx(u))
 		c->stats.sys_no_tx++;
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 	// A conventional channel on a blocked system's control channel (a trunked one's follower checks the status itself)
 	if (!c->rx.trunk && p25_tsdu_sys_no_tx(u))
 		c->stats.sys_no_tx++;
@@ -255,7 +255,7 @@ bool p25_call_tx_done(const p25_call_tx_t *t)
 	return t->state == TX_DONE;
 }
 
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 void p25_call_tx_single(p25_call_tx_t *t, uint16_t nsyms)
 {
 	// As a terminator: the unit goes out whole, then the transmission is done

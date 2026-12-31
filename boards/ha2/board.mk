@@ -19,6 +19,8 @@ MCU_DEFS   += -DGFX_INDEXED=1 -DGFX_FB_BYTES=10240u -DGFX_MAX_ROWS=128u
 # web tool writes an image past 0x08050000 only to a radio that has moved its storage out of the way
 HA2_FEAT_WIDE := WIDE_TX,
 MCU_DEFS   += -DBOARD_FEATURES='"STORE_TOP,POWER_ULTRA,UHF_SQL,$(if $(filter 1,$(HA2_WIDE_TX)),$(HA2_FEAT_WIDE))"'
+# The RTOS heap (task stacks): 2 KB over the platform's 24 for the radio task with the P25 monitor
+MCU_DEFS   += -DconfigTOTAL_HEAP_SIZE=26624
 # Bring-up: the boot report on the panel before the splash (bootreport_ha2.c): the reset flags and the kept crash record
 HA2_BOOT_REPORT ?= 1
 MCU_DEFS   += -DHA2_BOOT_REPORT=$(HA2_BOOT_REPORT)

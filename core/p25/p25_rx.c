@@ -7,7 +7,7 @@
 #include "p25.h"
 
 #include "../../hal/hal_radio.h"
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 #include "p25_tsbk.h"
 #endif
 
@@ -23,7 +23,7 @@ static bool is_terminator(uint8_t duid)
 	return duid == P25_DUID_TDU || duid == P25_DUID_TDULC;
 }
 
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 static bool is_blocks(uint8_t duid)
 {
 	return duid == P25_DUID_TSDU || duid == P25_DUID_PDU;
@@ -69,7 +69,7 @@ static uint16_t rx_head(const air_frame_t *f, void *ctx)
 	uint8_t duid;
 	int errs;
 
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 	// Asked again for more of a unit of blocks: its NID was read the first time
 	if (f->nsyms > P25_HEAD_SYMS && takes_blocks(rx, rx->cur_duid))
 		return blocks_head(f, rx->cur_duid);
@@ -79,7 +79,7 @@ static uint16_t rx_head(const air_frame_t *f, void *ctx)
 	if ((f->flags & AIR_FRAME_NO_SYNC) && is_terminator(rx->last_duid))
 		return 0;
 	errs = p25_nid_get(f->hard, &nac, &duid);
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 	if (errs >= 0 && takes_blocks(rx, duid)) {
 		if (rx->nac != P25_NAC_ANY && nac != rx->nac)
 			return 0;
@@ -179,7 +179,7 @@ void p25_rx_init(p25_rx_t *rx, uint16_t nac, void (*unit)(const p25_rx_unit_t *u
 	rx->cur_errs = 0;
 	rx->last_duid = 0xFF;
 	rx->coasted = 0;
-#if CONFIG_P25_TRUNK
+#if P25_TRUNK_RX
 	rx->trunk = false;
 #endif
 }

@@ -18,11 +18,17 @@ Ideas in rough priority order. Nothing here is promised.
 - **Broadcast FM, next steps**: RDS station name and text, the RDS clock as a time source before a GPS fix, a band
   scan that saves the strongest stations.
 - **Real-time tracking** of a station's position.
-- **P25 Phase 1 receive** (experimental, parked; the BK4819's audio path cuts the low frequencies P25 needs).
+- **P25 Phase 1 receive**: on the `experimental/p25-rx` branch, waiting for its first test on a radio.
 - **Upstream ports** for later: FM-only out-of-band mute, RAM and stack savings from RadioFoundry.
 - On-air checks of bringups 56–82.
 
 ## Unreleased
+
+- **P25 Monitor** (experimental, `experimental/p25-rx` branch only, untested on the radio): Tools > P25 Monitor receives
+  P25 Phase 1 on the channel's frequency. It follows the clear calls of a trunked system from its control channel, plays
+  their voice, and shows the talk group, radio ID, system and site. Encrypted calls stay silent. Receive only, and PTT does
+  nothing while the page is open. A decision-feedback equalizer makes up for the low frequencies the HA2's audio path
+  cuts, which had parked this: 213 of 213 control channel blocks decode from the recordings of bringups 46–49.
 
 ## Bringup 94 (v26.12.94) — Dec 30 — Spectrum analyzer
 

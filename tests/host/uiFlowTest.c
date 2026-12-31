@@ -251,7 +251,16 @@ static const flow_t flows[] = {
 #if CONFIG_SPECTRUM
 	// The spectrum analyzer from Tools (its last row) and from a side key set to Spectrum; Menu tunes the VFO to the
 	// marker (the strongest signal after 5) and goes Home
-	{ "Spectrum: from Tools", "", "ok 6 up ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 4, false },
+#if CONFIG_P25_MONITOR
+	// The P25 monitor, Tools' last row: a clear call on a trunked system; Menu holds its talk group and lets it go
+	{ "K P25 monitor: from Tools", "", "ok 6 up ok", "screen=p25mon shows=Receiving_voice shows=TG_1234 shows=NAC_143", 4, false },
+	{ "K P25 monitor: hold", "ok 6 up ok", "ok", "screen=p25mon shows=HOLD", 1, false },
+	{ "K P25 monitor: let go", "ok 6 up ok ok", "ok", "screen=p25mon hides=HOLD", 1, false },
+#define SPECTRUM_UP "up up"
+#else
+#define SPECTRUM_UP "up"
+#endif
+	{ "Spectrum: from Tools", "", "ok 6 " SPECTRUM_UP " ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 5, false },
 	{ "Spectrum: side key", "", "spectrumkey", "screen=spectrum", 1, false },
 	{ "Spectrum: tune to the strongest", "", "spectrumkey 5 ok", "screen=home", 3, false },
 #endif

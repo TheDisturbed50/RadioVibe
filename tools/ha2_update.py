@@ -137,9 +137,8 @@ def aprs_capture(port, out, log):
 
 
 def p25_capture(port, out, log):
-    """Bringup 46 and later: about a second of PA6 at 24 kHz, twice: the BK4819 in its digital receive mode (the flat
-    discriminator a soft modem reads) and in FM audio. Saved as p25_digital.wav and p25_fm.wav (16-bit, 24 kHz) for the
-    P25 decode experiment. Park the radio on a P25 frequency with traffic first"""
+    """The samples the P25 monitor receives, 0.85 s at 24 kHz, saved as p25_monitor.wav (16-bit) for tools/p25cap. Open
+    Tools > P25 Monitor on a P25 frequency with traffic first, and leave it open"""
     import struct
     import wave
     sys.path.insert(0, os.path.dirname(find("rfoundry_debug.py")))
@@ -147,67 +146,42 @@ def p25_capture(port, out, log):
     with rd.DebugLink(port) as link:
         _, lines = link.diag()
         cap = [ln.split() for ln in lines if ln.startswith("P25 cap ")]
-        if not cap:
-            print("-- P25 capture: this build has none (bringup 46 or later)")
+        addr = int(cap[0][2], 16) if cap else 0
+        if not cap or link.mem_read(addr, 4, 1)[0] != 0x46353250:
+            print("-- P25 capture: open Tools > P25 Monitor on the radio first (a build with the P25 monitor)")
             return
-        addr = int(cap[0][2], 16)
-        magic = link.mem_read(addr, 4, 1)[0]
-        if magic == 0x45353250:		# bringup 49: FM audio at lower gains, so it fits the input; the gain word too
-            runs = ((1, "p25_fm.wav"), (1 | 6 << 8, "p25_fm_-6dB.wav"), (1 | 9 << 8, "p25_fm_-9dB.wav"),
-                    (1 | 12 << 8, "p25_fm_-12dB.wav"), (1 | 15 << 8, "p25_fm_-15dB.wav"), (1 | 18 << 8, "p25_fm_-18dB.wav"),
-                    (5 | 12 << 8, "p25_fm_nodeemph_-12dB.wav"), (0, "p25_digital.wav"))
-            head, data_off = 11, 44
-        elif magic == 0x44353250:		# bringup 48: the filter variants, and the filter words in the header
-            runs = ((0, "p25_digital.wav"), (1, "p25_fm.wav"), (2, "p25_digital_nodc.wav"), (6, "p25_digital_nodc_nodeemph.wav"),
-                    (14, "p25_digital_flat.wav"), (5, "p25_fm_nodeemph.wav"), (7, "p25_fm_nodc_nodeemph.wav"), (15, "p25_fm_flat.wav"))
-            head, data_off = 10, 40
-        else:
-            runs = ((0, "p25_digital.wav"), (1, "p25_fm.wav"))
-            head, data_off = 9, 36
-        for mode, name in runs:
-            link.mem_arm()
-            link.mem_write(addr + 8, mode, 4)
-            link.mem_write(addr + 4, 1, 4)
-            t0 = time.monotonic()
-            st = 1
-            while time.monotonic() - t0 < 6:
-                time.sleep(0.25)
-                st = link.mem_read(addr + 4, 4, 1)[0]
-                if st in (3, 4):
-                    break
-            if st != 3:
-                why = "refused: APRS receive has the input, or the radio was sending" if st == 4 else "no answer"
-                log.write("P25 capture %s: %s (state %d)\n" % (name, why, st))
-                print("-- P25 capture %s: %s" % (name, why))
-                link.mem_arm()
-                link.mem_write(addr + 4, 0, 4)
-                continue
-            hdr = link.mem_read(addr, 4, head)
-            _, _, _, rate, length, pos, lost, hz, rssi = hdr[:9]
-            regs = "" if head == 9 else ", 0x7E=%04X 0x2B=%04X" % (hdr[9] & 0xFFFF, hdr[9] >> 16)
-            if head >= 11:
-                regs += " 0x48=%04X" % (hdr[10] & 0xFFFF)
-            rssi = rssi - (1 << 32) if rssi >= 1 << 31 else rssi
-            words = []
-            n = (pos + 1) // 2
-            while len(words) < n:
-                words += link.mem_read(addr + data_off + 4 * len(words), 4, min(64, n - len(words)))
-            raw = []
-            for w in words:
-                raw += [w & 0xFFFF, w >> 16]
-            raw = raw[:pos]
-            pcm = b"".join(struct.pack("<h", max(-32768, min(32767, (v - 2048) * 16))) for v in raw)
-            with wave.open(os.path.join(out, name), "wb") as w:
-                w.setnchannels(1)
-                w.setsampwidth(2)
-                w.setframerate(rate)
-                w.writeframes(pcm)
-            lo, hi = (min(raw), max(raw)) if raw else (0, 0)
-            log.write("P25 capture %s: mode %d, %d samples at %d Hz on %.5f MHz, signal %d dBm, level %d..%d, %d lost%s\n"
-                      % (name, mode, pos, rate, hz / 1e6, rssi, lo, hi, lost, regs))
-            print("-- P25 capture %s saved (%.5f MHz, %d dBm%s)" % (name, hz / 1e6, rssi, regs))
-            link.mem_arm()
-            link.mem_write(addr + 4, 0, 4)
+        for ln in lines:
+            if ln.startswith("P25 "):
+                log.write(ln + "\n")
+        link.mem_arm()
+        link.mem_write(addr + 4, 1, 4)
+        t0 = time.monotonic()
+        st = 1
+        while time.monotonic() - t0 < 6 and st not in (3, 4):
+            time.sleep(0.25)
+            st = link.mem_read(addr + 4, 4, 1)[0]
+        if st != 3:
+            why = "the P25 Monitor page was closed" if st == 4 else "the P25 Monitor page is not open"
+            log.write("P25 capture: %s (state %d)\n" % (why, st))
+            print("-- P25 capture: " + why)
+            return
+        _, _, rate, _, pos, lost, hz, rssi = link.mem_read(addr, 4, 8)
+        rssi = rssi - (1 << 32) if rssi >= 1 << 31 else rssi
+        words = []
+        n = (pos + 1) // 2
+        while len(words) < n:
+            words += link.mem_read(addr + 32 + 4 * len(words), 4, min(64, n - len(words)))
+        raw = [v for w in words for v in (w & 0xFFFF, w >> 16)][:pos]
+        with wave.open(os.path.join(out, "p25_monitor.wav"), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(rate)
+            w.writeframes(b"".join(struct.pack("<h", (v - 2048) * 16) for v in raw))
+        log.write("P25 capture: %d samples at %d Hz on %.5f MHz, signal %d dBm, level %d..%d, %d overruns\n"
+                  % (pos, rate, hz / 1e6, rssi, min(raw), max(raw), lost))
+        print("-- P25 capture saved (%.5f MHz, %d dBm)" % (hz / 1e6, rssi))
+        link.mem_arm()
+        link.mem_write(addr + 4, 0, 4)
 
 
 def squelch_log(port, seconds, out, log):
@@ -266,8 +240,8 @@ def main():
     ap.add_argument("--squelch-log", type=int, metavar="SECONDS",
                     help="after the report, log the receiver's noise and squelch this long (a quiet channel)")
     ap.add_argument("--p25-capture", action="store_true",
-                    help="after the report, record about a second of the receiver's output twice (digital and FM) for "
-                         "the P25 decode experiment: park the radio on a P25 frequency with traffic first")
+                    help="after the report, record 0.85 s of what the P25 monitor receives (p25_monitor.wav, for "
+                         "tools/p25cap): open Tools > P25 Monitor on a P25 frequency with traffic first")
     ap.add_argument("--out", help="the report folder (default: reports/RadioVibe report DATE TIME in the tools folder)")
     a = ap.parse_args()
     if not a.report_only and not a.image:

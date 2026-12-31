@@ -26,6 +26,7 @@
 #include "hal_afsk.h"
 #include "hal_air.h"
 #include "hal_baseband.h"
+#include "hal_p25tap.h"
 #include "hal_rx2.h"
 #include "hal_temp.h"
 #include "hal_hwopt.h"
@@ -223,6 +224,8 @@ typedef struct {
 	const hal_air_t *air;
 	// Optional: sample taps on the discriminator and the modulator (hal_baseband.h); NULL when the board has none
 	const hal_baseband_t *baseband;
+	// Optional: the P25 monitor's receive tap and speaker (hal_p25tap.h, CONFIG_P25_MONITOR); NULL when not built
+	const hal_p25tap_t *p25tap;
 	// Optional, with CAP_GPS: the GPS receiver (hal_gps.h); NULL when not built
 	const hal_gps_t *gps;
 	// Optional: a second receiver, so dual watch hears both channels at once (hal_rx2.h); NULL on one-receiver radios

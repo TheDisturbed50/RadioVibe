@@ -3,6 +3,7 @@
 // HA2 diagnostics page: the bring-up readings
 #include <stdio.h>
 #include "ha2.h"
+#include "radio/radio.h"
 #include "config.h"
 #if CONFIG_GPS
 #include "mcu_io.h"
@@ -78,11 +79,26 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 		snprintf(buf, len, "APRS cap %08lX %s", (unsigned long)(uintptr_t)&ha2_afsk_cap,
 			 ha2_afsk_cap.state == 1 ? "sig" : ha2_afsk_cap.state == 2 ? "good" : "rec");
 		return true;
+#endif
+#if CONFIG_P25_MONITOR
 	case 10:
-		// The P25 capture experiment (radio_ha2.c): where it is for ha2_update.py --p25-capture, and its state
+		// The P25 monitor's capture (radio_ha2.c): where it is for ha2_update.py --p25-capture, and its state
 		snprintf(buf, len, "P25 cap %08lX %lu", (unsigned long)(uintptr_t)&ha2_p25cap,
 			 (unsigned long)ha2_p25cap.state);
 		return true;
+	case 11: {
+		// Its receiver now: blocks good/bad, voice frames all/bad, syncs, the decisions' error and level (x 100),
+		// the share of the time receiving took, overruns
+		p25_mon_view_t v;
+		if (!radio_get_p25_monitor(&v)) {
+			return false;
+		}
+		snprintf(buf, len, "P25 B%lu/%lu V%lu/%lu S%lu E%u G%u C%lu%% L%lu", (unsigned long)v.blocks,
+			 (unsigned long)v.blocks_bad, (unsigned long)v.voice, (unsigned long)v.voice_bad,
+			 (unsigned long)v.syncs, v.err_q8 * 100u / 256u, v.gain_q8 * 100u / 256u,
+			 (unsigned long)(v.span_us >= 100u ? v.work_us / (v.span_us / 100u) : 0u), (unsigned long)v.lost);
+		return true;
+	}
 #endif
 	default:
 		return false;

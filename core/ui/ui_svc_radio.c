@@ -294,6 +294,7 @@ uint32_t ui_svc_feat_radio(void)
 	       (ref_trim_available() ? UI_FEAT_REF_TRIM : 0) |
 	       (speaker_out_available() != 0 ? UI_FEAT_SPEAKER_SELECT : 0) |
 	       (CONFIG_SUBTONE && board.radio->tone_heard != NULL ? UI_FEAT_TONE_MONITOR : 0) |
+	       (CONFIG_P25_MONITOR && board.p25tap != NULL ? UI_FEAT_P25_MONITOR : 0) |
 	       (CONFIG_SPECTRUM && board.radio->sweep_rssi != NULL ? UI_FEAT_SPECTRUM : 0) |
 #if CONFIG_P25
 	       (radio_p25_fits() ? UI_FEAT_P25 : 0) |
@@ -340,6 +341,12 @@ bool ui_svc_scan_skip(void)
 	radio_req_scan(RSCAN_NUISANCE);
 	return true;
 }
+#endif
+
+#if CONFIG_P25_MONITOR
+void ui_svc_p25_monitor(uint8_t arg) { radio_req_p25_monitor(arg); }
+
+bool ui_svc_p25_monitor_get(p25_mon_view_t *out) { return radio_get_p25_monitor(out); }
 #endif
 
 #if CONFIG_SPECTRUM

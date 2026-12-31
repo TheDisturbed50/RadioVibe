@@ -60,6 +60,7 @@ extern radio_view_t ui_svc_view;
 #define UI_FEAT_SPEAKER_SELECT	(1u << 24)	// a speaker besides the radio's own (speaker_out_available): its Sound row
 #define UI_FEAT_TONE_MONITOR	(1u << 26)	// the receiver's tone scan (hal_radio_t tone_heard): the Tone monitor setting
 #define UI_FEAT_YSF		(1u << 25)	// YSF on this board (CONFIG_YSF, radio_ysf_fits): the same
+#define UI_FEAT_P25_MONITOR	(1u << 28)	// the P25 monitor (CONFIG_P25_MONITOR, board.p25tap): Tools > P25 Monitor
 #define UI_FEAT_SPECTRUM	(1u << 27)	// the receiver's sweep (CONFIG_SPECTRUM, hal_radio_t sweep_rssi): Tools > Spectrum
 uint32_t ui_svc_features(void);
 // The parts of it each package reports (ui_svc_features ORs them): dmr-voice / radio core, dmr-data, storage-cps,
@@ -163,6 +164,13 @@ bool ui_svc_save_talk_target(uint32_t id, bool private_call);
 
 // --- Scan (radio-features). Whether a scan runs is radio_view_t.scan ---
 bool ui_svc_scan(bool on);			// on: the zone (in the VFO: the band); off: stop where it is
+#if CONFIG_P25_MONITOR
+#include "p25/p25_monitor.h"
+// The P25 monitor on the channel's frequency (p25/p25_monitor.h): 0 off, 1 on, 2 hold the talk group heard or let it
+// go; its view (false: not running)
+void ui_svc_p25_monitor(uint8_t arg);
+bool ui_svc_p25_monitor_get(p25_mon_view_t *out);
+#endif
 #if CONFIG_SPECTRUM
 #include "radio/spectrum.h"
 // The spectrum analyzer (radio/spectrum.h): start or move the sweep, end it, and the sweep as last read (false: none)

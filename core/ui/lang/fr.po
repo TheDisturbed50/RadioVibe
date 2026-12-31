@@ -4222,6 +4222,11 @@ msgctxt "TITLE_SPECTRUM"
 msgid "Spectrum"
 msgstr "Spectre"
 
+#: core/ui/ui_menus.c core/ui/ui_p25mon.c
+msgctxt "TITLE_P25_MONITOR"
+msgid "P25 Monitor"
+msgstr "Moniteur P25"
+
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
@@ -5436,6 +5441,96 @@ msgstr "Codeplug d'un autre firmware ? Nouveau efface contacts, indicatif et ID 
 msgctxt "CPLUG_TITLE_OLD"
 msgid "Old codeplug"
 msgstr "Ancien codeplug"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_STARTING"
+msgid "Starting..."
+msgstr "Démarrage..."
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_REFUSED"
+msgid "Receiver in use"
+msgstr "Récepteur occupé"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_EMERGENCY"
+msgid "Emergency call"
+msgstr "Appel d'urgence"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_VOICE"
+msgid "Receiving voice"
+msgstr "Réception voix"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_ENCRYPTED"
+msgid "Encrypted call"
+msgstr "Appel chiffré"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_CONTROL"
+msgid "Control channel"
+msgstr "Canal de contrôle"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_WAIT"
+msgid "Voice channel"
+msgstr "Canal vocal"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_NO_SIGNAL"
+msgid "No P25 signal"
+msgstr "Pas de signal P25"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_HOLD"
+msgid "HOLD"
+msgstr "GARDÉ"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_VALUE_ENCRYPTED"
+msgid "encrypted"
+msgstr "chiffré"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_FROM"
+msgid " from "
+msgstr " de "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_SITE"
+msgid "  Site "
+msgstr "  Site "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_DECODE"
+msgid "Decode "
+msgstr "Décod. "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_CALLS"
+msgid "%  Calls "
+msgstr "%  Appels "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_HINT_RELEASE"
+msgid "Menu release  Back"
+msgstr "Menu libérer  Retour"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_HINT"
+msgid "Menu hold TG  Back"
+msgstr "Menu garder TG  Retour"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_NOT_TRUNKED"
+msgid "Trunked systems only"
+msgstr "Systèmes à ressources partagées seulement"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_NO_CALL"
+msgid "No call heard yet"
+msgstr "Aucun appel entendu"
 
 #: core/ui/ui_position.c
 msgctxt "POS_LABEL_LATITUDE"

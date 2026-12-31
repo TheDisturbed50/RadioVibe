@@ -74,6 +74,10 @@ WEAK bool ui_svc_zone_pending(void) { return false; }
 WEAK bool ui_svc_save_talk_target(uint32_t id, bool private_call) { (void)id; (void)private_call; return false; }
 
 WEAK bool ui_svc_scan(bool on) { (void)on; return false; }
+#if CONFIG_P25_MONITOR
+WEAK void ui_svc_p25_monitor(uint8_t arg) { (void)arg; }
+WEAK bool ui_svc_p25_monitor_get(p25_mon_view_t *out) { *out = (p25_mon_view_t){ 0 }; return false; }
+#endif
 #if CONFIG_SPECTRUM
 WEAK bool ui_svc_spectrum(const spectrum_cfg_t *cfg) { (void)cfg; return false; }
 WEAK void ui_svc_spectrum_off(void) {}

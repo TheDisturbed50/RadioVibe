@@ -332,6 +332,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Frequency trim, Settings > Advanced | `REF_TRIM` | 2,012 | 2,356 | The hook on each radio, the page and the setting |
 | Air band AM receive (108-137 MHz) | `AM_RX` | 408* | — | Needs a receiver that does AM |
 | Broadcast FM receiver | `BCAST_FM` | ~0* | — | Needs a second receiver chip (DM-32's RDA5807M); glue not written yet |
+| P25 monitor, Tools > P25 Monitor | `P25_MONITOR` | —* | — | Receive only, for a radio without a digital modem whose MCU samples the discriminator (`board.p25tap`) |
 | Spectrum analyzer, Tools > Spectrum | `SPECTRUM` | —* | — | Needs a receiver with the sweep hook (`hal_radio_t` sweep_rssi); not measured on these two radios |
 | Receive past the rated bands, Settings > Advanced | `RX_EXT` | 560 | — | Receive only, FM, off by default; ranges from each receiver chip's documents and, where measured, where its synthesizer locks. MD-380: no receiver range in its chip documents |
 | DMR Tier II voice (modem, call stack, AMBE FEC, vocoder) | `DMR` | 377,332 | 275,716 | Includes every DMR feature and everything on IP over DMR |

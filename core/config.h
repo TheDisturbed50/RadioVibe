@@ -399,6 +399,13 @@
 #define CONFIG_P25_TRUNK		0
 #endif
 // P25 Phase 2 (TDMA) receive: the outbound voice channel's bursts, MAC signaling and voice for one slot (core/p25/p25p2*.c)
+// The P25 monitor (Tools > P25 Monitor): Phase 1 receive alone, on a radio with no digital modem, from the discriminator
+// its MCU samples through a decision-feedback equalizer (core/air/air_dfe.h, board.p25tap; docs/spec/p25-monitor.md).
+// No P25 channels, no transmit, no DMR needed. P25_TRUNK_RX: trunking signaling is received (either switch)
+#ifndef CONFIG_P25_MONITOR
+#define CONFIG_P25_MONITOR		0
+#endif
+#define P25_TRUNK_RX			(CONFIG_P25_TRUNK || CONFIG_P25_MONITOR)
 #ifndef CONFIG_P25_PHASE2
 #define CONFIG_P25_PHASE2		0
 #endif
@@ -410,7 +417,7 @@
 #define CONFIG_AIR_RX_ADAPT		0
 #endif
 #ifndef CONFIG_IMBE
-#define CONFIG_IMBE			(CONFIG_P25 || CONFIG_YSF)
+#define CONFIG_IMBE			(CONFIG_P25 || CONFIG_YSF || CONFIG_P25_MONITOR)
 #endif
 // The 2400 bit/s MBE voice codec (core/mbe/mbe2400.h), compatible with D-STAR's voice frames; MBE is on with it too
 #ifndef CONFIG_MBE2400

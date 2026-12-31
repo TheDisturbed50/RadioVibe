@@ -53,6 +53,9 @@
 #ifndef RADIO_TASK_STACK
 #if CONFIG_DMR
 #define RADIO_TASK_STACK	776	// words: the DMR call stack and the AMBE FEC run here (the deepest maximal build: 2744 B + margin)
+#elif CONFIG_P25_MONITOR
+#define RADIO_TASK_STACK	920	// words: the P25 monitor's receiver and full-rate voice decoder run here (2344 B by the
+				// compiler's call graph + margin)
 #else
 #define RADIO_TASK_STACK	592	// words: a scan or dual watch step that reads a channel from the codeplug (the deepest
 				// board without DMR: 1960 B + margin)
@@ -71,6 +74,9 @@ static radio_view_t shared_view;	// the published copy, under view_lock
 #if CONFIG_SPECTRUM
 static spectrum_cfg_t pending_spectrum;	// radio_req_spectrum -> the radio task, under view_lock
 static spectrum_t shared_spectrum;	// the published sweep, under view_lock
+#endif
+#if CONFIG_P25_MONITOR
+static p25_mon_view_t shared_p25mon;	// the monitor's view as last published, under view_lock
 #endif
 #if CONFIG_SATELLITE_TLE
 static radio_satellite_view_t shared_satellite_view;
@@ -179,6 +185,9 @@ static void publish(void)
 #if CONFIG_SPECTRUM
 	if (sm.spec.on || shared_spectrum.on)
 		shared_spectrum = sm.spec;
+#endif
+#if CONFIG_P25_MONITOR
+	p25_monitor_view(&shared_p25mon);
 #endif
 #if CONFIG_SATELLITE_TLE
 	shared_satellite_view.tracking = sm.satellite_view;
@@ -382,6 +391,11 @@ static void radio_task(void *arg)
 				} else if (req.type == RREQ_SETTINGS) {
 					apply_pending_settings();
 				}
+#if CONFIG_P25_MONITOR
+				else if (req.type == RREQ_P25_MONITOR) {
+					radio_sm_p25_monitor(&sm, (uint8_t)req.arg, hal_millis());
+				}
+#endif
 #if CONFIG_SPECTRUM
 				else if (req.type == RREQ_SPECTRUM) {
 					spectrum_cfg_t c;
@@ -779,6 +793,17 @@ void radio_req_clear_temporary(void) { post(RREQ_CLEAR_TEMP, 0, 0); }
 void radio_req_split(uint8_t split) { post(RREQ_SPLIT, split, 0); }
 void radio_req_retune(void) { post(RREQ_RETUNE, 0, pdMS_TO_TICKS(50)); }
 
+#if CONFIG_P25_MONITOR
+void radio_req_p25_monitor(uint8_t arg) { post(RREQ_P25_MONITOR, arg, pdMS_TO_TICKS(50)); }
+
+bool radio_get_p25_monitor(p25_mon_view_t *out)
+{
+	xSemaphoreTake(view_lock, portMAX_DELAY);
+	*out = shared_p25mon;
+	xSemaphoreGive(view_lock);
+	return out->state != P25_MON_OFF;
+}
+#endif
 #if CONFIG_SPECTRUM
 void radio_req_spectrum(const spectrum_cfg_t *cfg)
 {

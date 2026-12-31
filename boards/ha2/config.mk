@@ -35,6 +35,8 @@ BOARD_UNSUPPORTED += BT01	# Anytone's speaker microphone protocol; this module s
 # Broadcast FM: an RDA5807-class tuner on PA11 / PA12 (bcast_ha2.c), from the stock firmware's FM driver
 CONFIG_BCAST_FM ?= y
 CONFIG_SPECTRUM ?= y
+# P25 receive through PA6 and an equalizer (radio_ha2.c): experimental, not yet tried on the air. APRS_AFSK holds the ring
+CONFIG_P25_MONITOR ?= y
 # The GNSS receiver on USART1 with its supply on PA8 (gps_ha2.c), found from the stock firmware; detected at start
 CONFIG_GPS ?= y
 CONFIG_VOX ?= n

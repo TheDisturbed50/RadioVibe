@@ -4222,6 +4222,11 @@ msgctxt "TITLE_SPECTRUM"
 msgid "Spectrum"
 msgstr "Spettro"
 
+#: core/ui/ui_menus.c core/ui/ui_p25mon.c
+msgctxt "TITLE_P25_MONITOR"
+msgid "P25 Monitor"
+msgstr "Monitor P25"
+
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
@@ -5436,6 +5441,96 @@ msgstr "Codeplug di un altro firmware? Crea nuovo cancella contatti, nominativo 
 msgctxt "CPLUG_TITLE_OLD"
 msgid "Old codeplug"
 msgstr "Codeplug precedente"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_STARTING"
+msgid "Starting..."
+msgstr "Avvio..."
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_REFUSED"
+msgid "Receiver in use"
+msgstr "Ricevitore occupato"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_EMERGENCY"
+msgid "Emergency call"
+msgstr "Emergenza"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_VOICE"
+msgid "Receiving voice"
+msgstr "Ricezione voce"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_ENCRYPTED"
+msgid "Encrypted call"
+msgstr "Chiamata cifrata"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_CONTROL"
+msgid "Control channel"
+msgstr "Canale controllo"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_WAIT"
+msgid "Voice channel"
+msgstr "Canale voce"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_STATE_NO_SIGNAL"
+msgid "No P25 signal"
+msgstr "Nessun segnale P25"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_HOLD"
+msgid "HOLD"
+msgstr "FISSO"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_VALUE_ENCRYPTED"
+msgid "encrypted"
+msgstr "cifrato"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_FROM"
+msgid " from "
+msgstr " da "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_SITE"
+msgid "  Site "
+msgstr "  Sito "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_DECODE"
+msgid "Decode "
+msgstr "Decod. "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_CALLS"
+msgid "%  Calls "
+msgstr "%  Chiamate "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_HINT_RELEASE"
+msgid "Menu release  Back"
+msgstr "Menu libera  Indietro"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_HINT"
+msgid "Menu hold TG  Back"
+msgstr "Menu fissa TG  Indietro"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_NOT_TRUNKED"
+msgid "Trunked systems only"
+msgstr "Solo sistemi trunking"
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_NO_CALL"
+msgid "No call heard yet"
+msgstr "Nessuna chiamata ancora"
 
 #: core/ui/ui_position.c
 msgctxt "POS_LABEL_LATITUDE"
