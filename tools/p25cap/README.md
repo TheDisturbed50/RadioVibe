@@ -13,7 +13,9 @@ of the repository.
 3. Refit on several transmitters: build the receiver below with `-DSYMBOLS -Icore/air` as `p25syms` (without
    `air_dfe.c`, which it includes), then `python3 tools/p25cap/refit.py --symbols ./p25syms --taps boards/ha2/p25_taps.h
    trunk=A.wav trunk=B.wav portable=C.wav`. It takes voice too, and starts from the taps in the tree.
-4. Check a recording with the firmware's own receiver:
+4. `python3 tools/p25cap/cancel.py --header boards/ha2/p25_cancel.h REC.wav ...` makes the predictors that cancel the raw
+   signal at the speaker.
+5. Check a recording with the firmware's own receiver:
 
 ```
 gcc -O2 -DCONFIG_P25_MONITOR=1 -Icore -Ihal -o p25live tools/p25cap/p25live.c core/air/air_dfe.c core/air/air_framer.c \

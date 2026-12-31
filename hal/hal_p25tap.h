@@ -12,6 +12,17 @@
 #define HAL_P25TAP_BLOCK	160u	// samples of a voice block: 20 ms at 8 kHz
 
 struct air_dfe_taps;
+// The raw signal's opposite in the voice's output (cancel): what to change, and what is in force
+enum { HAL_P25TAP_CANCEL_ASK, HAL_P25TAP_CANCEL_TOGGLE, HAL_P25TAP_CANCEL_LESS, HAL_P25TAP_CANCEL_MORE, HAL_P25TAP_CANCEL_EARLIER,
+       HAL_P25TAP_CANCEL_LATER, HAL_P25TAP_CANCEL_FLIP, HAL_P25TAP_CANCEL_LISTEN, HAL_P25TAP_CANCEL_OPS };
+typedef struct {
+	bool on;
+	bool flip;		// the other polarity
+	bool listen;		// the amplifier on without voice too, to hear what is left
+	int8_t db;		// its level against the signal at the MCU's input
+	uint8_t us;		// the delay it makes up for beyond the MCU's own
+} hal_p25tap_cancel_t;
+
 typedef struct {
 	const struct air_dfe_taps *taps;	// fitted on this board's recordings (tools/p25cap)
 	// Take the receiver (on the channel's frequency) for the monitor, and give it back: the core tunes the channel
@@ -38,6 +49,8 @@ typedef struct {
 	void (*speaker)(bool on);
 	bool (*spk_ready)(void);
 	void (*spk_write)(const int16_t pcm[HAL_P25TAP_BLOCK]);
+	// NULL: the board can't, or its speaker doesn't carry the raw signal
+	hal_p25tap_cancel_t (*cancel)(uint8_t op);
 } hal_p25tap_t;
 
 #endif

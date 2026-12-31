@@ -12,8 +12,10 @@ signal. The fourth
 build's taps are fitted on that portable too (0 of 36 frames damaged in its recording, 3 before). On a radio 14 % of
 2349 frames were damaged over all three levels, worst at the lowest, and the raw signal was still heard under the voice
 at each. The lowest level's recording showed why it broke off for 100 ms at a time: wrong decisions walked the symbol
-timing off, and it stayed off until the next sync. The fifth build, not on a radio yet, follows the timing slower: 5 of
-that recording's 27 frames damaged, 13 before.
+timing off, and it stayed off until the next sync. The fifth build follows the timing slower.
+On a radio: 755 of 759 blocks of a control channel at the full level, 5 % of trunked and 7 % of direct voice frames
+damaged at the lower levels. The raw signal under the voice is what is left: the sixth build, not on a radio yet, can
+cancel it (3.1).
 
 | Part | Host test | Radio |
 |------|-----------|-------|
@@ -63,6 +65,27 @@ With noise added to the recordings, blocks start to fail near 11 dB S/N at the t
 `p25_monitor.c` runs in the radio task's 25 ms poll: samples to the receiver, the framer, the call layer
 ([p25.md](p25.md) 5) and the full-rate decoder ([mbe.md](mbe.md)). One LDU is queued before a call plays.
 
+### 3.1 The raw signal cancelled
+
+Where the receiver's output feeds the speaker amplifier beside the MCU's, the raw signal sounds under the voice. The board
+can add its opposite to the voice (`hal_p25tap_t.cancel`, `core/dsp/rawcancel.h`). It knows the signal late: half the
+window of three ADC readings, a carrier period and half of one more, 31 us in all, and what the amplifier's filters add. A
+predictor of eight taps makes up for it (`tools/p25cap/cancel.py`). On recordings it takes off 16 to 22 dB with nothing
+added, 10 to 16 dB at 30 us more, 7 to 12 dB at 60 us. Half that is lost to 2 to 3 dB of wrong level or 30 us of wrong
+delay.
+
+The level, delay and polarity at the amplifier aren't known, so for now they are set by ear on the page, off at first:
+
+| Key | |
+|--|--|
+| 0 | cancelling on or off |
+| 8 | the speaker on without voice too, to hear the raw signal while setting |
+| 5 | polarity |
+| 4, 6 | level down, up: 2 dB, -12 to 18 |
+| 7, 9 | delay down, up: 0 to 100 us more than the MCU's own |
+
+The voice is 4 dB lower while it is on, to leave room for both.
+
 ## 4. Cost
 
 | | |
@@ -81,7 +104,7 @@ task never slept and the watchdog restarted the radio (HANG, cause EA6: 3750 ms 
 
 ## 5. Debug
 
-The page's last row and the diagnostics line `P25 B<good>/<bad> V<frames>/<bad> S<syncs> L E G N C D` (blocks, voice
+The page's last row and the diagnostics line `P25 B<good>/<bad> V<frames>/<bad> S<syncs> L E G N C D X` (blocks, voice
 frames and syncs first):
 
 | | |
@@ -92,3 +115,4 @@ frames and syncs first):
 | N | the input's noise without a signal, rms, measured as the page opens. The signal is 45 x G in the same unit: it needs 10 times N or more |
 | C | the processor's load in percent |
 | D | times samples were dropped |
+| X | cancelling (3.1): on, level in dB, delay in us, polarity. A row of its own on the page |

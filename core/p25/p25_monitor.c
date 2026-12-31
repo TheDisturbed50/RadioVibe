@@ -374,6 +374,12 @@ void p25_monitor_level(uint8_t level)
 	}
 }
 
+void p25_monitor_cancel(uint8_t op)
+{
+	if (on && m.tap->cancel != NULL && op < HAL_P25TAP_CANCEL_OPS)
+		m.tap->cancel(op);
+}
+
 void p25_monitor_hold(void)
 {
 	if (!on || !m.v.trunked)
@@ -404,6 +410,9 @@ void p25_monitor_view(p25_mon_view_t *out)
 	out->relocks = m.dfe.view.relocks;
 	out->level = m.tap->set_level(-1);
 	out->noise = m.tap->noise();
+	out->can_cancel = m.tap->cancel != NULL;
+	if (out->can_cancel)
+		out->cancel = m.tap->cancel(HAL_P25TAP_CANCEL_ASK);
 	if (m.playing)
 		out->state = P25_MON_VOICE;
 	else if (m.now_ms - m.enc_ms < 1000u)

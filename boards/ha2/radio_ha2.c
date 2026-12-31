@@ -136,12 +136,22 @@ static volatile bool bt_spk_mute, bt_mic;
 static bool p25_on;			// the P25 monitor has the receiver (p25tap_open)
 static volatile bool voice_on;		// its voice has the beep's PWM (p25tap_speaker): no beeps meanwhile
 #if CONFIG_P25_MONITOR
-#define VOICE_CARRIER_HZ	32000u		// four carrier periods a sample of the 8 kHz voice
+#include "dsp/rawcancel.h"
+#include "p25_cancel.h"
+_Static_assert(P25_CANCEL_TAPS == RAWCANCEL_TAPS && P25_CANCEL_STEP == RAWCANCEL_STEP, "p25_cancel.h is of another predictor");
+#define VOICE_CARRIER_HZ	P25_CANCEL_HZ	// 64 kHz: a cancelled signal's opposite goes out a period after it is known
+#define VOICE_SUBS		(VOICE_CARRIER_HZ / 8000u)	// carrier periods a sample of the voice
 #define VOICE_RING		1024u		// 128 ms, 80 of them used; a power of two: the counts below run free
 static int16_t voice_ring[VOICE_RING];
 static volatile uint16_t voice_rd, voice_wr;	// samples taken (the interrupt) and written (the radio task)
 static uint8_t voice_sub;		// carrier period within the sample
 static int16_t voice_last;		// the sample before, for the line between the two
+// The raw signal's opposite, added to the voice (p25tap_cancel, core/dsp/rawcancel.h)
+static rawcancel_t cancel_line;
+static volatile bool cancel_on;
+static int16_t cancel_taps[RAWCANCEL_TAPS];	// in RAM: the table is in the flash that has wait states
+static volatile int32_t cancel_q8;	// its gain, negative for the opposite of the input
+static int32_t cancel_next(void);
 #endif
 // The headset's link is up: the AF output (the module's input too) is muted with the squelch closed, or the headset
 // hears the receiver's hiss (bringup 86 on the air). On a packet channel the link closes as the audio ends
@@ -842,12 +852,16 @@ __attribute__((hot)) void TIMER4_IRQHandler(void)
 	TIMER_INTF(BEEP_TMR) = 0;
 #if CONFIG_P25_MONITOR
 	if (voice_on) {
-		// The P25 monitor's voice: a line between samples, four carrier periods long; at rest when the ring is dry
+		// The P25 monitor's voice: a line between samples, VOICE_SUBS carrier periods long; at rest when the ring is dry
 		const int half = (int)(BEEP_PR / 2u);
 		int next = voice_rd != voice_wr ? voice_ring[voice_rd % VOICE_RING] : 0;
-		int v = (voice_last * (int)(4u - voice_sub) + next * (int)voice_sub) / 4;
+		int v = (voice_last * (int)(VOICE_SUBS - voice_sub) + next * (int)voice_sub) / (int)VOICE_SUBS;
 
-		if (++voice_sub >= 4u) {
+		if (cancel_on) {
+			v = v * 5 / 8 + cancel_next();	// room for both
+			v = v > 32767 ? 32767 : v < -32767 ? -32767 : v;
+		}
+		if (++voice_sub >= VOICE_SUBS) {
 			voice_sub = 0;
 			voice_last = (int16_t)next;
 			if (voice_rd != voice_wr) {
@@ -1187,7 +1201,7 @@ const hal_afsk_t ha2_afsk = {
 // (bk4819_dmr_rx_enter: the discriminator without the audio filters) on PA6 at 24 kHz. The board loses the low end on the
 // way (-20 dB at 700 Hz, -50 dB at 100 Hz, whatever the chip's filters: bringup 48's recordings), which the taps below
 // undo: fitted by tools/p25cap on recordings of a P25 control channel and of a portable's simplex voice. Speaker: the beep's PWM on PA1, counting at
-// the full clock (11 bits instead of a beep's 6) at 32 kHz, four carrier periods a voice sample
+// the full clock (10 bits instead of a beep's 6) at 64 kHz, eight carrier periods a voice sample
 #include "air/air_dfe.h"
 #include "p25_taps.h"
 // The chip's output feeds the speaker amplifier too, so the raw signal sounds under the decoded voice. Its level can go down
@@ -1240,6 +1254,20 @@ __attribute__((hot)) void MCU_ADC_STREAM_HANDLER(void)
 		p25_ring[w++ % P25_RING] = (int16_t)(((int32_t)sum - (int32_t)(2048u * P25_OVER)) * (int32_t)(16u / P25_OVER));
 	}
 	p25_wr = w;
+}
+
+// The raw signal's opposite for the carrier period after this one, from the newest three readings (the beep timer's
+// interrupt)
+__attribute__((hot)) static int32_t cancel_next(void)
+{
+	uint16_t at = mcu_adc_stream_pos(AFSK_RX_LEN);
+	uint32_t sum = 0;
+
+	for (uint8_t i = 0; i < 3u; i++) {
+		at = (uint16_t)((at - 1u) % AFSK_RX_LEN);
+		sum += afsk_rx_buf[at];
+	}
+	return rawcancel_step(&cancel_line, (int16_t)((int32_t)(sum * 16u / 3u) - 32768), cancel_taps) * cancel_q8 / 256;
 }
 
 // The rms of the last 21 ms of samples about their mean
@@ -1306,8 +1334,43 @@ static bool p25tap_open(void)
 	return true;
 }
 
+// The voice's PWM period, and back to the beep's. The amplifier is off, or the duty at half in both
+static bool voice_wanted;		// the monitor has the speaker on; the cancel trial's listening holds it on besides
+static hal_p25tap_cancel_t cancel;
+
+static void voice_output(bool on)
+{
+	if (on == voice_on) {
+		return;
+	}
+	if (on) {
+		pcm_s = NULL;
+		beeping = false;
+		voice_rd = voice_wr = voice_sub = 0;
+		voice_last = 0;
+		BEEP_CTRL1 = 0;
+		BEEP_DIV = 0;
+		BEEP_PR = SystemCoreClock / VOICE_CARRIER_HZ - 1u;
+		BEEP_C2DT = SystemCoreClock / VOICE_CARRIER_HZ / 2u;
+		BEEP_SWEVT = 1u;
+		voice_on = true;
+		BEEP_CTRL1 = (1u << 7) | 1u;
+		mcu_pin_af(PIN_BEEP, 0, false);
+		amp(true);
+	} else {
+		amp(false);
+		BEEP_CTRL1 = 0;
+		voice_on = false;
+		mcu_pin_out(PIN_BEEP, false, false);
+		BEEP_DIV = SystemCoreClock / BEEP_COUNT_HZ - 1u;
+		BEEP_PR = BEEP_PERIOD - 1u;
+	}
+}
+
 static void p25tap_close(void)
 {
+	voice_wanted = cancel.listen = false;
+	voice_output(false);
 	NVIC_DisableIRQ(MCU_ADC_STREAM_IRQn);
 	mcu_adc_stream_stop();
 	NVIC_ClearPendingIRQ(MCU_ADC_STREAM_IRQn);
@@ -1387,34 +1450,41 @@ static int16_t p25tap_rssi(void)
 	return bk4819_rssi_dbm(last_rssi_raw);
 }
 
-// The voice's PWM period, and back to the beep's. The amplifier is off, or the duty at half in both
 static void p25tap_speaker(bool on)
 {
-	if (on == voice_on) {
-		return;
+	voice_wanted = on;
+	voice_output(on || cancel.listen);
+}
+
+// How the raw signal and the MCU's output add at the amplifier isn't known: level, delay and polarity are set by ear on the
+// monitor's page. The settings last until the radio is switched off
+static hal_p25tap_cancel_t p25tap_cancel(uint8_t op)
+{
+	static const uint16_t gain[] = { 64, 81, 102, 128, 161, 203, 256, 322, 406, 511, 643, 810, 1019, 1283, 1615, 2033 };	// 2 dB apart
+	static uint8_t g = 6, d;	// 0 dB, no delay but the MCU's
+
+	switch (op) {
+	case HAL_P25TAP_CANCEL_TOGGLE:	cancel.on = !cancel.on; break;
+	case HAL_P25TAP_CANCEL_LESS:	g = g > 0u ? (uint8_t)(g - 1u) : g; break;
+	case HAL_P25TAP_CANCEL_MORE:	g = g + 1u < sizeof(gain) / sizeof(gain[0]) ? (uint8_t)(g + 1u) : g; break;
+	case HAL_P25TAP_CANCEL_EARLIER:	d = d > 0u ? (uint8_t)(d - 1u) : d; break;
+	case HAL_P25TAP_CANCEL_LATER:	d = d + 1u < sizeof(p25_cancel_us) ? (uint8_t)(d + 1u) : d; break;
+	case HAL_P25TAP_CANCEL_FLIP:	cancel.flip = !cancel.flip; break;
+	case HAL_P25TAP_CANCEL_LISTEN:	cancel.listen = !cancel.listen; break;
+	default:			return cancel;
 	}
-	if (on) {
-		pcm_s = NULL;
-		beeping = false;
-		voice_rd = voice_wr = voice_sub = 0;
-		voice_last = 0;
-		BEEP_CTRL1 = 0;
-		BEEP_DIV = 0;
-		BEEP_PR = SystemCoreClock / VOICE_CARRIER_HZ - 1u;
-		BEEP_C2DT = SystemCoreClock / VOICE_CARRIER_HZ / 2u;
-		BEEP_SWEVT = 1u;
-		voice_on = true;
-		BEEP_CTRL1 = (1u << 7) | 1u;
-		mcu_pin_af(PIN_BEEP, 0, false);
-		amp(true);
-	} else {
-		amp(false);
-		BEEP_CTRL1 = 0;
-		voice_on = false;
-		mcu_pin_out(PIN_BEEP, false, false);
-		BEEP_DIV = SystemCoreClock / BEEP_COUNT_HZ - 1u;
-		BEEP_PR = BEEP_PERIOD - 1u;
+	cancel.db = (int8_t)(2 * (int)g - 12);
+	cancel.us = p25_cancel_us[d];
+	NVIC_DisableIRQ(TIMER4_IRQn);
+	memcpy(cancel_taps, p25_cancel_taps[d], sizeof(cancel_taps));
+	cancel_q8 = cancel.flip ? gain[g] : -(int32_t)gain[g];
+	if (cancel.on && !cancel_on) {
+		rawcancel_start(&cancel_line, p25_ring[(uint16_t)(p25_wr - 1u) % P25_RING]);
 	}
+	cancel_on = cancel.on;
+	NVIC_EnableIRQ(TIMER4_IRQn);
+	voice_output(voice_wanted || cancel.listen);
+	return cancel;
 }
 
 static bool p25tap_spk_ready(void)
@@ -1437,6 +1507,7 @@ const hal_p25tap_t ha2_p25tap = {
 	.voice_gain_q8 = 2560,	// 20 dB, through the peak limiter: decoded speech peaks near 4700, and the raw signal is under it
 	.rssi_dbm = p25tap_rssi, .set_level = p25tap_set_level,
 	.noise = p25tap_noise, .speaker = p25tap_speaker, .spk_ready = p25tap_spk_ready, .spk_write = p25tap_spk_write,
+	.cancel = p25tap_cancel,
 };
 #endif
 
