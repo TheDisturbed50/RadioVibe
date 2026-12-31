@@ -87,9 +87,9 @@
 #define PCM_PERIODS		(BEEP_CARRIER_HZ / HAL_BEEP_PCM_HZ)	// carrier periods per recorded sample
 #define PCM_LEAD_PERIODS	(BEEP_LEAD_MS * (BEEP_CARRIER_HZ / 1000u))
 #define BEEP_LEAD_MS		100u		// the amplifier's wake-up ahead of a beep (hal_radio_t.beep_lead_ms)
-#define AMP_HOLD_MS		1000u		// the amplifier stays on this long after a beep. Was 5 s: the idle
-						// amplifier hums faintly (heard after a wake-up key press, bringup 97);
-						// every beep runs its own silent lead anyway, so this only spans a run of keys
+#define AMP_HOLD_MS		0u		// the amplifier goes off as the beep ends. Was 5 s, then 1 s (bringup 98):
+						// the idle amplifier hums faintly; every beep runs its own silent lead, and
+						// no click was heard as it switches off between key presses
 
 static rfbus_3w_t bus;
 static bk4819_t bk;

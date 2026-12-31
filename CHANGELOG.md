@@ -26,6 +26,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+- **Speaker hum**: the amplifier now goes off as soon as a beep or tone ends (was 1 second after).
+
 ## Bringup 98 (v26.12.98) — Dec 31 — Quick menu tiles
 
 - **Quick menu (\*)**: tiles 5, 6 and 9 are now Bluetooth, GPS and Battery saver (in place of Monitor, the empty VOX
