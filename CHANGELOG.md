@@ -8,6 +8,9 @@ Firmware builds are called *bringups* while the port is young. Releases install 
 
 Ideas in rough priority order. Nothing here is promised.
 
+- **Bluetooth module update mode** (next build): a page under Settings > Bluetooth that keeps the module powered and
+  undisturbed while Retevis's phone app updates it, also after an interrupted update, and shows the module's version
+  ([plan](docs/radiovibe/bluetooth-module-update.md)).
 - **Battery saver, deeper sleep**: put back one step of the deeper sleep (the front end off while asleep, the chip kept
   powered) to win back savings without the click; optionally stock's sleep times (100 / 200 / 400 ms). Also: the
   processor asleep when idle (it runs at full clock between tasks today).
