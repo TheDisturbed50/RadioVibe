@@ -199,6 +199,11 @@ static void p25mon_leave(void)
 	ui_svc_p25_monitor(0);
 }
 
+bool ui_p25mon_wakes(void)	// not for a control channel or an encrypted call, which are nothing to hear
+{
+	return ui_svc_p25_monitor_get(&mon) && (mon.state == P25_MON_VOICE || mon.state == P25_MON_REPLAY);
+}
+
 bool ui_p25mon_due(uint32_t now)
 {
 	static uint32_t drawn;

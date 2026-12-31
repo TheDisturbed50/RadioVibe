@@ -168,6 +168,7 @@ bool ui_spectrum_due(uint32_t now);	// ui_spectrum.c: the spectrum screen is due
 #endif
 #if CONFIG_P25_MONITOR
 bool ui_p25mon_due(uint32_t now);	// ui_p25mon.c: the same for the P25 monitor's
+bool ui_p25mon_wakes(void);	// a call comes in or plays: the screen lights, as for a call on a channel
 #endif
 // A packet of the APRS log on its page (ui_aprs.c); popup: Monitor Mode's, closing on its own after Settings >
 // Display > APRS popup. ui_aprs_popup_due: that time is up (from the opening or the last key)

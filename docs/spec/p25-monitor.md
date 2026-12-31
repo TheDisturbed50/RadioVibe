@@ -87,6 +87,8 @@ The playing then stops, the new call is stored behind the rest, and the playing 
 Encrypted calls are
 not stored.
 
+The backlight comes on for a call that is received or played, not for a control channel or an encrypted call.
+
 Key 4 steps the voice's tone. Drawing a line between 8 kHz samples loses 2 dB at 2 kHz, 4 dB at 3 kHz: tone 1 makes
 up for it, 2 and 3 are brighter, 0 is as decoded. The radio starts at 3.
 

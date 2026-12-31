@@ -3069,8 +3069,11 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		dirty = true;
 #endif
 #if CONFIG_P25_MONITOR
-	if (ui_frame()->scr == SCR_P25_MONITOR && ui_p25mon_due(now))
+	if (ui_frame()->scr == SCR_P25_MONITOR && ui_p25mon_due(now)) {
 		dirty = true;
+		if (ui_p25mon_wakes())
+			wake_req = true;
+	}
 #endif
 #if CONFIG_BCAST_RDS
 	// A RadioText longer than its lines moves on every 3 s (draw_rds): Home drawn again once a second

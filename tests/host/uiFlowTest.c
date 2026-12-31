@@ -255,6 +255,7 @@ static const flow_t flows[] = {
 	// The P25 monitor, Tools' last row: a clear call on a trunked system; Menu holds its talk group and lets it go
 	{ "K P25 monitor: from Tools", "", "ok 6 up ok", "screen=p25mon shows=Receiving_voice shows=TG_1234 shows=NAC_143", 4, false },
 	{ "K P25 monitor: hold", "ok 6 up ok", "ok", "screen=p25mon shows=HOLD", 1, false },
+	{ "K P25 monitor: a call lights the screen", "ok 6 up ok", "wait:1000", "screen=p25mon wake=1", 0, false },
 	{ "K P25 monitor: play the call again", "ok 6 up ok", "5", "screen=p25mon shows=Playing_the_call", 1, false },
 	{ "K P25 monitor: voice tone", "ok 6 up ok", "4", "screen=p25mon shows=Voice_tone_2", 1, false },
 	{ "K P25 monitor: voice live", "ok 6 up ok", "0", "screen=p25mon shows=Voice_live", 1, false },
