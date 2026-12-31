@@ -602,6 +602,38 @@ static void tones(void)
 		p25_monitor_tone();
 	}
 }
+// A board's gain: every step louder than the one before and all far over the voice as decoded, never at full scale
+static void loudness(void)
+{
+	double decoded = 0, before = 0;
+
+	for (int k = -1; k < 3; k++) {	// -1: no gain; then from step 2 around
+		double rms;
+		int top = 0;
+
+		tap.voice_gain_q8 = k < 0 ? 256 : 4057;
+		air_reset(0.02);
+		chans[1].hz = HZ(60);
+		put_call(&chans[1], SYMS(500), 9, 55, 99);
+		tuned = HZ(60);
+		p25_monitor_start(&tap, HZ(60), 0);
+		run_to(4500);
+		p25_monitor_stop();
+		rms = heard_rms(0);
+		for (uint32_t i = 0; i < nheard; i++)
+			top = abs(heard[i]) > top ? abs(heard[i]) : top;
+		if (k < 0) {
+			decoded = rms;
+			continue;
+		}
+		printf("  loudness %d: %.1f dB over the voice as decoded, peak %d\n", (k + 1) % 3 + 1, 20 * log10(rms / decoded), top);
+		CHECK(rms > decoded * 2 && top <= 31000, "loudness: rms %.0f of %.0f, peak %d", rms, decoded, top);
+		CHECK(k == 0 || (k == 1 ? rms > before * 1.1 : rms < before / 1.2), "steps: %.0f after %.0f", rms, before);
+		before = rms;
+		p25_monitor_loud();
+	}
+	tap.voice_gain_q8 = 256;
+}
 static void quiet(void)
 {
 	p25_mon_view_t v;
@@ -630,6 +662,7 @@ int main(void)
 	interrupted(false);
 	interrupted(true);
 	tones();
+	loudness();
 	quiet();
 	printf("p25MonitorTest: %d checks, %d failures\n", checks, failures);
 	return failures != 0;

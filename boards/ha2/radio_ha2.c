@@ -1451,7 +1451,7 @@ static void p25tap_raw_mute(bool on)
 
 const hal_p25tap_t ha2_p25tap = {
 	.taps = &p25_taps, .open = p25tap_open, .close = p25tap_close, .tune = p25tap_tune, .read = p25tap_read, .waiting = p25tap_waiting, .drop_over = P25_RING * 3u / 4u,
-	.voice_gain_q8 = 2560,	// 20 dB, through the peak limiter: decoded speech peaks near 4700, and the raw signal is under it
+	.voice_gain_q8 = 4057,	// 24 dB: decoded speech peaks near 4700, and quiet talkers lower
 	.rssi_dbm = p25tap_rssi, .set_level = p25tap_set_level,
 	.noise = p25tap_noise, .speaker = p25tap_speaker, .spk_ready = p25tap_spk_ready, .spk_write = p25tap_spk_write,
 	.store = p25tap_store, .raw_mute = p25tap_raw_mute,

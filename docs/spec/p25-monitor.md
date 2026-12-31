@@ -92,6 +92,10 @@ The backlight comes on for a call that is received or played, not for a control 
 Key 4 steps the voice's tone. Drawing a line between 8 kHz samples loses 2 dB at 2 kHz, 4 dB at 3 kHz: tone 1 makes
 up for it, 2 and 3 are brighter, 0 is as decoded. The radio starts at 3.
 
+Key 6 steps the loudness. The board's gain goes through a limiter that follows the peaks every 5 ms, which is step 1; steps 2,
+where the radio starts, and 3 add a soft clip. On recordings of four talkers they are 1 to 9, 5 to 13 and 7 to 15 dB over
+the ninth build's voice.
+
 Key 0 changes between this and live voice. Key 5 plays the last calls again, or stops playing.
 
 The store may be shared with a capture for the bench: while one runs, and 30 s after, voice is live.
@@ -125,5 +129,5 @@ frames and syncs first):
 | N | the input's noise without a signal, rms, measured as the page opens. The signal is 45 x G in the same unit: it needs 10 times N or more |
 | C | the processor's load in percent |
 | D | times samples were dropped |
-| T | the voice's tone (3.1) |
+| T, V | the voice's tone and loudness (3.1) |
 | after, live | voice after its call or live (3.1), and the seconds stored |

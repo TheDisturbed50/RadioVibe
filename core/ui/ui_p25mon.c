@@ -133,6 +133,10 @@ static void p25mon_draw(void)
 		sb_u32(&b, mon.lost, 1);
 		sb_str(&b, " T");
 		sb_u32(&b, mon.tone, 1);
+		if (mon.loud != 0) {
+			sb_str(&b, " V");
+			sb_u32(&b, mon.loud, 1);
+		}
 		gfx_text(t, 0, y, buf, mon.load > 70 ? ui_col.warn : ui_col.dim);
 		y += t->h + 2;
 	}
@@ -158,16 +162,17 @@ static bool p25mon_key(const input_event_t *ev)
 		ui_svc_p25_monitor((uint8_t)(3 + ev->action - ACT_DIGIT_1));
 		return true;
 	}
-	if (ev->action == ACT_DIGIT_4) {	// the voice's tone (the T in the numbers' row)
-		static const char *const n[] = { "1", "2", "3", "0" };
+	if (ev->action == ACT_DIGIT_4 || (ev->action == ACT_DIGIT_6 && mon.loud != 0)) {
+		// The voice's tone and loudness (the T and V in the numbers' row): the next step
+		bool tone = ev->action == ACT_DIGIT_4;
 		static char buf[32];	// the toast keeps the pointer
 		sbuf_t b;
 
 		sb_init(&b, buf, sizeof buf);
-		sb_str(&b, TR(P25MON_TOAST_TONE, "Voice tone "));
-		sb_str(&b, n[mon.tone & 3u]);
+		sb_str(&b, tone ? TR(P25MON_TOAST_TONE, "Voice tone ") : TR(P25MON_TOAST_LOUD, "Voice loudness "));
+		sb_u32(&b, tone ? (mon.tone + 1u) % 4u : mon.loud % 3u + 1u, 1);
 		ui_toast(buf);
-		ui_svc_p25_monitor(8);
+		ui_svc_p25_monitor(tone ? 8 : 9);
 		return true;
 	}
 	if (mon.can_after && (ev->action == ACT_DIGIT_0 || ev->action == ACT_DIGIT_5)) {

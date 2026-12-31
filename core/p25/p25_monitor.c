@@ -12,6 +12,7 @@
 #include "p25_tsbk.h"
 #include "air/air_dfe.h"
 #include "air/air_framer.h"
+#include "dsp/miclimit.h"
 #include "imbe/imbeVoice.h"
 #include "mbe/imbe.h"
 
@@ -76,6 +77,7 @@ typedef struct {
 	uint8_t hush;		// silent blocks in a row, against ...
 	uint32_t loud;		// ... the voice's level, slowly falling
 	int16_t tone_last[2];	// voice_tone's
+	miclimit_t lim;		// voice_loud's
 	uint32_t idle_ms;	// when the last stored call ended
 } mon_t;
 
@@ -100,6 +102,35 @@ static void voice_tone(int16_t pcm[HAL_P25TAP_BLOCK], int16_t last[2])
 		last[0] = (int16_t)x;
 		y = y * tone_gain[tone] / 256;
 		pcm[i] = (int16_t)(y > 32767 ? 32767 : y < -32768 ? -32768 : y);
+	}
+}
+
+// The voice's loudness: the board's gain through a limiter that follows its peaks every 5 ms, then a soft clip (1.5 u -
+// 0.5 u^3) that lifts what is under them. Drive 0 is the limiter alone. Each step is 2 to 4 dB over the one before
+#define LOUD_STEPS	3u
+#define LOUD_BLOCK	40u
+#define LOUD_TOP	31000
+static const uint16_t loud_drive[LOUD_STEPS] = { 0, 256, 384 };	// Q8
+static uint8_t loud = 1;
+
+static void voice_loud(int16_t pcm[HAL_P25TAP_BLOCK], miclimit_t *lim, uint16_t gain_q8)
+{
+	uint32_t gain = (uint32_t)gain_q8 * 256u / tone_gain[tone];	// what the tone took off comes back here
+	int32_t drive = loud_drive[loud];
+
+	if (gain_q8 <= MICLIMIT_UNITY)
+		return;
+	for (unsigned i = 0; i < HAL_P25TAP_BLOCK; i += LOUD_BLOCK)
+		miclimit_block(lim, (uint16_t)(gain > 0xFFFFu ? 0xFFFFu : gain), pcm + i, pcm + i, LOUD_BLOCK);
+	if (drive == 0)
+		return;
+	for (unsigned i = 0; i < HAL_P25TAP_BLOCK; i++) {
+		int32_t u = pcm[i] * drive / 256;
+
+		u = u > MICLIMIT_CEILING ? MICLIMIT_CEILING : u < -MICLIMIT_CEILING ? -MICLIMIT_CEILING : u;
+		u = u * 32768 / MICLIMIT_CEILING;
+		u = (3 * u - (u * u / 32768) * u / 32768) / 2;		// at most 32768
+		pcm[i] = (int16_t)(u * LOUD_TOP / 32768);
 	}
 }
 
@@ -352,7 +383,8 @@ bool p25_monitor_start(const hal_p25tap_t *tap, uint32_t hz, uint32_t now_ms)
 	}
 	imbeVoiceInit(NULL);	// no PCM stream: the poll pulls the blocks
 	imbeVoiceBegin(&m.voice, VOICE_PRIME, 1);
-	imbeVoiceSetSpkGainQ8(m.tap->voice_gain_q8);
+	imbeVoiceSetSpkGainQ8(MICLIMIT_UNITY);	// voice_loud has the gain, after the tone
+	miclimit_reset(&m.lim, m.tap->voice_gain_q8);
 	on = true;
 	return true;
 }
@@ -403,6 +435,7 @@ static void voice_out(void)
 			m.hush = sum < m.loud / 12u ? (uint8_t)(m.hush < 255u ? m.hush + 1u : 255u) : 0;
 		}
 		voice_tone(pcm, m.tone_last);
+		voice_loud(pcm, &m.lim, m.tap->voice_gain_q8);
 		m.tap->spk_write(pcm);
 		// The queue still plays after a call's end: the speaker closes once its blocks have been silent a while
 		bool any = false;
@@ -644,6 +677,11 @@ void p25_monitor_tone(void)
 	tone = (uint8_t)((tone + 1u) % TONES);
 }
 
+void p25_monitor_loud(void)
+{
+	loud = (uint8_t)((loud + 1u) % LOUD_STEPS);
+}
+
 void p25_monitor_replay(void)
 {
 	if (!on || m.tap->store == NULL)
@@ -689,6 +727,7 @@ void p25_monitor_view(p25_mon_view_t *out)
 	out->can_after = m.tap->store != NULL;
 	out->after = m.after;
 	out->tone = tone;
+	out->loud = m.tap->voice_gain_q8 > MICLIMIT_UNITY ? (uint8_t)(loud + 1u) : 0;
 	out->stored_s = (uint8_t)(m.store_n / 50u);
 	if (m.replay)
 		out->state = P25_MON_REPLAY;

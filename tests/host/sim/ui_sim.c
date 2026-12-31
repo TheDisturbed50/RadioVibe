@@ -2246,6 +2246,10 @@ void ui_svc_p25_monitor(uint8_t arg)
 		sim_p25mon.after = !sim_p25mon.after;
 		return;
 	}
+	if (arg == 9) {
+		sim_p25mon.loud = (uint8_t)(sim_p25mon.loud % 3 + 1);
+		return;
+	}
 	if (arg == 8) {
 		sim_p25mon.tone = (uint8_t)((sim_p25mon.tone + 1) % 4);
 		return;
@@ -2265,7 +2269,7 @@ void ui_svc_p25_monitor(uint8_t arg)
 		.rssi_dbm = -78, .nac = 0x143, .wacn = 0x12345, .sysid = 0x142, .rfss = 1, .site = 29, .have_call = true, .tg = 1234,
 		.err_q8 = 8, .gain_q8 = 255, .noise = 48, .load = 24, .skipped = 3,
 		.src = 1234567, .quality = 98, .calls = 12,
-		.can_after = true, .after = true, .stored_s = 12, .tone = 1 };
+		.can_after = true, .after = true, .stored_s = 12, .tone = 1, .loud = 2 };
 	if (sim_p25mon.state == P25_MON_SEARCH)
 		sim_p25mon.nac = 0xFFFF, sim_p25mon.have_call = false;
 	sim_p25mon.call_enc = sim_p25mon.state == P25_MON_ENCRYPTED;

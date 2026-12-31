@@ -32,7 +32,7 @@ typedef struct {
 	// samples' units (rms)
 	uint8_t (*set_level)(int8_t level);
 	uint16_t (*noise)(void);
-	// The voice's gain, Q8 (256: as decoded), through a peak limiter
+	// The voice's gain, Q8, through a peak limiter and the loudness steps' soft clipping. 256: as decoded, neither
 	uint16_t voice_gain_q8;
 	// Decoded voice: the speaker on or off, whether it takes another block now (its queue holds 4: a radio poll and
 	// what may hold it up), a block

@@ -5553,6 +5553,11 @@ msgid "Voice tone "
 msgstr "Tono voce "
 
 #: core/ui/ui_p25mon.c
+msgctxt "P25MON_TOAST_LOUD"
+msgid "Voice loudness "
+msgstr "Volume voce "
+
+#: core/ui/ui_p25mon.c
 msgctxt "P25MON_TOAST_LIVE"
 msgid "Voice live"
 msgstr "Voce in diretta"

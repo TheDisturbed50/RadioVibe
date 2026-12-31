@@ -48,6 +48,7 @@ typedef struct {
 	uint16_t noise;			// hal_p25tap_t noise
 	bool can_after, after;		// voice can be, and is, played after its call (p25_monitor_after)
 	uint8_t tone;			// p25_monitor_tone: 0 as decoded .. 3 brightest
+	uint8_t loud;			// p25_monitor_loud: 1..3, 0 the board has the voice as decoded
 	uint8_t stored_s;		// seconds of voice waiting, or kept from the last call
 	uint32_t work_us, span_us;	// time spent receiving, and the signal it covered
 } p25_mon_view_t;
@@ -67,6 +68,8 @@ void p25_monitor_level(uint8_t level);
 void p25_monitor_after(void);
 // The next of the voice's tones. Kept while the radio is on
 void p25_monitor_tone(void);
+// The next of the voice's three loudness steps. Kept while the radio is on
+void p25_monitor_loud(void);
 // Play what is stored now, again if it was played; or stop playing
 void p25_monitor_replay(void);
 void p25_monitor_view(p25_mon_view_t *out);
