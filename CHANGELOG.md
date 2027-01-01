@@ -38,13 +38,16 @@ Audio over the Programming Cable, upstream RadioFoundry ports, programming over 
 
 Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
 
-- Bringup 102: Bluetooth module update mode, deep sleep, WX ALERT.
+- Bringup 103: WX ALERT (first build that has it), the GPS icon, the RadioFoundry fixes.
+- Bringup 102: Bluetooth module update mode, deep sleep.
 - Bringup 101: the waterfall, activity log, fox hunt and digipeater.
 - Bringups 97-100: the charge-full backstop and battery log, the quick menu tiles, FM Radio.
 - Bringups 93-96: the tone monitor, the spectrum analyzer, APRS messaging.
 - Bringups 56-82.
 
 ## Unreleased
+
+## Bringup 103 (v27.1.103) — Jan 1 — WX ALERT built, GPS icon, RadioFoundry fixes
 
 - GPS icon: gone from the status bar while GPS is switched off (it showed a hollow pin), the way the Bluetooth mark shows only while a device is linked.
 - Debug page, Receiver Monitor: a third plot for the chip's roughness (glitch) reading, dashed lines where the squelch may open (the level's noise line, the roughness ceiling), and roughness in the live readout.
