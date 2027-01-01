@@ -2500,6 +2500,9 @@ bool ui_svc_spectrum(const spectrum_cfg_t *cfg)
 	return true;
 }
 void ui_svc_spectrum_off(void) { sim_spec.on = false; }
+#if CONFIG_FOXHUNT
+void ui_svc_rx_atten(uint8_t step) { (void)step; }
+#endif
 bool ui_svc_spectrum_get(spectrum_t *out)
 {
 	*out = sim_spec;

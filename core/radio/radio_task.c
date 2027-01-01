@@ -382,6 +382,12 @@ static void radio_task(void *arg)
 				} else if (req.type == RREQ_SETTINGS) {
 					apply_pending_settings();
 				}
+#if CONFIG_FOXHUNT
+				else if (req.type == RREQ_RX_ATTEN) {
+					if (board.radio->rx_atten != NULL)
+						board.radio->rx_atten((uint8_t)req.arg);
+				}
+#endif
 #if CONFIG_SPECTRUM
 				else if (req.type == RREQ_SPECTRUM) {
 					spectrum_cfg_t c;
@@ -778,6 +784,10 @@ void radio_req_volume_hold(bool hold) { post(RREQ_VOLUME_HOLD, hold, pdMS_TO_TIC
 void radio_req_clear_temporary(void) { post(RREQ_CLEAR_TEMP, 0, 0); }
 void radio_req_split(uint8_t split) { post(RREQ_SPLIT, split, 0); }
 void radio_req_retune(void) { post(RREQ_RETUNE, 0, pdMS_TO_TICKS(50)); }
+
+#if CONFIG_FOXHUNT
+void radio_req_rx_atten(uint8_t step) { post(RREQ_RX_ATTEN, step, pdMS_TO_TICKS(50)); }
+#endif
 
 #if CONFIG_SPECTRUM
 void radio_req_spectrum(const spectrum_cfg_t *cfg)

@@ -20,12 +20,24 @@ Ideas in rough priority order. Nothing here is promised.
 - **Real-time tracking** of a station's position.
 - **Bluetooth module name** from the radio's name.
 - **P25 Phase 1 receive** (experimental, on its own branch, `experimental/p25-rx`).
+- **Winlink and WOAD**: test email over APRS and packet with the radio as a KISS TNC (connected packet).
+- **NOAA weather channels**: the US weather broadcasts as ready channels; weather alert detection later.
+- **SSTV and CW**: look into what is possible (pictures and Morse over FM).
+- **Single Frequency Repeater mode**: record a transmission and send it again on the same frequency.
+- **Nearby Frequency Detect**: find the frequency of a strong transmitter close by and tune to it.
 - On hold: audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G
   port.
-- On-air checks: the tone monitor (bringup 93), the spectrum analyzer (95), APRS messaging (96), the charge-full
+- On-air checks ([checklist](docs/radiovibe/on-air-checks.md)): the waterfall, activity log, fox hunt and digipeater, the tone monitor (bringup 93), the spectrum analyzer (95), APRS messaging (96), the charge-full
   backstop and battery log (97), the quick menu tiles (98), FM Radio (99, 100), bringups 56–82.
 
 ## Unreleased
+
+- **Waterfall**: press 8 in Tools > Spectrum to switch between bars and a waterfall.
+- **Activity log**: a new Tools > Activity log page lists the signals received and your transmissions since power-on,
+  with frequency, length, strength and age. Menu tunes to the entry; hold 0 clears.
+- **Fox hunt**: a new Tools > Fox hunt page for direction finding, with large signal strength, peak hold, a graph and
+  a receive attenuator (1/3).
+- **APRS digipeater**: Off, Fill-in or Wide, now in Tools > APRS and the Codeplug Editor.
 
 ## Bringup 100 (v26.12.100) — Dec 31 — FM Radio: Find stations
 

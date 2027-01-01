@@ -1549,13 +1549,15 @@ static void test_aprs_settings(void)
 	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_SMART, 0) && ui_svc_aprs_setting_get(UI_SET_APRS_SMART) == 0);
 	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_KISS, 1) && ui_svc_aprs_setting_get(UI_SET_APRS_KISS) == 1);
 	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_MUTE, 1) && ui_svc_aprs_setting_get(UI_SET_APRS_MUTE) == 1);
+	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_DIGI, 2) && ui_svc_aprs_setting_get(UI_SET_APRS_DIGI) == 2);
+	CHECK(!ui_svc_aprs_setting_set(UI_SET_APRS_DIGI, 3) && !ui_svc_aprs_setting_set(UI_SET_APRS_DIGI, -1));
 	CHECK(ui_svc_aprs_setting_set(UI_SET_APRS_POWER, board.power_count) &&
 	      ui_svc_aprs_setting_get(UI_SET_APRS_POWER) == board.power_count);
 	CHECK(!ui_svc_aprs_setting_set(UI_SET_APRS_POWER, board.power_count + 1));
 	CHECK(!ui_svc_aprs_setting_set(UI_SET_APRS_INTERVAL, -1) && !ui_svc_aprs_setting_set(UI_SET_APRS_INTERVAL, 3601));
 	CHECK(ui_svc_aprs_setting_get(UI_SET_SQUELCH) == INT32_MIN && !ui_svc_aprs_setting_set(UI_SET_SQUELCH, 1));
 	aprs_get_cfg(&c);
-	CHECK(c.interval_s == 120 && c.tx_on && !c.smart && c.kiss && c.mute);
+	CHECK(c.interval_s == 120 && c.tx_on && !c.smart && c.kiss && c.mute && c.digi == 2);
 	int was = follows;
 	c.smart = true;
 	ui_svc_aprs_set_cfg(&c);

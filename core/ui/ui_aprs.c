@@ -3,12 +3,13 @@
 // Tools > APRS (docs/spec/aprs.md 10): what APRS is doing (callsign, frequency, position, next beacon, or why nothing
 // can be sent) and the everyday choices, one row each: send now, automatic beacons, the frequency (region), the RF
 // power (as the channel, or a level of its own), the digipeater path (the hops), our SSID, the interval, SmartBeaconing, the
-// way out (radio / DMR / both), KISS on the host port, and the stations heard (receive builds). Where the position
+// way out (radio / DMR / both), KISS on the host port, and the stations heard and the digipeater (receive builds). Where the position
 // comes from is the position service's (Settings > Location, ui_position.c). Stepping the frequency onto Custom
 // opens a frequency entry on that row. The rest (symbol, comment, digital
-// destination, iGate, digipeater) is set with qdmr, the debug link or tools/rfoundry_debug.py (aprs.md 11).
+// destination, iGate) is set with qdmr, the debug link or tools/rfoundry_debug.py (aprs.md 11).
 #include <string.h>
 #include "ui_nav.h"
+#include "aprs/aprs_igate.h"	// the digipeater modes
 #include "ui_svc_aprs.h"
 #include "fmt.h"
 #include "i18n.h"
@@ -53,7 +54,7 @@ WEAK uint8_t ui_svc_aprs_log_count(void) { return 0; }
 WEAK bool ui_svc_aprs_log(uint8_t i, uint32_t serial, ui_aprs_packet_t *out) { (void)i; (void)serial; (void)out; return false; }
 
 enum { AP_SEND, AP_AUTO, AP_FREQ, AP_POWER, AP_PATH, AP_SSID, AP_INTERVAL, AP_SMART, AP_VIA, AP_KISS, AP_HEARD, AP_MUTE,
-       AP_MONITOR, AP_POPUP, AP_LOG, AP_COUNT };
+       AP_MONITOR, AP_POPUP, AP_LOG, AP_DIGI, AP_COUNT };
 
 // The rows this build shows, in order: the packet rows (SSID too) only with the AX.25 backend (CONFIG_APRS_AFSK),
 // "Send via" only when there is a choice (both backends built)
@@ -72,6 +73,7 @@ static const uint8_t rows[] = {
 #endif
 #if CONFIG_APRS_RX
 	AP_MUTE,	// after Stations heard: the rows above keep their digits
+	AP_DIGI,	// the digipeater: off, fill-in or wide
 	AP_MONITOR,	// Monitor Mode: a tick and the caller for each station heard (UI_SET_APRS_HEARD_ALERT)
 	AP_POPUP,	// how long Monitor Mode's packet page stays open (UI_SET_APRS_POPUP_S)
 	AP_LOG,		// the last packets heard, each on its page
@@ -92,7 +94,7 @@ static const uint8_t ap_setting[] = {
 	[AP_PATH] = AP_RECORD, [AP_SSID] = AP_RECORD, [AP_INTERVAL] = UI_SET_APRS_INTERVAL,
 	[AP_SMART] = UI_SET_APRS_SMART, [AP_VIA] = AP_NONE /* DMR builds: the APRS record's own */, [AP_KISS] = UI_SET_APRS_KISS,
 	[AP_HEARD] = AP_NONE, [AP_MUTE] = UI_SET_APRS_MUTE, [AP_MONITOR] = UI_SET_APRS_HEARD_ALERT,
-	[AP_POPUP] = UI_SET_APRS_POPUP_S, [AP_LOG] = AP_NONE,
+	[AP_POPUP] = UI_SET_APRS_POPUP_S, [AP_LOG] = AP_NONE, [AP_DIGI] = UI_SET_APRS_DIGI,
 };
 _Static_assert(sizeof ap_setting == AP_COUNT, "Tools > APRS: each row says where its value lives (ap_setting)");
 
@@ -106,6 +108,9 @@ static bool rf_only(const aprs_cfg_t *c)
 extern const int16_t ui_aprs_intervals[];
 extern const tr_id_t ui_aprs_interval_names[];
 extern const uint8_t ui_aprs_interval_count;
+#if CONFIG_APRS && CONFIG_APRS_RX
+extern const tr_id_t ui_aprs_digi_names[];
+#endif
 #define intervals	ui_aprs_intervals
 #define interval_names	ui_aprs_interval_names
 #define N_INTERVALS	ui_aprs_interval_count
@@ -290,7 +295,8 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 		TRN(APRS_LABEL_SMARTBEACONING, "SmartBeaconing"), TRN(APRS_LABEL_SEND_VIA, "Send via"),
 		TRN(APRS_LABEL_KISS_ON_USB, "KISS on USB"), TRN(APRS_ROW_STATIONS_HEARD, "Stations heard"),
 		TRN(APRS_LABEL_MUTE, "Mute APRS audio"), TRN(APRS_LABEL_MONITOR_MODE, "Monitor Mode"),
-		TRN(APRS_LABEL_MONITOR_POPUP, "Monitor popup"), TRN(APRS_TITLE_PACKET_LOG, "Packet log") };
+		TRN(APRS_LABEL_MONITOR_POPUP, "Monitor popup"), TRN(APRS_TITLE_PACKET_LOG, "Packet log"),
+		TRN(APRS_LABEL_DIGIPEATER, "Digipeater") };
 	aprs_view_t v;
 	aprs_cfg_t c;
 	bool built = ui_svc_aprs_view(&v);
@@ -366,6 +372,9 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 		break;
 	case AP_POPUP: popup_name(&b, ui_svc_setting_get(UI_SET_APRS_POPUP_S)); break;
 	case AP_LOG: sb_u32(&b, ui_svc_aprs_log_count(), 1); break;
+#if CONFIG_APRS_RX
+	case AP_DIGI: sb_str(&b, tr(ui_aprs_digi_names[c.digi <= APRS_DIGI_WIDE ? c.digi : 0])); break;
+#endif
 	case AP_HEARD:
 		if (!CONFIG_APRS_RX) {
 			it->flags |= UI_ITEM_DIM;
@@ -471,6 +480,7 @@ static void aprs_select(uint16_t i, bool hold)
 	case AP_LOG:
 		ui_push(SCR_APRS_LOG, 0);
 		return;
+	case AP_DIGI: c.digi = (uint8_t)((c.digi + 1u) % (APRS_DIGI_WIDE + 1u)); break;
 	case AP_HEARD:
 		if (!CONFIG_APRS_RX) {
 			ui_toast(TR(APRS_WHY_CANT_RECEIVE, "This radio can't receive APRS"));

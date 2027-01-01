@@ -295,6 +295,7 @@ uint32_t ui_svc_feat_radio(void)
 	       (speaker_out_available() != 0 ? UI_FEAT_SPEAKER_SELECT : 0) |
 	       (CONFIG_SUBTONE && board.radio->tone_heard != NULL ? UI_FEAT_TONE_MONITOR : 0) |
 	       (CONFIG_SPECTRUM && board.radio->sweep_rssi != NULL ? UI_FEAT_SPECTRUM : 0) |
+	       (CONFIG_FOXHUNT && board.radio->rx_atten != NULL ? UI_FEAT_ATTEN : 0) |
 #if CONFIG_P25
 	       (radio_p25_fits() ? UI_FEAT_P25 : 0) |
 #endif
@@ -340,6 +341,10 @@ bool ui_svc_scan_skip(void)
 	radio_req_scan(RSCAN_NUISANCE);
 	return true;
 }
+#endif
+
+#if CONFIG_FOXHUNT
+void ui_svc_rx_atten(uint8_t step) { radio_req_rx_atten(step); }
 #endif
 
 #if CONFIG_SPECTRUM

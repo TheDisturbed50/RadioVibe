@@ -60,6 +60,8 @@ typedef enum {
 	SCR_APRS_CHAT, SCR_APRS_CHAT_MORE,	// an APRS conversation (arg 0x8000 | i: group message i), its actions
 	SCR_APRS_GROUP,			// APRS group traffic: bulletins, announcements, CQ
 	SCR_APRS_CONTACTS,		// APRS contacts (arg 1: the composer's To row picks one)
+	SCR_ACTIVITY,			// Tools > Activity log (CONFIG_ACTIVITY_LOG, ui_activity.c)
+	SCR_FOXHUNT,			// Tools > Fox hunt (CONFIG_FOXHUNT, ui_foxhunt.c)
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
 #endif
@@ -142,7 +144,7 @@ typedef struct {
 	bool (*key)(const input_event_t *ev);		// screen keys before the list's own (true: used)
 	void (*draw)(void);				// own drawing instead of the list
 	void (*enter)(void);				// on push
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM || CONFIG_FOXHUNT
 	void (*leave)(void);				// on leaving the stack (BACK, Home, replaced)
 #endif
 	const ui_filter_def_t *filter;			// SF_FILTER: the rows before filtering (NULL: not a filtered list)
@@ -169,6 +171,12 @@ const radio_view_t *ui_view(void);
 ui_frame_t *ui_frame(void);
 uint8_t ui_depth(void);
 void ui_push(uint8_t scr, uint16_t arg);
+#if CONFIG_ACTIVITY_LOG
+bool ui_activity_tick(const radio_view_t *v, uint32_t now);	// ui_activity.c: true when its screen is due a redraw
+#endif
+#if CONFIG_FOXHUNT
+bool ui_foxhunt_due(uint32_t now);	// ui_foxhunt.c: a sample taken, draw the screen again
+#endif
 #if CONFIG_SPECTRUM
 bool ui_spectrum_due(uint32_t now);	// ui_spectrum.c: the spectrum screen is due a redraw
 #endif

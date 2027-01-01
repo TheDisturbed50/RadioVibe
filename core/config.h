@@ -344,6 +344,12 @@
 #ifndef CONFIG_SPECTRUM
 #define CONFIG_SPECTRUM			0
 #endif
+#ifndef CONFIG_ACTIVITY_LOG
+#define CONFIG_ACTIVITY_LOG		0
+#endif
+#ifndef CONFIG_FOXHUNT
+#define CONFIG_FOXHUNT			0
+#endif
 #ifndef CONFIG_BATT_LOG
 #define CONFIG_BATT_LOG			0
 #endif

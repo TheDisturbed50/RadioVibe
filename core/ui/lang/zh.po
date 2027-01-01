@@ -104,6 +104,26 @@ msgctxt "PART_AGO"
 msgid " ago"
 msgstr " 前"
 
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_TOAST_CLEARED"
+msgid "Log cleared"
+msgstr "记录已清除"
+
+#: core/ui/ui_activity.c core/ui/ui_menus.c
+msgctxt "TITLE_ACTLOG"
+msgid "Activity log"
+msgstr "活动记录"
+
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_HINT"
+msgid "Menu tune  Back"
+msgstr "菜单调谐 返回"
+
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_EMPTY"
+msgid "Nothing heard yet"
+msgstr "尚无记录"
+
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"
 msgid "OK Menu  * Quick"
@@ -1048,6 +1068,11 @@ msgstr "Monitor popup"
 msgctxt "APRS_TITLE_PACKET_LOG"
 msgid "Packet log"
 msgstr "数据包记录"
+
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "APRS_LABEL_DIGIPEATER"
+msgid "Digipeater"
+msgstr "数字中继"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_NMEA_ON_USB"
@@ -2288,6 +2313,31 @@ msgstr "Menu收听  #删除  返回"
 msgctxt "FMR_EMPTY_PRESETS"
 msgid "No presets yet. On the FM Radio page 5 saves the station, or add them in the Codeplug Editor."
 msgstr "暂无预设。在FM收音机页按5保存电台，或在Codeplug Editor中添加。"
+
+#: core/ui/ui_foxhunt.c core/ui/ui_menus.c
+msgctxt "TITLE_FOXHUNT"
+msgid "Fox hunt"
+msgstr "信号测位"
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_ATTEN"
+msgid "Att "
+msgstr "调弱 "
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_PEAK"
+msgid "Peak "
+msgstr "峰值 "
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_HINT"
+msgid "1/3 att  0 reset"
+msgstr "1/3调弱 0复位"
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_HINT_NO_ATT"
+msgid "0 reset  Back"
+msgstr "0复位 返回"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_TITLE_STATUS"
@@ -5475,6 +5525,16 @@ msgid "Advanced"
 msgstr "高级"
 
 #: core/ui/ui_menus.c
+msgctxt "APRS_VALUE_DIGI_FILL_IN"
+msgid "Fill-in"
+msgstr "本地"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_VALUE_DIGI_WIDE"
+msgid "Wide"
+msgstr "广域"
+
+#: core/ui/ui_menus.c
 msgctxt "POS_LABEL_FIXED_LAT"
 msgid "Fixed latitude"
 msgstr "Fixed latitude"
@@ -7163,6 +7223,16 @@ msgstr "扫描中..."
 msgctxt "SPECTRUM_TOAST_STEP"
 msgid "Step "
 msgstr "步进 "
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_WATERFALL"
+msgid "Waterfall"
+msgstr "记录显示"
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_BARS"
+msgid "Bars"
+msgstr "当前显示"
 
 #: core/ui/ui_spectrum.c
 msgctxt "SPECTRUM_TOAST_PEAK_ON"

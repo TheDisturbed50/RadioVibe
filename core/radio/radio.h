@@ -665,6 +665,9 @@ void radio_req_spectrum(const spectrum_cfg_t *cfg);
 void radio_req_spectrum_off(void);
 bool radio_get_spectrum(spectrum_t *out);
 #endif
+#if CONFIG_FOXHUNT
+void radio_req_rx_atten(uint8_t step);	// hal_radio_t rx_atten
+#endif
 void radio_req_satellite_scan(bool enabled);
 void radio_get_satellite_scan(uint8_t *status, uint8_t *completed, uint8_t *total, uint8_t *passes);
 bool radio_get_satellite_pass(uint8_t rank, radio_satellite_pass_t *pass);

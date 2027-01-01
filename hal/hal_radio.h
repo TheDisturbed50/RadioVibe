@@ -142,6 +142,10 @@ typedef struct {
 	// sweep_rssi(hz): tune to hz, wait for the reading and return the signal there in dBm. Both from the radio task
 	bool (*sweep)(bool on);
 	int16_t (*sweep_rssi)(uint32_t hz);
+	// Optional: a receive attenuator in FM, for direction finding (CONFIG_FOXHUNT). 0 = the receiver's own gain
+	// control, 1 = about 20 dB less, 2 = about 40 dB less. status() keeps reporting the signal at the antenna. Kept
+	// over retunes until set again. From the radio task
+	void (*rx_atten)(uint8_t step);
 	// rx_sleep also works on a DMR channel (a trunked system's power save, dmr-trunking.md 7.13): the modem keeps
 	// running, the receiver is off; waking tunes back and the core restarts the modem's receive
 	bool rx_sleep_dmr;

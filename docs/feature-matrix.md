@@ -333,6 +333,8 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Air band AM receive (108-137 MHz) | `AM_RX` | 408* | — | Needs a receiver that does AM |
 | Broadcast FM receiver | `BCAST_FM` | ~0* | — | Needs a second receiver chip (DM-32's RDA5807M); glue not written yet |
 | Spectrum analyzer, Tools > Spectrum | `SPECTRUM` | —* | — | Needs a receiver with the sweep hook (`hal_radio_t` sweep_rssi); not measured on these two radios |
+| Activity log, Tools > Activity log | `ACTIVITY_LOG` | —* | — | Off by default; on for HA2 |
+| Fox hunt, Tools > Fox hunt | `FOXHUNT` | —* | — | Off by default; on for HA2. The attenuator needs the `hal_radio_t` rx_atten hook (HA2 only so far) |
 | Battery log, Settings > Power saving | `BATT_LOG` | —* | — | Needs a board flash map with the battlog area (`hal_flash_map_t` battlog_*); HA2 only so far |
 | Receive past the rated bands, Settings > Advanced | `RX_EXT` | 560 | — | Receive only, FM, off by default; ranges from each receiver chip's documents and, where measured, where its synthesizer locks. MD-380: no receiver range in its chip documents |
 | DMR Tier II voice (modem, call stack, AMBE FEC, vocoder) | `DMR` | 377,332 | 275,716 | Includes every DMR feature and everything on IP over DMR |

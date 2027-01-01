@@ -67,6 +67,7 @@ const ui_setkey_t ui_setkeys[] = {
 	{ UI_SET_CLOCK, 0x007Bu },
 	{ UI_SET_CLOCK_SHOW, 0x007Cu },
 	{ UI_SET_TONE_MONITOR, 0x007Du },
+	{ UI_SET_APRS_DIGI, 0x007Eu },
 };
 const uint8_t ui_setkeys_n = (uint8_t)(sizeof ui_setkeys / sizeof ui_setkeys[0]);
 // retired 0x006A UI_SET_BLUETOOTH

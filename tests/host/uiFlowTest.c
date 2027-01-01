@@ -259,22 +259,28 @@ static const flow_t flows[] = {
 #if CONFIG_SPECTRUM
 	// The spectrum analyzer from Tools (its last row) and from a side key set to Spectrum; Menu tunes the VFO to the
 	// marker (the strongest signal after 5) and goes Home
-	{ "Spectrum: from Tools", "", "ok 6 up up ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 5, false },
+	{ "Spectrum: from Tools", "", "ok 6 up up up up ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 7, false },
+	{ "Spectrum: 8 switches to the waterfall", "", "spectrumkey 8", "screen=spectrum toast=Waterfall", 2, false },
+	{ "Spectrum: 8 again, the bars", "", "spectrumkey 8 8", "screen=spectrum toast=Bars", 3, false },
+	// Tools > Activity log and Fox hunt, the last rows
+	{ "Activity log: from Tools", "", "ok 6 up up ok long:0", "screen=activity shows=Nothing_heard_yet toast=Log_cleared", 6, false },
+	{ "Fox hunt: from Tools", "", "ok 6 up ok", "screen=foxhunt shows=Fox_hunt shows=Peak", 4, false },
+	{ "Fox hunt: 3 adds attenuation", "", "ok 6 up ok 3", "screen=foxhunt shows=Att_20_dB", 5, false },
 	{ "Spectrum: side key", "", "spectrumkey", "screen=spectrum", 1, false },
 	// Tools > FM Radio (ui_fmradio.c): the sim's band has stations at 88.5, 91.7, 98.5, 101.1 and 104.3 MHz
-	{ "FM Radio: from Tools", "bcast", "ok 6 up ok", "screen=fmradio shows=MHz shows=Seek", 4, false },
-	{ "FM Radio: seek up finds a station", "bcast", "ok 6 up ok 6", "screen=fmradio shows=88.5 shows=KNPR", 5, false },
-	{ "FM Radio: 5 saves a preset", "bcast", "ok 6 up ok 6 5", "toast=Saved_as_preset_1", 6, false },
-	{ "FM Radio: 3 goes to the next preset", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up ok 3", "shows=98.5 shows=P2",
-	  5, false },
-	{ "FM Radio: options", "bcast", "ok 6 up ok ok", "screen=fmradio-menu shows=Scan", 5, false },
-	{ "FM Radio: presets list deletes", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up ok ok 1 ctx",
-	  "screen=fmradio-presets toast=Preset_deleted", 7, false },
-	{ "FM Radio: a scan stops on a key", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up ok 7 up",
-	  "screen=fmradio shows=Seek", 6, false },
-	{ "FM Radio: no presets to scan", "bcast", "ok 6 up ok 7", "toast=No_presets_yet:_5_saves_one", 5, false },
-	{ "FM Radio: 8 finds and saves the stations", "bcast", "ok 6 up ok 8 wait:20000 ok 1",
-	  "screen=fmradio-presets shows=KNPR shows=COUNTRY", 7, false },
+	{ "FM Radio: from Tools", "bcast", "ok 6 up up up ok", "screen=fmradio shows=MHz shows=Seek", 6, false },
+	{ "FM Radio: seek up finds a station", "bcast", "ok 6 up up up ok 6", "screen=fmradio shows=88.5 shows=KNPR", 7, false },
+	{ "FM Radio: 5 saves a preset", "bcast", "ok 6 up up up ok 6 5", "toast=Saved_as_preset_1", 8, false },
+	{ "FM Radio: 3 goes to the next preset", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up up up ok 3", "shows=98.5 shows=P2",
+	  7, false },
+	{ "FM Radio: options", "bcast", "ok 6 up up up ok ok", "screen=fmradio-menu shows=Scan", 9, false },
+	{ "FM Radio: presets list deletes", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up up up ok ok 1 ctx",
+	  "screen=fmradio-presets toast=Preset_deleted", 9, false },
+	{ "FM Radio: a scan stops on a key", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up up up ok 7 up",
+	  "screen=fmradio shows=Seek", 8, false },
+	{ "FM Radio: no presets to scan", "bcast", "ok 6 up up up ok 7", "toast=No_presets_yet:_5_saves_one", 7, false },
+	{ "FM Radio: 8 finds and saves the stations", "bcast", "ok 6 up up up ok 8 wait:20000 ok 1",
+	  "screen=fmradio-presets shows=KNPR shows=COUNTRY", 9, false },
 	{ "Spectrum: tune to the strongest", "", "spectrumkey 5 ok", "screen=home", 3, false },
 #endif
 #if CONFIG_BCAST_RDS
@@ -1382,7 +1388,9 @@ static const flow_t flows[] = {
 	{ "G GPS signal page", "ok 6 2", "3", "shows=9_of_14_in_the_fix", 1, false },
 	{ "G GPS grid page", "ok 6 2", "4", "shows=FN42li", 1, false },
 	{ "G GPS pages wrap", "ok 6 2", "up down", "shows=Status", 2, false },
-	{ "A KISS on USB", "ok 6 8", "up up up up up up up ok", "aprs_kiss=1", 8, false },
+	{ "A KISS on USB", "ok 6 8", "up up up up up up up up ok", "aprs_kiss=1", 9, false },
+	// The digipeater, above Monitor Mode: Off, Fill-in, Wide
+	{ "A APRS digipeater steps through its modes", "ok 6 8 up up up up up", "ok ok", "focus=Digipeater shows=Wide", 2, false },
 	// Monitor Mode: above Monitor popup, Packet log and SSID
 	{ "A Monitor Mode switches, and back", "ok 6 8", "up up up up ok ok", "screen=aprs shows=Monitor_Mode", 6, false },
 	// Monitor popup steps through its times (15 s by default); the packet log lists the last packets, each on its page
@@ -1431,11 +1439,11 @@ static const flow_t flows[] = {
 	{ "A SSID: the next one", "ok 6 8 up", "ok ok", "aprs_ssid=9 shows=9", 2, false },
 	{ "A SSID: long OK steps back", "ok 6 8 up", "long:ok", "aprs_ssid=6", 1, false },
 	{ "A SSID wraps 15 to 0", "ok 6 8 up ok ok ok ok ok ok ok ok", "ok", "aprs_ssid=0", 1, false },
-	{ "A stations heard", "", "ok 6 8 up up up up up up ok", "screen=aprs-heard count=2", 10, false },
-	{ "A station message survives a newer packet", "ok 6 8 up up up up up up ok ok aprs:reorder", "ok",
+	{ "A stations heard", "", "ok 6 8 up up up up up up up ok", "screen=aprs-heard count=2", 11, false },
+	{ "A station message survives a newer packet", "ok 6 8 up up up up up up up ok ok aprs:reorder", "ok",
 	  "screen=compose shows=Q4WABC-15", 1, false },
-	{ "A station opens its Message action", "ok 6 8 up up up up up up ok", "ok", "screen=aprs-station shows=Message", 1, false },
-	{ "A station Message fills its callsign", "ok 6 8 up up up up up up ok ok", "ok", "screen=compose shows=Q4WABC-15", 1, false },
+	{ "A station opens its Message action", "ok 6 8 up up up up up up up ok", "ok", "screen=aprs-station shows=Message", 1, false },
+	{ "A station Message fills its callsign", "ok 6 8 up up up up up up up ok ok", "ok", "screen=compose shows=Q4WABC-15", 1, false },
 	{ "A new APRS message appears independently of DMR format", "", "ok 2", "shows=New_APRS_message", 2, false },
 	{ "A new APRS message opens its composer", "ok 2", "ok", "screen=compose shows=To_callsign", 1, false },
 	{ "A new APRS message needs our callsign", "aprs:nocall ok 2", "", "hides=New_APRS_message", 0, false },
@@ -2417,7 +2425,7 @@ static void heard_checks(void)
 	for (int g = 0; g < sim_geom_count; g++) {
 		for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
 			sim_reset(&sim_geoms[g], SIM_MAP_K);
-			snprintf(buf, sizeof buf, "%sok 6 8 up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 "
+			snprintf(buf, sizeof buf, "%sok 6 8 up up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 "
 				 "expect:shows=QJ4XYZ expect:%s=14.5_km_NE", cases[i].setup,
 				 cases[i].range ? "shows" : "hides");
 			if (!sim_run(buf, err, sizeof err)) {
@@ -2429,7 +2437,7 @@ static void heard_checks(void)
 	// Packets without a position since the last one: the row's age is the position's (10 min), not the last
 	// packet's (1 min), so it says how old the range is
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
-	if (!sim_run("wait:600000 ok 6 8 up up up up up up ok expect:shows=14.5_km_NE expect:shows=10m expect:hides=1m", err,
+	if (!sim_run("wait:600000 ok 6 8 up up up up up up up ok expect:shows=14.5_km_NE expect:shows=10m expect:hides=1m", err,
 		     sizeof err)) {
 		printf("FAIL stations heard position age [%s]: %s\n", sim_geoms[0].name, err);
 		fails++;
@@ -2437,7 +2445,7 @@ static void heard_checks(void)
 	// BVA on the row's width: a display too narrow for the call, the range and the age gives up the range, never
 	// the call (96 px: under 20 cells, the call and the range alone are 20)
 	sim_reset(sim_geom_find("96x64m"), SIM_MAP_K);
-	if (!sim_run("ok 6 8 up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 expect:hides=km", err, sizeof err)) {
+	if (!sim_run("ok 6 8 up up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 expect:hides=km", err, sizeof err)) {
 		printf("FAIL stations heard narrow [96x64m]: %s\n", err);
 		fails++;
 	}
@@ -2447,33 +2455,33 @@ static void heard_checks(void)
 static void station_checks(void)
 {
 	static const struct { const char *name, *script; } cases[] = {
-		{ "position", "wait:600000 ok 6 8 up up up up up up ok ok expect:screen=aprs-station expect:count=10 "
+		{ "position", "wait:600000 ok 6 8 up up up up up up up ok ok expect:screen=aprs-station expect:count=10 "
 		  "down expect:shows=14.5_km_NE down expect:shows=1m down expect:shows=Direct "
 		  "down expect:shows=10m down expect:shows=19_km/h down expect:shows=40 "
 		  "down expect:shows=/> down expect:shows=On_the_road down expect:focus=Packets expect:shows=3 "
 		  "ok expect:screen=aprs-station" },
-		{ "no local position", "aprs:nopos ok 6 8 up up up up up up ok ok expect:count=8 down expect:shows=Heard" },
-		{ "no speed", "aprs:nospeed ok 6 8 up up up up up up ok ok expect:count=7 down down down down expect:shows=/>" },
-		{ "no station position", "ok 6 8 up up up up up up ok down ok expect:count=5 down down "
+		{ "no local position", "aprs:nopos ok 6 8 up up up up up up up ok ok expect:count=8 down expect:shows=Heard" },
+		{ "no speed", "aprs:nospeed ok 6 8 up up up up up up up ok ok expect:count=7 down down down down expect:shows=/>" },
+		{ "no station position", "ok 6 8 up up up up up up up ok down ok expect:count=5 down down "
 		  "expect:shows=Via_digipeater down expect:shows=At_home down expect:shows=Packets" },
-		{ "speed unknown", "aprs:speedunknown ok 6 8 up up up up up up ok ok expect:count=8 "
+		{ "speed unknown", "aprs:speedunknown ok 6 8 up up up up up up up ok ok expect:count=8 "
 		  "down down down down expect:focus=Course expect:shows=40 expect:hides=Speed" },
-		{ "course unknown", "aprs:courseunknown ok 6 8 up up up up up up ok ok expect:count=8 "
+		{ "course unknown", "aprs:courseunknown ok 6 8 up up up up up up up ok ok expect:count=8 "
 		  "down down down down expect:focus=Speed expect:shows=19_km/h down expect:focus=Symbol" },
-		{ "known zero motion", "aprs:zero ok 6 8 up up up up up up ok ok expect:count=9 "
+		{ "known zero motion", "aprs:zero ok 6 8 up up up up up up up ok ok expect:count=9 "
 		  "down down down down expect:focus=Speed expect:shows=0_km/h down expect:focus=Course expect:shows=0" },
-		{ "equal ages", "wait:600000 aprs:sameage ok 6 8 up up up up up up ok ok expect:count=9 "
+		{ "equal ages", "wait:600000 aprs:sameage ok 6 8 up up up up up up up ok ok expect:count=9 "
 		  "down down expect:focus=Heard expect:shows=1m down expect:focus=Direct down expect:focus=Speed" },
-		{ "position lost while open", "wait:600000 ok 6 8 up up up up up up ok ok aprs:stationnopos down "
+		{ "position lost while open", "wait:600000 ok 6 8 up up up up up up up ok ok aprs:stationnopos down "
 		  "expect:count=6 expect:shows=Q4WABC-15 expect:focus=Heard expect:hides=km "
 		  "down expect:focus=Direct down expect:focus=Symbol" },
-		{ "empty text and symbol", "aprs:emptytext ok 6 8 up up up up up up ok ok expect:count=7 "
+		{ "empty text and symbol", "aprs:emptytext ok 6 8 up up up up up up up ok ok expect:count=7 "
 		  "up expect:focus=Packets up expect:focus=Course" },
-		{ "retained text", "aprs:longtext ok 6 8 up up up up up up ok ok up up "
+		{ "retained text", "aprs:longtext ok 6 8 up up up up up up up ok ok up up "
 		  "expect:focus=12345678901234567890123" },
-		{ "reordered detail", "ok 6 8 up up up up up up ok ok aprs:reorder down expect:count=9 "
+		{ "reordered detail", "ok 6 8 up up up up up up up ok ok aprs:reorder down expect:count=9 "
 		  "expect:shows=Q4WABC-15 expect:shows=14.5_km_NE up ok expect:screen=compose expect:shows=Q4WABC-15" },
-		{ "evicted", "ok 6 8 up up up up up up ok ok aprs:evict down expect:count=2 expect:shows=No_longer_in_list "
+		{ "evicted", "ok 6 8 up up up up up up up ok ok aprs:evict down expect:count=2 expect:shows=No_longer_in_list "
 		  "up ok expect:screen=compose expect:shows=Q4WABC-15" },
 	};
 	char err[300];

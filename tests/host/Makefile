@@ -962,7 +962,7 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 # the long-press rules; uiSim renders screens to PNG (make ui-gallery: docs/ux/screens/, contact sheets in
 # docs/ux/screens/sheets/). Built without the __attribute__ override above so the weak service stubs
 # (ui_svc_stub.c) give way to the simulator's.
-UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_spectrum.c $(CORE)/ui/ui_battlog.c $(CORE)/ui/ui_fmradio.c $(CORE)/ui/ui_storage.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/ui/ui_bt.c $(CORE)/bt/bt_kind.c $(CORE)/radio/tones.c \
+UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_spectrum.c $(CORE)/ui/ui_battlog.c $(CORE)/ui/ui_fmradio.c $(CORE)/ui/ui_activity.c $(CORE)/ui/ui_foxhunt.c $(CORE)/ui/ui_storage.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/ui/ui_bt.c $(CORE)/bt/bt_kind.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
            $(CORE)/radio/radio_bcast.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
@@ -971,7 +971,7 @@ ABOUT_H := out/gen/rfoundry_about.h
 $(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/AUTHORS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
 UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen \
            '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE \
-           -DCONFIG_BT=1 -DCONFIG_SPECTRUM=1 -DCONFIG_BATT_LOG=1
+           -DCONFIG_BT=1 -DCONFIG_SPECTRUM=1 -DCONFIG_BATT_LOG=1 -DCONFIG_ACTIVITY_LOG=1 -DCONFIG_FOXHUNT=1
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite
@@ -1616,6 +1616,15 @@ run: run-rds
 run-rds: rdsTest
 	./rdsTest
 .PHONY: run-rds
+
+# The activity log and the waterfall's rows (radio-features.md 3.12, 3.13)
+TESTS   += actlogTest
+actlogTest: actlogTest.c $(ROOT)/core/radio/actlog.h $(ROOT)/core/radio/waterfall.h $(ROOT)/core/radio/spectrum.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ actlogTest.c
+run: run-actlog
+run-actlog: actlogTest
+	./actlogTest
+.PHONY: run-actlog
 
 # The spectrum analyzer's sweep bookkeeping (radio-features.md 3.12)
 TESTS   += spectrumTest

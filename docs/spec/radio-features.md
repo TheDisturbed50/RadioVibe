@@ -528,16 +528,43 @@ with no RX tone, not in AM or broadcast, not in hotspot mode, the core asks the 
 ### 3.12 Spectrum analyzer (CONFIG_SPECTRUM)
 
 Tools > Spectrum (`core/ui/ui_spectrum.c`) and the key function Spectrum (`KEYFN_SPECTRUM`): signal strength across a
-span as bars. Offered where the board's radio has `hal_radio_t` sweep and sweep_rssi (`UI_FEAT_SPECTRUM`).
+span as bars, or as a waterfall. Offered where the board's radio has `hal_radio_t` sweep and sweep_rssi (`UI_FEAT_SPECTRUM`).
 
 | Item | Behavior |
 |---|---|
 | Sweep | `radio_sm_spectrum` (RREQ_SPECTRUM): the reception ends and the speaker closes, then `sweep(true)` takes the receiver. Each poll reads `SPECTRUM_POLL_BINS` (4) bins with `sweep_rssi(hz)` into `spectrum_t` (`radio/spectrum.h`); no squelch, scan, dual watch, APRS or battery saving runs meanwhile |
 | Span | `bins` steps of `step_hz`, the center at bin bins / 2. Bins = the panel width / the bar width (1, 2 or 4 px), at most `SPECTRUM_BINS_MAX`. Steps 6.25, 8.33, 12.5, 25, 50, 100, 200, 500 kHz |
 | Peak hold | each bin's highest reading, falling 1 dB a sweep |
+| Waterfall | 8 switches between bars and waterfall (`radio/waterfall.h`): the last `WATERFALL_ROWS` (64) sweeps, newest at the top, 5 levels a bin. A change of span, step or bar width clears the history. The page opens on the bars |
 | End | `sweep(false)`, then the channel tuned again. Leaving the screen ends it; so does PTT, before keying. The screen starts the sweep again once the transmission is over |
 | Menu | the VFO tuned to the marker (`radio_req_vfo_set`), then Home |
 | BK4819 | `bk4819_sweep_begin`: saves 0x30 0x37 0x3D 0x43 0x47 0x48 0x7E, sets the board's filter and powers the chip; the receiver stays as for a channel. `bk4819_sweep_tune`: idle, 0x38/0x39, receive. `bk4819_sweep_read`: 0x67 once two readings 1 ms apart agree within 2 units (3 ms at least, 20 ms at most). `bk4819_sweep_end` writes the saved registers back. A stock firmware's sweep register changes and fixed 2 ms wait read the floor on every bin (bringup 94) |
+
+### 3.13 Activity log (CONFIG_ACTIVITY_LOG)
+
+Tools > Activity log (`core/ui/ui_activity.c`, `radio/actlog.h`): the signals received and the transmissions made
+since power-on, newest first. Kept in RAM, so it's empty after power-off.
+
+| Item | Behavior |
+|---|---|
+| Entry | Frequency, RX or TX, length, strongest signal (RX), age |
+| Source | The UI task's tick, from `radio_view_t`: `RS_RX` and `RS_TX`. The radio's own transmissions (`tx_auto`, `aprs_tx`) and broadcast reception are left out |
+| Joining | Activity on the same frequency and direction within `ACTLOG_JOIN_MS` (3 s) continues the entry |
+| Size | `ACTLOG_MAX` (50) entries; the oldest is dropped |
+| Keys | Menu tunes the VFO to the entry's frequency and returns Home. Hold 0 clears the log |
+
+### 3.14 Fox hunt (CONFIG_FOXHUNT)
+
+Tools > Fox hunt (`core/ui/ui_foxhunt.c`): direction finding on the current receive frequency. The squelch, scan and
+audio work as on Home.
+
+| Item | Behavior |
+|---|---|
+| Reading | `radio_view_t.rssi_dbm`, sampled every 200 ms: the figure, a bar with the peak marked, and the last 160 samples as a graph. No samples while transmitting |
+| 0 | Restarts the peak and the graph |
+| 1 / 3 | Less or more attenuation, where the board has `hal_radio_t.rx_atten` (`UI_FEAT_ATTEN`): 0, 20, 40 dB. Restarts the graph. The reading stays the signal at the antenna |
+| Leaving | The receiver's own gain control is restored |
+| BK4819 | The gain loop held on its top entry (0x7E bit 15, index 3) with a lower-gain word in 0x13, applied again after each retune. FM only. The 19 and 41 dB figures are estimates, not measured |
 
 ## 4. Beeps (CONFIG_BEEP)
 

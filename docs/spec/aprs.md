@@ -495,7 +495,10 @@ message addressed to us is accepted (`CONFIG_APRS_RX`, guarded).
 activity line reads "APRS: <callsign> <age>" instead of the generic "Last activity Xm ago". The 2 s threshold
 accounts for the FM squelch tail between packet decode and squelch close.
 
-The rest (symbol, comment, digital destination, ambiguity, iGate, digipeater, fixed altitude) is set over the
+Digipeater (RX builds: Off, Fill-in, Wide; OK steps) sits after Mute APRS audio, and in the codeplug editor as
+`UI_SET_APRS_DIGI`.
+
+The rest (symbol, comment, digital destination, ambiguity, iGate, fixed altitude) is set over the
 debug link (`rfoundry_debug.py aprs set`) and later by qdmr through the native codeplug.
 
 ## 11. Settings

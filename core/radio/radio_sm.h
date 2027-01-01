@@ -225,6 +225,7 @@ typedef enum {
 	RREQ_FMR,		// FM Radio (CONFIG_BCAST_FM): arg 1 on, tuned to arg2 kHz (0: where it last was), 0 off
 	RREQ_FMR_TUNE,		// ... tune to arg2 kHz
 	RREQ_FMR_SEEK,		// ... seek, arg 1 up, -1 down
+	RREQ_RX_ATTEN,		// radio_task.c: arg the receive attenuator's step (hal_radio_t rx_atten)
 	// New request types go above
 
 	RREQ_COUNT		// KEEP LAST: sizes req_flags[] (radio_sm.c)

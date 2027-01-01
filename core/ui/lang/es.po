@@ -102,6 +102,26 @@ msgctxt "PART_AGO"
 msgid " ago"
 msgstr " atrás"
 
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_TOAST_CLEARED"
+msgid "Log cleared"
+msgstr "Registro borrado"
+
+#: core/ui/ui_activity.c core/ui/ui_menus.c
+msgctxt "TITLE_ACTLOG"
+msgid "Activity log"
+msgstr "Actividad"
+
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_HINT"
+msgid "Menu tune  Back"
+msgstr "Menú: sintonizar"
+
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_EMPTY"
+msgid "Nothing heard yet"
+msgstr "Aún no se oyó nada"
+
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"
 msgid "OK Menu  * Quick"
@@ -1046,6 +1066,11 @@ msgstr "Ventana de monitor"
 msgctxt "APRS_TITLE_PACKET_LOG"
 msgid "Packet log"
 msgstr "Registro de paquetes"
+
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "APRS_LABEL_DIGIPEATER"
+msgid "Digipeater"
+msgstr "Digipeater"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_NMEA_ON_USB"
@@ -2286,6 +2311,31 @@ msgstr "Menu sintonizar  # borrar  Atrás"
 msgctxt "FMR_EMPTY_PRESETS"
 msgid "No presets yet. On the FM Radio page 5 saves the station, or add them in the Codeplug Editor."
 msgstr "Aún no hay presintonías. En la página Radio FM, 5 guarda la emisora; también puedes añadirlas en el Codeplug Editor."
+
+#: core/ui/ui_foxhunt.c core/ui/ui_menus.c
+msgctxt "TITLE_FOXHUNT"
+msgid "Fox hunt"
+msgstr "Caza del zorro"
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_ATTEN"
+msgid "Att "
+msgstr "Att "
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_PEAK"
+msgid "Peak "
+msgstr "Máx. "
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_HINT"
+msgid "1/3 att  0 reset"
+msgstr "1/3 aten  0 borrar"
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_HINT_NO_ATT"
+msgid "0 reset  Back"
+msgstr "0 borrar  Atrás"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_TITLE_STATUS"
@@ -5473,6 +5523,16 @@ msgid "Advanced"
 msgstr "Avanzado"
 
 #: core/ui/ui_menus.c
+msgctxt "APRS_VALUE_DIGI_FILL_IN"
+msgid "Fill-in"
+msgstr "Relleno"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_VALUE_DIGI_WIDE"
+msgid "Wide"
+msgstr "Amplio"
+
+#: core/ui/ui_menus.c
 msgctxt "POS_LABEL_FIXED_LAT"
 msgid "Fixed latitude"
 msgstr "Latitud fija"
@@ -7161,6 +7221,16 @@ msgstr "Barriendo..."
 msgctxt "SPECTRUM_TOAST_STEP"
 msgid "Step "
 msgstr "Paso "
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_WATERFALL"
+msgid "Waterfall"
+msgstr "Cascada"
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_BARS"
+msgid "Bars"
+msgstr "Barras"
 
 #: core/ui/ui_spectrum.c
 msgctxt "SPECTRUM_TOAST_PEAK_ON"

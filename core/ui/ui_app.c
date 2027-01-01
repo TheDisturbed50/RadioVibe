@@ -167,7 +167,7 @@ static void update_focus_target(void)
 		ui_svc_focus_target(0, false);
 }
 
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM || CONFIG_FOXHUNT
 // Screens from the top down to stack level `from` leave the stack: each runs its leave hook (the backlight tests give
 // the light back)
 static void left(uint8_t from)
@@ -3125,6 +3125,15 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		memcpy(ui_st.tone, tone, sizeof tone);
 		dirty = true;
 	}
+#endif
+#if CONFIG_ACTIVITY_LOG
+	// The activity log takes what the radio does, whatever screen is up
+	if (ui_activity_tick(view, now) && ui_frame()->scr == SCR_ACTIVITY)
+		dirty = true;
+#endif
+#if CONFIG_FOXHUNT
+	if (ui_frame()->scr == SCR_FOXHUNT && ui_foxhunt_due(now))
+		dirty = true;
 #endif
 #if CONFIG_SPECTRUM
 	// The spectrum screen follows the sweep: drawn again a few times a second

@@ -60,6 +60,7 @@ extern radio_view_t ui_svc_view;
 #define UI_FEAT_SPEAKER_SELECT	(1u << 24)	// a speaker besides the radio's own (speaker_out_available): its Sound row
 #define UI_FEAT_TONE_MONITOR	(1u << 26)	// the receiver's tone scan (hal_radio_t tone_heard): the Tone monitor setting
 #define UI_FEAT_YSF		(1u << 25)	// YSF on this board (CONFIG_YSF, radio_ysf_fits): the same
+#define UI_FEAT_ATTEN		(1u << 28)	// a receive attenuator (CONFIG_FOXHUNT, hal_radio_t rx_atten)
 #define UI_FEAT_SPECTRUM	(1u << 27)	// the receiver's sweep (CONFIG_SPECTRUM, hal_radio_t sweep_rssi): Tools > Spectrum
 uint32_t ui_svc_features(void);
 // The parts of it each package reports (ui_svc_features ORs them): dmr-voice / radio core, dmr-data, storage-cps,
@@ -163,6 +164,9 @@ bool ui_svc_save_talk_target(uint32_t id, bool private_call);
 
 // --- Scan (radio-features). Whether a scan runs is radio_view_t.scan ---
 bool ui_svc_scan(bool on);			// on: the zone (in the VFO: the band); off: stop where it is
+#if CONFIG_FOXHUNT
+void ui_svc_rx_atten(uint8_t step);	// hal_radio_t rx_atten
+#endif
 #if CONFIG_SPECTRUM
 #include "radio/spectrum.h"
 // The spectrum analyzer (radio/spectrum.h): start or move the sweep, end it, and the sweep as last read (false: none)
@@ -574,11 +578,12 @@ typedef enum {
 	UI_SET_CLOCK,		// the clock's format: SETTINGS_CLOCK_12H / _24H (Settings > Location, beside Time zone; settings_t.clock_mode)
 	UI_SET_CLOCK_SHOW,	// the clock in the status strip 0 / 1 (Settings > Display; settings_t.clock_mode SETTINGS_CLOCK_HIDE)
 	UI_SET_TONE_MONITOR,	// the tone monitor 0 / 1 (Settings > Talk & listen; radio_settings_t.tone_monitor)
+	UI_SET_APRS_DIGI,	// the digipeater: aprs_digi_mode_t (Tools > APRS, CONFIG_APRS_RX)
 	UI_SET_COUNT
 } ui_setting_t;
 _Static_assert(UI_SET_COUNT <= 255, "a setting's id is a byte (ui_set_row_t.id, the codeplug key registry)");
 #define UI_SET_APRS_FIRST	UI_SET_APRS_BEACONS
-#define UI_SET_APRS_LAST	UI_SET_APRS_MUTE
+#define UI_SET_APRS_LAST	UI_SET_APRS_MUTE	// ... and UI_SET_APRS_DIGI, added later
 // The APRS engine's settings above (ui_svc_aprs.c; false / INT32_MIN without APRS)
 int32_t ui_svc_aprs_setting_get(uint8_t id);
 bool ui_svc_aprs_setting_set(uint8_t id, int32_t value);

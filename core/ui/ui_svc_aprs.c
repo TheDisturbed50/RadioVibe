@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // The UI's APRS services over core/aprs (ui_svc_aprs.h)
+#include "aprs/aprs_igate.h"	// the digipeater modes
 #include "config.h"
 #if CONFIG_APRS
 #include "ui_svc_aprs.h"
@@ -39,7 +40,7 @@ void ui_svc_aprs_set_cfg(const aprs_cfg_t *c)
 	if (c->path != old.path || c->ssid != old.ssid || c->region != old.region || c->freq_hz != old.freq_hz) {
 		(void)storage_job_post(codeplug_job, NULL);	// busy with another job: the codeplug keeps its own
 	} else if (c->tx_on != old.tx_on || c->power != old.power || c->interval_s != old.interval_s ||
-		   c->smart != old.smart || c->kiss != old.kiss || c->mute != old.mute) {
+		   c->smart != old.smart || c->kiss != old.kiss || c->mute != old.mute || c->digi != old.digi) {
 		ui_svc_setting_follow();	// the codeplug's keys of Tools > APRS's rows, where it has them
 	}
 }
@@ -56,6 +57,7 @@ int32_t ui_svc_aprs_setting_get(uint8_t id)
 	case UI_SET_APRS_SMART: return c.smart;
 	case UI_SET_APRS_KISS: return c.kiss;
 	case UI_SET_APRS_MUTE: return c.mute;
+	case UI_SET_APRS_DIGI: return c.digi;
 	default: return INT32_MIN;
 	}
 }
@@ -79,6 +81,11 @@ bool ui_svc_aprs_setting_set(uint8_t id, int32_t value)
 	case UI_SET_APRS_SMART: c.smart = value != 0; break;
 	case UI_SET_APRS_KISS: c.kiss = value != 0; break;
 	case UI_SET_APRS_MUTE: c.mute = value != 0; break;
+	case UI_SET_APRS_DIGI:
+		if (value < APRS_DIGI_OFF || value > APRS_DIGI_WIDE)
+			return false;
+		c.digi = (uint8_t)value;
+		break;
 	default: return false;
 	}
 	(void)aprs_set_cfg_only(&c, hal_millis());	// in use at once, and saved; none of the identity's fields changed

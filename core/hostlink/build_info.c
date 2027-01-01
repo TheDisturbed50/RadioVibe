@@ -84,6 +84,12 @@ static const char features[] =
 #if CONFIG_BT
 	"BT,"
 #endif
+#if CONFIG_ACTIVITY_LOG
+	"ACTIVITY_LOG,"
+#endif
+#if CONFIG_FOXHUNT
+	"FOXHUNT,"
+#endif
 #if CONFIG_BATT_LOG
 	"BATT_LOG,"
 #endif
