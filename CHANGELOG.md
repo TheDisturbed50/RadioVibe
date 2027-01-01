@@ -8,27 +8,43 @@ Firmware builds are called *bringups* while the port is young. Releases install 
 
 Ideas in rough priority order. Nothing here is promised.
 
-- **Bluetooth module update mode** (next build): a page under Settings > Bluetooth that keeps the module powered and
-  undisturbed while Retevis's phone app updates it, also after an interrupted update, and shows the module's version
+### Next
+
+- **Bluetooth module update mode**: a page under Settings > Bluetooth that keeps the module powered and undisturbed
+  while Retevis's phone app updates it, also after an interrupted update, and shows the module's version
   ([plan](docs/radiovibe/bluetooth-module-update.md)).
 - **Battery saver, deeper sleep**: put back one step of the deeper sleep (the front end off while asleep, the chip kept
   powered) to win back savings without the click; optionally stock's sleep times (100 / 200 / 400 ms). Also: the
-  processor asleep when idle (it runs at full clock between tasks today).
-- **APRS messaging, next steps**: message history kept across power-off.
-- **FM Radio, next steps**: type a frequency, a key function that opens FM Radio, keep playing after leaving the
-  page.
+  processor asleep when idle (it runs at full clock between tasks today). The battery log measures the result.
+
+### Features
+
+- **APRS messaging**: message history kept across power-off.
+- **FM Radio**: type a frequency, a key function that opens FM Radio, keep playing after leaving the page.
+- **NOAA weather channels**: the US weather broadcasts as ready channels; weather alert detection later.
 - **Real-time tracking** of a station's position.
 - **Bluetooth module name** from the radio's name.
-- **P25 Phase 1 receive** (experimental, on its own branch, `experimental/p25-rx`).
-- **Winlink and WOAD**: test email over APRS and packet with the radio as a KISS TNC (connected packet).
-- **NOAA weather channels**: the US weather broadcasts as ready channels; weather alert detection later.
-- **SSTV and CW**: look into what is possible (pictures and Morse over FM).
 - **Single Frequency Repeater mode**: record a transmission and send it again on the same frequency.
 - **Nearby Frequency Detect**: find the frequency of a strong transmitter close by and tune to it.
-- On hold: audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G
-  port.
-- On-air checks ([checklist](docs/radiovibe/on-air-checks.md)): the waterfall, activity log, fox hunt and digipeater, the tone monitor (bringup 93), the spectrum analyzer (95), APRS messaging (96), the charge-full
-  backstop and battery log (97), the quick menu tiles (98), FM Radio (99, 100), bringups 56–82.
+
+### Research
+
+- **Winlink and WOAD**: test email over APRS and packet with the radio as a KISS TNC (connected packet).
+- **SSTV and CW**: look into what is possible (pictures and Morse over FM).
+- **P25 Phase 1 receive**: experimental, halted, on its own branch (`experimental/p25-rx`).
+
+### On hold
+
+Audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G port.
+
+### On-air checks
+
+Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
+
+- Bringup 101: the waterfall, activity log, fox hunt and digipeater.
+- Bringups 97-100: the charge-full backstop and battery log, the quick menu tiles, FM Radio.
+- Bringups 93-96: the tone monitor, the spectrum analyzer, APRS messaging.
+- Bringups 56-82.
 
 ## Unreleased
 
