@@ -1,0 +1,3 @@
+- **Bluetooth module update mode**: Settings > Connections > Bluetooth > Module update keeps the module powered and untouched while Retevis's app updates it (also after an interrupted update). The Bluetooth page shows the module's version.
+- **Deep sleep**: a new Power saving setting that also switches the receiver's front end off while the battery saver sleeps.
+- **WX ALERT**: the 1050 Hz NOAA alert tone heard on the VFO shows a red WX ALERT banner and lights the screen once.

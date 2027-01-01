@@ -46,6 +46,8 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+## Bringup 102 (v26.12.102) — Dec 31 — Bluetooth module update, deep sleep, WX ALERT
+
 - **Bluetooth module update mode**: Settings > Connections > Bluetooth > Module update keeps the module powered and
   the radio quiet toward the module while Retevis's phone app updates the module, also when the radio shows "No
   Bluetooth module found" after an interrupted update. Auto power off waits meanwhile; Back restarts the module. The
