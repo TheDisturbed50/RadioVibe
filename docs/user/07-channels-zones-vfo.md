@@ -588,6 +588,12 @@ Either way you can type any frequency, 90.2 for example. In the air band **Auto*
 8.33 kHz for the narrow channels.
 
 
+### Weather alert tone
+
+When the VFO hears the 1050 Hz tone a NOAA Weather Radio station sends before an alert, a red **WX ALERT** banner shows
+the frequency, and the screen lights up once. This works on radios with a receive audio path for APRS ([feature
+matrix](../feature-matrix.md), `WX_ALERT`), while the squelch is open on the VFO.
+
 ### FM Radio
 
 **Tools > FM Radio** plays broadcast stations on their own page. The radio keeps listening on your selected channel

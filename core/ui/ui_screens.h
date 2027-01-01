@@ -37,6 +37,7 @@ typedef enum {
 typedef struct {
 	uint8_t kind;		// ui_banner_kind_t
 	bool warn;		// a failure: amber
+	bool alert;		// an alert to see at once (the weather alert tone): white on red
 	bool hold;		// stays until opened, hidden with BACK or what it is about is gone (until_ms unused)
 	uint8_t name_at;	// where the station's name starts in title (0: none): a title too long breaks there
 	uint32_t until_ms;

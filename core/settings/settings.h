@@ -284,7 +284,8 @@ typedef struct {
 	uint8_t tone_mon_off;		// the tone monitor off (radio_settings_t.tone_monitor; 0, the default, on)
 	// FM Radio (Tools > FM Radio; appended: an older record reads 0): the frequency it was last on, in 10 kHz (0: none)
 	uint16_t fmr_khz10;
-	uint16_t reserved_fmr;		// 0 (fills the record out to whole words)
+	uint8_t rs_rx_save_deep;	// radio_settings_t.rx_save_deep (appended: an older record reads 0, the chip alone)
+	uint8_t reserved_fmr;		// 0 (fills the record out to whole words)
 } settings_t;
 // settings_t.clock_mode: the local time in the status strip once GPS gives the time, in 12 or 24 hours, or none
 #define SETTINGS_CLOCK_12H	0u

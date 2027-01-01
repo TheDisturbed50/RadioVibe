@@ -175,9 +175,12 @@ static __attribute__((noinline)) int32_t setting_get_radio(uint8_t id)
 	case UI_SET_BACKLIGHT_S:
 	case UI_SET_BATTERY_SAVER:
 	case UI_SET_TONE_MONITOR:
+	case UI_SET_SAVER_DEEP:
 		radio_get_settings(&rs);
 		if (id == UI_SET_KEY_TONES)
 			return rs.key_beep;
+		if (id == UI_SET_SAVER_DEEP)
+			return rs.rx_save_deep;
 		if (id == UI_SET_TONE_MONITOR)
 			return rs.tone_monitor;
 		if (id == UI_SET_TONE_VOLUME)
@@ -519,6 +522,7 @@ static bool setting_set(uint8_t id, int32_t value)
 	case UI_SET_BACKLIGHT_S:
 	case UI_SET_BATTERY_SAVER:
 	case UI_SET_TONE_MONITOR:
+	case UI_SET_SAVER_DEEP:
 	case UI_SET_REPLY_S:
 	case UI_SET_TALK_PERMIT:
 	case UI_SET_SCAN_TONE:

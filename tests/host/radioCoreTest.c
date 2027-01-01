@@ -2026,6 +2026,45 @@ static void test_rx_save_tone(void)
 	poll_for(200);
 }
 
+// The saver's depth (radio_settings_t.rx_save_deep, hal_radio_t.rx_sleep_deep): each sleep is told the setting
+static int deep_calls;
+static bool deep_last;
+static void save_rx_deep(bool deep)
+{
+	deep_calls++;
+	deep_last = deep;
+}
+
+static void test_rx_save_deep(void)
+{
+	setup_codeplug();
+	start();
+	fake_radio.rx_sleep = save_rx_sleep;
+	fake_radio.rx_sleep_deep = save_rx_deep;
+	save_asleep_hw = false;
+	save_sleeps = deep_calls = 0;
+	radio_settings_t rs;
+	radio_get_settings(&rs);
+	rs.rx_save = 1;
+	rs.rx_save_idle_s = 2;
+	rs.rx_save_deep = 1;
+	radio_set_settings(&rs);
+	save_air(4000, 120, false);
+	CHECK(save_sleeps >= 3 && deep_calls >= save_sleeps && deep_last);
+	rs.rx_save_deep = 0;
+	radio_set_settings(&rs);
+	save_air(4000, 120, false);
+	CHECK(!deep_last);
+	radio_get_settings(&rs);
+	CHECK(rs.rx_save_deep == 0);
+	rs.rx_save = 0;
+	radio_set_settings(&rs);
+	fake_radio.rx_sleep = NULL;
+	fake_radio.rx_sleep_deep = NULL;
+	rx_signal(120, false);
+	poll_for(200);
+}
+
 static void test_temp_bw_tone(void)
 {
 	setup_codeplug();
@@ -14782,6 +14821,7 @@ int main(void)
 	test_codeplug_tones();
 	test_tone_squelch();
 	test_rx_save_tone();
+	test_rx_save_deep();
 	test_temp_bw_tone();
 	test_split();
 	test_tone_lists();

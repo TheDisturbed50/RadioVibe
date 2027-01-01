@@ -3973,24 +3973,29 @@ void ui_draw_banner(const ui_state_t *s)
 	int y = L->hint_y - h;
 	int top = overlay_top(y);	// the box grows up to a gap between lines; its text stays at the bottom
 	color_t edge = bn->warn ? ui_col.warn : ui_col.focus;
+	// An alert: white on red whatever the theme, so it reads as one at a glance
+	const color_t alert_bg = RGB565(0xC8, 0x10, 0x10), alert_fg = RGB565(0xFF, 0xFF, 0xFF);
 	if (gfx_bpp() == 1) {
 		// inverse video box (wireframe 128x64)
 		gfx_fill(0, top, w, L->hint_y - top, ui_col.fg);
+	} else if (bn->alert) {
+		gfx_fill(0, top, w, L->hint_y - top, alert_bg);
+		gfx_rect(0, top, w, L->hint_y - top, alert_fg);
 	} else {
 		gfx_fill(0, top, w, L->hint_y - top, ui_col.hint_bg);
 		gfx_rect(0, top, w, L->hint_y - top, edge);
 	}
-	color_t fg = gfx_bpp() == 1 ? ui_col.bg : ui_col.fg;
+	color_t fg = gfx_bpp() == 1 ? ui_col.bg : bn->alert ? alert_fg : ui_col.fg;
 	int ty = y + pad;
 	for (int i = 0; i < nt; i++, ty += f->h)
-		gfx_text(f, 2, ty, title[i], gfx_bpp() == 1 ? fg : bn->warn ? ui_col.warn : ui_col.fg);
+		gfx_text(f, 2, ty, title[i], gfx_bpp() == 1 || bn->alert ? fg : bn->warn ? ui_col.warn : ui_col.fg);
 	for (int i = 0; i < nx; i++, ty += f->h)
 		gfx_text(f, 2, ty, text[i], fg);
 	const char *act = (bn->kind == UI_BANNER_MESSAGE || bn->kind == UI_BANNER_ZONE_OFFER || bn->kind == UI_BANNER_APRS_MESSAGE) ?
 		TR(BANNER_HINT_OPEN, "# Open") :
 		(bn->kind == UI_BANNER_CALL_ALERT || bn->kind == UI_BANNER_PRIVATE) ?
 			TR(BANNER_HINT_ACTIONS, "# Actions") : TR(BANNER_HINT_HIDE, "Back hide");
-	gfx_text(f, 2, ty, act, gfx_bpp() == 1 ? fg : ui_col.dim);
+	gfx_text(f, 2, ty, act, gfx_bpp() == 1 || bn->alert ? fg : ui_col.dim);
 	if (bn->hold)
 		return;	// no countdown: it waits for the user
 	char sec[8];
@@ -3999,7 +4004,7 @@ void ui_draw_banner(const ui_state_t *s)
 	uint32_t left = (int32_t)(bn->until_ms - s->now_ms) > 0 ? bn->until_ms - s->now_ms : 0;
 	sb_u32(&b, (left + 999u) / 1000u, 1);
 	sb_chr(&b, 's');
-	gfx_text(f, w - 2 - gfx_text_width(f, sec), ty, sec, gfx_bpp() == 1 ? fg : ui_col.dim);
+	gfx_text(f, w - 2 - gfx_text_width(f, sec), ty, sec, gfx_bpp() == 1 || bn->alert ? fg : ui_col.dim);
 }
 
 // --- List screens (Hub, Contacts, Find, Settings, ...): title, optional header and body, rows, hint ---

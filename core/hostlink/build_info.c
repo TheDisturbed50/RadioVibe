@@ -93,6 +93,9 @@ static const char features[] =
 #if CONFIG_BATT_LOG
 	"BATT_LOG,"
 #endif
+#if CONFIG_WX_ALERT
+	"WX_ALERT,"
+#endif
 #if CONFIG_DMR_DATA_CORE
 	"DMR_DATA_CORE,"
 #endif

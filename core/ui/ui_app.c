@@ -167,7 +167,7 @@ static void update_focus_target(void)
 		ui_svc_focus_target(0, false);
 }
 
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM || CONFIG_FOXHUNT
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM || CONFIG_FOXHUNT || CONFIG_BT
 // Screens from the top down to stack level `from` leave the stack: each runs its leave hook (the backlight tests give
 // the light back)
 static void left(uint8_t from)
@@ -644,7 +644,10 @@ void ui_open_caller_actions(void)
 
 static ui_event_t events[UI_EVENTS];
 static volatile uint8_t ev_head, ev_tail;
-static bool wake_req;		// a banner or the emergency screen came up: ui_app_take_wake
+static bool wake_req;
+#if CONFIG_WX_ALERT
+static uint8_t wx_seen;		// view.wx_alerts already shown (the radio core's count starts at 0 with the UI's)
+#endif		// a banner or the emergency screen came up: ui_app_take_wake
 
 bool ui_notify(const ui_event_t *ev)
 {
@@ -672,6 +675,7 @@ static void banner(uint8_t kind, bool warn, uint32_t id, const char *title, cons
 	name_mark = NULL;
 	b->kind = kind;
 	b->warn = warn;
+	b->alert = false;
 	b->id = id;
 	b->hold = kind == UI_BANNER_ZONE_OFFER;	// the offer is the user's to answer, not to miss
 	b->until_ms = now + BANNER_MS;
@@ -2211,6 +2215,9 @@ static bool roams_known;
 
 void ui_app_init(void)
 {
+#if CONFIG_WX_ALERT
+	wx_seen = 0;
+#endif
 #if CONFIG_DMR_ROAMING
 	roams_known = false;
 #endif
@@ -2695,7 +2702,8 @@ void ui_app_key(const input_event_t *ev)
 // banner a minute before, then the housekeeping task switches off (ui_app_power_off_due)
 static void use_tick(const radio_view_t *v)
 {
-	if (v->state != RS_IDLE || v->scan != 0 || v->hotspot) {
+	// A Bluetooth module update (Settings > Connections > Bluetooth > Module update) holds it off too
+	if (v->state != RS_IDLE || v->scan != 0 || v->hotspot || (CONFIG_BT && ui_frame()->scr == SCR_BT_UPDATE)) {
 		last_use_ms = now;
 		off_warned = false;
 	}
@@ -3236,6 +3244,19 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	use_tick(v);
 #if CONFIG_DMR
 	hear_all_tick(v);
+#endif
+#if CONFIG_WX_ALERT
+	// The weather alert tone on the VFO (radio/wx_alert.h): a red banner, the screen lit once for it (banner())
+	if (v->wx_alerts != wx_seen) {
+		wx_seen = v->wx_alerts;
+		char fq[24];
+		sbuf_t fb;
+		sb_init(&fb, fq, sizeof fq);
+		sb_str(&fb, TR(WX_BANNER_TONE_ON, "Alert tone on "));
+		sb_freq(&fb, v->ch.rx_hz);
+		banner(UI_BANNER_INFO, false, 0, TR(WX_BANNER_TITLE, "WX ALERT"), fq);
+		ui_st.banner.alert = true;
+	}
 #endif
 	// The hint names the last caller: "OK Menu  * Quick  # Joe"
 	ui_target_t t;

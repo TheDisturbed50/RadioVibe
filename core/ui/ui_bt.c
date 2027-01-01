@@ -25,6 +25,7 @@ enum {
 #if CONFIG_BT_HOSTLINK
 	R_HOST,
 #endif
+	R_MODULE, R_UPDATE,	// the module's version, and its update mode (last: the rows above keep their numbers)
 	R_COUNT
 };
 
@@ -92,10 +93,12 @@ static bool bt_on(void)
 // Why a row can't be used now, NULL if it can
 static const char *why_not(uint16_t row)
 {
-	if (row == R_ON)
+	if (row == R_ON || row == R_MODULE)
 		return NULL;
 	if (!bt_on())
 		return TR(BT_WHY_OFF, "Turn Bluetooth on first");
+	if (row == R_UPDATE)	// also with no module found: an interrupted update leaves one that doesn't answer
+		return bt_lacks(HAL_BT_CAP_HOLD) ? TR(WHY_NOT_ON_THIS_RADIO, "Not on this radio") : NULL;
 #if CONFIG_BT_HOSTLINK
 	if (bt_serial_only() && row != R_HOST)
 #else
@@ -156,6 +159,8 @@ static void bt_item(uint16_t i, ui_item_t *it)
 #if CONFIG_BT_HOSTLINK
 		[R_HOST] = TRN(BT_ROW_COMPUTER_LINK, "Computer link"),
 #endif
+		[R_MODULE] = TRN(BT_ROW_MODULE_VERSION, "Module version"),
+		[R_UPDATE] = TRN(BT_ROW_MODULE_UPDATE, "Module update"),
 	};
 	hal_bt_status_t st;
 	sbuf_t b;
@@ -185,6 +190,7 @@ static void bt_item(uint16_t i, ui_item_t *it)
 #if CONFIG_BT_HOSTLINK
 	case R_HOST: on_off(&b, ui_svc_setting_get(UI_SET_BT_HOST_LINK) != 0); break;
 #endif
+	case R_MODULE: sb_str(&b, st.module[0] != '\0' ? st.module : "-"); break;
 	default: break;
 	}
 	if (why_not(i) != NULL)
@@ -289,9 +295,63 @@ static void bt_select(uint16_t i, bool hold)
 #if CONFIG_BT_HOSTLINK
 	case R_HOST: set(UI_SET_BT_HOST_LINK, !ui_svc_setting_get(UI_SET_BT_HOST_LINK)); break;
 #endif
+	case R_UPDATE: ui_push(SCR_BT_UPDATE, 0); break;
 	default: break;
 	}
 }
+
+// ======================= Module update: the update mode (bt_set_hold) =======================
+// The module's supply stays on and the radio sends it nothing while this page is open, so Retevis's phone app can
+// update it over Bluetooth (docs/spec/bluetooth.md, the update mode). Leaving restarts the module. Auto power off is
+// held meanwhile (ui_app.c use_tick)
+
+#define UPDATE_BATT_MIN		50u	// below this the page warns: an update cut short by a flat battery can stall the module
+
+static void update_enter(void)
+{
+	bt_set_hold(true);
+}
+
+static void update_leave(void)
+{
+	bt_set_hold(false);
+	ui_toast(TR(BT_TOAST_MODULE_RESTARTING, "Bluetooth module restarting"));
+}
+
+static void update_draw(void)
+{
+	const radio_view_t *v = ui_view();
+	hal_bt_status_t st;
+	bt_status(&st);
+	static char text[320];
+	sbuf_t t;
+	sb_init(&t, text, sizeof text);
+	sb_str(&t, TR(BT_BODY_UPDATE, "The Bluetooth module stays powered and the radio sends it nothing, so the Retevis "
+		      "phone app can update it. Start the update in the app, and keep this page open until the app says "
+		      "the update is complete."));
+	sb_str(&t, "\n\n");
+	sb_str(&t, TR(BT_LABEL_MODULE, "Module: "));
+	sb_str(&t, st.module[0] != '\0' ? st.module : TR(BT_VALUE_NO_ANSWER, "No answer"));
+	sb_str(&t, "\n");
+	sb_str(&t, TR(BT_LABEL_BATTERY, "Battery: "));
+	if (v->battery_pct <= 100u) {
+		sb_u32(&t, v->battery_pct, 1);
+		sb_chr(&t, '%');
+	} else {
+		sb_chr(&t, '-');
+	}
+	if (v->battery_pct < UPDATE_BATT_MIN) {
+		sb_str(&t, "\n");
+		sb_str(&t, TR(BT_BODY_UPDATE_CHARGE, "Charge the battery to 50% or more before updating."));
+	}
+	static uint16_t first;
+	ui_draw_text_page_titled(v, &ui_st, TR(BT_ROW_MODULE_UPDATE, "Module update"), text, &first, false);
+}
+
+const ui_scr_def_t ui_bt_update_screen = {
+	.name = "bluetooth-update", .draw = update_draw, .enter = update_enter, .leave = update_leave,
+	.hint = TRN(BT_HINT_UPDATE, "Back ends update mode"),
+};
 
 const ui_scr_def_t ui_bt_screen = {
 	.name = "bluetooth", .flags = SF_LIST, .prefix = TRX(WORD_BLUETOOTH, "Bluetooth"),

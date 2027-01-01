@@ -437,6 +437,21 @@ bool bt_set_pin(const char *pin)
 	return board.bt != NULL && board.bt->set_pin(pin);
 }
 
+static bool module_hold;	// the update mode (bt_set_hold); never stored
+
+void bt_set_hold(bool on)
+{
+	if (module_hold != on) {
+		module_hold = on;
+		bt_apply();
+	}
+}
+
+bool bt_hold(void)
+{
+	return module_hold;
+}
+
 void bt_apply(void)
 {
 	if (board.bt == NULL) {
@@ -452,6 +467,7 @@ void bt_apply(void)
 		.mic_gain = bt_flag_level(f, BT_FLAG_MIC_SHIFT),
 		.spk_gain = bt_flag_level(f, BT_FLAG_SPK_SHIFT),
 		.has_paired = bt_paired(&p, 0, 1) != 0,
+		.hold = module_hold && !bt_lacks(HAL_BT_CAP_HOLD),
 	};
 	board.bt->config(&c);
 }

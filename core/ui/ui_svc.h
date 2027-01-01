@@ -61,6 +61,7 @@ extern radio_view_t ui_svc_view;
 #define UI_FEAT_TONE_MONITOR	(1u << 26)	// the receiver's tone scan (hal_radio_t tone_heard): the Tone monitor setting
 #define UI_FEAT_YSF		(1u << 25)	// YSF on this board (CONFIG_YSF, radio_ysf_fits): the same
 #define UI_FEAT_ATTEN		(1u << 28)	// a receive attenuator (CONFIG_FOXHUNT, hal_radio_t rx_atten)
+#define UI_FEAT_SAVER_DEEP	(1u << 29)	// a deeper receiver sleep (hal_radio_t rx_sleep_deep): the Deep sleep setting
 #define UI_FEAT_SPECTRUM	(1u << 27)	// the receiver's sweep (CONFIG_SPECTRUM, hal_radio_t sweep_rssi): Tools > Spectrum
 uint32_t ui_svc_features(void);
 // The parts of it each package reports (ui_svc_features ORs them): dmr-voice / radio core, dmr-data, storage-cps,
@@ -579,6 +580,7 @@ typedef enum {
 	UI_SET_CLOCK_SHOW,	// the clock in the status strip 0 / 1 (Settings > Display; settings_t.clock_mode SETTINGS_CLOCK_HIDE)
 	UI_SET_TONE_MONITOR,	// the tone monitor 0 / 1 (Settings > Talk & listen; radio_settings_t.tone_monitor)
 	UI_SET_APRS_DIGI,	// the digipeater: aprs_digi_mode_t (Tools > APRS, CONFIG_APRS_RX)
+	UI_SET_SAVER_DEEP,	// the battery saver's deep sleep 0 / 1 (Settings > Power saving; radio_settings_t.rx_save_deep)
 	UI_SET_COUNT
 } ui_setting_t;
 _Static_assert(UI_SET_COUNT <= 255, "a setting's id is a byte (ui_set_row_t.id, the codeplug key registry)");

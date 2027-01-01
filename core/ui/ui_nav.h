@@ -52,6 +52,7 @@ typedef enum {
 	// Settings > Connections > Bluetooth (UI_BT, ui_bt.c): the page, a search's devices, the paired devices, one,
 	// and the question for a device that linked unasked
 	SCR_BT, SCR_BT_FOUND, SCR_BT_PAIRED, SCR_BT_DEVICE, SCR_BT_ASK, SCR_BT_FORGET_ALL,
+	SCR_BT_UPDATE,			// Bluetooth > Module update (ui_bt.c: the update mode, bt_set_hold)
 	SCR_SPECTRUM,			// Tools > Spectrum (CONFIG_SPECTRUM, ui_spectrum.c)
 	SCR_BATTLOG,			// Settings > Power saving > Battery log (CONFIG_BATT_LOG, ui_battlog.c)
 	SCR_FMRADIO,			// Tools > FM Radio (CONFIG_BCAST_FM, ui_fmradio.c)
@@ -144,7 +145,7 @@ typedef struct {
 	bool (*key)(const input_event_t *ev);		// screen keys before the list's own (true: used)
 	void (*draw)(void);				// own drawing instead of the list
 	void (*enter)(void);				// on push
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM || CONFIG_FOXHUNT
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM || CONFIG_FOXHUNT || CONFIG_BT
 	void (*leave)(void);				// on leaving the stack (BACK, Home, replaced)
 #endif
 	const ui_filter_def_t *filter;			// SF_FILTER: the rows before filtering (NULL: not a filtered list)

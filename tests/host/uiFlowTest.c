@@ -189,6 +189,8 @@ static const flow_t flows[] = {
 	// (00: every DG-ID, so a gateway's answer on another one still plays); a channel's for now. Tiles 5 and 6 are
 	// empty on a channel (Monitor and VOX are FM's)
 	{ "Q YSF: tile 8 is the TX DG-ID", "dlmode:ysf", "quick 8", "screen=quick shows=TX_DG", 2, false },
+	// The weather alert tone on the VFO (radio/wx_alert.h): a banner
+	{ "WX alert: banner", "", "wxalert wait:200", "shows=WX_ALERT", 0, false },
 	// The codeplug's quick menu tiles (CODEPLUG_KEY_QUICK_TILES, UI_QFN_*)
 	{ "Q tiles: the codeplug's Bluetooth, GPS and saver", "dlmode:fm qtiles:5=10,6=11,9=12", "quick",
 	  "screen=quick hides=Bright", 1, false },
@@ -1105,6 +1107,11 @@ static const flow_t flows[] = {
 	{ "S DMR ID 0 is refused", "ok 7 0 ok 3 1 ok", "0 ok", "set76=31 toast=IDs_start screen=dmr-id", 2, false },
 #if CONFIG_BT
 	// Bluetooth (Settings > Connections, the row above Data services): the page, a search, the paired list, a device
+	{ "S Bluetooth module update page", "bt:on ok 7 6 up up ok", "up ok",
+	  "screen=bluetooth-update shows=Module_update", 2, false },
+	{ "S Bluetooth module version row", "bt:on ok 7 6 up up ok", "up up", "screen=bluetooth shows=IM-V2.1", 2, false },
+	{ "S Bluetooth module update ends on Back", "bt:on ok 7 6 up up ok up ok", "back",
+	  "screen=bluetooth toast=Bluetooth_module_restarting", 1, false },
 	{ "S Bluetooth opens", "bt:on", "ok 7 6 up up ok", "screen=bluetooth shows=Pair_a_device shows=Paired_devices", 6,
 	  false },
 	{ "S Bluetooth search lists devices", "bt:on ok 7 6 up up ok", "down ok", "screen=bluetooth-found shows=Car_kit", 2,

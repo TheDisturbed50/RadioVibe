@@ -867,6 +867,16 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "Déplacé vers "
 
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TONE_ON"
+msgid "Alert tone on "
+msgstr "Tonalité d'alerte sur "
+
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TITLE"
+msgid "WX ALERT"
+msgstr "ALERTE WX"
+
 #: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
 msgctxt "VALUE_NONE"
 msgid "None"
@@ -1517,15 +1527,15 @@ msgctxt "BT_WHY_OFF"
 msgid "Turn Bluetooth on first"
 msgstr "Activez d'abord Bluetooth"
 
-#: core/ui/ui_bt.c
-msgctxt "BT_WHY_CONNECT_FROM_PEER"
-msgid "Connect from the phone or computer"
-msgstr "Connectez-vous depuis le téléphone ou l'ordinateur"
-
 #: core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "WHY_NOT_ON_THIS_RADIO"
 msgid "Not on this radio"
 msgstr "Indisponible radio"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_WHY_CONNECT_FROM_PEER"
+msgid "Connect from the phone or computer"
+msgstr "Connectez-vous depuis le téléphone ou l'ordinateur"
 
 #: core/ui/ui_bt.c
 msgctxt "BT_WHY_NOTHING_LINKED"
@@ -1603,6 +1613,16 @@ msgid "Computer link"
 msgstr "Liaison ordinateur"
 
 #: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_VERSION"
+msgid "Module version"
+msgstr "Version du module"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_UPDATE"
+msgid "Module update"
+msgstr "Mise à jour du module"
+
+#: core/ui/ui_bt.c
 msgctxt "BT_VALUE_TOGGLES"
 msgid "Toggles"
 msgstr "Bascule"
@@ -1666,6 +1686,41 @@ msgstr "Appuyez sur le bouton PTT pour associer"
 msgctxt "BT_TOAST_DISCONNECTING"
 msgid "Disconnecting"
 msgstr "Déconnexion"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_TOAST_MODULE_RESTARTING"
+msgid "Bluetooth module restarting"
+msgstr "Redémarrage du module Bluetooth"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE"
+msgid "The Bluetooth module stays powered and the radio sends it nothing, so the Retevis phone app can update it. Start the update in the app, and keep this page open until the app says the update is complete."
+msgstr "Le module Bluetooth reste alimenté et la radio ne lui envoie rien, pour que l'application Retevis puisse le mettre à jour. Lancez la mise à jour dans l'application et gardez cette page ouverte jusqu'à ce que l'application indique qu'elle est terminée."
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_MODULE"
+msgid "Module: "
+msgstr "Module : "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_VALUE_NO_ANSWER"
+msgid "No answer"
+msgstr "Pas de réponse"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_BATTERY"
+msgid "Battery: "
+msgstr "Batterie : "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE_CHARGE"
+msgid "Charge the battery to 50% or more before updating."
+msgstr "Chargez la batterie à 50 % ou plus avant la mise à jour."
+
+#: core/ui/ui_bt.c
+msgctxt "BT_HINT_UPDATE"
+msgid "Back ends update mode"
+msgstr "Retour quitte le mode"
 
 #: core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_position.c
 msgctxt "HINT_OK_CHANGE_BACK"
@@ -5386,6 +5441,11 @@ msgstr "Alerte batt. faible"
 msgctxt "SET_LABEL_APRS_BEACONS"
 msgid "APRS beacons"
 msgstr "Balises APRS"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DEEP_SLEEP"
+msgid "Deep sleep"
+msgstr "Veille profonde"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_N"

@@ -553,6 +553,20 @@ since power-on, newest first. Kept in RAM, so it's empty after power-off.
 | Size | `ACTLOG_MAX` (50) entries; the oldest is dropped |
 | Keys | Menu tunes the VFO to the entry's frequency and returns Home. Hold 0 clears the log |
 
+### 3.15 Weather alert tone (CONFIG_WX_ALERT)
+
+The 1050 Hz tone a NOAA Weather Radio station sends before an alert, heard on the VFO (`core/radio/wx_alert.h`).
+
+| Item | Behavior |
+|---|---|
+| When | The VFO in FM (not AM, not a broadcast frequency) with its squelch open, not the hotspot, not while APRS receive holds the audio path or on the APRS frequency |
+| Audio | The board's receive audio path (`hal_afsk_t` rx_start / rx_read / rx_stop), opened while listening and let go when the squelch closes |
+| Detector | A Goertzel filter at 1050 Hz over 20 ms blocks: a block holds the tone when the 1050 Hz bin has 60 % of the block's energy and the level is above the receiver's hiss. One second of such blocks (gaps up to 40 ms forgiven) is an alert, once until the tone has been gone 5 s (also across a squelch flutter) |
+| Result | `view.wx_alerts` counts; the UI shows a banner, **WX ALERT** and the frequency in white on red, and lights the screen once (the backlight times out as usual) |
+| Tests | `wxAlertTest` (a second of tone, once, re-arm, near tones, 1200 and 1750 Hz, speech-like audio, hiss, a quiet tone, a short fade, strong noise), `uiFlowTest` (the banner) |
+
+Later: a weather mode with the NOAA channels and alert monitoring.
+
 ### 3.14 Fox hunt (CONFIG_FOXHUNT)
 
 Tools > Fox hunt (`core/ui/ui_foxhunt.c`): direction finding on the current receive frequency. The squelch, scan and
@@ -931,7 +945,9 @@ On an idle FM channel after `rx_save_idle_s` without activity (keys, requests, r
 200 / 400 / 800 ms and listens 100 ms (`rx_sleeping` in the view). Any signal in the listen window keeps it awake;
 anything else (a key, a request, MONITOR, scan, VOX, DMR channel, hotspot, a channel with the codeplug "no eco" flag,
 APRS receive listening on the APRS frequency, `aprs.md` 5.3) stops it. The board's `rx_sleep` hook turns the receiver off and back on. A board that sets `rx_sleep_dmr` also lets a
-trunked system's power save use it on a DMR channel (`dmr-trunking.md` 7.13). On air
+trunked system's power save use it on a DMR channel (`dmr-trunking.md` 7.13). A board with `rx_sleep_deep` has a
+second depth, the **Deep sleep** setting (`rx_save_deep`, `settings_t.rs_rx_save_deep`, `UI_FEAT_SAVER_DEEP`): the core
+passes it to the board before each sleep, and the board switches its receive front end off as well while asleep. On air
 on an AT1846S board since 2026-10-10 (`test_battery_save*`: cycles when idle, MONITOR and a call wake it); the setting stays off by default.
 
 ### 5.5 Power switch

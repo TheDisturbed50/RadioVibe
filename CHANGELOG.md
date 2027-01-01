@@ -10,18 +10,15 @@ Ideas in rough priority order. Nothing here is promised.
 
 ### Next
 
-- **Bluetooth module update mode**: a page under Settings > Bluetooth that keeps the module powered and undisturbed
-  while Retevis's phone app updates it, also after an interrupted update, and shows the module's version
-  ([plan](docs/radiovibe/bluetooth-module-update.md)).
-- **Battery saver, deeper sleep**: put back one step of the deeper sleep (the front end off while asleep, the chip kept
-  powered) to win back savings without the click; optionally stock's sleep times (100 / 200 / 400 ms). Also: the
-  processor asleep when idle (it runs at full clock between tasks today). The battery log measures the result.
+- **Processor asleep when idle**: the processor runs at full clock between tasks today. Sleeping it in the idle task
+  (WFI) first needs the millisecond clock moved off the DWT cycle counter, which stops while the core sleeps.
+- **NOAA weather mode**: the US weather channels ready to pick, and an alert monitor that watches them (the WX ALERT
+  banner on the VFO is the first step).
 
 ### Features
 
 - **APRS messaging**: message history kept across power-off.
 - **FM Radio**: type a frequency, a key function that opens FM Radio, keep playing after leaving the page.
-- **NOAA weather channels**: the US weather broadcasts as ready channels; weather alert detection later.
 - **Real-time tracking** of a station's position.
 - **Bluetooth module name** from the radio's name.
 - **Single Frequency Repeater mode**: record a transmission and send it again on the same frequency.
@@ -41,6 +38,7 @@ Audio over the Programming Cable, upstream RadioFoundry ports, programming over 
 
 Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
 
+- Bringup 102: Bluetooth module update mode, deep sleep, WX ALERT.
 - Bringup 101: the waterfall, activity log, fox hunt and digipeater.
 - Bringups 97-100: the charge-full backstop and battery log, the quick menu tiles, FM Radio.
 - Bringups 93-96: the tone monitor, the spectrum analyzer, APRS messaging.
@@ -48,6 +46,14 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- **Bluetooth module update mode**: Settings > Connections > Bluetooth > Module update keeps the module powered and
+  the radio quiet toward the module while Retevis's phone app updates the module, also when the radio shows "No
+  Bluetooth module found" after an interrupted update. Auto power off waits meanwhile; Back restarts the module. The
+  Bluetooth page also shows the module's version.
+- **Battery saver deep sleep**: a new Deep sleep setting under Power saving also switches the receiver's front end off
+  while the saver sleeps. Compare the drain with the battery log.
+- **WX ALERT**: the 1050 Hz NOAA weather alert tone heard on the VFO shows a red WX ALERT banner and lights the screen
+  once.
 ## Bringup 101 (v26.12.101) — Dec 31 — Waterfall, activity log, fox hunt, digipeater
 
 - **Waterfall**: press 8 in Tools > Spectrum to switch between bars and a waterfall.

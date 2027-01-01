@@ -869,6 +869,16 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "已移至 "
 
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TONE_ON"
+msgid "Alert tone on "
+msgstr "警报音 频率 "
+
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TITLE"
+msgid "WX ALERT"
+msgstr "WX警报"
+
 #: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
 msgctxt "VALUE_NONE"
 msgid "None"
@@ -1519,15 +1529,15 @@ msgctxt "BT_WHY_OFF"
 msgid "Turn Bluetooth on first"
 msgstr "请先打开Bluetooth"
 
-#: core/ui/ui_bt.c
-msgctxt "BT_WHY_CONNECT_FROM_PEER"
-msgid "Connect from the phone or computer"
-msgstr "请从移动设备或电脑连接"
-
 #: core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "WHY_NOT_ON_THIS_RADIO"
 msgid "Not on this radio"
 msgstr "本机不支持"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_WHY_CONNECT_FROM_PEER"
+msgid "Connect from the phone or computer"
+msgstr "请从移动设备或电脑连接"
 
 #: core/ui/ui_bt.c
 msgctxt "BT_WHY_NOTHING_LINKED"
@@ -1605,6 +1615,16 @@ msgid "Computer link"
 msgstr "电脑连接"
 
 #: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_VERSION"
+msgid "Module version"
+msgstr "组件版本"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_UPDATE"
+msgid "Module update"
+msgstr "组件更新"
+
+#: core/ui/ui_bt.c
 msgctxt "BT_VALUE_TOGGLES"
 msgid "Toggles"
 msgstr "切换"
@@ -1668,6 +1688,41 @@ msgstr "按PTT按钮进行配对"
 msgctxt "BT_TOAST_DISCONNECTING"
 msgid "Disconnecting"
 msgstr "正在断开"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_TOAST_MODULE_RESTARTING"
+msgid "Bluetooth module restarting"
+msgstr "Bluetooth组件正在重启"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE"
+msgid "The Bluetooth module stays powered and the radio sends it nothing, so the Retevis phone app can update it. Start the update in the app, and keep this page open until the app says the update is complete."
+msgstr "更新期间Bluetooth组件保持通电，本机不发送任何数据，Retevis应用可更新组件。请在应用中开始更新，保持此页打开，直到应用显示更新完成。"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_MODULE"
+msgid "Module: "
+msgstr "组件： "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_VALUE_NO_ANSWER"
+msgid "No answer"
+msgstr "无应答"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_BATTERY"
+msgid "Battery: "
+msgstr "电池： "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE_CHARGE"
+msgid "Charge the battery to 50% or more before updating."
+msgstr "更新前请先把电池充至50%。"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_HINT_UPDATE"
+msgid "Back ends update mode"
+msgstr "返回 结束更新模式"
 
 #: core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_position.c
 msgctxt "HINT_OK_CHANGE_BACK"
@@ -5388,6 +5443,11 @@ msgstr "低电量提示"
 msgctxt "SET_LABEL_APRS_BEACONS"
 msgid "APRS beacons"
 msgstr "APRS 信标"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DEEP_SLEEP"
+msgid "Deep sleep"
+msgstr "深度省电"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_N"

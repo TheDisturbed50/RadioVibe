@@ -81,6 +81,10 @@ channel with a receive tone, where the radio stays awake while it checks the ton
 A higher level saves more but answers a call later: up to the sleep time, so High can clip the start of a short
 transmission.
 
+**Deep sleep** (below Battery saver, on radios that can) also switches the receiver's front end off while it sleeps, for
+a little more saving. Use the battery log to compare the drain with it on and off. If you hear a click at each sleep,
+turn it off.
+
 These stop the battery saver:
 
 - a key press, monitor, scan or VOX;

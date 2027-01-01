@@ -131,6 +131,9 @@ typedef struct {
 	// Optional: receiver power saving. true = receiver off (no status until woken), false = receive again with the
 	// last rx() settings
 	void (*rx_sleep)(bool sleep);
+	// Optional: the depth of the sleeps after this call (radio_settings_t.rx_save_deep), deep the board's receive front
+	// end (the LNA and path switches) off as well as the chip's receive blocks. NULL: one depth
+	void (*rx_sleep_deep)(bool deep);
 	// Optional: the tone monitor (radio_settings_t.tone_monitor). tone_scan(on) lets the receiver look for any CTCSS
 	// tone or DCS code on a channel with no RX tone (an RX tone set keeps its own decoder). tone_heard(): what it
 	// hears now, TONE_CTCSS with the tone measured (Hz x 10) or TONE_DCS with the code as received and in *dcs_inv

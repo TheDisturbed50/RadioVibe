@@ -370,6 +370,7 @@ static bool in_band(uint32_t hz)
 
 // The channel set-up in the stock order (0x0800A3C8); the AF output stays as audio() left it
 static bool rx_asleep;
+static bool front_off;		// this sleep switched the receive front end off (rx_sleep, deep)
 
 #if CONFIG_FOXHUNT
 // The attenuator: the gain loop held at its top entry (0x7E bit 15, index 3, which is 0x13), with less gain in 0x13
@@ -409,6 +410,7 @@ static void tune(void)
 {
 	bool uhf = rx_hz >= VHF_UHF_SPLIT_HZ;
 	rx_asleep = false;	// tune() powers the chip (0x37) and the front end
+	front_off = false;
 	wr(BK4819_REG_BANDWIDTH, rx_bw == RADIO_BW_25K ? BK4819_BW_25K : BK4819_BW_12K5);
 	bk4819_set_freq(&bk, rx_hz);			// idle, then 0x38 / 0x39
 	wr(0x37, BK4819_POWER_ON);
@@ -820,6 +822,17 @@ static void status(radio_status_t *st)
 // again to wake: a click from the speaker at each sleep and each wake (on the air: pairs 124 ms apart, 200 / 400 /
 // 800 ms between them by the level), most likely the supply's step reaching the audio path. The core
 // skips the squelch readings while asleep and for the first ones after waking (radio_sm.h RADIO_SAVE_SETTLE_MS)
+//
+// Deep sleep (hal_radio_t.rx_sleep_deep, Settings > Power saving > Deep sleep): the receive path's LNA switch off too
+// (PIN_RX_VHF / PIN_RX_UHF), the chip's power and tune still as they were: one of bringup 77's two steps, the other
+// (the chip's power, 0x37) the likelier source of its click. Untested on the air
+static bool sleep_deep;		// the next sleeps' depth
+
+static void rx_sleep_deep(bool deep)
+{
+	sleep_deep = deep;
+}
+
 static void rx_sleep(bool sleep)
 {
 	if (!chip_ok || transmitting || sleep == rx_asleep || (sleep && p25cap_busy())) {
@@ -828,7 +841,20 @@ static void rx_sleep(bool sleep)
 	rx_asleep = sleep;
 	if (sleep) {
 		bk4819_set_state(&bk, BK4819_STATE_IDLE);
+		front_off = sleep_deep;
+		if (front_off) {
+			mcu_pin_write(PIN_RX_UHF, false);
+			mcu_pin_write(PIN_RX_VHF, false);
+		}
 	} else if (rx_hz != 0u) {
+		if (front_off) {
+			if (rx_hz >= VHF_UHF_SPLIT_HZ) {	// the pin macros are "port, pin": no ?: on them
+				mcu_pin_write(PIN_RX_UHF, true);
+			} else {
+				mcu_pin_write(PIN_RX_VHF, true);
+			}
+		}
+		front_off = false;
 		bk4819_set_state(&bk, BK4819_STATE_RX);
 	}
 }
@@ -1431,6 +1457,7 @@ const hal_radio_t ha2_radio = {
 	.tx_drive_now = tx_drive_now,
 	.status = status,
 	.rx_sleep = rx_sleep,
+	.rx_sleep_deep = rx_sleep_deep,
 #if CONFIG_SUBTONE
 	.tone_scan = tone_scan,
 	.tone_heard = tone_heard,

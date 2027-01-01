@@ -867,6 +867,16 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "Spostato in "
 
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TONE_ON"
+msgid "Alert tone on "
+msgstr "Tono di allerta su "
+
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TITLE"
+msgid "WX ALERT"
+msgstr "ALLERTA WX"
+
 #: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
 msgctxt "VALUE_NONE"
 msgid "None"
@@ -1517,15 +1527,15 @@ msgctxt "BT_WHY_OFF"
 msgid "Turn Bluetooth on first"
 msgstr "Attiva prima Bluetooth"
 
-#: core/ui/ui_bt.c
-msgctxt "BT_WHY_CONNECT_FROM_PEER"
-msgid "Connect from the phone or computer"
-msgstr "Collegati dal telefono o dal computer"
-
 #: core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "WHY_NOT_ON_THIS_RADIO"
 msgid "Not on this radio"
 msgstr "Non su questa radio"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_WHY_CONNECT_FROM_PEER"
+msgid "Connect from the phone or computer"
+msgstr "Collegati dal telefono o dal computer"
 
 #: core/ui/ui_bt.c
 msgctxt "BT_WHY_NOTHING_LINKED"
@@ -1603,6 +1613,16 @@ msgid "Computer link"
 msgstr "Collegamento PC"
 
 #: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_VERSION"
+msgid "Module version"
+msgstr "Versione del modulo"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_UPDATE"
+msgid "Module update"
+msgstr "Aggiorna modulo"
+
+#: core/ui/ui_bt.c
 msgctxt "BT_VALUE_TOGGLES"
 msgid "Toggles"
 msgstr "Alterna"
@@ -1666,6 +1686,41 @@ msgstr "Premi il pulsante PTT per associare"
 msgctxt "BT_TOAST_DISCONNECTING"
 msgid "Disconnecting"
 msgstr "Disconnessione"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_TOAST_MODULE_RESTARTING"
+msgid "Bluetooth module restarting"
+msgstr "Riavvio del modulo Bluetooth"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE"
+msgid "The Bluetooth module stays powered and the radio sends it nothing, so the Retevis phone app can update it. Start the update in the app, and keep this page open until the app says the update is complete."
+msgstr "Il modulo Bluetooth resta alimentato e la radio non gli invia nulla, così l'app Retevis può aggiornarlo. Avvia l'aggiornamento nell'app e tieni aperta questa pagina finché l'app non indica che è completato."
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_MODULE"
+msgid "Module: "
+msgstr "Modulo: "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_VALUE_NO_ANSWER"
+msgid "No answer"
+msgstr "Nessuna risposta"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_BATTERY"
+msgid "Battery: "
+msgstr "Batteria: "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE_CHARGE"
+msgid "Charge the battery to 50% or more before updating."
+msgstr "Carica la batteria almeno al 50% prima di aggiornare."
+
+#: core/ui/ui_bt.c
+msgctxt "BT_HINT_UPDATE"
+msgid "Back ends update mode"
+msgstr "Indietro esce dalla modalità"
 
 #: core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_position.c
 msgctxt "HINT_OK_CHANGE_BACK"
@@ -5386,6 +5441,11 @@ msgstr "Avviso batt. scarica"
 msgctxt "SET_LABEL_APRS_BEACONS"
 msgid "APRS beacons"
 msgstr "Beacon APRS"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DEEP_SLEEP"
+msgid "Deep sleep"
+msgstr "Sonno profondo"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_N"

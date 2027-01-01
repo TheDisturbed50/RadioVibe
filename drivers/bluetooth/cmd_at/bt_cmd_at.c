@@ -124,6 +124,7 @@ static void at_diag(bt_diag_t *d)
 }
 
 const bt_cmdset_t bt_cmdset_at = {
+	.lacks = HAL_BT_CAP_HOLD,	// no update mode: how these modules take an update isn't known
 	.name_default = BT_AT_NAME_DEFAULT,
 	.line_end = "\r\n",
 	.reply_end = "\r\n",	// the host stream's chunk ends a tunnel line

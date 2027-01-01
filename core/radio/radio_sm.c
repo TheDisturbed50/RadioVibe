@@ -12,6 +12,9 @@
 #include "settings/settings.h"
 #include "config.h"
 #include "hal_dtmf.h"
+#if CONFIG_WX_ALERT
+#include "radio/wx_alert.h"
+#endif
 #include "codeplug/codeplug_modes.h"	// channel kinds (docs/spec/channel-modes.md): parked channels, in every build
 #include "codeplug/codeplug_tag.h"	// CODEPLUG_SYSTEM_NONE
 #if CONFIG_ZONE_WRITE
@@ -8931,6 +8934,7 @@ static void settings_to_radio(const settings_t *st, radio_settings_t *s)
 	s->rx_save = st->rs_rx_save;
 	s->tone_monitor = st->tone_mon_off == 0u;
 	s->rx_save_idle_s = st->rs_rx_save_idle_s;
+	s->rx_save_deep = st->rs_rx_save_deep != 0u;
 	s->battery_off_s = st->rs_battery_off_s;
 	s->backlight_dim_s = st->rs_backlight_dim_s;
 	s->backlight_off_s = st->rs_backlight_off_s;
@@ -8960,6 +8964,7 @@ static void radio_to_settings(const radio_settings_t *s, uint32_t now_ms)
 	st->rs_rx_save = s->rx_save;
 	st->tone_mon_off = s->tone_monitor ? 0u : 1u;
 	st->rs_rx_save_idle_s = s->rx_save_idle_s;
+	st->rs_rx_save_deep = s->rx_save_deep != 0u;
 	st->rs_battery_off_s = s->battery_off_s;
 	st->rs_backlight_dim_s = s->backlight_dim_s;
 	st->rs_backlight_off_s = s->backlight_off_s;
@@ -10873,6 +10878,9 @@ static bool save_poll(radio_sm_t *sm, uint32_t now_ms)
 		return true;
 	}
 	if (t >= RADIO_SAVE_WAKE_MS) {
+		if (board.radio->rx_sleep_deep != NULL) {
+			board.radio->rx_sleep_deep(sm->set.rx_save_deep != 0u);
+		}
 		board.radio->rx_sleep(true);
 		sm->save_asleep = true;
 		sm->save_ms = now_ms;
@@ -11112,6 +11120,19 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 	}
 #endif
 #if CONFIG_APRS
+#if CONFIG_WX_ALERT
+	// The weather alert tone, on the VFO with its squelch open (wx_alert.h). Before APRS: on the APRS frequency the
+	// path is APRS's, and this lets it go first
+	bool wx_listen = sm->view.vfo && sm->view.ch.mode == RADIO_MODE_FM && !sm->view.am && !sm->view.bcast &&
+			 !sm->hotspot && sm->view.state == RS_RX;
+#if CONFIG_APRS_RX
+	wx_listen = wx_listen && !aprs_rx_listening() && sm->view.ch.rx_hz != aprs_rx_freq();
+#endif
+	if (wx_alert_poll(wx_listen, now_ms)) {
+		sm->view.wx_alerts++;
+		changed(sm);
+	}
+#endif
 	aprs_poll(sm, now_ms);	// before battery saving: beacons are due while the receiver sleeps too
 #endif
 	// The reference trim changed (RREQ_RETUNE): one tune once it has held still, so stepping it drops a reception once,

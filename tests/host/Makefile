@@ -355,7 +355,7 @@ clean:
 
 # The radio core's state machine and the input gesture engine, against a fake board and codeplug (no RTOS)
 CORE_HAL := -I$(ROOT)/hal -Wshadow
-TESTS   += radioCoreTest inputTest switchFollowTest quadratureTest serialmicTest anytoneMicTest btAtTest btImTest btDevTest bt01Test
+TESTS   += radioCoreTest inputTest switchFollowTest quadratureTest serialmicTest anytoneMicTest btAtTest btImTest btDevTest btDevHoldTest bt01Test
 
 # A Tier III trunked system on the radio (radio_sm.c's trunk block): the engine and what it reads PDUs with
 T3RADIO := $(CORE)/radio/radio_trunk.c $(CORE)/radio/radio_trunk_cp.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/codeplug_records.c \
@@ -621,6 +621,8 @@ BTDEV := $(ROOT)/drivers/bluetooth/bt_dev.c $(ROOT)/drivers/bluetooth/bt_spkmic_
 BTDEV_FLAGS := -I$(ROOT)/hal -Wshadow -DCONFIG_BT=1 -DCONFIG_HOSTLINK=1 -DCONFIG_BT_HOSTLINK=1
 btDevTest: btDevTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at.c $(wildcard $(ROOT)/drivers/bluetooth/*.h $(ROOT)/drivers/bluetooth/cmd_at/*.h) $(ROOT)/hal/hal_bt.h
 	$(CC) $(CFLAGS) $(BTDEV_FLAGS) -o $@ btDevTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at.c
+btDevHoldTest: btDevHoldTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_im/bt_cmd_im.c $(wildcard $(ROOT)/drivers/bluetooth/*.h $(ROOT)/drivers/bluetooth/cmd_im/*.h) $(ROOT)/hal/hal_bt.h
+	$(CC) $(CFLAGS) $(BTDEV_FLAGS) -o $@ btDevHoldTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_im/bt_cmd_im.c
 
 bt01Test: bt01Test.c $(ROOT)/drivers/accessory/bt01.h $(ROOT)/hal/hal_bt.h
 	$(CC) $(CFLAGS) -I$(ROOT)/drivers -I$(ROOT)/hal -Wshadow -o $@ bt01Test.c
@@ -687,7 +689,7 @@ ha2FlashTest: ha2FlashTest.c $(ROOT)/boards/ha2/flash_ha2.c $(wildcard ha2flash/
 
 run: run-core
 run-core: radioCoreTest radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAir radioCoreTestAirModemVoice radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest btImTest miclevelTest resampleTest \
-          adcPcmTest sampleTapTest lineTapTest rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest radioCoreTestYsfAprs bt01Test btDevTest
+          adcPcmTest sampleTapTest lineTapTest rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest radioCoreTestYsfAprs bt01Test btDevTest btDevHoldTest
 	./aprsRadioTest
 	./afskTonegenTest
 	./radioCoreTest
@@ -718,6 +720,7 @@ run-core: radioCoreTest radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP
 	./btAtTest
 	./btImTest
 	./btDevTest
+	./btDevHoldTest
 	./bt01Test
 	./miclevelTest
 	./adcPcmTest
@@ -971,7 +974,7 @@ ABOUT_H := out/gen/rfoundry_about.h
 $(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/AUTHORS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
 UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen \
            '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE \
-           -DCONFIG_BT=1 -DCONFIG_SPECTRUM=1 -DCONFIG_BATT_LOG=1 -DCONFIG_ACTIVITY_LOG=1 -DCONFIG_FOXHUNT=1
+           -DCONFIG_BT=1 -DCONFIG_SPECTRUM=1 -DCONFIG_BATT_LOG=1 -DCONFIG_WX_ALERT=1 -DCONFIG_ACTIVITY_LOG=1 -DCONFIG_FOXHUNT=1
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite
@@ -1891,6 +1894,13 @@ run-settings: settingsTest spiNorTest spiNandTest spiNandLutTest nandSectorsTest
 
 TESTS   += satelliteStoreTest
 TESTS   += battlogTest
+TESTS   += wxAlertTest
+wxAlertTest: wxAlertTest.c $(CORE)/radio/wx_alert.c $(CORE)/radio/wx_alert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -DCONFIG_WX_ALERT=1 -o $@ wxAlertTest.c $(CORE)/radio/wx_alert.c -lm
+run: run-wxalert
+run-wxalert: wxAlertTest
+	./wxAlertTest
+.PHONY: run-wxalert
 battlogTest: battlogTest.c $(CORE)/power/battlog.c $(CORE)/power/battlog.h $(CORE)/storage/storage.c sim/sim_flash.c sim/sim_flash.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_BATT_LOG=1 -o $@ battlogTest.c $(CORE)/power/battlog.c \
 		$(CORE)/storage/storage.c sim/sim_flash.c

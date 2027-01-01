@@ -295,6 +295,7 @@ uint32_t ui_svc_feat_radio(void)
 	       (speaker_out_available() != 0 ? UI_FEAT_SPEAKER_SELECT : 0) |
 	       (CONFIG_SUBTONE && board.radio->tone_heard != NULL ? UI_FEAT_TONE_MONITOR : 0) |
 	       (CONFIG_SPECTRUM && board.radio->sweep_rssi != NULL ? UI_FEAT_SPECTRUM : 0) |
+	       (board.radio->rx_sleep != NULL && board.radio->rx_sleep_deep != NULL ? UI_FEAT_SAVER_DEEP : 0) |
 	       (CONFIG_FOXHUNT && board.radio->rx_atten != NULL ? UI_FEAT_ATTEN : 0) |
 #if CONFIG_P25
 	       (radio_p25_fits() ? UI_FEAT_P25 : 0) |
@@ -611,6 +612,9 @@ void ui_svc_apply(uint8_t id, int32_t value)
 		break;
 	case UI_SET_TONE_MONITOR:
 		rs.tone_monitor = value != 0;
+		break;
+	case UI_SET_SAVER_DEEP:
+		rs.rx_save_deep = value != 0;
 		break;
 	case UI_SET_REPLY_S:		// 0..30 s. The value shown for "the codeplug's" (at start-up) keeps it so
 		if (value != ui_svc_reply_shown(&rs)) {

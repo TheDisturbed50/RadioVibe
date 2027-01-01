@@ -3,7 +3,7 @@
 
 # On-air checks
 
-Features that pass the host tests but have not been checked on an HA2 yet. Work down the list, mark each row pass or
+Features that pass the host tests but have not been checked on the radio yet. Work down the list, mark each row pass or
 fail, and note what you saw for a failure. A second radio or a receiver helps. Transmit only on frequencies your
 license allows, into an antenna or a dummy load.
 
@@ -18,11 +18,24 @@ license allows, into an antenna or a dummy load.
 | 5 | Fox hunt reading | Tools > Fox hunt; have a second radio transmit from across a room, then farther away | The figure and graph fall as the distance grows | |
 | 6 | Fox hunt attenuator | With a strong steady signal, press 3 twice, then 1 twice | The dBm figure stays about the same (within 10 dB) at each step; with a weak signal, 40 dB loses the audio | |
 | 7 | Attenuator restore | Set 40 dB, press Back, listen to a weak station | Reception is the same as before opening Fox hunt | |
-| 8 | Digipeater, fill-in | Tune to the APRS frequency and set Fill-in; send a WIDE1-1 beacon from a second station on the APRS frequency | The HA2 sends the packet once, with its callsign in the path | |
+| 8 | Digipeater, fill-in | Tune to the APRS frequency and set Fill-in; send a WIDE1-1 beacon from a second station on the APRS frequency | The radio sends the packet once, with its callsign in the path | |
 | 9 | Digipeater, off | Set Off and repeat | Nothing is sent | |
 
 If check 6 fails, note the three readings. The attenuation figures in `boards/ha2/radio_ha2.c` (`atten_db`) are
 estimates and can be corrected from them.
+
+## New in bringup 102
+
+| # | Check | Steps | Pass when | Result |
+|---|---|---|---|---|
+| 1 | Module version | Settings > Connections > Bluetooth | Module version shows the module's version | |
+| 2 | Module update | Open Module update, run the update from the Retevis app | The update finishes; after Back the module restarts and shows the new version | |
+| 3 | After Module update | Use a headset, a PTT button and the phone's KISS link | All work as before | |
+| 4 | Deep sleep, click | Battery saver Low, Deep sleep On, idle on a quiet FM channel | No click at each sleep | |
+| 5 | Deep sleep, wake | With Deep sleep on, key a second radio | The call opens as quickly as with Deep sleep off | |
+| 6 | Deep sleep, drain | A battery log run with Deep sleep off, then on | Lower %/h with it on | |
+| 7 | WX ALERT | VFO on a NOAA channel during the weekly test, or a second radio sending a 1050 Hz tone for 2 s | The red WX ALERT banner shows once, the screen lights, then times out | |
+| 8 | WX ALERT, no false alarm | Listen to voice and APRS on the VFO for a while | No banner | |
 
 ## Waiting from earlier bringups
 

@@ -86,7 +86,7 @@ extern const ui_scr_def_t ui_rooms_screen, ui_room_list_screen;	// ui_rooms.c
 #endif
 #if UI_BT
 extern const ui_scr_def_t ui_bt_screen, ui_bt_found_screen, ui_bt_paired_screen, ui_bt_device_screen, ui_bt_ask_screen,
-	ui_bt_forget_all_screen;	// ui_bt.c
+	ui_bt_forget_all_screen, ui_bt_update_screen;	// ui_bt.c
 #endif
 
 static void item_num(ui_item_t *it, uint16_t n)
@@ -7890,6 +7890,8 @@ static const set_item_t s_power[] = {
 #if CONFIG_APRS
 	TOGGLE(TRN(SET_LABEL_APRS_BEACONS, "APRS beacons"), "automatic transmit battery", UI_SET_APRS_BEACONS),
 #endif
+	// The saver's sleeps with the receive front end off too, on a board that can (hal_radio_t rx_sleep_deep)
+	TOGGLE(TRN(SET_LABEL_DEEP_SLEEP, "Deep sleep"), "battery saver front end rx", UI_SET_SAVER_DEEP),
 #if CONFIG_BATT_LOG
 	// Last, so the rows above keep their places: the samples the log kept (ui_battlog.c)
 	ACTION(TRN(TITLE_BATTERY_LOG, "Battery log"), "drain discharge charge graph voltage", SA_BATTLOG),
@@ -8113,6 +8115,8 @@ static bool set_hidden(const set_item_t *s)
 		return !(feats() & UI_FEAT_BCAST);
 	if (s->type != ST_ACTION && s->id == UI_SET_TONE_MONITOR)
 		return !(feats() & UI_FEAT_TONE_MONITOR);
+	if (s->type != ST_ACTION && s->id == UI_SET_SAVER_DEEP)
+		return !(feats() & UI_FEAT_SAVER_DEEP) || !board_has_battery();
 #if CONFIG_RX_EXT
 	if (s->type != ST_ACTION && s->id == UI_SET_RX_EXT)
 		return board.rx_ext_count == 0;	// a board with no measured range past its bands
@@ -9581,7 +9585,7 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #if UI_BT
 	[SCR_BT] = &ui_bt_screen, [SCR_BT_FOUND] = &ui_bt_found_screen, [SCR_BT_PAIRED] = &ui_bt_paired_screen,
 	[SCR_BT_DEVICE] = &ui_bt_device_screen, [SCR_BT_ASK] = &ui_bt_ask_screen,
-	[SCR_BT_FORGET_ALL] = &ui_bt_forget_all_screen,
+	[SCR_BT_FORGET_ALL] = &ui_bt_forget_all_screen, [SCR_BT_UPDATE] = &ui_bt_update_screen,
 #if !(CONFIG_CHANNEL_LIST && CONFIG_CHANNEL_EDIT)
 	[SCR_TEXT] = &text_screen,
 #endif

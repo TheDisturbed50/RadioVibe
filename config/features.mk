@@ -274,6 +274,9 @@ CONFIG_SPECTRUM ?= n
 # The battery log: a sample of the battery every 15 minutes kept in flash, with a graph under Settings > Advanced and
 # a CSV on the web Debug page (core/power/battlog.h, hal_flash_map_t battlog_*). Off unless a board turns it on
 CONFIG_BATT_LOG ?= n
+# The weather alert tone: the 1050 Hz tone before a NOAA Weather Radio alert, heard on the VFO, shows a WX ALERT banner
+# (core/radio/wx_alert.h). Needs the board's receive audio path (hal_afsk_t rx_*). Off unless a board turns it on
+CONFIG_WX_ALERT ?= n
 # The activity log: signals received and transmissions since power-on (Tools > Activity log; core/radio/actlog.h).
 # Off unless a board turns it on
 CONFIG_ACTIVITY_LOG ?= n

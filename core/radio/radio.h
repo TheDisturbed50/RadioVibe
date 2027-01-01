@@ -127,6 +127,7 @@ typedef struct {
 	// Power
 	uint8_t rx_save;	// receiver battery saving (CONFIG_BATTERY_SAVE): 0 off, 1..3 = sleep 1, 2, 4 x the listen time
 	uint16_t rx_save_idle_s;	// starts after this long without activity
+	uint8_t rx_save_deep;	// 1: asleep, the board's front end is off too (hal_radio_t.rx_sleep_deep), 0 the chip alone
 	uint16_t battery_off_s;	// switch off after this long with the battery critical, 0 = never
 	uint16_t backlight_dim_s;	// for batt_backlight_pct (radio/battery.h): dim after, 0 = never
 	uint16_t backlight_off_s;	// off after, 0 = never
@@ -598,6 +599,7 @@ typedef struct {
 	uint32_t fmr_khz;
 	uint8_t fmr_rssi;
 	uint32_t fmr_serial;		// counts the FM Radio's tunes and seeks started (the screen's scans wait on it)
+	uint8_t wx_alerts;		// weather alert tones heard on the VFO (CONFIG_WX_ALERT; wraps): the UI's banner
 #if CONFIG_DMR
 	radio_dmr_view_t dmr;
 #endif

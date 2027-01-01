@@ -2855,13 +2855,17 @@ static void sim_bt_drop(hal_bt_peer_t *list, uint8_t *n, int i)
 bool bt_present(void) { return sim_bt.present; }
 bool bt_serial_only(void) { return sim_bt.serial_only; }
 bool bt_lacks(uint8_t cap) { (void)cap; return false; }
+static bool sim_bt_hold;
+void bt_set_hold(bool on) { sim_bt_hold = on; }
+bool bt_hold(void) { return sim_bt_hold; }
 void bt_status(hal_bt_status_t *st)
 {
 	memset(st, 0, sizeof *st);
 	if (!sim_bt.present)
 		return;
 	st->present = true;
-	st->state = ui_svc_setting_get(UI_SET_BLUETOOTH) ? HAL_BT_ON : HAL_BT_OFF;
+	st->state = sim_bt_hold ? HAL_BT_HOLD : ui_svc_setting_get(UI_SET_BLUETOOTH) ? HAL_BT_ON : HAL_BT_OFF;
+	snprintf(st->module, sizeof st->module, "%s", "IM-V2.1");
 	st->links = sim_bt.n_linked;
 	st->link_gen = sim_bt.gen;
 	snprintf(st->name, sizeof st->name, "%s", sim_bt.name);
@@ -4516,6 +4520,11 @@ static bool run_token(char *t, char *err, size_t len)
 		strcpy(ev.text, zs_sim.channel ? "Channel Club rpt" : "Zone Club net, 6 channels");
 		ui_notify(&ev);
 		advance(200);
+		return true;
+	}
+	if (strcmp(t, "wxalert") == 0) {	// the weather alert tone heard on the VFO
+		view.wx_alerts++;
+		changed();
 		return true;
 	}
 	if (strcmp(t, "qtiles") == 0 && arg != NULL) {

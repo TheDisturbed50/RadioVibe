@@ -151,6 +151,8 @@ and by APRS. None of them needs the others: a radio without APRS still reports i
 | Headset mic level, Headset volume | 5 steps each, on radios with Bluetooth audio. Dimmed where the module's levels can't be set |
 | Radio speaker too | The radio's speaker plays as well while a headset is connected |
 | Computer link | A paired phone or computer gets the same link as the USB cable. Off after every restart, on firmware built with the option |
+| Module version | The Bluetooth module's firmware version |
+| Module update | Keeps the Bluetooth module powered and the radio quiet toward the module while the module maker's phone app updates the module. Start the update in the app and keep the page open until the app says the update is complete. Back ends the mode and restarts the module. Also works when the radio shows **No Bluetooth module found**, for example after an interrupted update |
 
 Rows for something the radio's Bluetooth module can't do are dimmed and show **Not on this radio**.
 
