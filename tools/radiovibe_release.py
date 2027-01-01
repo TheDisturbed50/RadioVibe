@@ -54,12 +54,24 @@ def features(data):
     return found[0].decode("ascii").strip(",") if len(found) == 1 else ""
 
 
+def features_unlisted():
+    text = open(os.path.join(ROOT, "config", "features.mk")).read()
+    defined = re.findall(r"^CONFIG_([A-Z0-9_]+) \?= ", text, re.M)
+    m = re.search(r"^FEATURES\s*:?=((?:.*\\\n)*.*)", text, re.M)
+    listed = set(m.group(1).replace("\\", " ").split()) if m else set()
+    return [d for d in defined if d not in listed]
+
+
 def add(a):
     idx = load()
     if any(r["bringup"] == a.bringup for r in idx["releases"]) and not a.replace:
         raise SystemExit("radiovibe_release: bringup %d is already released (--replace to redo it)" % a.bringup)
     when = datetime.date.fromisoformat(a.date) if a.date else datetime.date.today()
     version = "v%d.%d.%d" % (when.year % 100, when.month, a.bringup)
+    unlisted = features_unlisted()
+    if unlisted:
+        # A switch left out of FEATURES is never passed to the compiler, so its code is built out whatever config.mk says
+        raise SystemExit("radiovibe_release: config/features.mk defines %s but leaves it out of FEATURES" % ", ".join(unlisted))
     if a.build:
         if git("status", "--porcelain", "--untracked-files=no"):
             raise SystemExit("radiovibe_release: commit first (a release is built from a clean tree)")

@@ -46,6 +46,9 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- WX ALERT: the alert tone monitor is actually built now. Bringup 102 left its switch out of the build's feature list, so the detector and the banner were compiled out (the report's features line had no WX_ALERT). The release tool now refuses a build when a switch is missing from that list.
+- Debug report: the GPS fix, heard and satellite keys move to the aprs_set part, because the digipeater's counter filled the aprs part (truncated=1). Settings lines now read as the radio shows them: time zone as UTC-9:00, an unset fixed altitude as "not set", and no double space before units.
+
 ## Bringup 102 (v26.12.102) — Dec 31 — Bluetooth module update, deep sleep, WX ALERT
 
 - **Bluetooth module update mode**: Settings > Connections > Bluetooth > Module update keeps the module powered and
