@@ -4,18 +4,18 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.102",
-   "bringup": 102,
-   "title": "Bringup 102",
-   "summary": "BT module update, deep sleep, WX ALERT",
-   "date": "2026-12-31",
-   "git": "32ce42c4",
-   "git_time": 1798779978,
-   "file": "RadioVibe_HA2_bringup102.bin",
-   "notes": "RadioVibe_HA2_bringup102.md",
-   "size": 366820,
-   "sha256": "36d77baea9c45e20c5f4fce03c58d2a798fc5000fb56dea7e4c49c7f1ba7b697",
-   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,BT,ACTIVITY_LOG,FOXHUNT,BATT_LOG,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
+   "version": "v27.1.103",
+   "bringup": 103,
+   "title": "Bringup 103",
+   "summary": "WX ALERT built, GPS icon, RadioFoundry fixes",
+   "date": "2027-01-01",
+   "git": "53c8a0c7",
+   "git_time": 1798790433,
+   "file": "RadioVibe_HA2_bringup103.bin",
+   "notes": "RadioVibe_HA2_bringup103.md",
+   "size": 369220,
+   "sha256": "c6384228f3977e2cb1d658c42734ee799c09025cb09da51f18867e7483f15bf6",
+   "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,BT,ACTIVITY_LOG,FOXHUNT,BATT_LOG,WX_ALERT,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
 }

@@ -5,18 +5,19 @@
 // stock TYT-family codeplug, docs/spec/codeplug-stock-tyt.md, or a stock DM-32UV one, dm32-stock-codeplug.md) is
 // converted, or reported as foreign.
 
-import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=85fa02649a";
-import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=85fa02649a";
-import { openBundle, bundleFolder } from "../flasher/backup.js?v=85fa02649a";
-import { unzip } from "../flasher/zip.js?v=85fa02649a";
-import { startsWith, toHex } from "../flasher/bytes.js?v=85fa02649a";
-import { classify } from "../codeplug/detect.js?v=85fa02649a";
-import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=85fa02649a";
-import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=85fa02649a";
-import { HA2_CPS, parseHa2Cps, importHa2Cps } from "../codeplug/stock_ailunce.js?v=85fa02649a";
-import { empty, encode } from "../codeplug/model.js?v=85fa02649a";
-import { isChirp } from "../codeplug/chirp.js?v=85fa02649a";
-import { isChirpImg } from "../codeplug/chirp_img.js?v=85fa02649a";
+import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=b7e7a9d090";
+import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=b7e7a9d090";
+import { openBundle, bundleFolder } from "../flasher/backup.js?v=b7e7a9d090";
+import { unzip } from "../flasher/zip.js?v=b7e7a9d090";
+import { startsWith, toHex } from "../flasher/bytes.js?v=b7e7a9d090";
+import { classify } from "../codeplug/detect.js?v=b7e7a9d090";
+import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=b7e7a9d090";
+import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=b7e7a9d090";
+import { HA2_CPS, parseHa2Cps, importHa2Cps } from "../codeplug/stock_ailunce.js?v=b7e7a9d090";
+import { empty, encode } from "../codeplug/model.js?v=b7e7a9d090";
+import { isChirp } from "../codeplug/chirp.js?v=b7e7a9d090";
+import { decodeText } from "../codeplug/csv.js?v=b7e7a9d090";
+import { isChirpImg } from "../codeplug/chirp_img.js?v=b7e7a9d090";
 
 // code: the editor.err.* text; params: what the file was, for the error report (never its contents)
 export class FileError extends Error {
@@ -64,8 +65,7 @@ export async function openFile(name, bytes) {
 		// a radio backup, or the editor's own .zip of CSV tables
 		const entries = await unzip(bytes);
 		if (bundleFolder(entries) === null) {
-			const dec = new TextDecoder();
-			const files = [...entries].filter(([n]) => /\.csv$/i.test(n)).map(([n, d]) => ({ name: n.replace(/^.*\//, ""), text: dec.decode(d) }));
+			const files = [...entries].filter(([n]) => /\.csv$/i.test(n)).map(([n, d]) => ({ name: n.replace(/^.*\//, ""), text: decodeText(d) }));
 			if (!files.length) throw new FileError("unknown_file", fileFacts(name, bytes, { entries: entries.size, types: [...new Set([...entries.keys()].map(extOf))].slice(0, 10) }));
 			return { kind: "csv-set", files };
 		}
@@ -93,7 +93,7 @@ export async function openFile(name, bytes) {
 	}
 	if (/\.ya?ml$/i.test(name)) return { kind: "yaml", text: new TextDecoder().decode(bytes) };
 	if (/\.(csv|txt)$/i.test(name)) {
-		const text = new TextDecoder().decode(bytes);
+		const text = decodeText(bytes);
 		return { kind: isChirp(text) ? "chirp" : "csv", text };
 	}
 	if (/\.img$/i.test(name) && isChirpImg(bytes)) return { kind: "chirp-img", bytes };

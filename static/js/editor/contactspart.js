@@ -5,12 +5,13 @@
 // each record shows. The choices and the user's own RadioID API key are kept in this browser (localStorage), never
 // sent anywhere but RadioID itself.
 
-import { register } from "./extensions.js?v=85fa02649a";
-import * as diag from "../diag.js?v=85fa02649a";
-import { h, button, progressBar, num as fmtNum } from "../flasher/dom.js?v=85fa02649a";
-import * as radioid from "../codeplug/sources/radioid.js?v=85fa02649a";
-import { writeIddb, eraseIddb, convertIddb, addContacts, iddbEnd, iddbSize, iddbRecords } from "../codeplug/sources/output.js?v=85fa02649a";
-import { TEXT_LENGTHS, unreadable } from "../codeplug/iddb.js?v=85fa02649a";
+import { register } from "./extensions.js?v=b7e7a9d090";
+import * as diag from "../diag.js?v=b7e7a9d090";
+import { h, button, progressBar, num as fmtNum } from "../flasher/dom.js?v=b7e7a9d090";
+import * as radioid from "../codeplug/sources/radioid.js?v=b7e7a9d090";
+import { writeIddb, eraseIddb, convertIddb, addContacts, iddbEnd, iddbSize, iddbRecords } from "../codeplug/sources/output.js?v=b7e7a9d090";
+import { TEXT_LENGTHS, unreadable } from "../codeplug/iddb.js?v=b7e7a9d090";
+import { decodeText } from "../codeplug/csv.js?v=b7e7a9d090";
 
 const PREFS = "rfoundry-editor-radioid";
 const KEY = "rfoundry-radioid-api-key";
@@ -102,7 +103,7 @@ function build(api) {
 		picker.value = "";
 		if (!f) return;
 		P.loadStatus.textContent = t("editor.rid.reading");
-		const users = radioid.parseUsers(await f.text());
+		const users = radioid.parseUsers(decodeText(new Uint8Array(await f.arrayBuffer())));
 		if (!users.length) {
 			P.loadStatus.textContent = "";
 			return api.say(t("editor.rid.no_users", { name: f.name }), "bad");

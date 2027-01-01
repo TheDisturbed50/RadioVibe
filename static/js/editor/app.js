@@ -4,35 +4,35 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=85fa02649a";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=85fa02649a";
-import { equal } from "../flasher/bytes.js?v=85fa02649a";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=85fa02649a";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=85fa02649a";
-import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=85fa02649a";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=b7e7a9d090";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=b7e7a9d090";
+import { equal } from "../flasher/bytes.js?v=b7e7a9d090";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=b7e7a9d090";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=b7e7a9d090";
+import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=b7e7a9d090";
 import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
 	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES, FMP_MAX, FMP_NAME, fmpMhzValid,
-	fmpNameValid } from "../codeplug/records.js?v=85fa02649a";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=85fa02649a";
-import { FastError } from "../codeplug/fastlink.js?v=85fa02649a";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=85fa02649a";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=85fa02649a";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=85fa02649a";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=85fa02649a";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=85fa02649a";
-import { Grid } from "./grid.js?v=85fa02649a";
-import { History } from "./undo.js?v=85fa02649a";
-import { adoptPowers } from "../codeplug/powers.js?v=85fa02649a";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=85fa02649a";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=85fa02649a";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=85fa02649a";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=85fa02649a";
-import { extensions } from "./extensions.js?v=85fa02649a";
-import "./parts.js?v=85fa02649a";
-import * as diag from "../diag.js?v=85fa02649a";
-import { initReporting, reportedLine } from "../report.js?v=85fa02649a";
-import { updateFor } from "../flasher/version.js?v=85fa02649a";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=85fa02649a";
+	fmpNameValid } from "../codeplug/records.js?v=b7e7a9d090";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=b7e7a9d090";
+import { FastError } from "../codeplug/fastlink.js?v=b7e7a9d090";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=b7e7a9d090";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=b7e7a9d090";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=b7e7a9d090";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=b7e7a9d090";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=b7e7a9d090";
+import { Grid } from "./grid.js?v=b7e7a9d090";
+import { History } from "./undo.js?v=b7e7a9d090";
+import { adoptPowers } from "../codeplug/powers.js?v=b7e7a9d090";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=b7e7a9d090";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=b7e7a9d090";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=b7e7a9d090";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=b7e7a9d090";
+import { extensions } from "./extensions.js?v=b7e7a9d090";
+import "./parts.js?v=b7e7a9d090";
+import * as diag from "../diag.js?v=b7e7a9d090";
+import { initReporting, reportedLine } from "../report.js?v=b7e7a9d090";
+import { updateFor } from "../flasher/version.js?v=b7e7a9d090";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=b7e7a9d090";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -278,6 +278,7 @@ function tableActions(tab, g) {
 		button(t("editor.delete"), () => del(tab, g), { disabled: !g.targets().length, danger: true }),
 		button(t("editor.move_up"), () => move(tab, g, -1), { disabled: !g.targets().length, quiet: true }),
 		button(t("editor.move_down"), () => move(tab, g, 1), { disabled: !g.targets().length, quiet: true }),
+		button(t("editor.move_to"), () => moveToDialog(tab, g), { disabled: !g.targets().length, quiet: true }),
 	].filter(Boolean);
 	if (numbered) out.push(button(t("editor.renumber"), () => renumber(tab), { quiet: true }));
 	out.push(...extensions.tableActions(tab, api()));
@@ -360,6 +361,36 @@ function move(tab, g, d) {
 	});
 	g.sort = null;
 	g.render();
+}
+
+// The targets to a number (a zone has none: its place in the list), as one block and one undo step
+function moveToDialog(tab, g) {
+	const items = g.targets(), list = S.model[tab], zones = tab === "zones";
+	const places = zones ? list.map((_, i) => i + 1) : list.map((r) => r.number);
+	const max = Math.max(...places);
+	const input = h("input", { type: "number", min: "1", max: String(max), value: String(Math.min(...items.map((r) => places[list.indexOf(r)]))) });
+	const errs = h("p", { class: "notice bad", hidden: true });
+	const go = (close) => {
+		const at = Number(input.value);
+		if (!Number.isInteger(at) || at < 1 || at > max) {
+			errs.textContent = t("editor.err.range", { min: 1, max });
+			errs.hidden = false;
+			return;
+		}
+		close();
+		change(t("editor.undo.move"), () => moveTo(S.model, tab, items, at));
+		g.sort = null;
+		g.render();
+		g.focusRow(items[0]);
+	};
+	const d = dialog(t("editor.move_to"), [h("label", {}, t(zones ? "editor.move_to_place" : "editor.move_to_number"), " ", input),
+		h("p", { class: "small muted" }, t("editor.move_to_help")), errs], t("editor.undo.move"), go);
+	input.addEventListener("keydown", (e) => {
+		if (e.key !== "Enter") return;
+		e.preventDefault();
+		go(() => d.close());
+	});
+	input.select();
 }
 
 function renumber(tab) {
@@ -1182,25 +1213,36 @@ function problemsTab(p) {
 
 // --- Files ---
 
+// A codeplug read from a file in place of the one open, after a question when that has unsaved changes: load() drops
+// its undo and its draft. adopt: another firmware's, its powers taken to this radio's levels (powers.js)
+function replaceWith(image, name, then, { adopt = false } = {}) {
+	const model = decode(image);
+	if (adopt) adoptPowers(model.channels, features());
+	const go = () => {
+		load(model, name.replace(/\.[^.]+$/, ""));
+		then();
+	};
+	if (S.dirty) confirmDialog(t("editor.open_confirm", { name }), t("editor.open"), go);
+	else go();
+}
+
 async function openPicked(name, bytes) {
 	try {
 		const f = await openFile(name, bytes);
 		if (f.kind === "image") {
-			load(decode(f.image), name.replace(/\.[^.]+$/, ""));
-			say(t("editor.opened", { name }), "ok");
+			replaceWith(f.image, name, () => say(t("editor.opened", { name }), "ok"));
 		} else if (f.kind === "converted") {
 			// another firmware's codeplug (a stock radio's backup, say): converted, never shown as raw bytes
-			const m = decode(f.image);
-			adoptPowers(m.channels, features());
-			load(m, name.replace(/\.[^.]+$/, ""));
-			const c = f.counts;
-			diag.note("codeplug converted", { from: f.from, ...c, notes: f.notes });
-			say(t("editor.converted", { name, format: t(`editor.format.${f.from}`), channels: c.channels, zones: c.zones, contacts: c.contacts, rxLists: c.rxLists }),
-				f.notes.length ? "warn" : "ok");
-			if (f.notes.length) {
-				dialog(t("editor.converted_left_out"), [h("ul", {}, ...f.notes.map((x) => h("li", {}, t(`editor.qdmr.note.${x.code}`, { n: x.n }))))],
-					null, null, () => {}, { cancel: t("editor.close") });
-			}
+			replaceWith(f.image, name, () => {
+				const c = f.counts;
+				diag.note("codeplug converted", { from: f.from, ...c, notes: f.notes });
+				say(t("editor.converted", { name, format: t(`editor.format.${f.from}`), channels: c.channels, zones: c.zones, contacts: c.contacts, rxLists: c.rxLists }),
+					f.notes.length ? "warn" : "ok");
+				if (f.notes.length) {
+					dialog(t("editor.converted_left_out"), [h("ul", {}, ...f.notes.map((x) => h("li", {}, t(`editor.qdmr.note.${x.code}`, { n: x.n }))))],
+						null, null, () => {}, { cancel: t("editor.close") });
+				}
+			}, { adopt: true });
 		} else if (f.kind === "foreign") {
 			diag.note("codeplug not readable", { format: f.format, size: bytes.length });
 			say(f.format === "tyt-uv380-rdt" ? t("editor.err.foreign_rdt") : t("editor.err.foreign", { format: t(`editor.format.${f.format}`) }), "bad");
@@ -1254,7 +1296,8 @@ function newCodeplug() {
 
 // --- Radio ---
 
-async function connect() {
+// again: what the user asked for, done once more by the link that lists every port
+async function connect(again) {
 	// a connection whose port went away (a radio unplugged, or restarted after a write) is made again: kept, every
 	// later read or write went to nothing and failed with no answer
 	if (S.conn?.transport.lost) {
@@ -1285,7 +1328,7 @@ async function connect() {
 		let port = known?.port;
 		if (!port) {
 			try {
-				port = await serialApi().requestPort({ filters: [RFOUNDRY_USB, ...CABLES] });
+				port = await serialApi().requestPort(S.everyPort ? {} : { filters: [RFOUNDRY_USB, ...CABLES] });
 			} catch (e) {
 				if (e?.name !== "NotFoundError") throw e;
 				say(t("editor.connect.none"), "warn");
@@ -1296,7 +1339,9 @@ async function connect() {
 					const r = await toSerial();
 					say(t(r.back ? "flash.net.switched" : "flash.net.switch_unseen"), r.back ? "info" : "warn");
 				});
-				messages.firstChild?.append(h("p", {}, go), h("p", { class: "small" }, t("flash.net.not_secure")));
+				// a cable whose USB ID isn't in CABLES: every port, from here on in this visit
+				const all = h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); S.everyPort = true; again(); } }, t("flash.c7.connect.all_ports"));
+				messages.firstChild?.append(...(S.everyPort ? [] : [h("p", {}, all)]), h("p", {}, go), h("p", { class: "small" }, t("flash.net.not_secure")));
 				return null;
 			}
 		}
@@ -1541,7 +1586,7 @@ function readSkippedIddb() {
 async function readRadio() {
 	const go = () => exclusive(async () => {
 		try {
-			const c = await connect();
+			const c = await connect(readRadio);
 			if (!c) return;
 			await onLine(c);
 			// the ID database can be megabytes: its header first, and a long read of it offered, not made. Then one read
@@ -1646,7 +1691,7 @@ async function planWrite() {
 	}
 	let stage = "connect";
 	try {
-		const c = await connect();
+		const c = await connect(writeRadio);
 		if (!c) return;
 		stage = "prepare radio";
 		if (!await ensureStorage(c)) return;

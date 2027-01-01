@@ -1492,6 +1492,20 @@
    "notes": "Needs a board flash map with the battlog area (hal_flash_map_t battlog_); HA2 only so far"
   },
   {
+   "name": "WX_ALERT",
+   "title": "Weather alert tone banner (VFO)",
+   "group": "Radio and voice",
+   "help": "The weather alert tone: the 1050 Hz tone before a NOAA Weather Radio alert, heard on the VFO, shows a WX ALERT banner (core/radio/wx_alert.h). Needs the board's receive audio path (hal_afsk_t rx_*). Off unless a board turns it on",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {
+    "DM-1701": "—*"
+   },
+   "notes": "Needs the board's receive audio path (hal_afsk_t rx_); HA2 only so far"
+  },
+  {
    "name": "ACTIVITY_LOG",
    "title": "Activity log, Tools > Activity log",
    "group": "Radio and voice",

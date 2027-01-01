@@ -93,11 +93,26 @@ export async function readLog(link) {
 }
 
 // Every row of the radio's Settings as "group / name = value"
+// A row's value as the radio shows it: a choice by its name, a number with its unit (the radio's own unit text starts
+// with a space), one outside its range as "not set" (the fixed altitude's unset mark), and the time zone's quarter
+// hours as a UTC offset
+export function settingText(r) {
+	const name = r.choices?.find(([v]) => v === r.value)?.[1];
+	if (name !== undefined) return name;
+	if (r.type === "number" && (r.value < r.min || r.value > r.max)) return "not set";
+	if (r.type === "number" && !r.unit && r.min === -48 && r.max === 56 && /time zone/i.test(r.name)) {
+		const q = Math.abs(r.value);
+		return `UTC${r.value < 0 ? "-" : "+"}${Math.floor(q / 4)}:${String((q % 4) * 15).padStart(2, "0")}`;
+	}
+	const unit = r.unit?.trim();
+	return `${r.value}${unit ? " " + unit : ""}`;
+}
+
 export async function settings(link) {
 	const out = [];
 	for (let from = 0, n = 0; n < 64; n++) {
 		const { rows, more } = parseSettings(text(await link.request(CMD.SETTINGS, Uint8Array.of(from & 0xFF, from >> 8))));
-		out.push(...rows.map((r) => `${r.group} / ${r.name} = ${r.choices?.find(([v]) => v === r.value)?.[1] ?? r.value}${r.unit ? " " + r.unit : ""}`));
+		out.push(...rows.map((r) => `${r.group} / ${r.name} = ${settingText(r)}`));
 		if (more === null || more <= from) break;
 		from = more;
 	}

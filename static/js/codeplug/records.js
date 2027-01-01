@@ -5,13 +5,13 @@
 // field covers survive an edit. Addresses are image addresses (image.js). References between records (a channel's
 // contact, a zone's channels) are 1-based numbers here; model.js turns them into objects.
 
-import { EE, FL } from "./image.js?v=85fa02649a";
-import { crc32 } from "../flasher/bytes.js?v=85fa02649a";
+import { EE, FL } from "./image.js?v=b7e7a9d090";
+import { crc32 } from "../flasher/bytes.js?v=b7e7a9d090";
 import {
 	getFreq, putFreq, getBcdId, putBcdId, getTone, putTone, getName, putName, getCoord, coordBytes, u16, put16,
-} from "./fields.js?v=85fa02649a";
-import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS, getValue, setValue, deleteValue, dedupe, putArea, getMenuKeys, putMenuKeys } from "./kv.js?v=85fa02649a";
-import { THEME_KEY, decodeTheme, encodeTheme, sameTheme, themeValid } from "../editor/themes.js?v=85fa02649a";
+} from "./fields.js?v=b7e7a9d090";
+import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS, getValue, setValue, deleteValue, dedupe, putArea, getMenuKeys, putMenuKeys } from "./kv.js?v=b7e7a9d090";
+import { THEME_KEY, decodeTheme, encodeTheme, sameTheme, themeValid } from "../editor/themes.js?v=b7e7a9d090";
 
 export const LIMITS = {
 	channels: 1024, zones: 68, zoneChannels: 80, contacts: 1024, rxLists: 76, rxListContacts: 32,

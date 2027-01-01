@@ -7,17 +7,17 @@
 // the image it came from and touches only records whose fields changed, so an unedited codeplug round-trips byte for
 // byte.
 
-import { CodeplugImage } from "./image.js?v=85fa02649a";
+import { CodeplugImage } from "./image.js?v=b7e7a9d090";
 import {
 	LIMITS, CH_SIZE, bankBitmap, channelAddr, decodeChannel, encodeChannel, zoneLayout, decodeZone, encodeZone,
 	ZONE_BITMAP, ZONE_DATA, ZONE_RECORD, CONTACTS, CONTACT_SIZE, decodeContact, encodeContact, LIST_COUNTS, LISTS,
 	LIST_SIZE, decodeList, encodeList, DTMF_CONTACTS, decodeDtmf, encodeDtmf, validDtmf, APRS_BASE, APRS_SIZE,
 	decodeAprs, encodeAprs, decodeGeneral, encodeGeneral, VFO, LUCZ,
-} from "./records.js?v=85fa02649a";
-import { parseTone, nameBytes } from "./fields.js?v=85fa02649a";
-import { readHeader } from "./iddb.js?v=85fa02649a";
-import { decodeArea, keyValid, recordValid, KEYS, RECORD_KEYS } from "./kv.js?v=85fa02649a";
-import { decodeModes, encodeModes, syncModes, removeModes, validateModes, MODE_LIMITS } from "./channelmodes.js?v=85fa02649a";
+} from "./records.js?v=b7e7a9d090";
+import { parseTone, nameBytes } from "./fields.js?v=b7e7a9d090";
+import { readHeader } from "./iddb.js?v=b7e7a9d090";
+import { decodeArea, keyValid, recordValid, KEYS, RECORD_KEYS } from "./kv.js?v=b7e7a9d090";
+import { decodeModes, encodeModes, syncModes, removeModes, validateModes, MODE_LIMITS } from "./channelmodes.js?v=b7e7a9d090";
 
 const REFS = ["contact", "rxList", "aprs"];
 
@@ -119,6 +119,20 @@ export function assignNumbers(list, max) {
 		x.number = n <= max ? n : null;
 		taken.add(n);
 	}
+}
+
+// Records of a table moved, as one block in their current order, so the first of them is number at (a zone: at its
+// place at). The table keeps the numbers it uses, gaps included, and the records between shift; past the end is the end
+export function moveTo(m, table, items, at) {
+	const numbered = table !== "zones";
+	const list = numbered ? [...m[table]].sort((a, b) => a.number - b.number) : m[table];
+	const numbers = list.map((x, i) => (numbered ? x.number : i + 1));
+	const moving = new Set(items);
+	const block = list.filter((x) => moving.has(x)), rest = list.filter((x) => !moving.has(x));
+	const i = numbers.findIndex((n) => n >= at);
+	rest.splice(i < 0 ? rest.length : Math.min(i, rest.length), 0, ...block);
+	if (numbered) rest.forEach((x, j) => (x.number = numbers[j]));
+	m[table] = rest;
 }
 
 export function numberAll(m) {
