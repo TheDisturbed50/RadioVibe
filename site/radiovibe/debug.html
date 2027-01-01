@@ -62,8 +62,10 @@
       <button id="mon-clear" disabled>Clear</button><span id="mon-now" class="muted"></span></div>
     <figure class="plot"><figcaption>Signal strength (dBm)</figcaption><canvas id="p-rssi" role="img" aria-label="Signal strength over the last minute"></canvas></figure>
     <figure class="plot"><figcaption>Noise (chip reading; lower is a cleaner signal)</figcaption><canvas id="p-noise" role="img" aria-label="Noise over the last minute"></canvas></figure>
-    <p class="muted">The last 60 seconds. A shaded band marks when the squelch is open. The CSV has every reading since
-      Start.</p>
+    <figure class="plot"><figcaption>Roughness (chip glitch count; lower is steadier audio)</figcaption><canvas id="p-glitch" role="img" aria-label="Glitch count over the last minute"></canvas></figure>
+    <p class="muted">The last 60 seconds. A shaded band marks when the squelch is open. The dashed lines are where the
+      squelch may open: noise under the level's line, and roughness under its line for about a tenth of a second (a reading
+      over 40 noise needs both). The CSV has every reading since Start.</p>
   </div></section>
 
   <section class="win"><div class="body">

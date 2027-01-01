@@ -46,6 +46,8 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- GPS icon: gone from the status bar while GPS is switched off (it showed a hollow pin), the way the Bluetooth mark shows only while a device is linked.
+- Debug page, Receiver Monitor: a third plot for the chip's roughness (glitch) reading, dashed lines where the squelch may open (the level's noise line, the roughness ceiling), and roughness in the live readout.
 - WX ALERT: the alert tone monitor is actually built now. Bringup 102 left its switch out of the build's feature list, so the detector and the banner were compiled out (the report's features line had no WX_ALERT). The release tool now refuses a build when a switch is missing from that list.
 - Debug report: the GPS fix, heard and satellite keys move to the aprs_set part, because the digipeater's counter filled the aprs part (truncated=1). Settings lines now read as the radio shows them: time zone as UTC-9:00, an unset fixed altitude as "not set", and no double space before units.
 

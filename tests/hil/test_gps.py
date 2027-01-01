@@ -16,7 +16,7 @@ view sections of every build with a position service.
   and on again: pos.gps_on follows, no bytes arrive while off, sentences come back once on. Skips without a module.
 - test_gps_fix (--manual: the owner takes the radio where it sees the sky): the board GPS is heard and gets a fix.
 - test_gps_status_icon: the status strip's GPS icon (ui.gps) is none without a module; with one it follows the fix
-  while the setting is on, and is hollow while it is off. The setting is put back.
+  while the setting is on, and is gone while it is off (ui.gps 1). The setting is put back.
 """
 import time
 
@@ -186,7 +186,7 @@ def test_gps_status_icon(radio):
                            what="the icon as the fix says")
         radio.link.setting("gps", 0)
         radio.wait_for(lambda x: x.get("ui.gps") == "1", timeout=3.0, sections=("link",),
-                           what="the hollow icon with the GPS off")
+                           what="no icon with the GPS off")
     finally:
         radio.link.setting("gps", 1 if was_on else 0)
 

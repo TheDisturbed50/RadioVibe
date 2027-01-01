@@ -497,7 +497,7 @@ A"). The pill shows RX while data or CSBK bursts arrive on our slot and color co
 stays for a call being played.
 
 The status strip's GPS icon, left of the signal bars: a satellite dish, rim up and to the right, as tall as the bars.
-Hollow while Settings > Location > GPS is off; solid while it is on without a fix (silent included); with a fix (one
+None while Settings > Location > GPS is off (`ui.gps` 1 still tells it from no GPS); solid while it is on without a fix (silent included); with a fix (one
 under a minute old, position.md) its feed arm and two waves join it. The shape, not a color, tells them apart. None
 on a radio without a GPS (`board_has_gps`: a module detected after start-up gets it then). The dish is drawn by hand
 at 6, 8, 11 and 13 pixels, the tallest no taller than the bars, so it keeps the strip's top margin, and always takes
