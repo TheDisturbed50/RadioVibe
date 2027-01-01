@@ -1334,6 +1334,12 @@ static bool satellite_tx_active(const radio_sm_t *sm)
 static void satellite_apply_pending(radio_sm_t *sm, uint32_t now_ms);
 #endif
 
+// Where the FM monitor latch was set: both VFOs read channel 0, so a VFO goes by its index
+static uint16_t monitor_pos(const radio_sm_t *sm)
+{
+	return sm->view.vfo ? sm->view.vfo_index : sm->view.channel_number;
+}
+
 static void tune(radio_sm_t *sm, uint32_t now_ms)
 {
 	#if CONFIG_SATELLITE_TLE
@@ -1380,7 +1386,7 @@ static void tune(radio_sm_t *sm, uint32_t now_ms)
 	sm->view.rx_sleeping = false;
 #endif
 	if (sm->monitor_latch && (sm->view.ch.mode != RADIO_MODE_FM || sm->monitor_vfo != sm->view.vfo ||
-				  sm->monitor_ch != sm->view.channel_number)) {
+				  sm->monitor_ch != monitor_pos(sm))) {
 		// The FM latch belongs to its channel, as digital monitor does. Kept, DMR would read it as digital monitor
 		sm->view.monitor = sm->monitor_latch = false;
 	}
@@ -10010,7 +10016,7 @@ static void monitor_request(radio_sm_t *sm, const radio_req_t *in, uint32_t now_
 	if (sm->view.monitor != (req->arg == 1)) {
 		sm->view.monitor = req->arg == 1;
 		sm->monitor_latch = latch;
-		sm->monitor_ch = sm->view.channel_number;
+		sm->monitor_ch = monitor_pos(sm);
 		sm->monitor_vfo = sm->view.vfo;
 #if CONFIG_DMR
 		if (sm->dmr_running) {
