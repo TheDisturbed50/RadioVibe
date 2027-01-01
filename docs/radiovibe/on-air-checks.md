@@ -37,6 +37,20 @@ estimates and can be corrected from them.
 | 7 | WX ALERT | VFO on a NOAA channel during the weekly test, or a second radio sending a 1050 Hz tone for 2 s | The red WX ALERT banner shows once, the screen lights, then times out | |
 | 8 | WX ALERT, no false alarm | Listen to voice and APRS on the VFO for a while | No banner | |
 
+## New since bringup 102
+
+Save the codeplug to a file before installing this build: the way settings are saved has changed.
+
+| # | Check | Steps | Pass when | Result |
+|---|---|---|---|---|
+| 1 | Settings kept | Install over bringup 102, compare a few settings, change three, wait 10 s, turn the radio off and on | The old settings are still there, and the three changes are kept | |
+| 2 | Monitor | Turn monitor on for an FM channel, then change channel | The squelch closes on the new channel | |
+| 3 | Dual watch, save | In dual watch, change the power of the selected channel and save while the other channel is receiving | Only the selected channel's power changes | |
+| 4 | Dual watch, power | Set a temporary low power on both channels, then save only one | The other channel still transmits at its temporary power | |
+| 5 | Dual watch, zone | In dual watch, pick another zone for the selected channel | The selected channel moves to that zone; the other channel stays | |
+| 6 | Tone tile | Open the quick menu on a channel with different receive and transmit tones | The tile shows both tones; a tone picked in the editor applies when it closes | |
+| 7 | Screen | Use the menus, a theme change and a scan for a few minutes | No leftover or missing rows on the screen | |
+
 ## Waiting from earlier bringups
 
 | # | Check | Steps | Pass when | Result |

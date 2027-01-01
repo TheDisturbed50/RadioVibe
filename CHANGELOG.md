@@ -46,6 +46,23 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+From RadioFoundry, on top of bringup 102. Not yet checked on the radio:
+
+- **Transmitter off after an unhandled interrupt** (#2475): the transmitter goes off at once instead of when the
+  watchdog resets the radio, up to 5 s later. Added to the HA2's processor here.
+- **Settings are not lost when the radio is busy** (#2166, and its correction in #2252): a change made while the radio's
+  queue is full still takes effect, before a PTT press that follows it.
+- **Monitor ends on a channel change** (#2092, and its correction in #2191), a change of VFO included.
+- **Dual watch** (#1867, #1844, #2158, #2091, #2082): a save goes to the selected channel, one channel keeps its
+  temporary power when the other is saved, picking a zone skips the other channel, and dual watch starts when the last
+  second channel can't be watched.
+- **Quick menu Tone** (#2095): shows the receive and transmit tones, and applies what the editor shows when it closes.
+- **About 1.7 KB more free memory** (#2214, #2407).
+- Web: Open File asks before it replaces unsaved changes (#2286); Move To takes rows to a number (#2164); CSV files in
+  GBK or Windows-1252 (#2049); a new CSV channel with an unreadable mode is skipped (#2093); qdmr names with a bracket or
+  quote (#2193); Show All Serial Ports on the Codeplug and Satellites pages (#2163).
+
+
 ## Bringup 102 (v26.12.102) — Dec 31 — Bluetooth module update, deep sleep, WX ALERT
 
 - **Bluetooth module update mode**: Settings > Connections > Bluetooth > Module update keeps the module powered and
