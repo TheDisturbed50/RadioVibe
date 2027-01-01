@@ -7,7 +7,7 @@ Features that pass the host tests but have not been checked on the radio yet. Wo
 fail, and note what you saw for a failure. A second radio or a receiver helps. Transmit only on frequencies your
 license allows, into an antenna or a dummy load.
 
-## New since bringup 100
+## New in bringup 101
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|
