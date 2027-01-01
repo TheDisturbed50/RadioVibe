@@ -32,6 +32,8 @@ Ideas in rough priority order. Nothing here is promised.
 
 ## Unreleased
 
+## Bringup 101 (v26.12.101) — Dec 31 — Waterfall, activity log, fox hunt, digipeater
+
 - **Waterfall**: press 8 in Tools > Spectrum to switch between bars and a waterfall.
 - **Activity log**: a new Tools > Activity log page lists the signals received and your transmissions since power-on,
   with frequency, length, strength and age. Menu tunes to the entry; hold 0 clears.
