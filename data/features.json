@@ -1492,6 +1492,34 @@
    "notes": "Needs a board flash map with the battlog area (hal_flash_map_t battlog_); HA2 only so far"
   },
   {
+   "name": "ACTIVITY_LOG",
+   "title": "Activity log, Tools > Activity log",
+   "group": "Radio and voice",
+   "help": "The activity log: signals received and transmissions since power-on (Tools > Activity log; core/radio/actlog.h). Off unless a board turns it on",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {
+    "DM-1701": "—*"
+   },
+   "notes": "Off by default; on for HA2"
+  },
+  {
+   "name": "FOXHUNT",
+   "title": "Fox hunt, Tools > Fox hunt",
+   "group": "Radio and voice",
+   "help": "Fox hunt: a direction finding page with the signal's history and, where the board has one, a receive attenuator (Tools > Fox hunt). Off unless a board turns it on",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {
+    "DM-1701": "—*"
+   },
+   "notes": "Off by default; on for HA2. The attenuator needs the hal_radio_t rx_atten hook (HA2 only so far)"
+  },
+  {
    "name": "APRS",
    "title": "APRS: AFSK positions, status, messages; DMR positions; KISS TNC",
    "group": "DMR data",
