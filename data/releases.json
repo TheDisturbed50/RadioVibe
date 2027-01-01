@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v26.12.101",
-   "bringup": 101,
-   "title": "Bringup 101",
-   "summary": "Spectrum waterfall, activity log, fox hunt and APRS digipeater",
+   "version": "v26.12.102",
+   "bringup": 102,
+   "title": "Bringup 102",
+   "summary": "BT module update, deep sleep, WX ALERT",
    "date": "2026-12-31",
-   "git": "b0a93609",
-   "git_time": 1798768482,
-   "file": "RadioVibe_HA2_bringup101.bin",
-   "notes": "RadioVibe_HA2_bringup101.md",
-   "size": 365260,
-   "sha256": "16ff4ef7216251e72b1417d76c254e7f32b1822821441f325da762d6ff920669",
+   "git": "32ce42c4",
+   "git_time": 1798779978,
+   "file": "RadioVibe_HA2_bringup102.bin",
+   "notes": "RadioVibe_HA2_bringup102.md",
+   "size": 366820,
+   "sha256": "36d77baea9c45e20c5f4fce03c58d2a798fc5000fb56dea7e4c49c7f1ba7b697",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,BT,ACTIVITY_LOG,FOXHUNT,BATT_LOG,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
