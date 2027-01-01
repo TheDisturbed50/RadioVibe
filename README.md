@@ -2,7 +2,7 @@
 
 **Retro-styled open firmware for the Ailunce / Retevis HA2 handheld.** RadioVibe is a port of
 [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry) (MIT) to the HA2's AT32F403A MCU and BK4819 RF chip,
-with a 90s look: Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Pixel Pager and your own Custom theme.
+with a 90s look: Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Pixel Pager, Night Drive, Hi-Fi Stack and your own Custom theme.
 
 The HA2 is a solid foundation for Radio Hardware, and I hope this software can help prove that - and add value to your experience as a radio operator!
 

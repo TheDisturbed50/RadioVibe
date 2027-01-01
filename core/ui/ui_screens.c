@@ -31,7 +31,8 @@ static uint8_t ui_theme;	// dark until the settings are read (the boot splash ke
 _Static_assert(UI_THEME_VAPOR == SETTINGS_THEME_VIBE_BASE && UI_THEME_XP == SETTINGS_THEME_VIBE_BASE +
 	       SETTINGS_VIBE_THEMES && UI_THEME_XP == SETTINGS_THEME_XP && UI_THEME_OBSIDIAN == SETTINGS_THEME_OBSIDIAN &&
 	       UI_THEME_CUSTOM == SETTINGS_THEME_CUSTOM && UI_THEME_RETIRED == SETTINGS_THEME_RETIRED &&
-	       UI_THEME_COUNT == UI_THEME_RETIRED + 1,
+	       UI_THEME_NIGHT_DRIVE == SETTINGS_THEME_NIGHT_DRIVE && UI_THEME_HIFI == SETTINGS_THEME_HIFI &&
+	       UI_THEME_COUNT == UI_THEME_HIFI + 1,
 	       "settings_t.vibe_theme's mapping (core/settings/settings.h)");
 
 enum { DECO_NONE, DECO_BEVEL, DECO_GLOSS };
@@ -91,6 +92,13 @@ static void accent_apply(void)
 	ui_col.chnum = ui_col.dim;
 	if (!CONFIG_UI_COLOR)
 		return;
+	if (ui_theme == UI_THEME_NIGHT_DRIVE) {	// red only, as Night: its own strip and focus whatever the highlight
+		ui_col.strip_bg = RGB565(160, 16, 0);
+		ui_col.strip_warn = RGB565(0, 0, 0);
+		ui_col.focus_fg = RGB565(0, 0, 0);
+		ui_col.chnum = RGB565(255, 64, 48);
+		return;
+	}
 	if (ui_theme == UI_THEME_NIGHT) {
 		ui_col.strip_bg = ui_col.focus = ui_col.chnum = ui_col.fg;
 		ui_col.strip_warn = ui_col.focus_fg = ui_col.bg;
@@ -148,6 +156,11 @@ static void accent_apply(void)
 		ui_col.strip_warn = RGB565(255, 232, 0);
 		ui_col.focus_fg = RGB565(255, 255, 255);	// white on the deep violet selection
 		ui_col.chnum = RGB565(176, 130, 245);
+	} else if (ui_theme == UI_THEME_HIFI) {
+		ui_col.strip_bg = RGB565(168, 176, 184);	// brushed aluminum, black text
+		ui_col.strip_warn = RGB565(112, 56, 0);
+		ui_col.focus_fg = RGB565(0, 8, 16);
+		ui_col.chnum = RGB565(208, 240, 255);
 	} else if (ui_theme == UI_THEME_CUSTOM) {
 		ui_col.strip_bg = custom[CUSTOM_STRIP_BG];
 		ui_col.strip_warn = custom[CUSTOM_STRIP_WARN];
@@ -224,6 +237,49 @@ static void theme_colors(uint8_t theme)
 		ui_col.idle = ui_col.hint_bg = NIGHT_R1;
 		ui_col.pill_fg = RGB565(0, 0, 0);	// on the brightest red
 		ui_col.idle_fg = NIGHT_R4;
+		accent_apply();
+		return;
+	}
+	if (theme == UI_THEME_NIGHT_DRIVE) {
+		// RadioVibe Night Drive: a dashboard at night. Red only, on black, with raised keys and a segmented meter
+		ui_col.bg = RGB565(0, 0, 0);
+		ui_col.fg = ui_col.tx = RGB565(255, 40, 24);
+		ui_col.dim = RGB565(184, 16, 0);
+		ui_col.line = RGB565(96, 8, 0);
+		ui_col.rx = RGB565(160, 16, 0);
+		ui_col.warn = RGB565(255, 96, 64);
+		ui_col.idle = RGB565(56, 4, 0);
+		ui_col.pill_fg = ui_col.pill_dark_fg = RGB565(0, 0, 0);
+		ui_col.focus = RGB565(216, 24, 8);
+		ui_col.hint_bg = RGB565(24, 0, 0);
+		ui_col.priv = RGB565(192, 24, 8);
+		ui_deco = DECO_BEVEL;
+		deco_hi = RGB565(160, 16, 0);
+		deco_lo = RGB565(48, 4, 0);
+		deco_edge = RGB565(96, 8, 0);
+		ui_col.idle_fg = RGB565(255, 40, 24);
+		accent_apply();
+		return;
+	}
+	if (theme == UI_THEME_HIFI) {
+		// RadioVibe Hi-Fi Stack: a rack stereo's charcoal faceplate, ice-blue readouts, a rising level meter
+		ui_col.bg = RGB565(24, 28, 32);
+		ui_col.fg = RGB565(144, 216, 255);
+		ui_col.dim = RGB565(104, 152, 192);
+		ui_col.line = RGB565(72, 80, 88);
+		ui_col.tx = RGB565(200, 32, 40);
+		ui_col.rx = RGB565(72, 176, 255);
+		ui_col.warn = RGB565(255, 176, 64);
+		ui_col.idle = RGB565(56, 60, 72);
+		ui_col.pill_dark_fg = RGB565(0, 0, 0);
+		ui_col.focus = RGB565(144, 216, 255);
+		ui_col.hint_bg = RGB565(40, 44, 52);
+		ui_col.priv = RGB565(176, 168, 255);
+		ui_deco = DECO_BEVEL;
+		deco_hi = RGB565(104, 112, 120);
+		deco_lo = RGB565(8, 8, 8);
+		deco_edge = RGB565(0, 0, 0);
+		ui_col.idle_fg = ui_col.pill_fg;
 		accent_apply();
 		return;
 	}
@@ -381,9 +437,26 @@ static void scan_apply(void)
 	gfx_set_scanlines(bg, dark, m == SETTINGS_SCAN_ALL);
 }
 
+static uint8_t ui_font;		// SETTINGS_FONT_*
+
+// The font the setting and the theme give together
+static void font_apply(void)
+{
+#if CONFIG_FONT_LCD
+	font_lcd_on = ui_font == SETTINGS_FONT_LCD || (ui_font == SETTINGS_FONT_DEFAULT && ui_theme == UI_THEME_HIFI);
+#endif
+}
+
+void ui_font_set(uint8_t mode)
+{
+	ui_font = mode <= SETTINGS_FONT_LCD ? mode : SETTINGS_FONT_DEFAULT;
+	font_apply();
+}
+
 void ui_theme_set(uint8_t theme)
 {
 	theme_colors(theme);
+	font_apply();
 	scan_apply();
 }
 
@@ -683,6 +756,9 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		pfg = sbg;
 	}
 	gfx_fill(0, 0, w, L->strip_h, sbg);
+	if (filled && ui_theme == UI_THEME_HIFI)	// brushed metal
+		for (int r = 0; r < L->strip_h; r += 2)
+			gfx_hline(0, r, w, RGB565(152, 160, 168));
 	if (filled && ui_deco == DECO_GLOSS)
 		gfx_fill(0, 0, w, L->strip_h / 3, deco_shine);	// Desktop XP: the title bar's gloss
 	int x = 0;
@@ -1854,13 +1930,20 @@ void ui_draw_meter(int x, int y, int w, int h, int16_t dbm)
 	if (lit > seg) lit = seg;
 	if (dbm > -120 && lit == 0)
 		lit = 1;
+	bool color = gfx_bpp() != 1;
 	for (int i = 0; i < seg; i++) {
-		if (i < lit)
-			gfx_fill(x + i * pitch, y, pitch - 1, h, ui_col.rx);
-		else if (gfx_bpp() == 1)
+		color_t c = i < lit ? ui_col.rx : ui_col.line;
+		// Hi-Fi Stack: the bars rise left to right. It and Night Drive: each bar cut into LED segments
+		bool led = color && (ui_theme == UI_THEME_HIFI || ui_theme == UI_THEME_NIGHT_DRIVE);
+		int bh = color && ui_theme == UI_THEME_HIFI ? h / 3 + (h - h / 3) * i / (seg - 1) : h;
+		if (i >= lit && !color)
 			gfx_rect(x + i * pitch, y, pitch - 1, h, ui_col.line);
+		else if (!led)
+			gfx_fill(x + i * pitch, y, pitch - 1, h, c);
 		else
-			gfx_fill(x + i * pitch, y, pitch - 1, h, ui_col.line);
+			for (int r = 0; r < bh; r++)	// from the bottom: two rows lit, one dark
+				if (r % 3 != 2)
+					gfx_hline(x + i * pitch, y + h - 1 - r, pitch - 1, c);
 	}
 }
 
@@ -3472,7 +3555,8 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		tfg = ui_col.pill_dark_fg;
 	} else if (sel) {
 		tbg = dual_sel_bg();
-		tfg = ui_deco != DECO_NONE ? ui_col.pill_fg : ui_col.bg;
+		tfg = ui_theme == UI_THEME_HIFI ? ui_col.focus_fg :	// its selected tag is light
+		      ui_deco != DECO_NONE ? ui_col.pill_fg : ui_col.bg;
 	}
 	bool busy = p->busy && !rx && !tx;
 	if (tbg != ui_col.bg)

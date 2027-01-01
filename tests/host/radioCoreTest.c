@@ -6552,7 +6552,14 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_set(UI_SET_THEME, -3) && ui_svc_setting_get(UI_SET_THEME) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 9) && ui_svc_setting_get(UI_SET_THEME) == 9);	// Custom (RadioVibe)
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 10) && ui_svc_setting_get(UI_SET_THEME) == 4);	// a retired theme: Vapor Chrome
-	CHECK(ui_svc_setting_set(UI_SET_THEME, 11) && ui_svc_setting_get(UI_SET_THEME) == 3);	// past the last: night
+	CHECK(ui_svc_setting_set(UI_SET_THEME, 11) && ui_svc_setting_get(UI_SET_THEME) == SETTINGS_THEME_NIGHT_DRIVE);
+	CHECK(ui_svc_setting_set(UI_SET_THEME, 12) && ui_svc_setting_get(UI_SET_THEME) == SETTINGS_THEME_HIFI);
+	CHECK(ui_svc_setting_set(UI_SET_THEME, 13) && ui_svc_setting_get(UI_SET_THEME) == 3);	// past the last: night
+	// The font: the theme's own until set, then Standard or LCD
+	CHECK(ui_svc_setting_get(UI_SET_FONT) == SETTINGS_FONT_DEFAULT);
+	CHECK(ui_svc_setting_set(UI_SET_FONT, 2) && ui_svc_setting_get(UI_SET_FONT) == SETTINGS_FONT_LCD);
+	CHECK(ui_svc_setting_set(UI_SET_FONT, 9) && ui_svc_setting_get(UI_SET_FONT) == SETTINGS_FONT_LCD);
+	CHECK(ui_svc_setting_set(UI_SET_FONT, 0));
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 0));
 	// Stored values the setters never write (an older or a damaged record) read back as each getter's fallback or
 	// clamp. Each getter reads its own field of the settings in force (SETTINGS_FIELD), so every width is covered:

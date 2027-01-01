@@ -185,8 +185,16 @@
 #ifndef CONFIG_FONT_XL
 #define CONFIG_FONT_XL			1
 #endif
+#ifndef CONFIG_FONT_LCD
+#define CONFIG_FONT_LCD			0
+#endif
 #ifndef CONFIG_FONT_AA
 #define CONFIG_FONT_AA			1
+#endif
+// the LCD font stands in for the 1-bit sizes, so anti-aliased fonts have none (the simulator, FONT_BOTH, has both)
+#if CONFIG_FONT_AA && !defined(FONT_BOTH)
+#undef CONFIG_FONT_LCD
+#define CONFIG_FONT_LCD			0
 #endif
 #ifndef CONFIG_FONT_BIG
 #define CONFIG_FONT_BIG			CONFIG_FONT_AA

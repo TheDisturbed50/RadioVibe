@@ -2737,6 +2737,8 @@
  "editor.boot.preset_now": "{name}，此编辑器自带的图片",
  "editor.pref.theme.7": "Desktop XP",
  "editor.pref.theme.8": "黑曜石",
+ "editor.pref.theme.11": "夜间驾驶",
+ "editor.pref.theme.12": "高保真音响",
  "editor.pref.theme.page": "当前视觉主题（{name}）",
  "editor.pref.theme.page_help": "当前视觉主题：电台使用本页面的主题（顶部的切换），写入前更改页面主题时随之更新。",
  "editor.themes.preset.highContrast": "高对比度",

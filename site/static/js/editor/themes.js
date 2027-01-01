@@ -50,6 +50,14 @@ export const PRESETS = {
 	pager: P("flat", false, base({ bg: "#000000", fg: "#ffb000", dim: "#b88000", line: "#503800", tx: "#e01c0e", rx: "#30c858",
 		warn: "#ffe060", idle: "#604400", focus: "#ffb000", hintBg: "#201600", priv: "#60c8ff",
 		stripBg: "#ffb000", stripWarn: "#002898", focusFg: "#000000", chnum: "#ffb000" })),
+	nightDrive: P("bevel", false, base({ bg: "#000000", fg: "#ff2818", dim: "#b81000", line: "#600800", tx: "#ff2818",
+		rx: "#a01000", warn: "#ff6040", idle: "#380400", idleFg: "#ff2818", pillFg: "#000000", focus: "#d81808",
+		focusFg: "#000000", hintBg: "#180000", priv: "#c01808", decoHi: "#a01000", decoLo: "#300400",
+		decoEdge: "#600800", stripBg: "#a01000", stripWarn: "#000000", chnum: "#ff4030" })),
+	hifi: P("bevel", false, base({ bg: "#181c20", fg: "#90d8ff", dim: "#6898c0", line: "#485058", tx: "#c82028",
+		rx: "#48b0ff", warn: "#ffb040", idle: "#383c48", focus: "#90d8ff", focusFg: "#000810", hintBg: "#282c34",
+		priv: "#b0a8ff", decoHi: "#687078", decoLo: "#080808", decoEdge: "#000000", stripBg: "#a8b0b8",
+		stripWarn: "#703800", chnum: "#d0f0ff" })),
 	dark: P("flat", false, base({ bg: "#000000", fg: "#ffffff", dim: "#a8a8a8", line: "#484848", tx: "#e02020", rx: "#28b848",
 		warn: "#f0a800", idle: "#606060", focus: "#2060c8", hintBg: "#202020", priv: "#408cff" })),
 	light: P("flat", true, base({ bg: "#ffffff", fg: "#000000", dim: "#585858", line: "#b0b0b0", tx: "#c80000", rx: "#008828",
@@ -61,7 +69,7 @@ export const PRESETS = {
 		warn: "#ff0000", idle: "#380000", idleFg: "#ff0000", pillFg: "#000000", focus: "#ff0000", focusFg: "#000000",
 		hintBg: "#380000", priv: "#b00000", stripBg: "#ff0000", stripWarn: "#000000", chnum: "#ff0000" })),
 };
-export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "pager", "dark", "light", "highContrast", "night"];
+export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "nightDrive", "hifi", "pager", "dark", "light", "highContrast", "night"];
 
 // A theme in the editor's model: {name, style, light, colors: {id: "#rrggbb"}}
 export function themeFrom(preset, name = "") {

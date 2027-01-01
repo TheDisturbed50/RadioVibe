@@ -193,3 +193,26 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 .plot { margin:0; }
 .plot figcaption { margin-bottom:4px; }
 .plot canvas { display:block; width:100%; height:150px; background:var(--field); }
+
+/* --- Night Drive (red on black, as the radio's night dashboard) and Hi-Fi Stack (brushed aluminum, dot-matrix headings) --- */
+html:root[data-theme="nightdrive"]{color-scheme:dark;--page:#000;--win:#0c0000;--ink:#ff2818;--muted:#c01808;--hi:#600800;--lo:#200400;--title:#a01000;--title-ink:#000;--logo:#ff2818;--field:#000;--field-ink:#ff2818;--ok:#ff6040;--err:#ff6040;--log:#000;--log-ink:#ff2818;--logo-font:"Silkscreen";
+ --bg:#000;--surface:#0c0000;--surface-2:#180000;--text:#ff2818;--faint:#901000;--border:#600800;--accent:#a01000;--accent-text:#000;--accent-soft:#300400;--link:#ff6040;--focus:#ff2818;--code-bg:#000;--ok-soft:#200400;--warn:#ff6040;--warn-soft:#280600;--bad:#ff6040;--bad-soft:#300400;--info-soft:#180000;--shadow:none;--radius:0;--radius-sm:0;
+ --rv-logo-font:"Silkscreen";--rv-hi:#600800;--rv-lo:#200400;--rv-title:#a01000;--rv-title-ink:#000;--rv-logo:#ff2818;--field-line:#ff2818}
+html[data-theme="nightdrive"],html[data-theme="nightdrive"] body{background:#000}
+[data-theme="nightdrive"] .mark *{fill:#a01000!important;stroke:#a01000!important}
+[data-theme="nightdrive"] .mark .radio *{fill:#000!important;stroke:none!important}
+[data-theme="nightdrive"] h1 *{color:#ff2818!important}
+[data-theme="nightdrive"] img{filter:grayscale(1) brightness(.5) sepia(1) hue-rotate(-50deg) saturate(8)}
+html:root[data-theme="hifi"]{color-scheme:dark;--page:#101316;--win:#181c20;--ink:#90d8ff;--muted:#6898c0;--hi:#687078;--lo:#080808;--title:#a8b0b8;--title-ink:#000;--logo:#90d8ff;--field:#081018;--field-ink:#90d8ff;--ok:#48b0ff;--err:#ff7a6a;--log:#06101a;--log-ink:#90d8ff;--logo-font:"Doto";
+ --bg:#101316;--surface:#181c20;--surface-2:#242830;--text:#90d8ff;--faint:#486888;--border:#485058;--accent:#90d8ff;--accent-text:#000810;--accent-soft:#1c3048;--link:#d0f0ff;--focus:#48b0ff;--code-bg:#081018;--ok-soft:#102840;--warn:#ffb040;--warn-soft:#30240c;--bad:#ff7a6a;--bad-soft:#341410;--info-soft:#142434;--shadow:0 6px 18px #000a;
+ --rv-logo-font:"Doto";--rv-hi:#687078;--rv-lo:#080808;--rv-title:#a8b0b8;--rv-title-ink:#000;--rv-logo:#90d8ff;--field-line:#48b0ff}
+html[data-theme="hifi"],html[data-theme="hifi"] body{background:#101316}
+[data-theme="hifi"] .bar{background:repeating-linear-gradient(180deg,#b4bcc4 0 1px,#9aa2aa 1px 2px);color:#000;font:900 16px "Doto",monospace;border-bottom:2px solid #080808}
+[data-theme="hifi"] h1{font:900 38px "Doto",monospace;text-shadow:0 0 8px #48b0ff88}
+[data-theme="hifi"] h1 *{color:#90d8ff!important}
+[data-theme="hifi"] h2{font:900 18px "Doto",monospace}
+[data-theme="hifi"] button.primary,[data-theme="hifi"] .rv-nav a,[data-theme="hifi"] .tabs button{font:900 16px "Doto",monospace}
+[data-theme="hifi"] button.primary{background:#90d8ff;color:#000810}
+[data-theme="hifi"] .mark .s1{fill:#d0f0ff}[data-theme="hifi"] .mark .s2{fill:#90d8ff}[data-theme="hifi"] .mark .s3{fill:#2060c0}
+[data-theme="hifi"] .mark .floor,[data-theme="hifi"] .mark .radio .scr{fill:#242830}
+[data-theme="hifi"] .mark .grid-lines rect{fill:#48b0ff}[data-theme="hifi"] .mark .grid-lines path{stroke:#48b0ff}

@@ -584,6 +584,7 @@ typedef enum {
 	UI_SET_TONE_MONITOR,	// the tone monitor 0 / 1 (Settings > Talk & listen; radio_settings_t.tone_monitor)
 	UI_SET_APRS_DIGI,	// the digipeater: aprs_digi_mode_t (Tools > APRS, CONFIG_APRS_RX)
 	UI_SET_SAVER_DEEP,	// the battery saver's deep sleep 0 / 1 (Settings > Power saving; radio_settings_t.rx_save_deep)
+	UI_SET_FONT,		// the font: SETTINGS_FONT_* (Settings > Display; CONFIG_FONT_LCD)
 	UI_SET_COUNT
 } ui_setting_t;
 _Static_assert(UI_SET_COUNT <= 255, "a setting's id is a byte (ui_set_row_t.id, the codeplug key registry)");

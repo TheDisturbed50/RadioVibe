@@ -2737,6 +2737,8 @@
  "editor.boot.preset_now": "{name}, un'immagine di questo editor",
  "editor.pref.theme.7": "Desktop XP",
  "editor.pref.theme.8": "Ossidiana",
+ "editor.pref.theme.11": "Guida notturna",
+ "editor.pref.theme.12": "Impianto hi-fi",
  "editor.pref.theme.page": "Tema visivo attuale ({name})",
  "editor.pref.theme.page_help": "Tema visivo attuale: la radio prende il tema di questa pagina (il selettore in alto) e lo segue se lo cambi prima di scrivere.",
  "editor.themes.preset.highContrast": "Alto contrasto",

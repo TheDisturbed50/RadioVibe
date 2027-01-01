@@ -271,6 +271,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return radio_volume_step(SETTINGS_FIELD(volume));
 	case UI_SET_KNOB_WHEN_LOCKED:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
+	case UI_SET_FONT:
+		return SETTINGS_FIELD(ui_font);
 	case UI_SET_SCANLINES: {
 		uint8_t m = (uint8_t)((SETTINGS_FIELD(sound_flags) & SETTINGS_SCAN_MASK) >> SETTINGS_SCAN_SHIFT);
 		return m == SETTINGS_SCAN_AUTO ? SETTINGS_SCAN_OFF : m;	// Auto, an older record's: Off
@@ -378,6 +380,10 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 			return SETTINGS_THEME_OBSIDIAN;
 		if (vibe == SETTINGS_VIBE_CUSTOM)
 			return SETTINGS_THEME_CUSTOM;
+		if (vibe == SETTINGS_VIBE_NIGHT_DRIVE)
+			return SETTINGS_THEME_NIGHT_DRIVE;
+		if (vibe == SETTINGS_VIBE_HIFI)
+			return SETTINGS_THEME_HIFI;
 		if (vibe == SETTINGS_VIBE_RETIRED)
 			return SETTINGS_THEME_VIBE_BASE;	// a retired theme (bringup 83): Vapor Chrome, the default
 		return vibe < SETTINGS_VIBE_THEMES ? SETTINGS_THEME_VIBE_BASE + vibe : settings_theme_of(SETTINGS_FIELD(theme));
@@ -630,6 +636,7 @@ static bool setting_set(uint8_t id, int32_t value)
 #endif
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
+	case UI_SET_FONT:
 	case UI_SET_STRIP:
 	case UI_SET_UPDOWN_HOME:
 	case UI_SET_LOW_BATTERY:
@@ -645,12 +652,18 @@ static bool setting_set(uint8_t id, int32_t value)
 				st->vibe_theme = SETTINGS_VIBE_OBSIDIAN;
 			} else if (value == (int)SETTINGS_THEME_CUSTOM) {
 				st->vibe_theme = SETTINGS_VIBE_CUSTOM;
+			} else if (value == (int)SETTINGS_THEME_NIGHT_DRIVE) {
+				st->vibe_theme = SETTINGS_VIBE_NIGHT_DRIVE;
+			} else if (value == (int)SETTINGS_THEME_HIFI) {
+				st->vibe_theme = SETTINGS_VIBE_HIFI;
 			} else if (value == (int)SETTINGS_THEME_RETIRED) {
 				st->vibe_theme = 0;	// a retired theme: Vapor Chrome
 			} else {
 				st->vibe_theme = SETTINGS_VIBE_CLASSIC;
 				st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
 			}
+		} else if (id == UI_SET_FONT) {
+			st->ui_font = (uint8_t)clamp16(value, 0, SETTINGS_FONT_LCD);
 		} else if (id == UI_SET_ACCENT) {
 			st->accent = (uint8_t)((st->accent & ~SETTINGS_ACCENT_COLOR) |
 					       clamp16(value, 0, SETTINGS_ACCENT_COLOR));
@@ -2091,7 +2104,7 @@ typedef struct {
 } ui_keyed_t;
 
 static const codeplug_key_row_t ui_keys[] = {
-	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 10),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 12),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BRIGHTNESS, CODEPLUG_T_UINT, 1, ui_keyed_t, brightness, 10, 100),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BACKLIGHT, CODEPLUG_T_INT, 1, ui_keyed_t, backlight, -600, 600),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_KEY_TONES, CODEPLUG_T_BOOL, CONFIG_BEEP, ui_keyed_t, key_tones, 0, 1),

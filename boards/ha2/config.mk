@@ -11,6 +11,8 @@ CONFIG_DEBUGLINK ?= y
 CONFIG_UI_HIDE_ABSENT ?= y
 # The HA2 has no DMR modem
 CONFIG_DMR ?= n
+# The LCD font choice (Settings > Display > Font)
+CONFIG_FONT_LCD ?= y
 # 160x128 like the other 160x128 radios
 CONFIG_FONT_XL ?= n
 # The core's NAND storage: the HA2 has a 128 KB I2C EEPROM, no NAND

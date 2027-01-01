@@ -9,7 +9,7 @@ import { COMMANDS, MONITOR_COLUMNS, battlog, battlogCsv, command, csvRow, pressK
 
 const $ = (id) => document.getElementById(id);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-const THEMES = ["vapor", "desktop95", "xp", "obsidian", "pager"];
+const THEMES = ["vapor", "desktop95", "xp", "obsidian", "pager", "nightdrive", "hifi"];
 
 function setTheme(t) {
 	if (!THEMES.includes(t)) t = "vapor";
