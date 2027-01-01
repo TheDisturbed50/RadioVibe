@@ -34,10 +34,10 @@ estimates and can be corrected from them.
 | 4 | Deep sleep, click | Battery saver Low, Deep sleep On, idle on a quiet FM channel | No click at each sleep | |
 | 5 | Deep sleep, wake | With Deep sleep on, key a second radio | The call opens as quickly as with Deep sleep off | |
 | 6 | Deep sleep, drain | A battery log run with Deep sleep off, then on | Lower %/h with it on | |
-| 7 | WX ALERT | VFO on a NOAA channel during the weekly test, or a second radio sending a 1050 Hz tone for 2 s | The red WX ALERT banner shows once, the screen lights, then times out | |
-| 8 | WX ALERT, no false alarm | Listen to voice and APRS on the VFO for a while | No banner | |
+| 7 | WX ALERT (in bringup 103; 102 did not have it) | VFO on a NOAA channel during the weekly test, or a second radio sending a 1050 Hz tone for 2 s | The red WX ALERT banner shows once, the screen lights, then times out | |
+| 8 | WX ALERT, no false alarm (103) | Listen to voice and APRS on the VFO for a while | No banner | |
 
-## New since bringup 102
+## New in bringup 103
 
 Save the codeplug to a file before installing this build: the way settings are saved has changed.
 
@@ -50,6 +50,7 @@ Save the codeplug to a file before installing this build: the way settings are s
 | 5 | Dual watch, zone | In dual watch, pick another zone for the selected channel | The selected channel moves to that zone; the other channel stays | |
 | 6 | Tone tile | Open the quick menu on a channel with different receive and transmit tones | The tile shows both tones; a tone picked in the editor applies when it closes | |
 | 7 | Screen | Use the menus, a theme change and a scan for a few minutes | No leftover or missing rows on the screen | |
+| 8 | GPS icon | Switch GPS off, then on | The map pin leaves the status bar while off and comes back | Pass (bringup 103) |
 
 ## Waiting from earlier bringups
 
