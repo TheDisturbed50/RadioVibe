@@ -617,17 +617,14 @@ static const mark_size_t bt_sizes[] = { { 9, 7, bt_rows9 }, { 7, 5, bt_rows7 } }
 static const strip_mark_t bt_mark = { 2, bt_sizes };
 #endif
 #if CONFIG_GPS
-// The GPS: a map pin, hollow while the GPS is off, hollow with a dot while it searches, solid with its hole with a fix
-static const uint16_t gps_off9[9] = { 0x1c, 0x22, 0x41, 0x41, 0x22, 0x14, 0x14, 0x08, 0x08 };
+// The GPS: a map pin, hollow with a dot while it searches, solid with its hole with a fix (none while it is off)
 static const uint16_t gps_search9[9] = { 0x1c, 0x22, 0x49, 0x49, 0x22, 0x14, 0x14, 0x08, 0x08 };
 static const uint16_t gps_fix9[9] = { 0x1c, 0x3e, 0x63, 0x63, 0x3e, 0x1c, 0x1c, 0x08, 0x08 };
-static const uint16_t gps_off7[7] = { 0x0e, 0x11, 0x11, 0x0a, 0x0a, 0x04, 0x04 };
 static const uint16_t gps_search7[7] = { 0x0e, 0x11, 0x15, 0x0a, 0x0a, 0x04, 0x04 };
 static const uint16_t gps_fix7[7] = { 0x0e, 0x1b, 0x1b, 0x0e, 0x0e, 0x04, 0x04 };
-static const mark_size_t gps_off_sizes[] = { { 9, 7, gps_off9 }, { 7, 5, gps_off7 } };
 static const mark_size_t gps_search_sizes[] = { { 9, 7, gps_search9 }, { 7, 5, gps_search7 } };
 static const mark_size_t gps_fix_sizes[] = { { 9, 7, gps_fix9 }, { 7, 5, gps_fix7 } };
-static const strip_mark_t gps_marks[] = { { 2, gps_off_sizes }, { 2, gps_search_sizes }, { 2, gps_fix_sizes } };
+static const strip_mark_t gps_marks[] = { { 2, gps_search_sizes }, { 2, gps_fix_sizes } };	// none while GPS is off
 #endif
 
 // Repeat, talkaround (direct) or reverse, as the status strip and the key's toast show them
@@ -752,8 +749,8 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		gfx_icon_bars(rx, ty + f->ascent - bh - 1, sw, bh + 1, 4, rssi_bars(v->rssi_dbm), sfg, filled ? ui_col.idle : ui_col.line);
 		int room = L->strip_h - 1;	// the strip's rows but its last, which parts it from the screen
 #if CONFIG_GPS
-		if (s->gps != UI_GPS_NONE) {
-			const mark_size_t *z = mark_pick(&gps_marks[s->gps == UI_GPS_OFF ? 0 : s->gps == UI_GPS_FIX ? 2 : 1],
+		if (s->gps != UI_GPS_NONE && s->gps != UI_GPS_OFF) {	// GPS switched off: no icon, as Bluetooth has none unlinked
+			const mark_size_t *z = mark_pick(&gps_marks[s->gps == UI_GPS_FIX ? 1 : 0],
 							  room < bh + 3 ? room : bh + 3);
 			rx -= z->w + f->w / 2;
 			mark_draw(rx, (room - z->h + 1) / 2, z, sfg);

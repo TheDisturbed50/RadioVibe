@@ -285,7 +285,7 @@ $("mon").addEventListener("click", async () => {
 	S.monitoring = S.monitorLoop = false;
 	refresh();
 });
-const reading = (r) => `${r.hz ? (Number(r.hz) / 1e6).toFixed(4) + " MHz, " : ""}${r.rssi} dBm, noise ${r.chip === "" ? r.noise : r.chip}, squelch ${r.state === "rx" ? "open" : r.state === "tx" ? "off (transmitting)" : "closed"}`;
+const reading = (r) => `${r.hz ? (Number(r.hz) / 1e6).toFixed(4) + " MHz, " : ""}${r.rssi} dBm, noise ${r.chip === "" ? r.noise : r.chip}${r.glitch === "" ? "" : ", roughness " + r.glitch}, squelch ${r.state === "rx" ? "open" : r.state === "tx" ? "off (transmitting)" : "closed"}`;
 $("mon-csv").addEventListener("click", () => save(`radiovibe_receiver_${stamp()}.csv`, csv(), "text/csv"));
 $("mon-clear").addEventListener("click", () => {
 	S.rows = [];
@@ -295,7 +295,12 @@ $("mon-clear").addEventListener("click", () => {
 	refresh();
 });
 
-const PLOTS = [["p-rssi", (r) => r.rssi, -130, -30, "dBm"], ["p-noise", (r) => (r.chip === "" ? r.noise : r.chip), 0, 128, ""]];
+// [canvas, value, low, high, unit, the dashed line where the squelch may open (none: no line)]
+const openBelow = (r) => (Number(r.squelch) > 0 ? 64 - 3 * (Math.min(Number(r.squelch), 9) - 1) : null);	// radio_squelch.h
+const GLITCH_OPEN_MAX = 0x18;	// the HA2's roughness ceiling for opening (boards/ha2/radio_ha2.c SQL_GLITCH_OPEN_MAX)
+const PLOTS = [["p-rssi", (r) => r.rssi, -130, -30, "dBm", null],
+	["p-noise", (r) => (r.chip === "" ? r.noise : r.chip), 0, 128, "", openBelow],
+	["p-glitch", (r) => (r.glitch === "" ? 0 : r.glitch), 0, 255, "", () => GLITCH_OPEN_MAX]];
 let pointer = null;	// {id, x}: where the readout is
 
 // Each plot: one line in the theme's ink, the squelch's open times shaded behind, the last value named at its end
@@ -303,7 +308,7 @@ function draw() {
 	const css = getComputedStyle(document.documentElement), c = (n) => css.getPropertyValue(n).trim();
 	const start = (S.rows.at(-1)?.t || 0) - SPAN;	// the newest reading is at "now"
 	const rows = S.rows.filter((r) => r.t >= start);
-	for (const [id, value, lo0, hi0, unit] of PLOTS) {
+	for (const [id, value, lo0, hi0, unit, line] of PLOTS) {
 		const cv = $(id), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
 		if (!w) continue;
 		cv.width = w * dpr;
@@ -343,6 +348,17 @@ function draw() {
 		for (let t = 0; t <= SPAN; t += 20) g.fillText(t === SPAN ? "now" : `-${SPAN - t} s`, X(start + t), h - 8);
 		g.globalAlpha = 1;
 		if (!rows.length) continue;
+		const at = line?.(rows.at(-1));
+		if (at != null) {
+			g.save();
+			g.setLineDash([4, 4]);
+			g.globalAlpha = 0.7;
+			g.beginPath();
+			g.moveTo(L, Math.round(Y(at)) + 0.5);
+			g.lineTo(R, Math.round(Y(at)) + 0.5);
+			g.stroke();
+			g.restore();
+		}
 		g.strokeStyle = c("--field-line");
 		g.lineWidth = 2;
 		g.lineJoin = "round";
@@ -352,7 +368,7 @@ function draw() {
 		g.textAlign = "left";
 		g.fillText(String(vals.at(-1)), X(rows.at(-1).t) + 6, Y(vals.at(-1)));
 		if (!pointer) continue;
-		// both plots show the reading nearest the pointer's time
+		// every plot shows the reading nearest the pointer's time
 		const t = start + SPAN * (pointer.x - L) / (R - L);
 		const i = rows.reduce((b, r, k) => (Math.abs(r.t - t) < Math.abs(rows[b].t - t) ? k : b), 0);
 		g.globalAlpha = 0.6;

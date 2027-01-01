@@ -46,6 +46,11 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- GPS icon: gone from the status bar while GPS is switched off (it showed a hollow pin), the way the Bluetooth mark shows only while a device is linked.
+- Debug page, Receiver Monitor: a third plot for the chip's roughness (glitch) reading, dashed lines where the squelch may open (the level's noise line, the roughness ceiling), and roughness in the live readout.
+- WX ALERT: the alert tone monitor is actually built now. Bringup 102 left its switch out of the build's feature list, so the detector and the banner were compiled out (the report's features line had no WX_ALERT). The release tool now refuses a build when a switch is missing from that list.
+- Debug report: the GPS fix, heard and satellite keys move to the aprs_set part, because the digipeater's counter filled the aprs part (truncated=1). Settings lines now read as the radio shows them: time zone as UTC-9:00, an unset fixed altitude as "not set", and no double space before units.
+
 From RadioFoundry, on top of bringup 102. Not yet checked on the radio:
 
 - **Transmitter off after an unhandled interrupt** (#2475): the transmitter goes off at once instead of when the
@@ -61,7 +66,6 @@ From RadioFoundry, on top of bringup 102. Not yet checked on the radio:
 - Web: Open File asks before it replaces unsaved changes (#2286); Move To takes rows to a number (#2164); CSV files in
   GBK or Windows-1252 (#2049); a new CSV channel with an unreadable mode is skipped (#2093); qdmr names with a bracket or
   quote (#2193); Show All Serial Ports on the Codeplug and Satellites pages (#2163).
-
 
 ## Bringup 102 (v26.12.102) — Dec 31 — Bluetooth module update, deep sleep, WX ALERT
 

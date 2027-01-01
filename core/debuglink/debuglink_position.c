@@ -33,6 +33,10 @@ void debuglink_view_position(uint8_t part, dl_text_t *t)
 		board_gps_counts(&good, &bad, &bytes, &baud);
 		dl_text(t, "pos.gps_present=%u\npos.gps_on=%u\npos.gps_nmea=%u/%u/%u\npos.gps_baud=%u\n", board_has_gps(),
 			board_gps_running(), (unsigned)good, (unsigned)bad, (unsigned)bytes, (unsigned)baud);
+		// The fix keys too, since the digipeater's count (aprs.digi_sent) left no room for them in the aprs section
+		position_gps_t g;
+		bool heard = position_gps(&g, hal_millis());
+		dl_text(t, "pos.gps_heard=%u\npos.gps_fix=%u\npos.gps_sats=%u\n", heard, heard && g.fix, heard ? g.sats : 0u);
 #endif
 		return;
 	}
@@ -46,11 +50,6 @@ void debuglink_view_position(uint8_t part, dl_text_t *t)
 		dl_text_deg(t, "pos.lon", f.lon);
 		dl_text(t, "pos.err_m=%u\npos.age_s=%u\n", (unsigned)err_m, (unsigned)((now_ms - f.ms) / 1000u));
 	}
-#if CONFIG_GPS
-	position_gps_t g;
-	bool heard = position_gps(&g, now_ms);
-	dl_text(t, "pos.gps_heard=%u\npos.gps_fix=%u\npos.gps_sats=%u\n", heard, heard && g.fix, heard ? g.sats : 0u);
-#endif
 }
 
 static uint32_t get32(const uint8_t *p)
