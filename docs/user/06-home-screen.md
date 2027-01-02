@@ -113,6 +113,6 @@ The low and critical battery levels also limit transmitting. See [Battery and po
 **Settings > Display > Large text** shows the status line and three lines, each as large as it fits: the channel name
 ("VFO A" on the VFO), the frequency (the transmit frequency while transmitting, the digits while you type one) and
 the mode with the tone (the talk target on a DMR channel). The name and the frequency are as large as they fit; the
-third line is a size smaller than the name. The radio keeps this setting across power off. It keeps **Settings > Display > Hint row** too.
+third line is always in one smaller size. The radio keeps this setting across power off. It keeps **Settings > Display > Hint row** too.
 
 <img src="../ux/screens/160x120i5/home_large_text.png" width="200" alt="Home in large text">

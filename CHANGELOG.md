@@ -52,6 +52,9 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- Large text Home, single watch: the mode and tone line always uses one size, the smaller of the two Alpha 107 could
+  pick, whatever the channel name's length.
+
 ## Alpha 107 (v27.1.107) — Jan 1 — Large text: mode and tone line a size under the name
 
 - Large text Home, single watch: the mode and tone line is a size smaller than the channel name (which itself gets

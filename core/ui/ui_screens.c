@@ -3273,36 +3273,26 @@ static const font_t *large_font(const char *text, int room, char *out, size_t ca
 }
 
 // One Large text line: text in the largest font no taller than room that fits the width (its alternates tried, font.h),
-// or below: the largest smaller than below that fits, down to the small font. The font drawn in
-static const font_t *large_line(const char *text, int y, int room, color_t c, const font_t *below)
+// or in font when one is given (shortened to fit)
+static void large_line(const char *text, int y, int room, color_t c, const font_t *font)
 {
-	const ui_layout_t *L = &ui_layout;
 	char form[48], fit[48];
-	const font_t *f;
-	if (below == NULL) {
+	const font_t *f = font;
+	if (f == NULL) {
 		f = large_font(text, room, form, sizeof form);
 	} else {
-		const font_t *fonts[] = { font_largest, L->large, L->medium, L->small };
-		f = NULL;
-		bool more = true;
-		for (int level = 0; more && f == NULL; level++) {
+		bool more;
+		gfx_text_alt(text, 0, form, sizeof form, &more);
+		for (int level = 1; more && gfx_text_width(f, form) > gfx_width(); level++)
 			gfx_text_alt(text, level, form, sizeof form, &more);
-			for (unsigned i = 0; i < sizeof fonts / sizeof fonts[0] && f == NULL; i++) {
-				if (fonts[i]->h < below->h && fonts[i]->h <= room && gfx_text_width(fonts[i], form) <= gfx_width())
-					f = fonts[i];
-			}
-		}
-		if (f == NULL)
-			f = L->small;	// form: the shortest, shortened when drawn
 	}
 	gfx_text_fit(f, form, gfx_width(), fit, sizeof fit);
 	gfx_text(f, 0, y, fit, c);
-	return f;
 }
 
 // Large-text Home (accessibility), three lines: the channel's name ("VFO A" on a VFO) and the frequency (the transmit
 // one while transmitting, the digits being typed on the VFO) each as large as fits, then the mode with the tone (on DMR
-// the talk target) a size under the name's font, so the name stands out
+// the talk target) always in the medium font (the smallest 107 gave it), so the name and the frequency stand out
 static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3318,7 +3308,7 @@ static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 	} else {
 		sb_str(&b, v->ch.name);
 	}
-	const font_t *name_font = large_line(buf, y, room, ui_col.fg, NULL);
+	large_line(buf, y, room, ui_col.fg, NULL);
 	y += room;
 	if (s->entry) {
 		home_entry_text(s, buf, sizeof buf);
@@ -3355,7 +3345,7 @@ static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 			sb_str(&b, tone);
 		}
 	}
-	large_line(buf, y, room, ui_col.fg, name_font);
+	large_line(buf, y, room, ui_col.fg, L->medium);
 }
 
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
