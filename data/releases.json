@@ -4,18 +4,18 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v27.1.110",
-   "bringup": 110,
-   "title": "Alpha 110",
+   "version": "v27.1.111",
+   "bringup": 111,
+   "title": "Alpha 111",
    "stage": "alpha",
-   "summary": "Custom fonts, backgrounds and an S-meter reading",
+   "summary": "The S-meter reading is now the large figure while receiving",
    "date": "2027-01-02",
-   "git": "52ba1394",
-   "git_time": 1798880661,
-   "file": "RadioVibe_HA2_alpha110.bin",
-   "notes": "RadioVibe_HA2_alpha110.md",
-   "size": 380700,
-   "sha256": "7a42168e431ece1217b3b9c055b2928e6cd3f6182cd1422ba47ff84de3d81790",
+   "git": "cc667d24",
+   "git_time": 1798920007,
+   "file": "RadioVibe_HA2_alpha111.bin",
+   "notes": "RadioVibe_HA2_alpha111.md",
+   "size": 380768,
+   "sha256": "0449edc508eef848bf2811c0a865b7821749fd4e34a8cbd7fa5dd48d32d18610",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,BT,ACTIVITY_LOG,FOXHUNT,BATT_LOG,RX_AUDIO,IDLE_SLEEP,WX_ALERT,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]
