@@ -3140,11 +3140,21 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			break;
 		}
 #endif
-		sb_i32(&b, v->rssi_dbm);
-		sb_str(&b, " dBm");
+		// With two lines the S units are the large reading and the dBm figure goes under them
+		bool s_big = two;
+#if CONFIG_AIR
+		s_big = two && !air_rx;		// the call takes the second line, so dBm stays here
+#endif
+		if (s_big) {
+			sb_s_units(&b, v->rssi_dbm);
+		} else {
+			sb_i32(&b, v->rssi_dbm);
+			sb_str(&b, " dBm");
+		}
 		int tw = gfx_text_width(big, buf);
 		gfx_text(big, w - tw, y, buf, ui_col.fg);
-		ui_draw_meter(0, y + big->h / 4, w - tw - big->w, big->h / 2, v->rssi_dbm);
+		int room = s_big ? gfx_text_width(big, "S9+60") : 0;	// so the bar doesn't change length with the reading
+		ui_draw_meter(0, y + big->h / 4, w - (tw > room ? tw : room) - big->w, big->h / 2, v->rssi_dbm);
 		if (!two)
 			break;
 #if CONFIG_AIR
@@ -3155,8 +3165,9 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 #endif
 		gfx_text(sm, 0, y2, v->monitor ? TR(ACTIVITY_STATE_SQUELCH_OPEN, "Squelch open") :
 			TR(STATE_RECEIVING, "Receiving"), ui_col.rx);
-		sb_init(&b, buf, sizeof buf);	// under the dBm reading, its S units
-		sb_s_units(&b, v->rssi_dbm);
+		sb_init(&b, buf, sizeof buf);	// under the S units, the dBm figure
+		sb_i32(&b, v->rssi_dbm);
+		sb_str(&b, " dBm");
 		gfx_text(sm, w - gfx_text_width(sm, buf), y2, buf, ui_col.fg);
 		break;
 	}

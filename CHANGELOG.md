@@ -5,6 +5,10 @@ Firmware builds are called *alphas* while the port is young. Releases install st
 [releases/ha2](releases/ha2/). This file is the running summary. Alphas up to 102 are from
 2026, later ones from 2027. "Web" marks changes to [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/).
 
+## Unreleased
+
+- The S-meter reading is now the large figure while receiving, and dBm is under it in the smaller font
+
 ## Alpha 110 (2027-01-02)
 
 - A font of your own: load a TTF, OTF or PNG font sheet in the Codeplug Editor, then set Font to Custom. Web and
