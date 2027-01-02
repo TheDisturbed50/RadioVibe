@@ -9,7 +9,6 @@ Firmware builds are called *alphas* while the port is young. Releases install st
 
 - A font of your own: load a TTF, OTF or PNG font sheet in the Codeplug Editor, then set Font to Custom. Web and
   firmware
-
 - Settings > Display > Background: Theme, Solid color or Image, with Image dim. The Codeplug Editor loads the picture
   and picks any color. Web and firmware
 - The S-meter reading (for example S9+9) under the dBm figure while receiving
