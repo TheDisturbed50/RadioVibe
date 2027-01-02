@@ -4,12 +4,12 @@
 import {
 	AMSAT_BULLETIN, buildTleBundle, DEFAULT_SELECTED_IDS, MAX_SELECTED_PROFILES, filterFmSatellites,
 	parseTleCatalog, SATELLITES,
-} from "./satellite-tle.js?v=fdd6185fec";
-import { pushSatelliteBundle } from "./satellite-radio.js?v=fdd6185fec";
+} from "./satellite-tle.js?v=1da4064ef8";
+import { pushSatelliteBundle } from "./satellite-radio.js?v=1da4064ef8";
 import {
 	Link, SerialStream, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, probe, serialApi, serialSupported,
-} from "./flasher/link.js?v=fdd6185fec";
-import { page } from "./i18n.js?v=fdd6185fec";
+} from "./flasher/link.js?v=1da4064ef8";
+import { page } from "./i18n.js?v=1da4064ef8";
 
 const { t } = page;
 const fileInput = document.getElementById("satellite-tle-file");
@@ -127,17 +127,28 @@ function loadText(text, provider, fromAmsat) {
 	showReadyState();
 }
 
+// Today's AMSAT bulletin: from the local server's route (site/build.py --serve, RadioVibe Web's launcher), which
+// fetches it fresh, else the copy a published site keeps beside its pages (data/amsat-tle.txt, refreshed there
+// every few hours by the repository's scheduled job), so a static host needs no TLEs pasted in by hand
 async function fetchAmsatText() {
-	let response;
-	try {
-		response = await fetch("/api/amsat-tle", { cache: "no-store", headers: { Accept: "text/plain" } });
-	} catch (error) {
-		throw new Error(t("tools.satellite.status.fetch_failed", { status: error.message }));
+	let response = null, last = null;
+	const root = globalThis.document?.body?.dataset?.root || "";	// the site's top (dom.js ROOT), from this page
+	for (const url of ["/api/amsat-tle", `${root}data/amsat-tle.txt`]) {
+		try {
+			const r = await fetch(url, { cache: "no-store", headers: { Accept: "text/plain" } });
+			if (r.ok && !/html/i.test(r.headers.get("content-type") || "")) {
+				response = r;
+				break;
+			}
+			last = r.status;
+		} catch (error) {
+			last = error.message;
+		}
 	}
-	if (!response.ok) {
-		throw new Error(response.status === 404
+	if (!response) {
+		throw new Error(last === 404
 			? t("tools.satellite.status.api_not_found")
-			: t("tools.satellite.status.fetch_failed", { status: response.status }));
+			: t("tools.satellite.status.fetch_failed", { status: last }));
 	}
 	const text = await response.text();
 	if (new TextEncoder().encode(text).length > 1000000)

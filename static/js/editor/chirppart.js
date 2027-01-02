@@ -3,11 +3,11 @@
 // Open File replaces channels and zones with the supported analog channels from a CHIRP CSV or image in one undoable
 // change. Save exports FM, NFM and air band AM to CHIRP CSV. Both list what they left out.
 
-import { register } from "./extensions.js?v=fdd6185fec";
-import { importChirp, exportChirp, ChirpError } from "../codeplug/chirp.js?v=fdd6185fec";
-import { importChirpImg } from "../codeplug/chirp_img.js?v=fdd6185fec";
-import { adoptPowers } from "../codeplug/powers.js?v=fdd6185fec";
-import { datedName } from "./files.js?v=fdd6185fec";
+import { register } from "./extensions.js?v=1da4064ef8";
+import { importChirp, exportChirp, ChirpError } from "../codeplug/chirp.js?v=1da4064ef8";
+import { importChirpImg } from "../codeplug/chirp_img.js?v=1da4064ef8";
+import { adoptPowers } from "../codeplug/powers.js?v=1da4064ef8";
+import { datedName } from "./files.js?v=1da4064ef8";
 
 register({
 	saveItems(api) {

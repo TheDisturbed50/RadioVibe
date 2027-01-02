@@ -4,12 +4,12 @@
 // recognize a file; a converter turns one format into another. Converters with status "planned" are listed so users
 // see what's coming; only "ready" ones run. Adding a conversion is adding an entry here with a convert() function.
 
-import { openBundle, CODEPLUG_SPAN } from "./backup.js?v=fdd6185fec";
-import { startsWith } from "./bytes.js?v=fdd6185fec";
-import { classify } from "../codeplug/detect.js?v=fdd6185fec";
-import { CodeplugImage, TFTP_SIZE } from "../codeplug/image.js?v=fdd6185fec";
-import { STOCK, RDT_MD380, RDT_UV380 } from "../codeplug/stock_tyt.js?v=fdd6185fec";
-import { DM32_STOCK } from "../codeplug/stock_baofeng.js?v=fdd6185fec";
+import { openBundle, CODEPLUG_SPAN } from "./backup.js?v=1da4064ef8";
+import { startsWith } from "./bytes.js?v=1da4064ef8";
+import { classify } from "../codeplug/detect.js?v=1da4064ef8";
+import { CodeplugImage, TFTP_SIZE } from "../codeplug/image.js?v=1da4064ef8";
+import { STOCK, RDT_MD380, RDT_UV380 } from "../codeplug/stock_tyt.js?v=1da4064ef8";
+import { DM32_STOCK } from "../codeplug/stock_baofeng.js?v=1da4064ef8";
 
 // A stock TYT-family codeplug in a dump or memory image (docs/spec/codeplug-stock-tyt.md): its family, or null
 const stockLayout = (b) => {
