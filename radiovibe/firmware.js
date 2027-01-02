@@ -251,7 +251,7 @@ async function liveUpdate() {
 
 // Update mode: the vendor bootloader's YMODEM download
 async function bootUpdate() {
-	if (big() && !$("moved").checked) throw new Error(`${STORE_WHY}. If it already runs bringup 33 or later, tick the box above. Nothing was written`);
+	if (big() && !$("moved").checked) throw new Error(`${STORE_WHY}. If it already runs alpha 33 or later, tick the box above. Nothing was written`);
 	await S.port.open({ baudRate: 115200, dataBits: 8, parity: "none", stopBits: 1, flowControl: "none", bufferSize: 4096 });
 	try {
 		try { await S.port.setSignals({ dataTerminalReady: false, requestToSend: true }); } catch (e) { log("note: could not set RTS/DTR"); }
@@ -356,7 +356,7 @@ async function queryDevice() {
 		// the Settings rows the codeplug editor can set (DL_CMD_SETTINGS), against this page's build
 		const rows = await fetchSettings(link);
 		if (!rows) {
-			log("CPS settings: this firmware doesn't list them (older than bringup 54)");
+			log("CPS settings: this firmware doesn't list them (older than alpha 54)");
 		} else {
 			keepSettings(rows);
 			let build = [];
@@ -402,7 +402,7 @@ async function btConsole(line) {
 			try {
 				await link.request(CMD.BT, new Uint8Array([0, ...text]));
 			} catch (e) {
-				if (e.status === 4) throw new Error("this firmware has no Bluetooth console (bringup 66 or later), or Bluetooth is off");
+				if (e.status === 4) throw new Error("this firmware has no Bluetooth console (alpha 66 or later), or Bluetooth is off");
 				if (e.status === 3) throw new Error("the module is still sending the line before: try again in a moment");
 				throw e;
 			}
