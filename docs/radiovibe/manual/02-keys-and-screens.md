@@ -16,7 +16,7 @@ From top to bottom, the home screen shows:
 | Channel | The channel's number and name |
 | Frequency | The receive frequency, and the repeater offset if there is one. While you transmit, the transmit frequency |
 | Details | The tone, bandwidth, power (L, M, H or UH) and squelch. A yellow value with a dot is a [temporary change](#the-quick-menu) |
-| Activity | The signal strength while receiving, and the time left while transmitting |
+| Activity | The signal strength while receiving (an S-meter reading such as S9+9, with dBm under it; dual watch shows dBm only), and the time left while transmitting |
 | Hint row | What the keys do here. With the tone monitor on, also the tone that is being received |
 
 ### Large text

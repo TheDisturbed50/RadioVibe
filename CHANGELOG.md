@@ -5,7 +5,7 @@ Firmware builds are called *alphas* while the port is young. Releases install st
 [releases/ha2](releases/ha2/). This file is the running summary. Alphas up to 102 are from
 2026, later ones from 2027. "Web" marks changes to [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/).
 
-## Unreleased
+## Alpha 111 (2027-01-02)
 
 - The S-meter reading is now the large figure while receiving, and dBm is under it in the smaller font
 
@@ -65,7 +65,7 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 - Alphas 93-96: the tone monitor, the spectrum analyzer, APRS messaging.
 - Alphas 56-82.
 
-## Unreleased
+## Alpha 111 (2027-01-02)
 
 - **Satellites page: the AMSAT button works on the published site.** It needed the local launcher to fetch the
   bulletin, so on GitHub Pages the TLEs had to be pasted in. The site now keeps today's bulletin beside its pages
