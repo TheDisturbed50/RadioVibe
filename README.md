@@ -126,7 +126,7 @@ Earlier releases are in [releases/ha2](releases/ha2/). To install one, download 
 Bug reports, test results and pull requests are welcome.
 
 - **Report a problem.** [Open an issue](https://github.com/TheDisturbed50/RadioVibe/issues/new/choose) with the
-  bringup number from **Settings > Advanced > About**. Attach a report from the Debug page if you can (**Read report**,
+  alpha number from **Settings > Advanced > About**. Attach a report from the Debug page if you can (**Read report**,
   then **Save all**).
 - **Share test results.** Transmit power measurements and on-air reports from other HA2 radios are especially useful.
 - **Contribute code.** Fork the repository, create a branch from `main`, run `make -C tests/host run`, then open a pull

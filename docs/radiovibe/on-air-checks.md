@@ -7,7 +7,7 @@ Features that pass the host tests but have not been checked on the radio yet. Wo
 fail, and note what you saw for a failure. A second radio or a receiver helps. Transmit only on frequencies your
 license allows, into an antenna or a dummy load.
 
-## New in bringup 101
+## New in alpha 101
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ license allows, into an antenna or a dummy load.
 If check 6 fails, note the three readings. The attenuation figures in `boards/ha2/radio_ha2.c` (`atten_db`) are
 estimates and can be corrected from them.
 
-## New in bringup 102
+## New in alpha 102
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|
@@ -34,10 +34,10 @@ estimates and can be corrected from them.
 | 4 | Deep sleep, click | Battery saver Low, Deep sleep On, idle on a quiet FM channel | No click at each sleep | |
 | 5 | Deep sleep, wake | With Deep sleep on, key a second radio | The call opens as quickly as with Deep sleep off | |
 | 6 | Deep sleep, drain | A battery log run with Deep sleep off, then on | Lower %/h with it on | |
-| 7 | WX ALERT (in bringup 103; 102 did not have it) | VFO on a NOAA channel during the weekly test, or a second radio sending a 1050 Hz tone for 2 s | The red WX ALERT banner shows once, the screen lights, then times out | |
+| 7 | WX ALERT (in alpha 103; 102 did not have it) | VFO on a NOAA channel during the weekly test, or a second radio sending a 1050 Hz tone for 2 s | The red WX ALERT banner shows once, the screen lights, then times out | |
 | 8 | WX ALERT, no false alarm (103) | Listen to voice and APRS on the VFO for a while | No banner | |
 
-## New in bringup 104
+## New in alpha 104
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ estimates and can be corrected from them.
 | 2 | Night Drive at night | Use Night Drive in a dark room | The dimmer text and the meter can be read | |
 | 3 | LCD font | With Hi-Fi Stack, check the small tone and power line, then dual watch | Text can be read | |
 
-## New in bringup 106
+## New in alpha 106
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|
@@ -54,35 +54,35 @@ estimates and can be corrected from them.
 | 3 | 1.25 m receive | VFO on a 222–225 MHz frequency in use nearby | The radio tunes there; note how well it hears compared with a 1.25 m radio | |
 | 4 | 1.25 m transmit (modified radios only) | Into a dummy load with a power meter, L first | Power out as expected, low reflected power | |
 
-## New in bringup 105: processor sleep
+## New in alpha 105: processor sleep
 
 The processor now sleeps between tasks. It should change nothing you can see or hear, only the battery drain.
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|
-| 1 | Battery | A battery log run with the same settings as a bringup 104 run (GPS, Bluetooth, battery saver) | Lower %/h in the same range | |
+| 1 | Battery | A battery log run with the same settings as a alpha 104 run (GPS, Bluetooth, battery saver) | Lower %/h in the same range | |
 | 2 | Clock | Note the status bar clock against a phone, then again after a few hours | Still within a few seconds | |
 | 3 | Timers | Backlight dim and off, auto lock, TX timeout | They take as long as before | |
 | 4 | Audio | Key beeps, a received call, FM Radio, a Bluetooth headset | No crackle, stutter or gaps | |
 | 5 | Keys and knob | Fast key presses and knob turns, scanning a zone | Nothing missed, scan as fast as before | |
 | 6 | APRS and debug link | Receive APRS packets; take a report and a screenshot on the Debug page | Packets decode; the report shows `watchdog.sleep_ms` | |
 
-## New in bringup 103
+## New in alpha 103
 
 Save the codeplug to a file before installing this build: the way settings are saved has changed.
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|
-| 1 | Settings kept | Install over bringup 102, compare a few settings, change three, wait 10 s, turn the radio off and on | The old settings are still there, and the three changes are kept | |
+| 1 | Settings kept | Install over alpha 102, compare a few settings, change three, wait 10 s, turn the radio off and on | The old settings are still there, and the three changes are kept | |
 | 2 | Monitor | Turn monitor on for an FM channel, then change channel | The squelch closes on the new channel | |
 | 3 | Dual watch, save | In dual watch, change the power of the selected channel and save while the other channel is receiving | Only the selected channel's power changes | |
 | 4 | Dual watch, power | Set a temporary low power on both channels, then save only one | The other channel still transmits at its temporary power | |
 | 5 | Dual watch, zone | In dual watch, pick another zone for the selected channel | The selected channel moves to that zone; the other channel stays | |
 | 6 | Tone tile | Open the quick menu on a channel with different receive and transmit tones | The tile shows both tones; a tone picked in the editor applies when it closes | |
 | 7 | Screen | Use the menus, a theme change and a scan for a few minutes | No leftover or missing rows on the screen | |
-| 8 | GPS icon | Switch GPS off, then on | The map pin leaves the status bar while off and comes back | Pass (bringup 103) |
+| 8 | GPS icon | Switch GPS off, then on | The map pin leaves the status bar while off and comes back | Pass (alpha 103) |
 
-## Waiting from earlier bringups
+## Waiting from earlier alphas
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|

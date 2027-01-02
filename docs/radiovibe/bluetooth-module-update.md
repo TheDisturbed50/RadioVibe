@@ -2,9 +2,9 @@
 <!-- Copyright (c) 2026 The RadioVibe Authors -->
 # Bluetooth module update mode: the plan
 
-Status: built in bringup 102, not yet tried on a radio ([on-air checks](on-air-checks.md), bringup 102, checks 1 to 3). This is
+Status: built in alpha 102, not yet tried on a radio ([on-air checks](on-air-checks.md), alpha 102, checks 1 to 3). This is
 the plan the mode was built from; how it works is in [bluetooth.md](../spec/bluetooth.md) 7.1. The findings are from
-the code before bringup 102 and Retevis's published guide.
+the code before alpha 102 and Retevis's published guide.
 
 ## Why
 
@@ -12,7 +12,7 @@ Retevis updates the Bluetooth module from its phone app, over Bluetooth, with no
 ([guide](https://app.retevis.com/app/single/ha2-firmware-update-guide)). The radio only has to keep the module powered
 and leave it alone.
 
-| Case before bringup 102 | What `cmd_im` does |
+| Case before alpha 102 | What `cmd_im` does |
 |---|---|
 | Update running, module silent (simulated 15 min) | Supply stays on, no commands sent |
 | Module restarts by itself (`+IM_READY`) | Set up again, version read again |
@@ -59,5 +59,5 @@ into every language catalog the build keeps.
 
 ## Open question
 
-Whether PTT and APRS beacons should also be blocked while the page is open. Bringup 102 blocks neither. A transmission beside the module could
+Whether PTT and APRS beacons should also be blocked while the page is open. Alpha 102 blocks neither. A transmission beside the module could
 disturb the update.
