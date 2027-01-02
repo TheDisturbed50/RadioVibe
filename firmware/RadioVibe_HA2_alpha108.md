@@ -1,2 +1,0 @@
-- Settings show their current value, with **(Default)** after the factory one, on the radio and in the Codeplug Editor ("(Def.)" where a long row name leaves less room). Font and Highlight color call their theme-following choice **Theme**; a side key at its own function names it ("Monitor (Default)"); Talk permit tone's default reads **None**; a channel on the radio's squelch shows the level.
-- Large text Home, single watch: the mode and tone line always uses one size.

@@ -4,35 +4,35 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=5b2e6cd76a";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=5b2e6cd76a";
-import { equal } from "../flasher/bytes.js?v=5b2e6cd76a";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=5b2e6cd76a";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=5b2e6cd76a";
-import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=5b2e6cd76a";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=fdd6185fec";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=fdd6185fec";
+import { equal } from "../flasher/bytes.js?v=fdd6185fec";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=fdd6185fec";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=fdd6185fec";
+import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=fdd6185fec";
 import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
 	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES, FMP_MAX, FMP_NAME, fmpMhzValid,
-	fmpNameValid } from "../codeplug/records.js?v=5b2e6cd76a";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=5b2e6cd76a";
-import { FastError } from "../codeplug/fastlink.js?v=5b2e6cd76a";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=5b2e6cd76a";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=5b2e6cd76a";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=5b2e6cd76a";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=5b2e6cd76a";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=5b2e6cd76a";
-import { Grid } from "./grid.js?v=5b2e6cd76a";
-import { History } from "./undo.js?v=5b2e6cd76a";
-import { adoptPowers } from "../codeplug/powers.js?v=5b2e6cd76a";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=5b2e6cd76a";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=5b2e6cd76a";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=5b2e6cd76a";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=5b2e6cd76a";
-import { extensions } from "./extensions.js?v=5b2e6cd76a";
-import "./parts.js?v=5b2e6cd76a";
-import * as diag from "../diag.js?v=5b2e6cd76a";
-import { initReporting, reportedLine } from "../report.js?v=5b2e6cd76a";
-import { updateFor } from "../flasher/version.js?v=5b2e6cd76a";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=5b2e6cd76a";
+	fmpNameValid } from "../codeplug/records.js?v=fdd6185fec";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=fdd6185fec";
+import { FastError } from "../codeplug/fastlink.js?v=fdd6185fec";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=fdd6185fec";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=fdd6185fec";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=fdd6185fec";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=fdd6185fec";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=fdd6185fec";
+import { Grid } from "./grid.js?v=fdd6185fec";
+import { History } from "./undo.js?v=fdd6185fec";
+import { adoptPowers } from "../codeplug/powers.js?v=fdd6185fec";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=fdd6185fec";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=fdd6185fec";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=fdd6185fec";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=fdd6185fec";
+import { extensions } from "./extensions.js?v=fdd6185fec";
+import "./parts.js?v=fdd6185fec";
+import * as diag from "../diag.js?v=fdd6185fec";
+import { initReporting, reportedLine } from "../report.js?v=fdd6185fec";
+import { updateFor } from "../flasher/version.js?v=fdd6185fec";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=fdd6185fec";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -569,18 +569,20 @@ function radioTab(section = "radio") {
 		const text = def === undefined ? null : t("editor.general.default_is", { value: name(def) });
 		return text || help ? h("span", { class: "small muted" }, [text, help].filter(Boolean).join(" ")) : null;
 	};
-	// A setting's select showing what the radio will do: an absent key reads as the radio's own value, marked
-	// "(Default)" in the list, and picking that value leaves the key absent again. Without a known default, the old
-	// Default entry (an absent key) stays. opts: [value, text]; set(value or null)
-	const defSelect = (id, opts, now, def, set) => {
+	// A setting's select: the factory value marked "(Default)" in the list. It shows the codeplug's value, or without
+	// one the connected radio's (onRadio), else the factory value. Picking a value always writes it, the factory one
+	// too: an absent key leaves the radio as it is, so leaving it absent would never change a radio set otherwise
+	// (alpha 108 did that, and Off never reached a radio showing On). Without a known default, the old Default entry
+	// (an absent key) stays. opts: [value, text]; set(value, or null for that entry)
+	const defSelect = (id, opts, now, def, set, onRadio = null) => {
 		const known = def != null && opts.some(([v]) => v === def);
-		const list = now == null || opts.some(([v]) => v === now) ? opts : [[now, String(now)], ...opts];
+		const shown = now ?? (onRadio != null && opts.some(([v]) => v === onRadio) ? onRadio : null);
+		const list = shown == null || opts.some(([v]) => v === shown) ? opts : [[shown, String(shown)], ...opts];
 		const sel = h("select", { id }, known ? null : h("option", { value: "" }, t("editor.general.not_set")),
 			...list.map(([v, text]) => h("option", { value: String(v) }, known && v === def ? t("editor.general.is_default", { value: text }) : text)));
-		sel.value = now == null ? (known ? String(def) : "") : String(now);
+		sel.value = shown == null ? (known ? String(def) : "") : String(shown);
 		sel.addEventListener("change", () => {
-			const raw = sel.value === "" ? null : list.find(([v]) => String(v) === sel.value)?.[0] ?? null;
-			set(known && raw === def ? null : raw);
+			set(sel.value === "" ? null : list.find(([v]) => String(v) === sel.value)?.[0] ?? null);
 		});
 		return sel;
 	};
@@ -615,7 +617,7 @@ function radioTab(section = "radio") {
 		sel.value = page ? "page" : String(now ?? def);
 		sel.addEventListener("change", () => {
 			setFollowing(sel.value === "page");
-			const v = sel.value === "page" ? pageTheme() : Number(sel.value) === def ? null : Number(sel.value);
+			const v = sel.value === "page" ? pageTheme() : Number(sel.value);	// written, the factory theme too (defSelect)
 			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, theme: v }));
 		});
 		return h("div", { class: "form-row" }, h("label", { for: "g-theme" }, t("editor.pref.theme")), sel,
@@ -873,7 +875,7 @@ function radioTab(section = "radio") {
 				: !scale && (r.max - r.min) / r.step <= 80 ? range(r.min, r.max, r.step, r.unit ? ` ${r.unit.trim()}` : "") : null;
 			let input;
 			if (opts) {
-				input = defSelect(id, opts, now, defOf(r), (v) => put(r.key, v));
+				input = defSelect(id, opts, now, defOf(r), (v) => put(r.key, v), S.conn?.settings ? r.value ?? null : null);
 			} else {
 				const d = defOf(r);
 				input = h("input", { type: "number", id, min: shown(r.min), max: shown(r.max), step: scale ? String(1 / div) : String(r.step),
@@ -911,13 +913,13 @@ function radioTab(section = "radio") {
 		};
 		const tptRow = () => {
 			const now = tptNow();
-			// None is the radio's own (no record): marked (Default), and picking it leaves no record
+			// None is the factory choice: marked (Default)
 			const sel = h("select", { id: "g-tpt" },
 				...["none", "single", "triple"].map((p) => h("option", { value: p }, p === "none" ? t("editor.general.is_default", { value: t(`editor.tpt.${p}`) }) : t(`editor.tpt.${p}`))),
 				now === "custom" ? h("option", { value: "custom", disabled: "" }, t("editor.tpt.custom")) : null);
 			sel.value = now || "none";
 			sel.addEventListener("change", () => change(t("editor.undo.edit"),
-				() => (S.model.general = { ...S.model.general, sigBegin: sel.value === "none" ? null : tptRec(sel.value) })));
+				() => (S.model.general = { ...S.model.general, sigBegin: tptRec(sel.value) })));	// None too: written, as defSelect
 			return h("div", { class: "form-row" }, h("label", { for: "g-tpt" }, t("editor.tpt.label")), sel,
 				h("span", { class: "small muted" }, `${t("editor.general.default_is", { value: t("editor.tpt.none") })} ${t("editor.tpt.help")}`));
 		};

@@ -15,18 +15,18 @@
 //
 // Neither ever writes the vendor loader, so update mode always remains.
 
-import { h, t, notice, button, panel, progressBar, spinner } from "./dom.js?v=5b2e6cd76a";
-import { sleep } from "./bytes.js?v=5b2e6cd76a";
-import * as c7 from "./c7000.js?v=5b2e6cd76a";
-import { Usmart, stockName, buildsFor, mayTry, UNKNOWN_BUILD } from "./usmart.js?v=5b2e6cd76a";
-import { trimTail, Iap, socPages, telling } from "./iap.js?v=5b2e6cd76a";
-import { variantCode, verdict, writable, groups } from "./variant.js?v=5b2e6cd76a";
-import * as diag from "../diag.js?v=5b2e6cd76a";
-import { CodecError } from "./c7000.js?v=5b2e6cd76a";
-import { errorNotice, reportLine } from "../report.js?v=5b2e6cd76a";
-import { radioPicture, holdKeys } from "./radiotop.js?v=5b2e6cd76a";
-import { confirmNoCodec } from "./nocodec.js?v=5b2e6cd76a";
-import { acceptVariant, identifyLink } from "./variantdialogs.js?v=5b2e6cd76a";
+import { h, t, notice, button, panel, progressBar, spinner } from "./dom.js?v=fdd6185fec";
+import { sleep } from "./bytes.js?v=fdd6185fec";
+import * as c7 from "./c7000.js?v=fdd6185fec";
+import { Usmart, stockName, buildsFor, mayTry, UNKNOWN_BUILD } from "./usmart.js?v=fdd6185fec";
+import { trimTail, Iap, socPages, telling } from "./iap.js?v=fdd6185fec";
+import { variantCode, verdict, writable, groups } from "./variant.js?v=fdd6185fec";
+import * as diag from "../diag.js?v=fdd6185fec";
+import { CodecError } from "./c7000.js?v=fdd6185fec";
+import { errorNotice, reportLine } from "../report.js?v=fdd6185fec";
+import { radioPicture, holdKeys } from "./radiotop.js?v=fdd6185fec";
+import { confirmNoCodec } from "./nocodec.js?v=fdd6185fec";
+import { acceptVariant, identifyLink } from "./variantdialogs.js?v=fdd6185fec";
 
 const ERASE_TAU_MS = 4000;	// the erase bar's time constant: about 60 % of its way in 4 s
 const LISTEN_MS = 180000;	// how long the page waits for update mode

@@ -1530,6 +1530,18 @@
    "notes": ""
   },
   {
+   "name": "RX_AUDIO",
+   "title": "RX_AUDIO",
+   "group": "Other",
+   "help": "Receive audio over the debug link: the FM audio the board samples for APRS, IMA ADPCM coded for the host to play (core/radio/rxaudio.h, DL_CMD_RXAUDIO; the web Debug page's Receive audio). Needs DEBUGLINK and the board's receive audio path (hal_afsk_t rx_*). Off unless a board turns it on",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {},
+   "notes": ""
+  },
+  {
    "name": "ACTIVITY_LOG",
    "title": "Activity log, Tools > Activity log",
    "group": "Radio and voice",

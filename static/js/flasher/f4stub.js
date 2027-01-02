@@ -18,10 +18,10 @@
 // end, the bootloader doesn't start the application, so an update cut short leaves a radio the bootloader route
 // finishes (on some radios only with the update mode keys held: the radio's Installing section).
 
-import { be32, concat, crc32, equal, fromHex, sleep, toHex, u32le } from "./bytes.js?v=5b2e6cd76a";
-import { FrameError, OK, Stub, StubError, refusal, unpack } from "./stub.js?v=5b2e6cd76a";
-import * as protect from "./protect.js?v=5b2e6cd76a";
-import { nandSize } from "./nandparts.js?v=5b2e6cd76a";
+import { be32, concat, crc32, equal, fromHex, sleep, toHex, u32le } from "./bytes.js?v=fdd6185fec";
+import { FrameError, OK, Stub, StubError, refusal, unpack } from "./stub.js?v=fdd6185fec";
+import * as protect from "./protect.js?v=fdd6185fec";
+import { nandSize } from "./nandparts.js?v=fdd6185fec";
 
 export const BLOCK = 4096, FLASH_BASE = 0x08000000, APP_BASE = 0x0800C000, STUB_RUN = 0x20000000;
 export const F4_MAGIC = 0x46345342;	// 'F4SB': ERASE, XERASE and RESET carry it (the STM32F4 stub)

@@ -47,7 +47,7 @@
       <nav class="rv-nav" aria-label="Pages"><a href="../index.html">Firmware</a><a href="../codeplug/index.html">Codeplug</a><a href="../tools/satellite/index.html">Satellites</a><a href="../debug/index.html">Debug</a><a href="../manual/index.html" aria-current="page">Manual</a></nav>
     </div>
   </div>
-<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html">3. Channels, zones and the VFO</a></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html">8. Settings</a></li><li><a href="09-help.html" aria-current="page">9. Help and going back to stock</a><ul><li><a href="#common-problems">Common problems</a></li><li><a href="#reporting-a-problem">Reporting a problem</a></li><li><a href="#going-back-to-the-stock-firmware">Going back to the stock firmware</a></li><li><a href="#what-radiovibe-doesnt-do">What RadioVibe doesn't do</a></li></ul></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="9-help-and-going-back-to-stock">9. Help and going back to stock</h1>
+<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html">3. Channels, zones and the VFO</a></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html">8. Settings</a></li><li><a href="09-help.html" aria-current="page">9. Help and going back to stock</a><ul><li><a href="#common-problems">Common problems</a></li><li><a href="#reporting-a-problem">Reporting a problem</a></li><li><a href="#listening-on-a-computer">Listening on a computer</a></li><li><a href="#going-back-to-the-stock-firmware">Going back to the stock firmware</a></li><li><a href="#what-radiovibe-doesnt-do">What RadioVibe doesn't do</a></li></ul></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="9-help-and-going-back-to-stock">9. Help and going back to stock</h1>
 <h2 id="common-problems">Common problems</h2>
 <div class="rv-table"><table>
 <thead>
@@ -130,6 +130,17 @@ what you expected and what happened.</li>
 </ol>
 <p>The report has the version, settings and crash log. Keep <strong>Hide my location, callsign, Bluetooth devices</strong> selected before
 you share files in public, and look through a screenshot for the same details.</p>
+<h2 id="listening-on-a-computer">Listening on a computer</h2>
+<p>The Debug page's <strong>Receive audio</strong> plays what the radio receives, over the Programming Cable, in Chrome or Edge:</p>
+<ol>
+<li>Connect the radio on the <a href="../debug/">Debug page</a> and select <strong>Listen</strong>.</li>
+<li>With <strong>Follow the squelch</strong> selected you hear calls only; clear it to hear the channel's hiss between them too.
+<strong>Volume</strong> sets the computer's level, not the radio's.</li>
+<li><strong>Save WAV</strong> keeps everything heard since <strong>Listen</strong>, as a sound file.</li>
+</ol>
+<p>The audio is the same the radio decodes APRS from, a fraction of a second behind the speaker, at 9600 samples a second
+(telephone quality and a little better). The radio's own speaker works as usual. The stream stops by itself a few
+seconds after the page closes or the cable comes out.</p>
 <h2 id="going-back-to-the-stock-firmware">Going back to the stock firmware</h2>
 <ol>
 <li>Turn the radio off and connect the Programming Cable.</li>
