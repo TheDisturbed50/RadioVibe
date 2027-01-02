@@ -286,6 +286,8 @@ size_t debuglink_cmd_support(const uint8_t *req, uint16_t len, uint8_t *out, siz
 // number from on for the bt section (CONFIG_BT_HOSTLINK)
 size_t debuglink_cmd_bt(const uint8_t *req, uint16_t len, uint8_t *out, size_t cap);
 void debuglink_bt_raw(dl_text_t *t, uint32_t from);
+// DL_CMD_RXAUDIO: receive audio for the host (debuglink_rxaudio.c, CONFIG_RX_AUDIO)
+size_t debuglink_cmd_rxaudio(const uint8_t *req, uint16_t len, uint8_t *out, size_t cap);
 
 // The debug link's own counters: frames answered, bad CRC, too long, timed out (debuglink.c)
 #define DL_LINK_COUNTERS	4

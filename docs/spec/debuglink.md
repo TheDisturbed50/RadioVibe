@@ -1203,6 +1203,30 @@ before it. Bytes outside the printable range show as `.`. Tunnel payloads are no
 `rfoundry_debug.py bt at "AT+CONN?"` reads `bt.raw_seq`, sends the line, waits 0.5 s (`--wait`) and prints the lines
 logged after it. `bt lines` prints the whole log.
 
+### 3.33 RXAUDIO
+
+`DL_CMD_RXAUDIO` (`0x2C`, RadioVibe) streams the receive audio the board samples for APRS (`hal_afsk_t` `rx_*`) to the
+host (`core/radio/rxaudio.h`). It is built with `CONFIG_RX_AUDIO` and answers 4 (unavailable) in other builds or on a
+radio without the receive path. Every reply starts with the stream's state: version u8 (1), flags u8 (bit 0 on, bit 1
+audio came in the last second), the rate u32 (samples a second), blocks lost u32 (the ring was full: the host read too
+slowly). Little endian.
+
+| Op | Payload after the op | Reply after the state |
+|---|---|---|
+| 0 START | none | none. Starts from an empty ring; the count of lost blocks goes back to 0 |
+| 1 STOP | none | none |
+| 2 READ | none | a block count u8, then the blocks, oldest first (at most three, 768 bytes) |
+
+A block is 256 bytes: the IMA ADPCM coder's state at its start (predictor i16, step index u8), a flag byte (bit 0: the
+squelch was open for some of it), then 504 samples at 4 bits, the first of each pair in the byte's low nibble. Each
+block decodes alone from its own header. The ring holds ten blocks, about half a second at 9600 Hz; a full ring drops
+new blocks, never the ones waiting to be read. The radio task feeds it from APRS's or the weather alert monitor's reads
+when either has the audio path, else reads the path itself (which keeps the chip's audio on below the squelch, as APRS
+receive does, with the speaker off). No READ for 3 s (`RXAUDIO_IDLE_MS`) stops the stream and lets the path go.
+
+RadioVibe Web's Debug page (**Receive audio**) reads about every 100 ms, plays the blocks a quarter second behind and
+can mute the ones with the squelch closed.
+
 ## 4. Safety
 
 - PTT: a firmware time-out on every injected PTT (10 s maximum); the host tool refuses longer holds; the radio

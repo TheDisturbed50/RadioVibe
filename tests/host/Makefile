@@ -1915,6 +1915,13 @@ run-settings: settingsTest spiNorTest spiNandTest spiNandLutTest nandSectorsTest
 
 TESTS   += satelliteStoreTest
 TESTS   += battlogTest
+TESTS   += rxaudioTest
+rxaudioTest: rxaudioTest.c $(CORE)/radio/rxaudio.c $(CORE)/radio/rxaudio.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_RX_AUDIO=1 -o $@ rxaudioTest.c $(CORE)/radio/rxaudio.c -lm
+run: run-rxaudio
+run-rxaudio: rxaudioTest
+	./rxaudioTest
+.PHONY: run-rxaudio
 TESTS   += wxAlertTest
 wxAlertTest: wxAlertTest.c $(CORE)/radio/wx_alert.c $(CORE)/radio/wx_alert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -DCONFIG_WX_ALERT=1 -o $@ wxAlertTest.c $(CORE)/radio/wx_alert.c -lm

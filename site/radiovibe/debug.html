@@ -69,6 +69,19 @@
   </div></section>
 
   <section class="win"><div class="body">
+    <h2>RECEIVE AUDIO</h2>
+    <p>Plays what the radio receives, over the programming cable: the FM audio the radio samples for APRS, a fraction of a
+      second behind. The radio's speaker is unchanged.</p>
+    <div class="row"><button id="rxa" class="live" disabled>Listen</button>
+      <label class="row" style="gap:6px"><input type="checkbox" id="rxa-sq" checked> Follow the squelch</label>
+      <label class="row" style="gap:6px">Volume <input type="range" id="rxa-vol" min="0" max="200" value="100"></label>
+      <button id="rxa-wav" disabled>Save WAV</button><span id="rxa-now" class="muted"></span></div>
+    <canvas id="rxa-level" height="14" style="display:block;width:100%;height:14px;background:var(--field)" role="img" aria-label="Audio level"></canvas>
+    <p class="muted">Follow the squelch keeps it quiet between calls; off, you hear the channel's hiss too. The WAV has
+      everything since Listen, squelch or not.</p>
+  </div></section>
+
+  <section class="win"><div class="body">
     <h2>BATTERY LOG</h2>
     <p>The radio keeps a sample of the battery every 15 minutes (Settings &gt; Power saving &gt; Battery log): read them to
       see a charge or a drain test, and save them as a CSV.</p>

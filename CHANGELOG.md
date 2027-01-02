@@ -31,7 +31,7 @@ Ideas in rough priority order. Nothing here is promised.
 
 ### On hold
 
-Audio over the Programming Cable, programming over Bluetooth, the HA1UV / HA1G port, a transmit squelch tail (reverse
+Programming over Bluetooth, the HA1UV / HA1G port, a transmit squelch tail (reverse
 burst, 55 Hz, DCS turn-off). Further RadioFoundry fixes are brought over when they help the HA2 (the last set is in
 alpha 103).
 
@@ -53,6 +53,13 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- **Receive audio on the Debug page**: **Listen** plays what the radio receives over the Programming Cable, a fraction
+  of a second behind the speaker, with **Follow the squelch** (quiet between calls), a volume and **Save WAV**. The
+  radio sends the audio it samples for APRS, IMA ADPCM coded at 9600 samples a second (DL_CMD_RXAUDIO); it stops by
+  itself once the page stops reading.
+- **Boot pictures**: Night Drive's is a red sunset over the grid road with its name in lit segments and the theme's
+  rising meter; Hi-Fi Stack's a component's front panel, brushed aluminum over an LCD window with the name in
+  dot-matrix letters and two LED level meters. Pick them on the Codeplug page's Themes tab.
 ## Alpha 108 (v27.1.108) — Jan 1 — Settings show (Default); Large text mode line at one size
 
 - **"(Default)" instead of "Default"**, on the radio and in the Codeplug Editor: every setting shows its current value,

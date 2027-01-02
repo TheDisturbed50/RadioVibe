@@ -36,6 +36,19 @@ channels are kept.
 The report has the version, settings and crash log. Keep **Hide my location, callsign, Bluetooth devices** selected before
 you share files in public, and look through a screenshot for the same details.
 
+## Listening on a computer
+
+The Debug page's **Receive audio** plays what the radio receives, over the Programming Cable, in Chrome or Edge:
+
+1. Connect the radio on the [Debug page](https://thedisturbed50.github.io/RadioVibe/debug/) and select **Listen**.
+2. With **Follow the squelch** selected you hear calls only; clear it to hear the channel's hiss between them too.
+   **Volume** sets the computer's level, not the radio's.
+3. **Save WAV** keeps everything heard since **Listen**, as a sound file.
+
+The audio is the same the radio decodes APRS from, a fraction of a second behind the speaker, at 9600 samples a second
+(telephone quality and a little better). The radio's own speaker works as usual. The stream stops by itself a few
+seconds after the page closes or the cable comes out.
+
 ## Going back to the stock firmware
 
 1. Turn the radio off and connect the Programming Cable.

@@ -5,6 +5,7 @@
 
 import { SerialStream, Link, probe } from "../static/js/flasher/link.js";
 import { zip } from "../static/js/flasher/zip.js";
+import { RXA, rxAudio, rxBlock, wav16 } from "./debuglink.js";
 import { COMMANDS, MONITOR_COLUMNS, battlog, battlogCsv, command, csvRow, pressKey, redact, report, sample, screenshot, smooth2x, why } from "./debuglink.js";
 
 const $ = (id) => document.getElementById(id);
@@ -51,6 +52,8 @@ function refresh() {
 	$("mon").textContent = S.monitoring ? "Stop" : "Start";
 	$("mon-csv").disabled = $("mon-clear").disabled = !S.rows.length;
 	$("bl-csv").disabled = !S.batt?.length;
+	$("rxa").textContent = S.listening ? "Stop" : "Listen";
+	$("rxa-wav").disabled = !S.rxaPcm?.length;
 }
 
 async function connect() {
@@ -87,7 +90,7 @@ async function connect() {
 async function disconnect(text = "Not connected.", bad = false) {
 	const s = S.stream;
 	if (!s) return;
-	S.following = S.monitoring = false;
+	S.following = S.monitoring = S.listening = false;
 	$("follow").checked = false;
 	S.stream = S.link = null;
 	conn(text, bad ? "err" : "muted");
@@ -251,6 +254,80 @@ for (const [key, label = key, name = ""] of PAD) {
 		}
 	});
 	$("keys").append(b);
+}
+
+// ---- receive audio: the radio's blocks (debuglink.js rxAudio) decoded and played a quarter second behind, so a late
+// read doesn't leave a gap
+
+const RXA_LEAD = 0.25, RXA_KEEP = 60 * 60;	// seconds of buffer ahead of the play point; seconds a WAV keeps at most
+
+$("rxa").addEventListener("click", async () => {
+	S.listening = !S.listening;
+	refresh();
+	if (!S.listening || S.rxaLoop) return;
+	S.rxaLoop = true;
+	const say = (s, cls = "muted") => { $("rxa-now").className = cls; $("rxa-now").textContent = s; };
+	let ctx = null, gain = null, next = 0, kept = 0, lostAt = 0, heard = 0;
+	S.rxaPcm = [];
+	try {
+		const first = await job((link) => rxAudio(link, RXA.START));
+		S.rxaRate = first.rate;
+		ctx = new AudioContext();
+		gain = ctx.createGain();
+		gain.connect(ctx.destination);
+		say(`Listening at ${first.rate} Hz ...`);
+		while (S.listening && S.link) {
+			const r = await job((link) => rxAudio(link, RXA.READ));
+			gain.gain.value = Number($("rxa-vol").value) / 100;
+			for (const b of r.blocks) {
+				const { pcm, open } = rxBlock(b);
+				if (kept < RXA_KEEP * r.rate) {
+					S.rxaPcm.push(pcm);
+					kept += pcm.length;
+				}
+				const buf = ctx.createBuffer(1, pcm.length, r.rate), ch = buf.getChannelData(0);
+				const quiet = $("rxa-sq").checked && !open;
+				let peak = 0;
+				for (let i = 0; i < pcm.length; i++) {
+					ch[i] = quiet ? 0 : pcm[i] / 32768;
+					peak = Math.max(peak, Math.abs(pcm[i]));
+				}
+				level(quiet ? 0 : peak / 32768, open);
+				if (next < ctx.currentTime + 0.02) next = ctx.currentTime + RXA_LEAD;	// fell behind (or the start): the lead again
+				if (next > ctx.currentTime + 4 * RXA_LEAD) continue;	// too far ahead (the page was in the background): skip it, the delay stays short
+				const src = ctx.createBufferSource();
+				src.buffer = buf;
+				src.connect(gain);
+				src.start(next);
+				next += pcm.length / r.rate;
+				heard += pcm.length;
+			}
+			if (S.rxaPcm.length === r.blocks.length && r.blocks.length) refresh();
+			if (r.lost !== lostAt) lostAt = r.lost;
+			say(!r.on ? "The radio stopped the audio." : !r.feeding && !r.blocks.length ? "Waiting for audio from the radio ..." :
+				`Listening, ${(heard / r.rate).toFixed(0)} s${lostAt ? `, ${lostAt} blocks lost (the cable was busy)` : ""}`);
+			if (!r.on) break;
+			await pause(r.blocks.length >= 3 ? 0 : 60);
+		}
+	} catch (e) {
+		say(`The audio stopped: ${why(e)}.`, "err");
+	}
+	if ($("rxa-now").className !== "err") say(S.rxaPcm.length ? `Stopped. ${(kept / (S.rxaRate || 1)).toFixed(0)} s to save as WAV.` : "Stopped.");
+	if (S.link) await job((link) => rxAudio(link, RXA.STOP)).catch(() => {});
+	if (ctx) ctx.close().catch(() => {});
+	level(0, false);
+	S.listening = S.rxaLoop = false;
+	refresh();
+});
+$("rxa-wav").addEventListener("click", () => save(`radiovibe_audio_${stamp()}.wav`, wav16(S.rxaPcm, S.rxaRate), "audio/wav"));
+
+// The level bar: green with the squelch open, gray when closed
+function level(v, open) {
+	const c = $("rxa-level"), g = c.getContext("2d");
+	c.width = c.clientWidth || 300;
+	g.clearRect(0, 0, c.width, c.height);
+	g.fillStyle = (getComputedStyle(document.body).getPropertyValue(open ? "--ok" : "--muted") || (open ? "#4c4" : "#888")).trim();
+	g.fillRect(0, 0, Math.round(c.width * Math.min(1, v * 1.5)), c.height);
 }
 
 // ---- the receiver monitor

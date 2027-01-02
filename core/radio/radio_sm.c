@@ -19,6 +19,7 @@
 #if CONFIG_WX_ALERT
 #include "radio/wx_alert.h"
 #endif
+#include "radio/rxaudio.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds (docs/spec/channel-modes.md): parked channels, in every build
 #include "codeplug/codeplug_tag.h"	// CODEPLUG_SYSTEM_NONE
 #if CONFIG_ZONE_WRITE
@@ -11192,6 +11193,9 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 		return;
 	}
 #endif
+#if CONFIG_RX_AUDIO
+	rxaudio_squelch(sm->view.state == RS_RX);	// the blocks the polls below feed say whether the squelch was open
+#endif
 #if CONFIG_APRS
 #if CONFIG_WX_ALERT
 	// The weather alert tone, on the VFO with its squelch open (wx_alert.h). Before APRS: on the APRS frequency the
@@ -11207,6 +11211,17 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 	}
 #endif
 	aprs_poll(sm, now_ms);	// before battery saving: beacons are due while the receiver sleeps too
+#endif
+#if CONFIG_RX_AUDIO
+	// The host's receive audio (rxaudio.h): read along with APRS or the weather monitor, or here when neither reads
+	bool path_taken = false;
+#if CONFIG_APRS_RX
+	path_taken = aprs_rx_listening();
+#endif
+#if CONFIG_WX_ALERT
+	path_taken = path_taken || wx_alert_reading();
+#endif
+	rxaudio_poll(path_taken, now_ms);
 #endif
 	// The reference trim changed (RREQ_RETUNE): one tune once it has held still, so stepping it drops a reception once,
 	// not at every step. It waits for an APRS job; while transmitting or a hotspot, for the end of it

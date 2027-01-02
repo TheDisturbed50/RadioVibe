@@ -40,5 +40,7 @@ bool wx_tone_block(float tone, float energy, uint16_t n);
 bool wx_alert_poll(bool listening, uint32_t now_ms);
 // The audio path let go now (before the radio tunes away or APRS takes it)
 void wx_alert_release(void);
+// The monitor has the receive audio path now (the receive audio stream then reads along, rxaudio.h)
+bool wx_alert_reading(void);
 
 #endif

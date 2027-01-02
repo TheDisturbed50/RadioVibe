@@ -932,6 +932,12 @@ static size_t serve(uint8_t cmd, const uint8_t *req, uint16_t len, uint8_t *out,
 	case DL_CMD_DMRIP:
 		return debuglink_cmd_dmrip(req, len, out, cap);
 #endif
+	case DL_CMD_RXAUDIO:
+#if CONFIG_RX_AUDIO
+		return debuglink_cmd_rxaudio(req, len, out, cap);
+#else
+		return status_only(out, DL_ST_UNAVAILABLE);
+#endif
 	case DL_CMD_BT:
 #if CONFIG_BT && CONFIG_BT_HOSTLINK
 		return debuglink_cmd_bt(req, len, out, cap);

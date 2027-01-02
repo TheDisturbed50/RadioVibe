@@ -40,6 +40,7 @@ CONFIG_SPECTRUM ?= y
 CONFIG_BATT_LOG ?= y
 CONFIG_WX_ALERT ?= y
 CONFIG_IDLE_SLEEP ?= y
+CONFIG_RX_AUDIO ?= y
 CONFIG_ACTIVITY_LOG ?= y
 CONFIG_FOXHUNT ?= y
 # The GNSS receiver on USART1 with its supply on PA8 (gps_ha2.c), found from the stock firmware; detected at start

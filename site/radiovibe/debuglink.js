@@ -533,3 +533,56 @@ export async function battlog(link, progress = () => {}) {
 	const half = size / 2;
 	return battlogDecode([all.subarray(0, half), all.subarray(half)]);
 }
+
+// ---- receive audio (core/radio/rxaudio.h, DL_CMD_RXAUDIO, docs/spec/debuglink.md 3.33)
+
+export const RXA = { CMD: 0x2C, START: 0, STOP: 1, READ: 2, HEAD: 4, SAMPLES: 504, OPEN: 1, ON: 1, FEEDING: 2 };
+RXA.BLOCK = RXA.HEAD + RXA.SAMPLES / 2;
+
+// One operation: the stream's state {on, feeding, rate, lost} and, for a read, the blocks (each RXA.BLOCK bytes)
+export async function rxAudio(link, op) {
+	const r = await link.request(RXA.CMD, Uint8Array.of(op));
+	const state = { on: !!(r[1] & RXA.ON), feeding: !!(r[1] & RXA.FEEDING), rate: u32le(r, 2), lost: u32le(r, 6), blocks: [] };
+	if (op === RXA.READ && r.length > 10) {
+		for (let i = 0, at = 11; i < r[10] && at + RXA.BLOCK <= r.length; i++, at += RXA.BLOCK) state.blocks.push(r.subarray(at, at + RXA.BLOCK));
+	}
+	return state;
+}
+
+// IMA ADPCM, as the radio codes it (rxaudio.c): the step sizes and the index moves
+const IMA_STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88,
+	97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876,
+	963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894,
+	6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+const IMA_MOVE = [-1, -1, -1, -1, 2, 4, 6, 8];
+
+// A block alone, from its own start state: {pcm: Int16Array of RXA.SAMPLES, open: the squelch was open in it}
+export function rxBlock(b) {
+	let pred = (b[0] | (b[1] << 8)) << 16 >> 16, idx = Math.min(b[2], 88);
+	const pcm = new Int16Array(RXA.SAMPLES);
+	for (let i = 0; i < RXA.SAMPLES; i++) {
+		const code = i & 1 ? b[RXA.HEAD + (i >> 1)] >> 4 : b[RXA.HEAD + (i >> 1)] & 15;
+		const st = IMA_STEP[idx];
+		let diff = st >> 3;
+		if (code & 4) diff += st;
+		if (code & 2) diff += st >> 1;
+		if (code & 1) diff += st >> 2;
+		pred = Math.max(-32768, Math.min(32767, pred + (code & 8 ? -diff : diff)));
+		idx = Math.max(0, Math.min(88, idx + IMA_MOVE[code & 7]));
+		pcm[i] = pred;
+	}
+	return { pcm, open: !!(b[3] & RXA.OPEN) };
+}
+
+// 16-bit mono PCM as a WAV file
+export function wav16(chunks, rate) {
+	const n = chunks.reduce((a, c) => a + c.length, 0);
+	const out = new Uint8Array(44 + 2 * n), v = new DataView(out.buffer);
+	const put = (at, s) => [...s].forEach((c, i) => (out[at + i] = c.charCodeAt(0)));
+	put(0, "RIFF"); v.setUint32(4, 36 + 2 * n, true); put(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+	v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true);
+	v.setUint16(34, 16, true); put(36, "data"); v.setUint32(40, 2 * n, true);
+	let at = 44;
+	for (const c of chunks) for (const s of c) { v.setInt16(at, s, true); at += 2; }
+	return out;
+}

@@ -53,6 +53,16 @@ estimates and can be corrected from them.
 | 2 | Side keys | Settings > Keys | SK1, SK2 and TK name their own function with (Default), and still do that function | |
 | 3 | Settings kept | Compare your changed settings before and after the update | Nothing changed by itself | |
 
+## Next alpha
+
+| # | Check | Steps | Pass when | Result |
+|---|---|---|---|---|
+| 1 | Receive audio | Debug page, Connect, Listen; receive a call | The call plays on the computer, a fraction of a second behind the speaker | |
+| 2 | Follow the squelch | Clear it between calls, then select it again | Hiss between calls only while it is cleared | |
+| 3 | With APRS | Listen on the APRS frequency with APRS receive on | Packets still decode; the packets' sound plays | |
+| 4 | Save WAV | Save after a call | The file plays the call | |
+| 5 | Boot pictures | Codeplug page, Themes tab, pick Night Drive's, then Hi-Fi Stack's; write; restart | The picture shows at power-on | |
+
 ## New in alpha 106
 
 | # | Check | Steps | Pass when | Result |

@@ -8,6 +8,7 @@
 #include "board.h"
 #include "hal_time.h"
 #include "radio/wx_alert.h"
+#include "radio/rxaudio.h"
 
 // A block holds the tone when the 1050 Hz bin has most of its energy: a pure tone gives 1, speech and music well under
 // a third. The level floor keeps a quiet hiss out
@@ -82,6 +83,11 @@ void wx_alert_release(void)
 	running = false;
 }
 
+bool wx_alert_reading(void)
+{
+	return running;
+}
+
 bool wx_alert_poll(bool listening, uint32_t now_ms)
 {
 	const hal_afsk_t *h = board.afsk;
@@ -106,6 +112,9 @@ bool wx_alert_poll(bool listening, uint32_t now_ms)
 	uint32_t budget = det.rate / 4u;	// at most a quarter second a poll, as APRS receive
 	while (budget != 0u && (k = h->rx_read(buf, (uint16_t)(budget < 64u ? budget : 64u))) != 0u) {
 		alert = wx_tone_feed(&det, buf, k) || alert;
+#if CONFIG_RX_AUDIO
+		rxaudio_tap(buf, k);	// the host's receive audio hears what the monitor hears
+#endif
 		budget = k < budget ? budget - k : 0u;
 	}
 	return alert;

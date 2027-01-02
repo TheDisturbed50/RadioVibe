@@ -15,6 +15,7 @@
 #include "usbaudio/audio_mux.h"
 #endif
 #include "settings/settings.h"
+#include "radio/rxaudio.h"
 
 #define TAIL_FLAGS	3
 #define MIN_FLAGS	8
@@ -1210,6 +1211,9 @@ void aprs_ax25_rx_service(const aprs_radio_t *r, uint32_t now_ms)
 		uint32_t budget = (h->rx_rate_hz != 0u ? h->rx_rate_hz : 8000u) / 4u;
 		while (budget != 0u && (k = h->rx_read(buf, (uint16_t)(budget < 64u ? budget : 64u))) != 0) {
 			aprs_rx_audio(buf, k, now_ms);
+#if CONFIG_RX_AUDIO
+			rxaudio_tap(buf, k);	// the host's receive audio hears what APRS hears
+#endif
 			budget = k < budget ? budget - k : 0u;
 		}
 		if (budget == 0u) {
