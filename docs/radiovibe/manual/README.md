@@ -25,6 +25,10 @@ each release is in the [changelog](../../../CHANGELOG.md).
 
 > **You are responsible for where you transmit.** RadioVibe transmits on 136–174 MHz and 400–480 MHz, the same wide
 > range as the stock firmware. Transmit only where your license allows. Receiving needs no such care.
+>
+> It also transmits on **222–225 MHz, the 1.25 m amateur band, for radios modified for it**. A stock HA2's filters and
+> antenna are for 2 m and 70 cm: transmitting there unmodified can damage the radio and cause interference. Read
+> [The 1.25 m band](03-channels.md#the-125-m-band) before you do.
 
 RadioVibe is a hobby project tested mostly on one radio. Keep a copy of your stock firmware and codeplug. Features marked
 **not yet checked on the air** have passed their software tests only. The [on-air checklist](../on-air-checks.md) lists

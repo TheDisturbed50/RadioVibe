@@ -25,7 +25,9 @@ Yep, this software is *vibe*-coded. I know, I know, you're seeing a lot of this 
 > [!WARNING]
 > **Experimental firmware.** RadioVibe is a hobby project tested on one radio. Keep a copy of your stock firmware and
 > codeplug. The firmware transmits across the stock firmware's wide range (136–174 and 400–480 MHz), and **you are
-> responsible for transmitting only where you are licensed to**.
+> responsible for transmitting only where you are licensed to**. It also transmits on the 1.25 m band (222–225 MHz)
+> **for radios modified for it**: a stock HA2 is not made for that band, and transmitting there unmodified can damage
+> it ([The 1.25 m band](docs/radiovibe/1.25m-band.md)).
 
 ## What it does
 

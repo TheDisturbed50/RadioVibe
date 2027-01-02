@@ -28,7 +28,9 @@
 
 // The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). Transmit on the 2 m and 70 cm amateur bands
 // only (radio_ha2.c checks the same); the rest receives only. The wide-transmit build (HA2_WIDE_TX) uses the stock
-// firmware's wide table instead: 136-174 and 400-480 MHz
+// firmware's wide table instead: 136-174 and 400-480 MHz. Both add the 1.25 m amateur band, 222-225 MHz, receive and
+// transmit, for radios their owners have modified for it: the factory calibration has five points there and the stock
+// firmware sets the chip's PA by it, but a stock HA2's filters are for 2 m and 70 cm (docs/radiovibe/1.25m-band.md)
 #if CONFIG_AM_RX
 #define HA2_CAP_AM	CAP_AM_RX
 #else
@@ -54,6 +56,7 @@ static const band_t bands[] = {
 	HA2_BCAST_BAND
 	HA2_AIR_BAND
 	{ 136000000, 174000000, true },
+	{ 222000000, 225000000, true },
 	{ 400000000, 480000000, true },
 	{ 480000001, 520000000, false },
 };
@@ -64,6 +67,7 @@ static const band_t bands[] = {
 	{ 136000000, 143999999, false },
 	{ 144000000, 148000000, true },
 	{ 148000001, 174000000, false },
+	{ 222000000, 225000000, true },
 	{ 400000000, 419999999, false },
 	{ 420000000, 450000000, true },
 	{ 450000001, 520000000, false },

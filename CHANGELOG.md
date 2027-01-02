@@ -50,6 +50,11 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- **1.25 m band** (222–225 MHz): receive and transmit FM, for operators who have modified their radio for it. The
+  factory calibration's 1.25 m power points set the levels. A stock HA2's filters and antenna are for 2 m and 70 cm:
+  transmitting there unmodified can damage it. See [The 1.25 m band](docs/radiovibe/1.25m-band.md) before keying up.
+- Releases are now **alpha** builds: the Firmware page shows "Bringup 106 Alpha".
+
 - **Large text Home** (Settings > Display > Large text): three lines on a single channel: the channel name ("VFO A" on
   the VFO), the frequency (the transmit frequency while transmitting, in red; green while receiving) and the mode with
   the tone ("FM T100.0"). In dual watch, each channel has its name large and the frequency with the tone under it.

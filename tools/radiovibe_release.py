@@ -95,7 +95,8 @@ def add(a):
         shutil.copyfile(a.notes, os.path.join(DIR, name + ".md"))
     entry = {
         "board": BOARD, "variant": "full", "version": version, "bringup": a.bringup,
-        "title": "Bringup %d" % a.bringup, "summary": a.summary, "date": when.isoformat(),
+        # Every release is an alpha from bringup 106 on (the owner's call, Jan 1 2027): the title says so everywhere it shows
+        "title": "Bringup %d Alpha" % a.bringup, "stage": "alpha", "summary": a.summary, "date": when.isoformat(),
         "git": full[:8], "git_time": int(git("log", "-1", "--format=%ct", full)),
         "file": name + ".bin", "notes": name + ".md" if a.notes or os.path.exists(os.path.join(DIR, name + ".md")) else "",
         "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "features": features(data),

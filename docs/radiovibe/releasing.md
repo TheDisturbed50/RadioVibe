@@ -6,6 +6,9 @@ Releases are installed from [RadioVibe Web](https://thedisturbed50.github.io/Rad
 the latest release and writes it to the radio, with no file to download. The codeplug editor offers
 the update after it reads a radio running an older build.
 
+Every release is an **alpha** from bringup 106 on: the tool titles it "Bringup 106 Alpha" and marks it
+`"stage": "alpha"`, and the changelog heading says Alpha. The version the radio shows stays `vYY.M.N`.
+
 The release store is `releases/ha2/` on `main`: `releases.json`, plus one image (`.bin`) and one set of notes (`.md`)
 per release. The site carries only the newest (a user can still write their own file); older ones stay in the repository.
 
@@ -48,7 +51,8 @@ page is built from the same files each time the site is published.
 
 | Field | Example | Meaning |
 |---|---|---|
-| `title` | Bringup 65 | Shown on the Firmware page and in the editor's update offer |
+| `title` | Bringup 106 Alpha | Shown on the Firmware page and in the editor's update offer |
+| `stage` | alpha | The release's stage (from bringup 106; older entries have none) |
 | `version` | v26.12.65 | Release name in the firmware; RadioFoundry's update checks compare it |
 | `git`, `git_time` | 1a2b3c4d | The commit; a radio's running build is matched by it |
 | `sha256` | | Checked by the Firmware page after it loads the image |

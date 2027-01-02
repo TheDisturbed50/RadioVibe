@@ -45,6 +45,15 @@ estimates and can be corrected from them.
 | 2 | Night Drive at night | Use Night Drive in a dark room | The dimmer text and the meter can be read | |
 | 3 | LCD font | With Hi-Fi Stack, check the small tone and power line, then dual watch | Text can be read | |
 
+## New in bringup 106
+
+| # | Check | Steps | Pass when | Result |
+|---|---|---|---|---|
+| 1 | Large text, single | Settings > Display > Large text on; a channel with a tone, the VFO, then PTT on a repeater channel | Name (or VFO A), frequency and "FM" with the tone; the transmit frequency in red while keyed | |
+| 2 | Large text, dual watch | Start dual watch with Large text on; receive on one side | Each side shows its name, then the frequency with the tone; the receiving side turns green | |
+| 3 | 1.25 m receive | VFO on a 222–225 MHz frequency in use nearby | The radio tunes there; note how well it hears compared with a 1.25 m radio | |
+| 4 | 1.25 m transmit (modified radios only) | Into a dummy load with a power meter, L first | Power out as expected, low reflected power | |
+
 ## New in bringup 105: processor sleep
 
 The processor now sleeps between tasks. It should change nothing you can see or hear, only the battery drain.

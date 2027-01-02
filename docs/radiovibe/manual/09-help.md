@@ -11,7 +11,7 @@
 | The Firmware page can't reach the radio | While RadioVibe is running, use **Running RadioVibe**. From the stock firmware, or if the radio doesn't start, use **Update mode** |
 | The screen is dark with a yellow LED | The radio is in update mode. Turn the radio off and on to leave |
 | An update stopped part way | Leave the radio on and select **Write to Radio** again. If the radio was turned off, use update mode |
-| PTT doesn't transmit | Check the frequency is in 136–174 or 400–480 MHz, the channel's **RX only** is off, and **PTT when locked** is on |
+| PTT doesn't transmit | Check the frequency is in 136–174, 222–225 or 400–480 MHz, the channel's **RX only** is off, and **PTT when locked** is on |
 | I can't hear a station | Hold **PF1**. If you hear the station now, lower the squelch, or remove the channel's receive tone |
 | A repeater doesn't answer | Check the offset and the transmit tone |
 | The start of calls is missing | Lower the **Battery saver** level, or turn it off |

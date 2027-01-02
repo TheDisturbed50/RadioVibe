@@ -48,8 +48,23 @@ To keep what you tuned to as a channel, choose **Channels > New from current**.
 | 88–108 MHz | Receive broadcast FM. [FM Radio](07-tools.md#fm-radio) is the better page for this |
 | 108–137 MHz | Receive aircraft (AM) |
 | 136–174 MHz | Receive and transmit FM |
+| 222–225 MHz | Receive and transmit FM, **for modified radios only** ([below](#the-125-m-band)) |
 | 400–480 MHz | Receive and transmit FM |
 | 480–520 MHz | Receive FM |
+
+## The 1.25 m band
+
+RadioVibe receives and transmits on 222–225 MHz, the 1.25 m amateur band, for operators who have modified their HA2
+for it. The factory calibration already has power points there, so the power levels work as on 2 m and 70 cm.
+
+> **A stock HA2 is not made for this band.** Its filters, amplifier and antenna are for 2 m and 70 cm. Transmitting on
+> 222–225 MHz without the modification can give little power out, reflect power back into the amplifier and damage it,
+> and send out harmonics above what the rules allow. **You alone are responsible** for the modification, for checking
+> what the radio then transmits, and for transmitting only where your license allows: the band is for amateurs only in
+> the Americas, and not in every country there. RadioVibe checks neither. Modifying the radio can void its warranty.
+
+Before keying up on 1.25 m, check the power and the reflected power into a dummy load, start on **L**, and use an antenna
+made for the band. [The 1.25 m band](../1.25m-band.md) has the details.
 
 ## Editing a channel on the radio
 

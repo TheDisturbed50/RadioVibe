@@ -362,10 +362,12 @@ static bk4819_tone_t bk_tone(uint8_t type)
 	}
 }
 
-// The board's bands (board.c): VHF 136-174 MHz, UHF 400-520 MHz
+// The board's bands (board.c): VHF 136-174 MHz, 1.25 m 222-225 MHz (on the VHF paths, under the 270 MHz splits), UHF
+// 400-520 MHz
 static bool in_band(uint32_t hz)
 {
-	return (hz >= 136000000u && hz <= 174000000u) || (hz >= 400000000u && hz <= 520000000u);
+	return (hz >= 136000000u && hz <= 174000000u) || (hz >= 222000000u && hz <= 225000000u) ||
+	       (hz >= 400000000u && hz <= 520000000u);
 }
 
 // The channel set-up in the stock order (0x0800A3C8); the AF output stays as audio() left it
@@ -568,9 +570,11 @@ static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
 }
 
 // Transmit only here: the 2 m and 70 cm amateur bands, or in the wide-transmit build the stock firmware's wide table
-// (136-174 and 400-480 MHz, 0x08041038)
+// (136-174 and 400-480 MHz, 0x08041038); in both the 1.25 m amateur band, 222-225 MHz, for modified radios (board.c)
 static bool tx_allowed(uint32_t hz)
 {
+	if (hz >= 222000000u && hz <= 225000000u)
+		return true;
 #if HA2_WIDE_TX
 	return (hz >= 136000000u && hz <= 174000000u) || (hz >= 400000000u && hz <= 480000000u);
 #else
