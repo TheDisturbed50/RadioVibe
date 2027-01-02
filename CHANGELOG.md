@@ -39,6 +39,7 @@ alpha 103).
 
 Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
 
+- Alpha 107: the Large text mode and tone line.
 - Alpha 106: Large text Home, the 1.25 m band (modified radios).
 - Alpha 105: processor sleep (battery, clock, timers, audio, keys).
 - Alpha 104: the Night Drive and Hi-Fi Stack themes and the LCD font.
@@ -50,6 +51,8 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 - Alphas 56-82.
 
 ## Unreleased
+
+## Alpha 107 (v27.1.107) — Jan 1 — Large text: mode and tone line a size under the name
 
 - Large text Home, single watch: the mode and tone line is a size smaller than the channel name (which itself gets
   smaller for a long name), so the name stands out.
