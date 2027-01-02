@@ -12,6 +12,7 @@ per release. The site carries only the newest (a user can still write their own 
 ## Making a release
 
 1. Commit everything, then update `CHANGELOG.md` with the new bringup (move it out of Unreleased).
+   Update the [manual](#the-manual) too.
 2. Write the release notes in a Markdown file.
 3. Build and add the release:
 
@@ -31,6 +32,17 @@ per release. The site carries only the newest (a user can still write their own 
 
    This builds RadioVibe Web with the releases and adds a commit to the `gh-pages` branch. GitHub Pages serves the
    new site within a minute or two.
+
+## The manual
+
+The manual is the Markdown in [manual/](manual/README.md). GitHub shows the files as they are, and RadioVibe Web's **Manual**
+page is built from the same files each time the site is published.
+
+| When | Do |
+|---|---|
+| A feature changes | Update its chapter. Mark a new feature "Not yet checked on the air", and remove the mark when the [check](on-air-checks.md) passes |
+| A setting is added, renamed or removed | Update [08-settings.md](manual/08-settings.md). `python3 tools/radiovibe_manual.py --check` names missing settings, and the site doesn't build until they are there |
+| A screen changes | Run `python3 tools/radiovibe_shots.py`, look at the pictures in `manual/images/` and commit the ones that changed |
 
 ## Release names
 

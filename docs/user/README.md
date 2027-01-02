@@ -3,8 +3,8 @@
 # RadioFoundry User Manual
 
 > **Using RadioVibe?** This is RadioFoundry's manual, kept here for reference. Some chapters describe digital modes
-> and features that your radio doesn't have, and installing works differently. Start with the
-> [RadioVibe README](../../README.md#install) instead.
+> and features that your radio doesn't have, and installing works differently. Read the
+> [RadioVibe Manual](../radiovibe/manual/README.md) instead.
 
 How to install RadioFoundry and use it on the radio. The chapters describe what RadioFoundry does on every radio. The
 [Radio reference](23-radios.md) lists what differs from radio to radio: the keys, power levels, battery, power switch
