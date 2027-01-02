@@ -163,6 +163,10 @@ CONFIG_FONT_XL ?= n
 # panels. About 5 KB more flash, 12 KB more with FONT_XL; a mono panel draws them as plain ink and gains nothing.
 # On a 4 bpp color panel the edge grays share the 16 palette entries with the screen's colors: some font sizes or colors
 # can be slightly harder to read (docs/spec/ui.md 5)
+# The LCD font (Settings > Display > Font): dot-matrix letters and 7-segment digits over the 1-bit Spleen sizes, so it has
+# no effect with CONFIG_FONT_AA. About 7 KB more flash
+CONFIG_FONT_LCD ?= n
+# anti-aliased fonts
 CONFIG_FONT_AA ?= n
 # larger text on 240 px and wider color panels: lists, labels and the status strip in a 9x18 font instead of 8x16
 # (12% larger, 24 characters a line on a 240 px panel instead of 27). About 3 KB more flash (needs FONT_AA)
@@ -271,6 +275,25 @@ CONFIG_BCAST_RDS ?= $(CONFIG_BCAST_FM)
 # The spectrum analyzer: a sweep of signal strength across a span, drawn as bars (Tools > Spectrum and a key function;
 # core/radio/spectrum.h, hal_radio_t sweep / sweep_rssi). Off unless a board's config turns it on
 CONFIG_SPECTRUM ?= n
+# The battery log: a sample of the battery every 15 minutes kept in flash, with a graph under Settings > Advanced and
+# a CSV on the web Debug page (core/power/battlog.h, hal_flash_map_t battlog_*). Off unless a board turns it on
+CONFIG_BATT_LOG ?= n
+# The weather alert tone: the 1050 Hz tone before a NOAA Weather Radio alert, heard on the VFO, shows a WX ALERT banner
+# (core/radio/wx_alert.h). Needs the board's receive audio path (hal_afsk_t rx_*). Off unless a board turns it on
+CONFIG_WX_ALERT ?= n
+# Processor sleep: the idle task stops the core until the next interrupt (hal_idle_wait), which saves battery while
+# every task waits. Needs a platform whose clocks keep time through it. Off unless a board turns it on
+CONFIG_IDLE_SLEEP ?= n
+# Receive audio over the debug link: the FM audio the board samples for APRS, IMA ADPCM coded for the host to play
+# (core/radio/rxaudio.h, DL_CMD_RXAUDIO; the web Debug page's Receive audio). Needs DEBUGLINK and the board's receive
+# audio path (hal_afsk_t rx_*). Off unless a board turns it on
+CONFIG_RX_AUDIO ?= n
+# The activity log: signals received and transmissions since power-on (Tools > Activity log; core/radio/actlog.h).
+# Off unless a board turns it on
+CONFIG_ACTIVITY_LOG ?= n
+# Fox hunt: a direction finding page with the signal's history and, where the board has one, a receive attenuator
+# (Tools > Fox hunt). Off unless a board turns it on
+CONFIG_FOXHUNT ?= n
 # receive past the band table: a range in board.bands (rx_ext_count) that receives only while Settings > Advanced says
 # so, off by default, never transmit (docs/spec/radio-features.md). Off where the chip documents give no range
 CONFIG_RX_EXT ?= y
@@ -385,8 +408,8 @@ CONFIG_SATELLITE_TLE ?= $(if $(filter y,$(CONFIG_DEBUGLINK)),y,n)
 
 
 FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR TASK_STACKS \
-	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP DEBUG_MEM CPS_OPENFW CPS_FAST VFO DIAG BENCH_DIAG FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS UI_HIDE_ABSENT SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
-	RX_EXT VOX REF_TRIM SPEAKER_SELECT VIBRATE BT BT_AUDIO BT_HOSTLINK BT01 GPS STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM BCAST_RDS SPECTRUM APRS APRS_AFSK APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT P25 P25_MONITOR P25_TRUNK P25_PHASE2 NXDN NXDN_SCRAMBLER YSF AIR_RX_ADAPT
+	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP DEBUG_MEM CPS_OPENFW CPS_FAST VFO DIAG BENCH_DIAG FONT_XL FONT_LCD FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS UI_HIDE_ABSENT SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
+	RX_EXT VOX REF_TRIM SPEAKER_SELECT VIBRATE BT BT_AUDIO BT_HOSTLINK BT01 GPS STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM BCAST_RDS SPECTRUM P25_MONITOR BATT_LOG WX_ALERT IDLE_SLEEP RX_AUDIO ACTIVITY_LOG FOXHUNT APRS APRS_AFSK APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT P25 P25_TRUNK P25_PHASE2 NXDN NXDN_SCRAMBLER YSF AIR_RX_ADAPT
 
 # The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
 # first). Empty when it names none, which counts as a narrow panel

@@ -11,6 +11,8 @@ CONFIG_DEBUGLINK ?= y
 CONFIG_UI_HIDE_ABSENT ?= y
 # The HA2 has no DMR modem
 CONFIG_DMR ?= n
+# The LCD font choice (Settings > Display > Font)
+CONFIG_FONT_LCD ?= y
 # 160x128 like the other 160x128 radios
 CONFIG_FONT_XL ?= n
 # The core's NAND storage: the HA2 has a 128 KB I2C EEPROM, no NAND
@@ -35,6 +37,12 @@ BOARD_UNSUPPORTED += BT01	# Anytone's speaker microphone protocol; this module s
 # Broadcast FM: an RDA5807-class tuner on PA11 / PA12 (bcast_ha2.c), from the stock firmware's FM driver
 CONFIG_BCAST_FM ?= y
 CONFIG_SPECTRUM ?= y
+CONFIG_BATT_LOG ?= y
+CONFIG_WX_ALERT ?= y
+CONFIG_IDLE_SLEEP ?= y
+CONFIG_RX_AUDIO ?= y
+CONFIG_ACTIVITY_LOG ?= y
+CONFIG_FOXHUNT ?= y
 # P25 receive through PA6 and an equalizer (radio_ha2.c): experimental, not yet tried on the air. APRS_AFSK holds the ring
 CONFIG_P25_MONITOR ?= y
 # The GNSS receiver on USART1 with its supply on PA8 (gps_ha2.c), found from the stock firmware; detected at start

@@ -60,7 +60,9 @@ extern radio_view_t ui_svc_view;
 #define UI_FEAT_SPEAKER_SELECT	(1u << 24)	// a speaker besides the radio's own (speaker_out_available): its Sound row
 #define UI_FEAT_TONE_MONITOR	(1u << 26)	// the receiver's tone scan (hal_radio_t tone_heard): the Tone monitor setting
 #define UI_FEAT_YSF		(1u << 25)	// YSF on this board (CONFIG_YSF, radio_ysf_fits): the same
-#define UI_FEAT_P25_MONITOR	(1u << 28)	// the P25 monitor (CONFIG_P25_MONITOR, board.p25tap): Tools > P25 Monitor
+#define UI_FEAT_ATTEN		(1u << 28)	// a receive attenuator (CONFIG_FOXHUNT, hal_radio_t rx_atten)
+#define UI_FEAT_SAVER_DEEP	(1u << 29)	// a deeper receiver sleep (hal_radio_t rx_sleep_deep): the Deep sleep setting
+#define UI_FEAT_P25_MONITOR	(1u << 30)	// the P25 monitor (CONFIG_P25_MONITOR, board.p25tap): Tools > P25 Monitor
 #define UI_FEAT_SPECTRUM	(1u << 27)	// the receiver's sweep (CONFIG_SPECTRUM, hal_radio_t sweep_rssi): Tools > Spectrum
 uint32_t ui_svc_features(void);
 // The parts of it each package reports (ui_svc_features ORs them): dmr-voice / radio core, dmr-data, storage-cps,
@@ -171,12 +173,22 @@ bool ui_svc_scan(bool on);			// on: the zone (in the VFO: the band); off: stop w
 void ui_svc_p25_monitor(uint8_t arg);
 bool ui_svc_p25_monitor_get(p25_mon_view_t *out);
 #endif
+#if CONFIG_FOXHUNT
+void ui_svc_rx_atten(uint8_t step);	// hal_radio_t rx_atten
+#endif
 #if CONFIG_SPECTRUM
 #include "radio/spectrum.h"
 // The spectrum analyzer (radio/spectrum.h): start or move the sweep, end it, and the sweep as last read (false: none)
 bool ui_svc_spectrum(const spectrum_cfg_t *cfg);
 void ui_svc_spectrum_off(void);
 bool ui_svc_spectrum_get(spectrum_t *out);
+#endif
+#if CONFIG_BATT_LOG
+#include "power/battlog.h"
+// The battery log (power/battlog.h): its samples, oldest first, and a clear
+uint16_t ui_svc_battlog_count(void);
+bool ui_svc_battlog_get(uint16_t i, battlog_rec_t *out);
+bool ui_svc_battlog_clear(void);
 #endif
 bool ui_svc_scan_skip(void);			// nuisance delete of the channel that stopped the scan
 // Dual watch (docs/ux/dual-watch.md): two channels, each a channel of any zone or the VFO. ref[sel] is the selected
@@ -189,6 +201,9 @@ typedef struct {
 bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel);
 // The radio's dual watch now: the pair and the selected one. False: it isn't watching
 bool ui_svc_dual_get(ui_dual_ref_t ref[2], uint8_t *sel);
+// Dual watch: the UI's view of the selected channel, also while the receiver is on it, since the receiver may move before
+// the save (NULL: no dual watch, the radio's own view). A save to channel or talk target acts on that channel
+void ui_svc_selected_view(const radio_view_t *v);
 // How many channels the radio hears at once: 1 = dual watch alternates between them (no radio in the tree has more)
 uint8_t ui_svc_receivers(void);
 // On a radio with a receiver per dual watch channel (ui_svc_receivers() > 1): what pane's receiver hears. Both can
@@ -336,6 +351,35 @@ void ui_svc_emergency_poll(void);
 // The beacon alerts' mute list (codeplug key CODEPLUG_KEY_APRS_MUTE): whether call is on it (an entry without an SSID
 // mutes every SSID of that call), and putting it on / taking it off (false: not saved, or the list is full)
 bool ui_svc_aprs_muted(const char *call);
+// The APRS contacts from the codeplug (CODEPLUG_KEY_APRS_CONTACTS), in the editor's order: how many, *list the radio's
+// copy (read again when the codeplug changes)
+#define UI_APRS_CONTACTS	16u
+typedef struct {
+	char call[11];
+	char name[15];
+} ui_aprs_contact_t;
+uint8_t ui_svc_aprs_contacts(const ui_aprs_contact_t **list);
+// The message composer's quick replies from the codeplug (CODEPLUG_KEY_QUICK_REPLIES): how many there are (0: the
+// built-in ones), each NUL ended in out
+#define UI_QUICK_REPLIES	6u
+#define UI_QUICK_REPLY_LEN	32u
+uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u]);
+#if CONFIG_BCAST_FM
+// FM Radio's presets (CODEPLUG_KEY_FM_PRESETS): read (how many), and written back whole (false: not saved)
+#define UI_FM_PRESETS		20u
+#define UI_FM_PRESET_NAME	10u
+typedef struct {
+	uint32_t khz;
+	char name[UI_FM_PRESET_NAME + 1u];
+} ui_fm_preset_t;
+uint8_t ui_svc_fm_presets(ui_fm_preset_t out[UI_FM_PRESETS]);
+bool ui_svc_fm_presets_save(const ui_fm_preset_t *p, uint8_t n);
+// The frequency FM Radio was last on (settings_t.fmr_khz10; 0 none), and its saving
+uint32_t ui_svc_fmr_last(void);
+void ui_svc_fmr_set_last(uint32_t khz);
+#endif
+// The quick menu's tiles 1..9 from the codeplug (CODEPLUG_KEY_QUICK_TILES): a UI_QFN_* each, 0 where unset
+void ui_svc_quick_tiles(uint8_t out[9]);
 bool ui_svc_aprs_mute_set(const char *call, bool mute);
 // Every UI pass: fire UI_EV_APRS_MESSAGE when a new message addressed to us arrives (CONFIG_APRS_RX; weak no-op without it)
 void ui_svc_aprs_msg_poll(void);
@@ -546,11 +590,14 @@ typedef enum {
 	UI_SET_CLOCK,		// the clock's format: SETTINGS_CLOCK_12H / _24H (Settings > Location, beside Time zone; settings_t.clock_mode)
 	UI_SET_CLOCK_SHOW,	// the clock in the status strip 0 / 1 (Settings > Display; settings_t.clock_mode SETTINGS_CLOCK_HIDE)
 	UI_SET_TONE_MONITOR,	// the tone monitor 0 / 1 (Settings > Talk & listen; radio_settings_t.tone_monitor)
+	UI_SET_APRS_DIGI,	// the digipeater: aprs_digi_mode_t (Tools > APRS, CONFIG_APRS_RX)
+	UI_SET_SAVER_DEEP,	// the battery saver's deep sleep 0 / 1 (Settings > Power saving; radio_settings_t.rx_save_deep)
+	UI_SET_FONT,		// the font: SETTINGS_FONT_* (Settings > Display; CONFIG_FONT_LCD)
 	UI_SET_COUNT
 } ui_setting_t;
 _Static_assert(UI_SET_COUNT <= 255, "a setting's id is a byte (ui_set_row_t.id, the codeplug key registry)");
 #define UI_SET_APRS_FIRST	UI_SET_APRS_BEACONS
-#define UI_SET_APRS_LAST	UI_SET_APRS_MUTE
+#define UI_SET_APRS_LAST	UI_SET_APRS_MUTE	// ... and UI_SET_APRS_DIGI, added later
 // The APRS engine's settings above (ui_svc_aprs.c; false / INT32_MIN without APRS)
 int32_t ui_svc_aprs_setting_get(uint8_t id);
 bool ui_svc_aprs_setting_set(uint8_t id, int32_t value);

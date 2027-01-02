@@ -164,7 +164,8 @@ the model the radio reports.
 
 Start the radio normally with RadioFoundry running and choose **Update** in the web installer:
 
-1. Connect the radio and press **Connect**. One port list shows the radio's USB port and programming cables.
+1. Connect the radio and press **Connect**. One port list shows the radio's USB port and programming cables. If your
+   cable isn't in the list, close the list and choose **Show All Serial Ports**.
 2. The installer shows the radio, the installed version, the new version and the radio's build (Full, Amateur,
    Commercial or Custom). The update installs the same build of the new release.
    - **Edit Build** opens the build step, to change features before the update.

@@ -27,6 +27,7 @@ server: files, the codeplug and your RadioID API key stay on your computer.
    programming cable. The radio must be in USB serial mode, not USB network mode.
 2. Choose **Read from Radio**. The browser lists the radio's USB port and any programming cable; choose the radio's.
    The editor tells from the port which of the two it is.
+   If your cable isn't in the list, close the list and choose **Show All Serial Ports**.
    When the radio's DMR ID database would take 20 seconds or more to read (megabytes over the programming cable), the
    editor first says how long and asks whether to read it too. Skip it unless you want
    to edit the database or keep it in a saved file: a write then leaves the radio's database as it is. The
@@ -93,8 +94,12 @@ In a table, double-click a cell or type on it to edit it in place. The RX Tone a
 and DCS codes. Typing narrows the list, and the arrow keys and Enter pick a tone. A tone missing from the list, such as
 69.4, is taken as typed, and a short DCS code such as D23 becomes D023N. Click a column heading to sort, and type in the
 filter to narrow the rows. Check rows and choose **Bulk Edit** to set one field on all of them (not on Zones or RX Lists, whose members are
-edited in their own dialog). **Undo** and **Redo**
-cover every change, including an import.
+edited in their own dialog). **Move Up** and **Move Down** shift the checked rows by one place. **Move To** takes them to
+a number you enter, as a block in their current order, and the rows between shift to make room. Zones, lists and channels
+that use a moved record keep it. **Undo** and **Redo**
+cover every change, including an import. **New**, **Read from Radio** and opening a codeplug file or a backup put
+another codeplug in place of the open one. **Undo** can't bring that back, so they ask first when there are unsaved
+changes.
 
 **ARS server** is the DMR ID of the presence server the radio registers with
 ([ARS](10-messages-and-signaling.md#registration-ars-and-location-lrrp)). **IP gateway** is the DMR ID of the radio
@@ -275,6 +280,9 @@ zone's channels). Save a table first to see the columns. An import matches rows 
 name. A file can hold only some columns; the others keep their values. Records missing from the file are removed.
 A new channel takes the editor's defaults for the columns the file leaves out, except its TX frequency: without one
 in the file it transmits on its RX frequency, and with one the editor can't read it is receive only.
+The editor reads files saved as UTF-8, GBK (Chinese) or Windows-1252 (Western European), the encodings spreadsheet
+programs use.
+A new channel whose Mode is neither FM nor DMR, such as NXDN, is skipped.
 Values the editor can't take are listed by row and column after the import. A channel's TX timeout rounds up to the
 next 15 s step, as the radio stores it (100 s becomes 105 s).
 

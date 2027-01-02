@@ -193,3 +193,76 @@ dl.kv dt { color:var(--muted); } dl.kv dd { margin:0; word-break:break-all; }
 .plot { margin:0; }
 .plot figcaption { margin-bottom:4px; }
 .plot canvas { display:block; width:100%; height:150px; background:var(--field); }
+
+/* --- Night Drive (red on black, as the radio's night dashboard) and Hi-Fi Stack (brushed aluminum, dot-matrix headings) --- */
+html:root[data-theme="nightdrive"]{color-scheme:dark;--page:#000;--win:#0c0000;--ink:#ff2818;--muted:#c01808;--hi:#600800;--lo:#200400;--title:#a01000;--title-ink:#000;--logo:#ff2818;--field:#000;--field-ink:#ff2818;--ok:#ff6040;--err:#ff6040;--log:#000;--log-ink:#ff2818;--logo-font:"Silkscreen";
+ --bg:#000;--surface:#0c0000;--surface-2:#180000;--text:#ff2818;--faint:#901000;--border:#600800;--accent:#a01000;--accent-text:#000;--accent-soft:#300400;--link:#ff6040;--focus:#ff2818;--code-bg:#000;--ok-soft:#200400;--warn:#ff6040;--warn-soft:#280600;--bad:#ff6040;--bad-soft:#300400;--info-soft:#180000;--shadow:none;--radius:0;--radius-sm:0;
+ --rv-logo-font:"Silkscreen";--rv-hi:#600800;--rv-lo:#200400;--rv-title:#a01000;--rv-title-ink:#000;--rv-logo:#ff2818;--field-line:#ff2818}
+html[data-theme="nightdrive"],html[data-theme="nightdrive"] body{background:#000}
+[data-theme="nightdrive"] .mark *{fill:#a01000!important;stroke:#a01000!important}
+[data-theme="nightdrive"] .mark .radio *{fill:#000!important;stroke:none!important}
+[data-theme="nightdrive"] h1 *{color:#ff2818!important}
+[data-theme="nightdrive"] img{filter:grayscale(1) brightness(.5) sepia(1) hue-rotate(-50deg) saturate(8)}
+html:root[data-theme="hifi"]{color-scheme:dark;--page:#101316;--win:#181c20;--ink:#90d8ff;--muted:#6898c0;--hi:#687078;--lo:#080808;--title:#a8b0b8;--title-ink:#000;--logo:#90d8ff;--field:#081018;--field-ink:#90d8ff;--ok:#48b0ff;--err:#ff7a6a;--log:#06101a;--log-ink:#90d8ff;--logo-font:"Doto";
+ --bg:#101316;--surface:#181c20;--surface-2:#242830;--text:#90d8ff;--faint:#486888;--border:#485058;--accent:#90d8ff;--accent-text:#000810;--accent-soft:#1c3048;--link:#d0f0ff;--focus:#48b0ff;--code-bg:#081018;--ok-soft:#102840;--warn:#ffb040;--warn-soft:#30240c;--bad:#ff7a6a;--bad-soft:#341410;--info-soft:#142434;--shadow:0 6px 18px #000a;
+ --rv-logo-font:"Doto";--rv-hi:#687078;--rv-lo:#080808;--rv-title:#a8b0b8;--rv-title-ink:#000;--rv-logo:#90d8ff;--field-line:#48b0ff}
+html[data-theme="hifi"],html[data-theme="hifi"] body{background:#101316}
+[data-theme="hifi"] .bar{background:repeating-linear-gradient(180deg,#b4bcc4 0 1px,#9aa2aa 1px 2px);color:#000;font:900 16px "Doto",monospace;border-bottom:2px solid #080808}
+[data-theme="hifi"] h1{font:900 38px "Doto",monospace;text-shadow:0 0 8px #48b0ff88}
+[data-theme="hifi"] h1 *{color:#90d8ff!important}
+[data-theme="hifi"] h2{font:900 18px "Doto",monospace}
+[data-theme="hifi"] button.primary,[data-theme="hifi"] .rv-nav a,[data-theme="hifi"] .tabs button{font:900 16px "Doto",monospace}
+[data-theme="hifi"] button.primary{background:#90d8ff;color:#000810}
+[data-theme="hifi"] .mark .s1{fill:#d0f0ff}[data-theme="hifi"] .mark .s2{fill:#90d8ff}[data-theme="hifi"] .mark .s3{fill:#2060c0}
+[data-theme="hifi"] .mark .floor,[data-theme="hifi"] .mark .radio .scr{fill:#242830}
+[data-theme="hifi"] .mark .grid-lines rect{fill:#48b0ff}[data-theme="hifi"] .mark .grid-lines path{stroke:#48b0ff}
+
+/* The Manual: the chapters beside the text, and under each other on a narrow screen */
+.rv-manual { display:grid; grid-template-columns:260px minmax(0,1fr); gap:18px; align-items:start; }
+.rv-toc { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; }
+.rv-toc ul { list-style:none; margin:0; padding:0; }
+.rv-toc li { margin:0; }
+.rv-toc a { display:block; padding:5px 8px; color:var(--ink); text-decoration:none; font-size:14px; line-height:1.35; }
+.rv-toc a:hover { text-decoration:underline; }
+.rv-toc a[aria-current="page"] { background:var(--title); color:var(--title-ink); }
+.rv-toc ul ul { margin:2px 0 6px 10px; border-left:1px solid var(--muted); }
+.rv-toc ul ul a { font-size:13px; padding:3px 8px; color:var(--muted); }
+.rv-doc .body { display:block; padding:20px 28px; line-height:1.6; }
+.rv-doc h1 { font-size:26px; margin:0 0 14px; line-height:1.25; }
+.rv-doc h2 { font-size:19px; margin:32px 0 10px; }
+.rv-doc h3 { font-size:16px; margin:22px 0 8px; color:var(--logo); }
+.rv-doc h1, .rv-doc h2, .rv-doc h3, .rv-doc section { scroll-margin-top:12px; }
+.rv-doc p, .rv-doc ul, .rv-doc ol { margin:0 0 12px; max-width:78ch; }
+.rv-doc li { margin:4px 0; }
+.rv-doc a { color:var(--logo); }
+.rv-doc img { max-width:100%; height:auto; margin:4px 8px 4px 0; image-rendering:pixelated; border:2px solid var(--lo); vertical-align:top; }
+.rv-doc p:has(img + img + img) { max-width:none; }
+.rv-doc p:has(img + img + img) img { max-width:calc(33.3% - 20px); image-rendering:auto; }
+.rv-doc code { background:var(--field); color:var(--field-ink); padding:1px 5px; }
+.rv-doc blockquote { margin:0 0 14px; padding:10px 14px; border-left:5px solid var(--title); background:var(--field); color:var(--field-ink); max-width:80ch; }
+.rv-doc blockquote p { margin:0; }
+.rv-table { overflow-x:auto; margin:0 0 16px; }
+.rv-doc table { border-collapse:collapse; min-width:60%; }
+.rv-doc th, .rv-doc td { text-align:left; vertical-align:top; padding:6px 10px; border-bottom:1px solid color-mix(in srgb, var(--muted) 45%, transparent); }
+.rv-doc th { border-bottom:2px solid var(--muted); }
+.rv-doc thead tr:not(:has(th:not(:empty))) { display:none; }
+.rv-step { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:28px 0 14px; padding-top:14px; border-top:1px solid var(--muted); }
+.rv-step .next { margin-left:auto; }
+.rv-doc section + section { margin-top:44px; padding-top:24px; border-top:2px solid var(--muted); }
+@media (max-width:860px) {
+  .rv-manual { grid-template-columns:minmax(0,1fr); }
+  .rv-toc { position:static; max-height:none; order:2; }
+  .rv-doc p:has(img + img + img) img { max-width:100%; image-rendering:pixelated; }
+  .rv-doc .body { padding:16px; }
+}
+@media print {
+  .rv-top, .rv-toc, .rv-footer, .rv-step, .rv-print { display:none !important; }
+  .rv-page, .rv-page main, .rv-page .win { background:#fff !important; color:#000 !important; border:0 !important; box-shadow:none !important; padding:0; }
+  .rv-manual { display:block; }
+  .rv-doc *, .rv-doc h1, .rv-doc h2, .rv-doc h3, .rv-doc a { color:#000 !important; text-shadow:none !important; }
+  .rv-doc blockquote, .rv-doc code { background:#eee !important; }
+  .rv-doc section + section { break-before:page; border:0; margin:0; padding:0; }
+  .rv-doc tr, .rv-doc img { break-inside:avoid; }
+  .rv-doc h1, .rv-doc h2, .rv-doc h3 { break-after:avoid; }
+  .rv-doc img { width:230px; }
+}

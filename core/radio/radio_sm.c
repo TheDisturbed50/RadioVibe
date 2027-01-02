@@ -11,7 +11,15 @@
 #include "radio/tones.h"
 #include "settings/settings.h"
 #include "config.h"
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+#include "radio/dual_power.h"
+#include "storage/storage.h"
+#endif
 #include "hal_dtmf.h"
+#if CONFIG_WX_ALERT
+#include "radio/wx_alert.h"
+#endif
+#include "radio/rxaudio.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds (docs/spec/channel-modes.md): parked channels, in every build
 #include "codeplug/codeplug_tag.h"	// CODEPLUG_SYSTEM_NONE
 #if CONFIG_ZONE_WRITE
@@ -984,9 +992,11 @@ static void outputs(radio_sm_t *sm)
 	// A refused PTT silences the station as it closes an FM channel's open squelch (open above), unless a call goes on
 	// playing through it (deny_rx); Monitor still plays it (#1130)
 	bool bcast_play = bcast && !tx && bcast_listening(sm) && (sm->view.state != RS_TX_DENIED || sm->deny_rx);
-	if (sm->bcast_on && sm->bcast_audio_out != (int8_t)((open || bcast_play) && bcast)) {
-		sm->bcast_audio_out = (int8_t)((open || bcast_play) && bcast);
-		board.bcast->audio((open || bcast_play) && bcast);
+	// FM Radio plays while the channel is quiet: a call on it (or Monitor) has the speaker, and TX silences it
+	bool want = bcast ? (open || bcast_play) : (sm->fmr_on && !tx && !open);
+	if (sm->bcast_on && sm->bcast_audio_out != (int8_t)want) {
+		sm->bcast_audio_out = (int8_t)want;
+		board.bcast->audio(want);
 	}
 #endif
 	bool spk = open && !bcast;
@@ -1100,9 +1110,12 @@ static void bcast_power(radio_sm_t *sm, bool on)
 // tuned; view.bcast_fault says it didn't answer. Never in hotspot mode, where the host link owns the radio
 static void bcast_tune(radio_sm_t *sm)
 {
-	sm->view.bcast = !sm->view.am && !sm->hotspot && radio_bcast_channel(&sm->view.ch);
+	// FM Radio has the receiver: a broadcast channel is then heard on neither (the channel receiver stays muted on it)
+	sm->view.bcast = !sm->fmr_on && !sm->view.am && !sm->hotspot && radio_bcast_channel(&sm->view.ch);
 	if (!sm->view.bcast) {
-		bcast_power(sm, false);
+		if (!sm->fmr_on) {
+			bcast_power(sm, false);
+		}
 		sm->view.bcast_fault = false;
 		return;
 	}
@@ -1115,17 +1128,14 @@ static void bcast_tune(radio_sm_t *sm)
 	sm->view.bcast_fault = !sm->bcast_on || !board.bcast->tune(radio_bcast_khz(sm->view.ch.rx_hz));
 }
 
-// The squelch and the meter on the broadcast receiver's signal strength; its volume follows the radio's
-static void bcast_status(radio_sm_t *sm, radio_status_t *st, uint32_t now_ms)
+// The broadcast receiver's state, its RDS and its volume (the radio's): false, nothing read
+static bool bcast_read(radio_sm_t *sm, bcast_status_t *bs, uint32_t now_ms)
 {
-	bcast_status_t bs;
-	bool got = sm->bcast_on && board.bcast->status(&bs);
-	uint8_t rssi = got ? bs.rssi : 0;
-	sm->view.bcast_khz = got ? bs.khz : 0;
-	st->rssi_dbm = (int16_t)(rssi + RADIO_BCAST_DBUV_DBM);
-	st->noise = radio_bcast_noise(rssi);
-	st->carrier = false;
-	st->tone_ok = true;
+	bool got = sm->bcast_on && board.bcast->status(bs);
+	if (!got) {
+		memset(bs, 0, sizeof *bs);
+	}
+	sm->view.bcast_khz = got ? bs->khz : 0;
 #if CONFIG_BCAST_RDS
 	// The groups the receiver has: about 11 a second, so two a poll at most keeps up
 	uint16_t blk[4];
@@ -1143,13 +1153,164 @@ static void bcast_status(radio_sm_t *sm, radio_status_t *st, uint32_t now_ms)
 		}
 	}
 	sm->view.bcast_rds = sm->rds.groups;
-	sm->view.bcast_rbds = got && bs.rbds;
+	sm->view.bcast_rbds = got && bs->rbds;
 
+#else
+	(void)now_ms;
 #endif
 	uint8_t vol = radio_bcast_volume(board.radio->volume != NULL ? sm->volume_sent : -1);
 	if (sm->bcast_on && sm->bcast_volume_out != (int8_t)vol) {
 		sm->bcast_volume_out = (int8_t)vol;
 		board.bcast->volume(vol);
+	}
+	return got;
+}
+
+// The squelch and the meter on the broadcast receiver's signal strength (a broadcast channel)
+static void bcast_status(radio_sm_t *sm, radio_status_t *st, uint32_t now_ms)
+{
+	bcast_status_t bs;
+	(void)bcast_read(sm, &bs, now_ms);
+	st->rssi_dbm = (int16_t)(bs.rssi + RADIO_BCAST_DBUV_DBM);
+	st->noise = radio_bcast_noise(bs.rssi);
+	st->carrier = false;
+	st->tone_ok = true;
+}
+
+static void tune(radio_sm_t *sm, uint32_t now_ms);
+
+// ---- FM Radio (Tools > FM Radio; docs/spec/airband-and-broadcast.md 5). The broadcast receiver plays on its own
+// frequency while the channel receiver goes on as before on the selected channel; outputs() gives a call there the
+// speaker, and PTT transmits on the channel. Nothing here touches the channel's squelch or meter
+
+static void fmr_rds_reset(radio_sm_t *sm)
+{
+#if CONFIG_BCAST_RDS
+	rds_reset(&sm->rds);	// another station: another name, text and type
+	sm->view.bcast_ps[0] = sm->view.bcast_rt[0] = '\0';
+	sm->view.bcast_pty = RDS_PTY_NONE;
+#else
+	(void)sm;
+#endif
+}
+
+static uint32_t fmr_khz_ok(uint32_t khz);
+
+// The receiver's state into the view, each poll while FM Radio plays
+static void fmr_status(radio_sm_t *sm, uint32_t now_ms)
+{
+	bcast_status_t bs;
+	bool got = bcast_read(sm, &bs, now_ms);
+	// The receiver's seek covers its whole range: a station it stops on outside FM Radio's band is passed by, the
+	// seek going on the same way (twice at most: there may be nothing else)
+	if (got && !bs.tuning && sm->fmr_seek_dir != 0) {
+		if ((bs.khz < RADIO_FMR_LO_KHZ || bs.khz > RADIO_FMR_HI_KHZ) && !bs.seek_failed && sm->fmr_seek_again < 2u &&
+		    board.bcast->seek(sm->fmr_seek_dir > 0)) {
+			sm->fmr_seek_again++;
+			bs.tuning = true;
+		} else {
+			sm->fmr_seek_dir = 0;
+			if (bs.khz >= RADIO_FMR_LO_KHZ && bs.khz <= RADIO_FMR_HI_KHZ) {
+				// A receiver seeking on a finer grid may stop between two 100 kHz points: onto the nearer
+				uint32_t on = fmr_khz_ok(bs.khz);
+				if (on != 0u && on != bs.khz && board.bcast->tune(on)) {
+					bs.khz = on;
+					bs.tuning = true;
+				}
+				sm->fmr_want_khz = bs.khz;
+			} else {
+				sm->fmr_seek_out = true;	// nothing in the band: the receiver is left where it stopped
+			}
+		}
+	}
+	// The receiver's frequency on the 100 kHz points: a seek passing over the band shows no 50 kHz steps
+	uint32_t shown = got ? (bs.khz + RADIO_FMR_GRID_KHZ / 2u) / RADIO_FMR_GRID_KHZ * RADIO_FMR_GRID_KHZ : sm->fmr_want_khz;
+	if (got && sm->view.fmr_khz != 0u && shown != sm->view.fmr_khz) {
+		fmr_rds_reset(sm);	// a seek moved on: the new station's RDS starts over
+	}
+	sm->view.fmr_khz = shown;
+	sm->view.fmr_tuning = got && bs.tuning;
+	sm->view.fmr_seek_failed = (got && bs.seek_failed) || sm->fmr_seek_out;
+	sm->view.fmr_stereo = got && bs.stereo;
+	sm->view.fmr_station = got && bs.station;
+	sm->view.fmr_rssi = got ? bs.rssi : 0;
+	sm->view.fmr_fault = !got;
+}
+
+static uint32_t fmr_khz_ok(uint32_t khz)
+{
+	const hal_bcast_t *b = board.bcast;
+	khz = (khz + RADIO_FMR_GRID_KHZ / 2u) / RADIO_FMR_GRID_KHZ * RADIO_FMR_GRID_KHZ;	// the nearest 100 kHz point
+	if (khz < b->lo_khz || khz > b->hi_khz || khz < RADIO_FMR_LO_KHZ || khz > RADIO_FMR_HI_KHZ) {
+		return 0;
+	}
+	return khz;
+}
+
+static void fmr_tune(radio_sm_t *sm, uint32_t khz)
+{
+	khz = fmr_khz_ok(khz);
+	if (khz == 0u) {
+		return;
+	}
+	sm->fmr_want_khz = khz;
+	sm->fmr_seek_dir = 0;
+	sm->fmr_seek_out = false;
+	fmr_rds_reset(sm);
+	sm->view.fmr_khz = khz;
+	sm->view.fmr_fault = !sm->bcast_on || !board.bcast->tune(khz);
+	sm->view.fmr_tuning = !sm->view.fmr_fault;
+	sm->view.fmr_serial++;
+}
+
+static void fmr_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
+{
+	if (!radio_bcast_capable() || sm->hotspot) {
+		sm->view.fmr_fault = req->type == RREQ_FMR && req->arg != 0;
+		return;
+	}
+	switch (req->type) {
+	case RREQ_FMR:
+		if (req->arg != 0) {
+			bool was = sm->fmr_on;
+			sm->fmr_on = sm->view.fmr = true;
+			if (!was && sm->view.bcast) {
+				tune(sm, now_ms);	// a broadcast channel gives the receiver up (bcast_tune)
+			}
+			bcast_power(sm, true);
+			uint32_t khz = (uint32_t)req->arg2 != 0u ? (uint32_t)req->arg2 : sm->fmr_want_khz;
+			if (fmr_khz_ok(khz) == 0u) {
+				khz = RADIO_FMR_LO_KHZ + 100u;	// 88.1, the band's first channel in the Americas
+			}
+			fmr_tune(sm, khz);
+		} else if (sm->fmr_on) {
+			sm->fmr_on = sm->view.fmr = false;
+			sm->view.fmr_tuning = false;
+			if (sm->bcast_on) {
+				board.bcast->audio(false);
+				sm->bcast_audio_out = 0;
+			}
+			tune(sm, now_ms);	// a broadcast channel takes the receiver back; else bcast_tune powers it down
+		}
+		break;
+	case RREQ_FMR_TUNE:
+		if (sm->fmr_on) {
+			fmr_tune(sm, (uint32_t)req->arg2);
+		}
+		break;
+	case RREQ_FMR_SEEK:
+		if (sm->fmr_on && sm->bcast_on && board.bcast->seek != NULL) {
+			fmr_rds_reset(sm);
+			sm->view.fmr_tuning = board.bcast->seek(req->arg > 0);
+			sm->view.fmr_seek_failed = false;
+			sm->fmr_seek_dir = sm->view.fmr_tuning ? (int8_t)(req->arg > 0 ? 1 : -1) : 0;
+			sm->fmr_seek_again = 0;
+			sm->fmr_seek_out = false;
+			sm->view.fmr_serial++;
+		}
+		break;
+	default:
+		break;
 	}
 }
 #endif
@@ -1177,6 +1338,12 @@ static bool satellite_tx_active(const radio_sm_t *sm)
 
 static void satellite_apply_pending(radio_sm_t *sm, uint32_t now_ms);
 #endif
+
+// Where the FM monitor latch was set: both VFOs read channel 0, so a VFO goes by its index
+static uint16_t monitor_pos(const radio_sm_t *sm)
+{
+	return sm->view.vfo ? sm->view.vfo_index : sm->view.channel_number;
+}
 
 static void tune(radio_sm_t *sm, uint32_t now_ms)
 {
@@ -1223,6 +1390,11 @@ static void tune(radio_sm_t *sm, uint32_t now_ms)
 	sm->save_on = sm->save_asleep = false;	// rx() below wakes the receiver
 	sm->view.rx_sleeping = false;
 #endif
+	if (sm->monitor_latch && (sm->view.ch.mode != RADIO_MODE_FM || sm->monitor_vfo != sm->view.vfo ||
+				  sm->monitor_ch != monitor_pos(sm))) {
+		// The FM latch belongs to its channel, as digital monitor does. Kept, DMR would read it as digital monitor
+		sm->view.monitor = sm->monitor_latch = false;
+	}
 	radio_mode_t mode = (CONFIG_DMR && sm->view.ch.mode == RADIO_MODE_DMR && !parked(&sm->view.ch)) ?
 		RADIO_MODE_DMR : RADIO_MODE_FM;
 	// P25, NXDN and YSF run with the board in its digital mode, the DMR stack stopped; a retune starts the engine over
@@ -5087,7 +5259,10 @@ static void dual_keep_save(radio_sm_t *sm, uint8_t i)
 
 static void dual_keep_load(radio_sm_t *sm, uint8_t i)
 {
-	keep_load(sm, &sm->dual_keep[i]);
+	radio_dual_keep_t *k = &sm->dual_keep[i];
+	if (k->valid && k->temp_power && !sm->view.vfo && k->power == sm->view.ch.power)
+		k->temp_power = false;	// the receiver was away when this power became permanent
+	keep_load(sm, k);
 }
 #endif
 
@@ -8186,6 +8361,7 @@ static void hotspot_enter(radio_sm_t *sm, uint32_t rx_hz, uint32_t now_ms)
 #if CONFIG_BCAST_FM
 	bcast_power(sm, false);
 	sm->view.bcast = sm->view.bcast_fault = false;
+	sm->fmr_on = sm->view.fmr = false;
 #endif
 	if (sm->board_mode == RADIO_MODE_DMR) {
 		dmr_end(sm);	// the modem is free for the hotspot
@@ -8284,6 +8460,7 @@ static void bench_enter(radio_sm_t *sm, uint32_t now_ms)
 #if CONFIG_BCAST_FM
 	bcast_power(sm, false);
 	sm->view.bcast = sm->view.bcast_fault = false;
+	sm->fmr_on = sm->view.fmr = false;
 #endif
 	if (sm->board_mode == RADIO_MODE_DMR) {
 		dmr_end(sm);	// the call stack and P25 let go of the modem
@@ -8780,6 +8957,7 @@ static void settings_to_radio(const settings_t *st, radio_settings_t *s)
 	s->rx_save = st->rs_rx_save;
 	s->tone_monitor = st->tone_mon_off == 0u;
 	s->rx_save_idle_s = st->rs_rx_save_idle_s;
+	s->rx_save_deep = st->rs_rx_save_deep != 0u;
 	s->battery_off_s = st->rs_battery_off_s;
 	s->backlight_dim_s = st->rs_backlight_dim_s;
 	s->backlight_off_s = st->rs_backlight_off_s;
@@ -8809,6 +8987,7 @@ static void radio_to_settings(const radio_settings_t *s, uint32_t now_ms)
 	st->rs_rx_save = s->rx_save;
 	st->tone_mon_off = s->tone_monitor ? 0u : 1u;
 	st->rs_rx_save_idle_s = s->rx_save_idle_s;
+	st->rs_rx_save_deep = s->rx_save_deep != 0u;
 	st->rs_battery_off_s = s->battery_off_s;
 	st->rs_backlight_dim_s = s->backlight_dim_s;
 	st->rs_backlight_off_s = s->backlight_off_s;
@@ -8928,6 +9107,31 @@ static uint32_t zone_sum(const radio_sm_t *sm)
 #endif
 #endif
 
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+static uint32_t power_save_serial;
+static uint16_t power_save_channel;
+
+// Called by the storage worker with the channel write still under the storage lock.
+void radio_dual_power_saved(uint16_t channel)
+{
+	power_save_serial = codeplug_serial();
+	power_save_channel = channel;
+}
+
+// Only a Quick power save to a different memory can leave the current power in place.
+// Other writes and explicit settings reloads retain their usual reset behavior.
+static bool other_power_saved(const radio_sm_t *sm, uint32_t serial)
+{
+	if (!dual_running(sm) || sm->view.vfo || !sm->temp_power || serial == sm->codeplug_serial)
+		return false;
+	storage_lock();
+	bool keep = power_save_serial == serial && power_save_channel != 0 &&
+		    power_save_channel != sm->view.channel_number;
+	storage_unlock();
+	return keep;
+}
+#endif
+
 static void reload(radio_sm_t *sm, uint32_t now_ms)
 {
 	settings_t *st = &st_copy;
@@ -8938,7 +9142,12 @@ static void reload(radio_sm_t *sm, uint32_t now_ms)
 	sm->roam_dirty = true;
 #endif
 	sm->reload_pending = false;
-	sm->codeplug_serial = codeplug_serial();
+	uint32_t serial = codeplug_serial();
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+	bool keep_power = other_power_saved(sm, serial);
+	uint8_t power = sm->view.power, stored = sm->view.ch.power;
+#endif
+	sm->codeplug_serial = serial;
 	sm->view.source = codeplug_source();
 #if CONFIG_DMR
 	// The cached names may be gone or new now ("" is cached too): a contact added after its ID was heard or called
@@ -8966,6 +9175,13 @@ static void reload(radio_sm_t *sm, uint32_t now_ms)
 #endif
 	load_own_id(sm);
 	select_position(sm, zi, number, pos);
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+	if (keep_power && sm->have_channels && sm->view.channel_number == number && sm->view.ch.power == stored) {
+		sm->view.power = power;
+		sm->temp_power = true;
+		set_temporary(sm);
+	}
+#endif
 #if CONFIG_ZONE_WRITE && CONFIG_SCAN
 	if (sm->scan.kind == SCAN_ZONE && zone_sum(sm) != sum) {
 		scan_stop(sm, false, now_ms);
@@ -9017,6 +9233,9 @@ static void detour_mark(radio_sm_t *sm, uint32_t backstop_ms, uint32_t now_ms)
 	memset(h, 0, sizeof(*h));
 	keep_save(sm, &h->keep);
 	h->monitor = sm->view.monitor;
+	h->monitor_latch = sm->monitor_latch;
+	h->monitor_vfo = sm->monitor_vfo;
+	h->monitor_ch = sm->monitor_ch;
 	h->vfo = sm->view.vfo;
 	h->zone = sm->view.zone_index;
 	h->pos = sm->view.zone_pos;
@@ -9096,6 +9315,9 @@ static bool detour_return(radio_sm_t *sm, uint8_t why, uint32_t now_ms)
 	detour_vfo(sm, st, 0);
 #endif
 	sm->view.monitor = h->monitor;
+	sm->monitor_latch = h->monitor_latch;
+	sm->monitor_vfo = h->monitor_vfo;
+	sm->monitor_ch = h->monitor_ch;
 #if CONFIG_DMR
 	sm->one_shot = false;
 #endif
@@ -9510,6 +9732,9 @@ static const uint8_t req_flags[RREQ_COUNT] = {
 	[RREQ_DMR_FOCUS] = RQ_KEEP_APRS | RQ_KEEP_ROAM,
 	[RREQ_SETTINGS] = RQ_KEEP_APRS | RQ_KEEP_ROAM,
 	[RREQ_RETUNE] = RQ_KEEP_APRS,
+	[RREQ_FMR] = RQ_KEEP_APRS | RQ_KEEP_ROAM,
+	[RREQ_FMR_TUNE] = RQ_KEEP_APRS | RQ_KEEP_ROAM,
+	[RREQ_FMR_SEEK] = RQ_KEEP_APRS | RQ_KEEP_ROAM,
 	[RREQ_ROAM] = RQ_KEEP_ROAM,
 	[RREQ_CH_STEP] = RQ_RETUNES,
 	[RREQ_ZONE_POS] = RQ_RETUNES,
@@ -9695,6 +9920,33 @@ static void spectrum_poll(radio_sm_t *sm, uint32_t now_ms)
 #endif
 
 #if CONFIG_P25_MONITOR
+#if CONFIG_RX_AUDIO
+// The monitor's voice into the host's receive audio (rxaudio.h), at the rate its stream has: a line between the samples
+static void p25mon_to_host(const int16_t pcm[HAL_P25TAP_BLOCK], bool voice)
+{
+	static uint32_t at;		// the next sample's place after last, Q16
+	static int16_t last;
+	uint32_t rate = board.afsk != NULL && board.afsk->rx_rate_hz != 0u ? board.afsk->rx_rate_hz : 8000u;
+	uint32_t step = 8000u * 65536u / rate;
+	int16_t out[32];
+	uint16_t n = 0;
+
+	rxaudio_squelch(voice);
+	for (uint16_t i = 0; i < HAL_P25TAP_BLOCK; i++) {
+		for (; at < 65536u; at += step) {
+			out[n++] = (int16_t)(last + (pcm[i] - last) * (int32_t)(at >> 2) / 16384);
+			if (n == sizeof(out) / sizeof(out[0])) {
+				rxaudio_tap(out, n);
+				n = 0;
+			}
+		}
+		at -= 65536u;
+		last = pcm[i];
+	}
+	rxaudio_tap(out, n);
+}
+#endif
+
 void radio_sm_p25_monitor(radio_sm_t *sm, uint8_t arg, uint32_t now_ms)
 {
 	if (arg == 2u) {
@@ -9736,6 +9988,12 @@ void radio_sm_p25_monitor(radio_sm_t *sm, uint8_t arg, uint32_t now_ms)
 #endif
 #if CONFIG_APRS_RX
 	aprs_rx_release();	// it samples the same input
+#endif
+#if CONFIG_WX_ALERT
+	wx_alert_release();	// so does this, with the squelch open on a VFO
+#endif
+#if CONFIG_RX_AUDIO
+	rxaudio_release();	// and the host's receive audio
 #endif
 	end_reception(sm, now_ms);
 	outputs(sm);		// the speaker closes before the receiver leaves the channel
@@ -9803,8 +10061,17 @@ static void ptt_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 #endif
 }
 
-static void monitor_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
+static void monitor_request(radio_sm_t *sm, const radio_req_t *in, uint32_t now_ms)
 {
+	// The latch is a press that has no release: from here on the same as one, but remembered so tune() can end it
+	bool latch = in->arg == 3;
+	radio_req_t one = *in;
+	const radio_req_t *req = &one;
+	if (latch) {
+		one.arg = 1;
+	} else if (in->arg == 1) {
+		sm->monitor_latch = false;	// the key pressed over the latch takes it: its release ends it, wherever
+	}
 #if CONFIG_SCAN && CONFIG_DUAL_WATCH
 	// Before the DMR test: the receiver may be on the other channel, of the other mode
 	if (req->arg == 1 && dual_running(sm)) {
@@ -9840,6 +10107,9 @@ static void monitor_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now
 #endif
 	if (sm->view.monitor != (req->arg == 1)) {
 		sm->view.monitor = req->arg == 1;
+		sm->monitor_latch = latch;
+		sm->monitor_ch = monitor_pos(sm);
+		sm->monitor_vfo = sm->view.vfo;
 #if CONFIG_DMR
 		if (sm->dmr_running) {
 			dmr_configure(sm);	// DMR: hear all while held
@@ -10373,6 +10643,13 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	case RREQ_SQUELCH: squelch_request(sm, req); break;
 	case RREQ_CLEAR_TEMP: clear_temp_request(sm, busy, now_ms); break;
 	case RREQ_SPLIT: split_request(sm, req, busy, now_ms); break;
+#if CONFIG_BCAST_FM
+	case RREQ_FMR:
+	case RREQ_FMR_TUNE:
+	case RREQ_FMR_SEEK:
+		fmr_request(sm, req, now_ms);
+		break;
+#endif
 	case RREQ_RETUNE:	// a board that applies its reference trim when it tunes (hal_radio_t.ref_trim)
 		sm->retune_due = true;	// radio_sm_poll: once the trim stops changing
 		sm->retune_due_ms = now_ms + RADIO_RETUNE_SETTLE_MS;
@@ -10707,6 +10984,11 @@ static bool save_allowed(const radio_sm_t *sm, uint32_t now_ms)
 			sm->view.state != RS_IDLE || sm->view.monitor || sm->ptt || sm->view.ch.no_eco || sm->view.bcast) {
 		return false;
 	}
+#if CONFIG_BCAST_FM
+	if (sm->fmr_on) {
+		return false;	// FM Radio: its polls read the station's RDS
+	}
+#endif
 #if CONFIG_APRS_AFSK
 	if (sm->aprs_phase != APRS_RF_OFF || aprs_rf_pending() || aprs_rx_listening()) {
 		return false;	// a sleeping receiver misses packets
@@ -10761,6 +11043,9 @@ static bool save_poll(radio_sm_t *sm, uint32_t now_ms)
 		return true;
 	}
 	if (t >= RADIO_SAVE_WAKE_MS) {
+		if (board.radio->rx_sleep_deep != NULL) {
+			board.radio->rx_sleep_deep(sm->set.rx_save_deep != 0u);
+		}
 		board.radio->rx_sleep(true);
 		sm->save_asleep = true;
 		sm->save_ms = now_ms;
@@ -10994,6 +11279,10 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 #endif
 #if CONFIG_P25_MONITOR
 	if (p25_monitor_on()) {
+#if CONFIG_RX_AUDIO
+		rxaudio_poll(true, now_ms);	// the monitor has the audio path: the host gets its voice, live
+		p25_monitor_host(rxaudio_on() ? p25mon_to_host : NULL);
+#endif
 		p25_monitor_poll(now_ms, hal_micros);	// as the sweep below
 		return;
 	}
@@ -11005,8 +11294,35 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 		return;
 	}
 #endif
+#if CONFIG_RX_AUDIO
+	rxaudio_squelch(sm->view.state == RS_RX);	// the blocks the polls below feed say whether the squelch was open
+#endif
 #if CONFIG_APRS
+#if CONFIG_WX_ALERT
+	// The weather alert tone, on the VFO with its squelch open (wx_alert.h). Before APRS: on the APRS frequency the
+	// path is APRS's, and this lets it go first
+	bool wx_listen = sm->view.vfo && sm->view.ch.mode == RADIO_MODE_FM && !sm->view.am && !sm->view.bcast &&
+			 !sm->hotspot && sm->view.state == RS_RX;
+#if CONFIG_APRS_RX
+	wx_listen = wx_listen && !aprs_rx_listening() && sm->view.ch.rx_hz != aprs_rx_freq();
+#endif
+	if (wx_alert_poll(wx_listen, now_ms)) {
+		sm->view.wx_alerts++;
+		changed(sm);
+	}
+#endif
 	aprs_poll(sm, now_ms);	// before battery saving: beacons are due while the receiver sleeps too
+#endif
+#if CONFIG_RX_AUDIO
+	// The host's receive audio (rxaudio.h): read along with APRS or the weather monitor, or here when neither reads
+	bool path_taken = false;
+#if CONFIG_APRS_RX
+	path_taken = aprs_rx_listening();
+#endif
+#if CONFIG_WX_ALERT
+	path_taken = path_taken || wx_alert_reading();
+#endif
+	rxaudio_poll(path_taken, now_ms);
 #endif
 	// The reference trim changed (RREQ_RETUNE): one tune once it has held still, so stepping it drops a reception once,
 	// not at every step. It waits for an APRS job; while transmitting or a hotspot, for the end of it
@@ -11041,6 +11357,8 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 	}
 #endif
 #if CONFIG_BCAST_FM
+	if (sm->fmr_on)
+		fmr_status(sm, now_ms);	// the channel's own status still comes below
 	if (sm->view.bcast && own_rx)
 		bcast_status(sm, &st, now_ms);
 	else

@@ -78,6 +78,8 @@ typedef struct {
 	uint32_t loud;		// ... the voice's level, slowly falling
 	int16_t tone_last[2];	// voice_tone's
 	miclimit_t lim;		// voice_loud's
+	p25_monitor_host_t host;	// has the voice, and the speaker none
+	uint32_t host_ms;	// when its next block is due
 	uint32_t idle_ms;	// when the last stored call ended
 } mon_t;
 
@@ -195,7 +197,7 @@ static bool store_voice(const uint8_t *imbe, uint8_t errs)
 
 static void voice_in(const uint8_t *imbe, uint8_t errs)
 {
-	if (m.after && !m.playing && store_voice(imbe, errs))
+	if (m.after && m.host == NULL && !m.playing && store_voice(imbe, errs))
 		return;
 	play(true);
 	imbeVoiceRxFrame(imbe, errs);
@@ -449,6 +451,31 @@ static void voice_out(void)
 	}
 }
 
+// A block each 20 ms of the clock, voice or silence. The host's own speaker needs neither the tone nor the soft clip
+static void host_out(void)
+{
+	if (m.now_ms - m.host_ms > 250u)		// the radio was busy elsewhere: don't send it all at once
+		m.host_ms = m.now_ms - 20u;
+	for (unsigned k = 0; k < BLOCKS_MAX && m.now_ms - m.host_ms >= 20u && !over(VOICE_WORK_US); k++) {
+		int16_t pcm[HAL_P25TAP_BLOCK] = { 0 };
+		bool voice = m.playing || m.quiet < 15u;	// what is queued at a call's end still plays
+
+		m.host_ms += 20u;
+		if (voice) {
+			bool any = false;
+
+			imbeVoiceAudioBlock(NULL, pcm, NULL);
+			if (m.tap->voice_gain_q8 > MICLIMIT_UNITY)
+				for (unsigned i = 0; i < HAL_P25TAP_BLOCK; i += LOUD_BLOCK)
+					miclimit_block(&m.lim, m.tap->voice_gain_q8, pcm + i, pcm + i, LOUD_BLOCK);
+			for (unsigned i = 0; i < HAL_P25TAP_BLOCK; i++)
+				any |= pcm[i] != 0;
+			m.quiet = any || m.playing ? 0 : (uint8_t)(m.quiet + 1u);
+		}
+		m.host(pcm, voice);
+	}
+}
+
 static void replay_start(void)
 {
 	air_framer_rx_end(&m.fr);
@@ -574,7 +601,7 @@ static bool replay_due(void)
 	uint8_t *mem;
 	uint32_t room;
 
-	if (m.store_n == 0 || m.played || m.in_call || m.storing || m.playing || m.speaker)
+	if (m.host != NULL || m.store_n == 0 || m.played || m.in_call || m.storing || m.playing || m.speaker)
 		return false;
 	room = store_room(&mem);
 	if (room == 0)
@@ -647,6 +674,8 @@ void p25_monitor_poll(uint32_t now_ms, uint32_t (*now_us)(void))
 	}
 	if (m.peek)
 		peek_poll();
+	else if (m.host != NULL)
+		host_out();
 	else
 		voice_out();
 	work_done(now_ms);
@@ -672,6 +701,21 @@ void p25_monitor_after(void)
 	m.store_n = m.at = 0;
 }
 
+void p25_monitor_host(p25_monitor_host_t out)
+{
+	if (!on || out == m.host)
+		return;
+	if (m.replay)
+		replay_end();
+	speaker_off();
+	if (out == NULL && m.after)
+		play(false);		// the rest of this call is stored
+	m.storing = false;
+	m.host = out;
+	m.host_ms = m.now_ms;
+	m.quiet = 15u;
+}
+
 void p25_monitor_tone(void)
 {
 	tone = (uint8_t)((tone + 1u) % TONES);
@@ -684,7 +728,7 @@ void p25_monitor_loud(void)
 
 void p25_monitor_replay(void)
 {
-	if (!on || m.tap->store == NULL)
+	if (!on || m.tap->store == NULL || m.host != NULL)
 		return;
 	if (m.replay)
 		replay_end();
@@ -726,6 +770,7 @@ void p25_monitor_view(p25_mon_view_t *out)
 	out->noise = m.tap->noise();
 	out->can_after = m.tap->store != NULL;
 	out->after = m.after;
+	out->host = m.host != NULL;
 	out->tone = tone;
 	out->loud = m.tap->voice_gain_q8 > MICLIMIT_UNITY ? (uint8_t)(loud + 1u) : 0;
 	out->stored_s = (uint8_t)(m.store_n / 50u);

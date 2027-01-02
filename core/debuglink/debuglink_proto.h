@@ -45,7 +45,16 @@ enum {
 	DL_CMD_LINK_HOLD	= 0x29,	// hold the host port for this client, or let go (docs/spec/debuglink.md 3.31)
 	DL_CMD_SETTINGS		= 0x2A,	// the Settings rows the codeplug can hold, for the editor (debuglink_settings.c)
 	DL_CMD_BT		= 0x2B,	// the Bluetooth module's bring-up: AT line, raw log (CONFIG_BT_HOSTLINK; debuglink_bt.c, 3.32)
+	DL_CMD_RXAUDIO		= 0x2C,	// receive audio: start, stop, read (CONFIG_RX_AUDIO; debuglink_rxaudio.c, 3.33)
 };
+
+// DL_CMD_RXAUDIO operations (first payload byte; docs/spec/debuglink.md 3.33). Little endian. Every reply starts with
+// the stream's state: version u8 (1), flags u8 (DL_RXAUDIO_F_*), rate u32 (samples a second), blocks lost u32
+#define DL_RXAUDIO_OP_START	0u	// -> the state. Starts again from empty
+#define DL_RXAUDIO_OP_STOP	1u	// -> the state
+#define DL_RXAUDIO_OP_READ	2u	// -> the state, a block count u8, the blocks (rxaudio.h: RXAUDIO_BLOCK_BYTES each)
+#define DL_RXAUDIO_F_ON		0x01u	// streaming (a read within RXAUDIO_IDLE_MS keeps it so)
+#define DL_RXAUDIO_F_FEEDING	0x02u	// audio came in the last second
 
 // DL_CMD_BT operations (first payload byte; docs/spec/debuglink.md 3.32)
 #define DL_BT_OP_AT		0u	// the line's text, no CR LF -> none (busy: one still waits). Over the cable only
@@ -243,7 +252,7 @@ enum {
 // DL_CMD_STORAGE operations (first payload byte; docs/spec/debuglink.md 3.13)
 enum {
 	DL_STORAGE_OP_INFO = 0,		// -> region u8 (0 none, 1 ours, 2 foreign), claim pending u8, then u32 pairs (address,
-					// size): settings ring, journal, calibration copy
+					// size): settings ring, journal, calibration copy; flags u8; the battery log's pair
 	DL_STORAGE_OP_READ,		// address u32, length u16 (<= DL_MEM_READ_MAX) -> address u32, the bytes. SPI flash, only
 					// inside the three ranges
 	DL_STORAGE_OP_CLAIM,		// token u32 (the chip UID's low word) -> reason u8 (as REBOOT's); the erase follows in

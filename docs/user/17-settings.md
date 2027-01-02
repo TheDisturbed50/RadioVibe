@@ -10,7 +10,8 @@ a group directly. Find also reaches each setting by name: type its first letters
 
 ## Changing a setting
 
-Each row shows its current value.
+Each row shows its current value. When that is the factory value, **(Default)** follows it, or **(Def.)** when the
+row's name leaves less room, or nothing when it leaves none.
 
 - On/off and list settings change with **OK**: each press goes to the next value.
 - Number settings open an editor on **OK**. Change the value with **Up** and **Down** (or the channel knob), or type
@@ -56,10 +57,11 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 |---|---|---|---|---|
 | Brightness | 10 to 100 %, steps of 10 | 100 % | Backlight brightness. Also in quick settings, tile 9 | Works |
 | Backlight Dim/Off | 5s/20s, 10s/40s, 30s/2m, 1m/4m, 2m/8m, 10s/dim, 30s/dim, 1m/dim, 2m/dim, Never | 30s/2m on a handheld; **Never** on a radio made for vehicle power, which is read at a glance while driving ([radio notes](23-radios.md)) | Without a key press, the backlight dims to a fifth after the first time and goes off after the second. The "dim" choices dim and never go off | Works |
-| Theme | Dark, Light, High contrast, Night (red) | Dark | The screen colors. Night (red) uses only shades of red on black, so your eyes stay adapted to the dark; RX, TX and warnings differ by brightness and their word, not color. The power-on screen keeps its own colors. Not on radios with a monochrome screen | Works |
-| Highlight color | Default, Red, Orange, Yellow, Teal, Light blue, Purple, Pink | Default | The color of the selected row or tile and of the channel number on Home. Not in the Night theme, which is always red. Not on radios with a monochrome screen | Works |
+| Theme | Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Night Drive, Hi-Fi Stack, Custom, Pixel Pager, Dark, Light, High contrast | Vapor Chrome | The screen colors. Night Drive uses only shades of red on black, so your eyes stay adapted to the dark; RX, TX and warnings differ by brightness and their word, not color. Not on radios with a monochrome screen | Works |
+| Font | Theme, Standard, LCD | Theme | LCD draws dot-matrix letters and 7-segment numbers. Theme follows the theme, so Hi-Fi Stack uses LCD and the other themes use Standard. Only on radios built with the LCD font | Untested |
+| Highlight color | Theme, Red, Orange, Yellow, Teal, Light blue, Purple, Pink | Theme | The theme's own color, or of the selected row or tile and of the channel number on Home. Not in the Night theme, which is always red. Not on radios with a monochrome screen | Works |
 | Filled status bar | On, Off | On | Fills the top status line with the highlight color (light gray with Default, white in the high-contrast theme, bright red in Night) and draws its text black. Not on radios with a monochrome screen | Works |
-| Large text | On, Off | Off | Home shows only the status line, the channel and the talk target, large | Works |
+| Large text | On, Off | Off | Home shows the status line, then the channel, frequency and mode with tone, large | Works |
 | Hint row | On, Off | On | The bottom line with key hints | Works |
 | Talkgroup name first | On, Off | Off | Home's talk line reads "World TG 91" instead of "TG 91 World": on a small screen the name is what fits. A side key set to **TG name / number** switches it too. On radios with DMR | Works |
 | Language | English, Español, Italiano, 中文 | English, or the Radio language picked in the web installer | The language of the menus and messages. A factory reset goes back to that default. The list shows every language RadioFoundry has; one that isn't in your firmware is dimmed. Pick it when you install with the web flasher to get it ([Installing](02-installing.md)). Chinese is off by default and needs a 16 px line ([Radio Reference](23-radios.md)). Names, callsigns and the standard radio abbreviations (TG, CC, VFO) stay as they are | Works |
@@ -151,6 +153,8 @@ and by APRS. None of them needs the others: a radio without APRS still reports i
 | Headset mic level, Headset volume | 5 steps each, on radios with Bluetooth audio. Dimmed where the module's levels can't be set |
 | Radio speaker too | The radio's speaker plays as well while a headset is connected |
 | Computer link | A paired phone or computer gets the same link as the USB cable. Off after every restart, on firmware built with the option |
+| Module version | The Bluetooth module's firmware version |
+| Module update | Keeps the Bluetooth module powered and the radio quiet toward the module while the module maker's phone app updates the module. Start the update in the app and keep the page open until the app says the update is complete. Back ends the mode and restarts the module. Also works when the radio shows **No Bluetooth module found**, for example after an interrupted update |
 
 Rows for something the radio's Bluetooth module can't do are dimmed and show **Not on this radio**.
 

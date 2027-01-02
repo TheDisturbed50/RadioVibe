@@ -87,7 +87,9 @@
 #define PCM_PERIODS		(BEEP_CARRIER_HZ / HAL_BEEP_PCM_HZ)	// carrier periods per recorded sample
 #define PCM_LEAD_PERIODS	(BEEP_LEAD_MS * (BEEP_CARRIER_HZ / 1000u))
 #define BEEP_LEAD_MS		100u		// the amplifier's wake-up ahead of a beep (hal_radio_t.beep_lead_ms)
-#define AMP_HOLD_MS		5000u		// the amplifier stays on this long after a beep
+#define AMP_HOLD_MS		0u		// the amplifier goes off as the beep ends. Was 5 s, then 1 s (bringup 98):
+						// the idle amplifier hums faintly; every beep runs its own silent lead, and
+						// no click was heard as it switches off between key presses
 
 static rfbus_3w_t bus;
 static bk4819_t bk;
@@ -369,19 +371,57 @@ static bk4819_tone_t bk_tone(uint8_t type)
 	}
 }
 
-// The board's bands (board.c): VHF 136-174 MHz, UHF 400-520 MHz
+// The board's bands (board.c): VHF 136-174 MHz, 1.25 m 222-225 MHz (on the VHF paths, under the 270 MHz splits), UHF
+// 400-520 MHz
 static bool in_band(uint32_t hz)
 {
-	return (hz >= 136000000u && hz <= 174000000u) || (hz >= 400000000u && hz <= 520000000u);
+	return (hz >= 136000000u && hz <= 174000000u) || (hz >= 222000000u && hz <= 225000000u) ||
+	       (hz >= 400000000u && hz <= 520000000u);
 }
 
 // The channel set-up in the stock order (0x0800A3C8); the AF output stays as audio() left it
 static bool rx_asleep;
+static bool front_off;		// this sleep switched the receive front end off (rx_sleep, deep)
+
+#if CONFIG_FOXHUNT
+// The attenuator: the gain loop held at its top entry (0x7E bit 15, index 3, which is 0x13), with less gain in 0x13
+static const uint16_t atten_r13[] = { 0x03BE, 0x02BF, 0x005E };
+static const uint8_t atten_db[] = { 0, 19, 41 };
+static uint8_t atten_step;
+
+static void atten_apply(void)
+{
+	if (!chip_ok || am_on)
+		return;		// AM runs its own gain loop
+	uint16_t r7e = (uint16_t)(bk4819_read(&bk, BK4819_REG_AGC_DC) & 0x0FFFu);
+	wr(0x13, atten_r13[atten_step]);
+	wr(BK4819_REG_AGC_DC, (uint16_t)(r7e | 0x3000u | (atten_step ? 0x8000u : 0u)));
+}
+
+static void rx_atten(uint8_t step)
+{
+	if (step >= sizeof atten_db)
+		return;
+	atten_step = step;
+	atten_apply();
+}
+#endif
+
+// The signal at the antenna from a raw 0x67 reading: with the attenuator in, the reading is that much lower
+static int16_t fm_rssi_dbm(uint16_t raw)
+{
+#if CONFIG_FOXHUNT
+	return (int16_t)(bk4819_rssi_dbm(raw) + atten_db[atten_step]);
+#else
+	return bk4819_rssi_dbm(raw);
+#endif
+}
 
 static void tune(void)
 {
 	bool uhf = rx_hz >= VHF_UHF_SPLIT_HZ;
 	rx_asleep = false;	// tune() powers the chip (0x37) and the front end
+	front_off = false;
 	wr(BK4819_REG_BANDWIDTH, rx_bw == RADIO_BW_25K ? BK4819_BW_25K : BK4819_BW_12K5);
 	bk4819_set_freq(&bk, rx_hz);			// idle, then 0x38 / 0x39
 	wr(0x37, BK4819_POWER_ON);
@@ -399,6 +439,10 @@ static void tune(void)
 	bk4819_set_rx_tone(&bk, bk_tone(rx_tone.type), rx_tone.value);
 	if (rx_tone.type == TONE_NONE && tone_scan_on)
 		bk4819_tone_scan(&bk, true);
+#if CONFIG_FOXHUNT
+	if (atten_step)
+		atten_apply();
+#endif
 }
 
 // --- The air band in AM (CONFIG_AM_RX, docs/spec/airband-and-broadcast.md 3) ---
@@ -535,9 +579,11 @@ static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
 }
 
 // Transmit only here: the 2 m and 70 cm amateur bands, or in the wide-transmit build the stock firmware's wide table
-// (136-174 and 400-480 MHz, 0x08041038)
+// (136-174 and 400-480 MHz, 0x08041038); in both the 1.25 m amateur band, 222-225 MHz, for modified radios (board.c)
 static bool tx_allowed(uint32_t hz)
 {
+	if (hz >= 222000000u && hz <= 225000000u)
+		return true;
 #if HA2_WIDE_TX
 	return (hz >= 136000000u && hz <= 174000000u) || (hz >= 400000000u && hz <= 480000000u);
 #else
@@ -717,7 +763,7 @@ static uint8_t squelch_noise(uint8_t noise)
 	if (rx_hz >= VHF_UHF_SPLIT_HZ) {
 		noise = (uint8_t)(noise + sql_uhf_offset > 0x7Fu ? 0x7Fu : noise + sql_uhf_offset);
 		if (sql_uhf_rssi) {
-			uint8_t by_rssi = radio_sql_rssi_noise(uhf_open_dbm, bk4819_rssi_dbm(last_rssi_raw));
+			uint8_t by_rssi = radio_sql_rssi_noise(uhf_open_dbm, fm_rssi_dbm(last_rssi_raw));
 			if (by_rssi > noise)
 				noise = by_rssi > 0x7Fu ? 0x7Fu : by_rssi;
 		}
@@ -754,7 +800,7 @@ static void status(radio_status_t *st)
 		return;
 	}
 	if (transmitting) {			// nothing to measure while sending; the last reading stands
-		st->rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
+		st->rssi_dbm = fm_rssi_dbm(last_rssi_raw);
 		st->noise = (uint8_t)(last_noise_raw & 0x7Fu);
 		st->tone_ok = false;
 		return;
@@ -776,7 +822,7 @@ static void status(radio_status_t *st)
 	}
 #endif
 	last_glitch = (uint8_t)(bk4819_read(&bk, BK4819_REG_GLITCH) & 0xFFu);
-	st->rssi_dbm = bk4819_rssi_dbm(last_rssi_raw);
+	st->rssi_dbm = fm_rssi_dbm(last_rssi_raw);
 	st->noise = squelch_noise((uint8_t)(last_noise_raw & 0x7Fu));
 	st->tone_ok = bk4819_rx_tone_ok(&bk, bk_tone(rx_tone.type));
 }
@@ -787,6 +833,17 @@ static void status(radio_status_t *st)
 // again to wake: a click from the speaker at each sleep and each wake (on the air: pairs 124 ms apart, 200 / 400 /
 // 800 ms between them by the level), most likely the supply's step reaching the audio path. The core
 // skips the squelch readings while asleep and for the first ones after waking (radio_sm.h RADIO_SAVE_SETTLE_MS)
+//
+// Deep sleep (hal_radio_t.rx_sleep_deep, Settings > Power saving > Deep sleep): the receive path's LNA switch off too
+// (PIN_RX_VHF / PIN_RX_UHF), the chip's power and tune still as they were: one of bringup 77's two steps, the other
+// (the chip's power, 0x37) the likelier source of its click. Untested on the air
+static bool sleep_deep;		// the next sleeps' depth
+
+static void rx_sleep_deep(bool deep)
+{
+	sleep_deep = deep;
+}
+
 static void rx_sleep(bool sleep)
 {
 	if (!chip_ok || transmitting || sleep == rx_asleep || (sleep && p25_on)) {
@@ -795,7 +852,20 @@ static void rx_sleep(bool sleep)
 	rx_asleep = sleep;
 	if (sleep) {
 		bk4819_set_state(&bk, BK4819_STATE_IDLE);
+		front_off = sleep_deep;
+		if (front_off) {
+			mcu_pin_write(PIN_RX_UHF, false);
+			mcu_pin_write(PIN_RX_VHF, false);
+		}
 	} else if (rx_hz != 0u) {
+		if (front_off) {
+			if (rx_hz >= VHF_UHF_SPLIT_HZ) {	// the pin macros are "port, pin": no ?: on them
+				mcu_pin_write(PIN_RX_UHF, true);
+			} else {
+				mcu_pin_write(PIN_RX_VHF, true);
+			}
+		}
+		front_off = false;
 		bk4819_set_state(&bk, BK4819_STATE_RX);
 	}
 }
@@ -1434,7 +1504,7 @@ static void p25tap_spk_write(const int16_t *pcm)
 	voice_wr = (uint16_t)(w + HAL_P25TAP_BLOCK);
 }
 
-// The capture's buffer holds a call's voice (64 s) while no capture runs. A finished one keeps it 30 s to be read out
+// The capture's buffer holds a call's voice (46 s) while no capture runs. A finished one keeps it 30 s to be read out
 static uint8_t *p25tap_store(uint32_t *len)
 {
 	if (ha2_p25cap.state == 3u && hal_millis() - p25_cap_ms > 30000u) {
@@ -1555,6 +1625,7 @@ const hal_radio_t ha2_radio = {
 	.tx_drive_now = tx_drive_now,
 	.status = status,
 	.rx_sleep = rx_sleep,
+	.rx_sleep_deep = rx_sleep_deep,
 #if CONFIG_SUBTONE
 	.tone_scan = tone_scan,
 	.tone_heard = tone_heard,
@@ -1562,6 +1633,9 @@ const hal_radio_t ha2_radio = {
 #if CONFIG_SPECTRUM
 	.sweep = sweep,
 	.sweep_rssi = sweep_rssi,
+#endif
+#if CONFIG_FOXHUNT
+	.rx_atten = rx_atten,
 #endif
 #if CONFIG_AM_RX
 	.rx_am = rx_am,

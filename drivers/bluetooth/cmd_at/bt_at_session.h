@@ -239,6 +239,7 @@ static inline bt_do_t bt_at_session_tick(bt_session_t *s, const bt_at_t *a, cons
 		}
 		break;
 	case BT_S_OFF:
+	case BT_S_HOLD:		// not this command set's (HAL_BT_CAP_HOLD)
 		break;
 	case BT_S_WAKE:
 		if (a->readies != s->readies) {

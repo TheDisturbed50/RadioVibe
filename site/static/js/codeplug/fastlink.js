@@ -10,6 +10,7 @@ import { concat, crc32, le32, sleep, u16le, u32le } from "../flasher/bytes.js";
 import { note } from "../diag.js";
 
 export const BLOCK = 4096;
+export { CMD as FAST_CMD, OP as FAST_OP };
 const CMD = 0x1C;
 const OP = { INFO: 0, SUMS: 1, READ: 2, BEGIN: 3, BLOCK: 4, DATA: 5, END: 6, COMMIT: 7, STATUS: 8, ABORT: 9 };
 export const REASON = { RANGE: 1, STORAGE: 2, NO_STAGING: 3, STAGE_FULL: 4, STAGE_BUSY: 5, STATE: 6, CRC: 7, STREAM: 8, FLASH: 9, BASE: 10 };

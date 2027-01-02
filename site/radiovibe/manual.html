@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioVibe Authors -->
+<!-- The Manual's pages: tools/radiovibe_web.py puts the firmware page's fonts, icons, header and footer in, and a chapter
+     of docs/radiovibe/manual/ (tools/radiovibe_manual.py) -->
+<html lang="en" data-theme="vapor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--title--></title>
+<!--head-->
+</head>
+<body class="rv-page" data-root="../">
+<main>
+<!--header-->
+<!--body-->
+<!--footer-->
+</main>
+<script>
+// The theme switch, as on the firmware page
+(function () {
+	var sel = document.getElementById("theme") || document.getElementById("rv-theme");
+	if (!sel) return;
+	sel.value = document.documentElement.dataset.theme;
+	sel.addEventListener("change", function () {
+		document.documentElement.dataset.theme = sel.value;
+		try { localStorage.setItem("radiovibe-theme", sel.value); } catch (e) { /* private window: this page only */ }
+	});
+})();
+</script>
+</body>
+</html>

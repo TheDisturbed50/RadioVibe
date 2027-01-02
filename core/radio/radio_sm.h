@@ -160,7 +160,7 @@ typedef enum {
 	RREQ_VFO_STEP,		// arg: direction
 	RREQ_VFO_SET,		// arg: Hz
 	RREQ_PTT,		// arg: 1 down, 2 down with a host audio session's audio (radio_req_ptt_host), 0 up
-	RREQ_MONITOR,		// arg: 1 down, 0 up
+	RREQ_MONITOR,		// arg: 1 down, 0 up, 2 up after the key's hold function, 3 FM latch on
 	RREQ_POWER,		// arg: direction
 	RREQ_SQUELCH,		// arg: direction
 	RREQ_CLEAR_TEMP,
@@ -181,7 +181,7 @@ typedef enum {
 	RREQ_BEEP,		// arg: beep_t, arg2: delay in ms (0 = now)
 	RREQ_TONE_BURST,	// arg: 1 on, 0 off; arg2: the burst's longest time in ms (0 = until off or the TX time-out)
 	RREQ_TONE_BURST_KEY,	// arg: 1 down, 0 up; at least RADIO_BURST_MIN_MS
-	RREQ_SETTINGS,		// radio_task.c: the pending settings were copied with radio_sm_set_settings
+	RREQ_SETTINGS,		// radio_task.c: a pending value changed (arg: its bit, 0 the settings); never radio_sm_request
 	RREQ_POWER_OFF,		// switching off: ARS deregistration (radio_power_off_busy until done); arg 1 = canceled
 	RREQ_RELOAD,		// the settings' preferences changed: read them again (codeplug changes are noticed alone)
 	RREQ_DMR_TS,		// DMR: arg = timeslot 1 / 2 (temporary)
@@ -223,6 +223,10 @@ typedef enum {
 #endif
 	RREQ_P25_MONITOR,	// the P25 monitor: arg 0 off, 1 on, 2 hold its talk group or let it go, 3-5 the signal level 0-2 (radio_sm_p25_monitor)
 	RREQ_SPECTRUM,		// radio_task.c: arg 1 a sweep on the pending spectrum_cfg_t (radio_sm_spectrum), 0 its end
+	RREQ_FMR,		// FM Radio (CONFIG_BCAST_FM): arg 1 on, tuned to arg2 kHz (0: where it last was), 0 off
+	RREQ_FMR_TUNE,		// ... tune to arg2 kHz
+	RREQ_FMR_SEEK,		// ... seek, arg 1 up, -1 down
+	RREQ_RX_ATTEN,		// radio_task.c: arg the receive attenuator's step (hal_radio_t rx_atten)
 	// New request types go above
 
 	RREQ_COUNT		// KEEP LAST: sizes req_flags[] (radio_sm.c)
@@ -300,6 +304,8 @@ typedef struct {
 typedef struct {
 	radio_dual_keep_t keep;		// the channel's changes for now and its talk target
 	bool monitor;
+	bool monitor_latch, monitor_vfo;
+	uint16_t monitor_ch;
 	bool vfo;			// where it was: the VFO, or zone / position
 	uint16_t zone, pos;
 	uint32_t rx_hz, tx_hz;		// for the restored check
@@ -395,6 +401,11 @@ typedef struct {
 #endif
 	int8_t bcast_audio_out;		// last board.bcast audio / volume sent, -1 = not yet
 	int8_t bcast_volume_out;
+	bool fmr_on;			// FM Radio plays (view.fmr)
+	uint32_t fmr_want_khz;		// FM Radio's last frequency asked for
+	int8_t fmr_seek_dir;		// a seek runs: 1 up, -1 down (0: none)
+	uint8_t fmr_seek_again;		// seeks started again from outside FM Radio's band (RADIO_FMR_LO_KHZ..HI)
+	bool fmr_seek_out;		// the last seek ended outside the band: failed, until the next tune or seek
 #endif
 	int8_t green_out;
 	int8_t red_out;
@@ -529,6 +540,9 @@ typedef struct {
 #endif
 	bool power_off_req;		// RREQ_POWER_OFF seen
 	bool power_off_busy;		// still sending what has to go out before the supply drops
+	// view.monitor is the FM latch (RREQ_MONITOR 3), not a held key: it lasts as long as its channel (#1016)
+	bool monitor_latch, monitor_vfo;
+	uint16_t monitor_ch;
 #if CONFIG_DMR
 	uint8_t dmr_wake_admits;	// the stack's wake_admits at the last tick (the permit tone for a short press)
 	uint8_t dmr_permit_seq;		// the stack's permit_seq at the last tick (the permit tone before keying)

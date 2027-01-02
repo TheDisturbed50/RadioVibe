@@ -130,6 +130,24 @@ with the DMR backend alone.
   up to two for the SSID). Received APRS messages appear in Messages; replies use APRS. DMR replies use DMR, and
   Settings > Connections > Message format selects only a DMR encoding. A new outgoing APRS message replaces one still
   awaiting acknowledgment. `aprs_send_message` refuses a message when the RF path is blocked.
+- Kept in RAM (receive builds): the last `APRS_MESSAGES` (12) messages to us; the last `APRS_SENT` (8) of ours
+  (`aprs_sent_t`), each with its delivery: SENDING until its ack (DELIVERED), a `rej` (REJECTED), the last try's wait
+  or a newer message replacing it (NO_REPLY), or its one transmission without an ack asked (SENT); and the last
+  `APRS_GROUP` (8) group messages (`aprs_group_t`). A group's addressee (`aprs_group_addressee`): BLN plus a character
+  (bulletins, announcements, BLNnNAME groups), NWS... and SKY... (weather), CQ, QST and ALL exactly. Group messages are
+  never acked; the same text from the same station again only moves its entry up. `aprs_conv_read` and
+  `aprs_conv_delete` act on a station's messages both ways (a message of ours still SENDING stays until it ends).
+- Messages screen: APRS rows are conversations (`convs_build`, ui_menus.c), one per station, newest activity first,
+  merged with the DMR inbox by age; then Group messages (when any), then New APRS message. A conversation
+  (`SCR_APRS_CHAT`) is a text page of the station's messages, oldest first and scrolled to the newest, each under "CALL,
+  Xm ago:" or "You, Xm ago, delivered:"; Menu opens the composer to the station (focus on the first quick reply), #
+  its actions (Reply, Delete conversation). The new-message banner's Open and the packet page's # go there too.
+- APRS contacts: the codeplug's (key 0x0020, `ui_svc_aprs_contacts`), up to 16 callsigns with names. On a build without
+  calls (no DMR or YSF) the hub's Contacts entry opens them (`SCR_APRS_CONTACTS`: OK the composer to the station, # its
+  conversation); the composer's To row picks one (arg 1, first row Type a callsign...). A contact's name stands for
+  its callsign in the Messages rows, a conversation's title and its lines.
+- Quick replies: the codeplug's (key 0x001F, [codeplug-settings.md](codeplug-settings.md) 3), else the built-in
+  four (translated), in the composer and the DMR message screen's Reply rows.
 - Path: none, WIDE1-1, WIDE1-1,WIDE2-1 (the default), WIDE2-1, WIDE2-2. Set on the APRS page (section 10), over the
   debug link, or in the codeplug's APRS record (section 11).
 
@@ -477,7 +495,10 @@ message addressed to us is accepted (`CONFIG_APRS_RX`, guarded).
 activity line reads "APRS: <callsign> <age>" instead of the generic "Last activity Xm ago". The 2 s threshold
 accounts for the FM squelch tail between packet decode and squelch close.
 
-The rest (symbol, comment, digital destination, ambiguity, iGate, digipeater, fixed altitude) is set over the
+Digipeater (RX builds: Off, Fill-in, Wide; OK steps) sits after Mute APRS audio, and in the codeplug editor as
+`UI_SET_APRS_DIGI`.
+
+The rest (symbol, comment, digital destination, ambiguity, iGate, fixed altitude) is set over the
 debug link (`rfoundry_debug.py aprs set`) and later by qdmr through the native codeplug.
 
 ## 11. Settings

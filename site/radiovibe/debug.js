@@ -5,11 +5,12 @@
 
 import { SerialStream, Link, probe } from "../static/js/flasher/link.js";
 import { zip } from "../static/js/flasher/zip.js";
-import { COMMANDS, MONITOR_COLUMNS, command, csvRow, pressKey, redact, report, sample, screenshot, smooth2x, why } from "./debuglink.js";
+import { RXA, rxAudio, rxBlock, wav16 } from "./debuglink.js";
+import { COMMANDS, MONITOR_COLUMNS, battlog, battlogCsv, command, csvRow, pressKey, redact, report, sample, screenshot, smooth2x, why } from "./debuglink.js";
 
 const $ = (id) => document.getElementById(id);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-const THEMES = ["vapor", "desktop95", "xp", "obsidian", "pager"];
+const THEMES = ["vapor", "desktop95", "xp", "obsidian", "pager", "nightdrive", "hifi"];
 
 function setTheme(t) {
 	if (!THEMES.includes(t)) t = "vapor";
@@ -50,6 +51,9 @@ function refresh() {
 	for (const id of ["shot-save", "shot-copy"]) $(id).disabled = !S.shot;
 	$("mon").textContent = S.monitoring ? "Stop" : "Start";
 	$("mon-csv").disabled = $("mon-clear").disabled = !S.rows.length;
+	$("bl-csv").disabled = !S.batt?.length;
+	$("rxa").textContent = S.listening ? "Stop" : "Listen";
+	$("rxa-wav").disabled = !S.rxaPcm?.length;
 }
 
 async function connect() {
@@ -86,7 +90,7 @@ async function connect() {
 async function disconnect(text = "Not connected.", bad = false) {
 	const s = S.stream;
 	if (!s) return;
-	S.following = S.monitoring = false;
+	S.following = S.monitoring = S.listening = false;
 	$("follow").checked = false;
 	S.stream = S.link = null;
 	conn(text, bad ? "err" : "muted");
@@ -252,6 +256,80 @@ for (const [key, label = key, name = ""] of PAD) {
 	$("keys").append(b);
 }
 
+// ---- receive audio: the radio's blocks (debuglink.js rxAudio) decoded and played a quarter second behind, so a late
+// read doesn't leave a gap
+
+const RXA_LEAD = 0.25, RXA_KEEP = 60 * 60;	// seconds of buffer ahead of the play point; seconds a WAV keeps at most
+
+$("rxa").addEventListener("click", async () => {
+	S.listening = !S.listening;
+	refresh();
+	if (!S.listening || S.rxaLoop) return;
+	S.rxaLoop = true;
+	const say = (s, cls = "muted") => { $("rxa-now").className = cls; $("rxa-now").textContent = s; };
+	let ctx = null, gain = null, next = 0, kept = 0, lostAt = 0, heard = 0;
+	S.rxaPcm = [];
+	try {
+		const first = await job((link) => rxAudio(link, RXA.START));
+		S.rxaRate = first.rate;
+		ctx = new AudioContext();
+		gain = ctx.createGain();
+		gain.connect(ctx.destination);
+		say(`Listening at ${first.rate} Hz ...`);
+		while (S.listening && S.link) {
+			const r = await job((link) => rxAudio(link, RXA.READ));
+			gain.gain.value = Number($("rxa-vol").value) / 100;
+			for (const b of r.blocks) {
+				const { pcm, open } = rxBlock(b);
+				if (kept < RXA_KEEP * r.rate) {
+					S.rxaPcm.push(pcm);
+					kept += pcm.length;
+				}
+				const buf = ctx.createBuffer(1, pcm.length, r.rate), ch = buf.getChannelData(0);
+				const quiet = $("rxa-sq").checked && !open;
+				let peak = 0;
+				for (let i = 0; i < pcm.length; i++) {
+					ch[i] = quiet ? 0 : pcm[i] / 32768;
+					peak = Math.max(peak, Math.abs(pcm[i]));
+				}
+				level(quiet ? 0 : peak / 32768, open);
+				if (next < ctx.currentTime + 0.02) next = ctx.currentTime + RXA_LEAD;	// fell behind (or the start): the lead again
+				if (next > ctx.currentTime + 4 * RXA_LEAD) continue;	// too far ahead (the page was in the background): skip it, the delay stays short
+				const src = ctx.createBufferSource();
+				src.buffer = buf;
+				src.connect(gain);
+				src.start(next);
+				next += pcm.length / r.rate;
+				heard += pcm.length;
+			}
+			if (S.rxaPcm.length === r.blocks.length && r.blocks.length) refresh();
+			if (r.lost !== lostAt) lostAt = r.lost;
+			say(!r.on ? "The radio stopped the audio." : !r.feeding && !r.blocks.length ? "Waiting for audio from the radio ..." :
+				`Listening, ${(heard / r.rate).toFixed(0)} s${lostAt ? `, ${lostAt} blocks lost (the cable was busy)` : ""}`);
+			if (!r.on) break;
+			await pause(r.blocks.length >= 3 ? 0 : 60);
+		}
+	} catch (e) {
+		say(`The audio stopped: ${why(e)}.`, "err");
+	}
+	if ($("rxa-now").className !== "err") say(S.rxaPcm.length ? `Stopped. ${(kept / (S.rxaRate || 1)).toFixed(0)} s to save as WAV.` : "Stopped.");
+	if (S.link) await job((link) => rxAudio(link, RXA.STOP)).catch(() => {});
+	if (ctx) ctx.close().catch(() => {});
+	level(0, false);
+	S.listening = S.rxaLoop = false;
+	refresh();
+});
+$("rxa-wav").addEventListener("click", () => save(`radiovibe_audio_${stamp()}.wav`, wav16(S.rxaPcm, S.rxaRate), "audio/wav"));
+
+// The level bar: green with the squelch open, gray when closed
+function level(v, open) {
+	const c = $("rxa-level"), g = c.getContext("2d");
+	c.width = c.clientWidth || 300;
+	g.clearRect(0, 0, c.width, c.height);
+	g.fillStyle = (getComputedStyle(document.body).getPropertyValue(open ? "--ok" : "--muted") || (open ? "#4c4" : "#888")).trim();
+	g.fillRect(0, 0, Math.round(c.width * Math.min(1, v * 1.5)), c.height);
+}
+
 // ---- the receiver monitor
 
 const SPAN = 60, ROWS_MAX = 60000;	// seconds on the plots; readings kept (over an hour)
@@ -284,7 +362,7 @@ $("mon").addEventListener("click", async () => {
 	S.monitoring = S.monitorLoop = false;
 	refresh();
 });
-const reading = (r) => `${r.hz ? (Number(r.hz) / 1e6).toFixed(4) + " MHz, " : ""}${r.rssi} dBm, noise ${r.chip === "" ? r.noise : r.chip}, squelch ${r.state === "rx" ? "open" : r.state === "tx" ? "off (transmitting)" : "closed"}`;
+const reading = (r) => `${r.hz ? (Number(r.hz) / 1e6).toFixed(4) + " MHz, " : ""}${r.rssi} dBm, noise ${r.chip === "" ? r.noise : r.chip}${r.glitch === "" ? "" : ", roughness " + r.glitch}, squelch ${r.state === "rx" ? "open" : r.state === "tx" ? "off (transmitting)" : "closed"}`;
 $("mon-csv").addEventListener("click", () => save(`radiovibe_receiver_${stamp()}.csv`, csv(), "text/csv"));
 $("mon-clear").addEventListener("click", () => {
 	S.rows = [];
@@ -294,7 +372,12 @@ $("mon-clear").addEventListener("click", () => {
 	refresh();
 });
 
-const PLOTS = [["p-rssi", (r) => r.rssi, -130, -30, "dBm"], ["p-noise", (r) => (r.chip === "" ? r.noise : r.chip), 0, 128, ""]];
+// [canvas, value, low, high, unit, the dashed line where the squelch may open (none: no line)]
+const openBelow = (r) => (Number(r.squelch) > 0 ? 64 - 3 * (Math.min(Number(r.squelch), 9) - 1) : null);	// radio_squelch.h
+const GLITCH_OPEN_MAX = 0x18;	// the HA2's roughness ceiling for opening (boards/ha2/radio_ha2.c SQL_GLITCH_OPEN_MAX)
+const PLOTS = [["p-rssi", (r) => r.rssi, -130, -30, "dBm", null],
+	["p-noise", (r) => (r.chip === "" ? r.noise : r.chip), 0, 128, "", openBelow],
+	["p-glitch", (r) => (r.glitch === "" ? 0 : r.glitch), 0, 255, "", () => GLITCH_OPEN_MAX]];
 let pointer = null;	// {id, x}: where the readout is
 
 // Each plot: one line in the theme's ink, the squelch's open times shaded behind, the last value named at its end
@@ -302,7 +385,7 @@ function draw() {
 	const css = getComputedStyle(document.documentElement), c = (n) => css.getPropertyValue(n).trim();
 	const start = (S.rows.at(-1)?.t || 0) - SPAN;	// the newest reading is at "now"
 	const rows = S.rows.filter((r) => r.t >= start);
-	for (const [id, value, lo0, hi0, unit] of PLOTS) {
+	for (const [id, value, lo0, hi0, unit, line] of PLOTS) {
 		const cv = $(id), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
 		if (!w) continue;
 		cv.width = w * dpr;
@@ -342,6 +425,17 @@ function draw() {
 		for (let t = 0; t <= SPAN; t += 20) g.fillText(t === SPAN ? "now" : `-${SPAN - t} s`, X(start + t), h - 8);
 		g.globalAlpha = 1;
 		if (!rows.length) continue;
+		const at = line?.(rows.at(-1));
+		if (at != null) {
+			g.save();
+			g.setLineDash([4, 4]);
+			g.globalAlpha = 0.7;
+			g.beginPath();
+			g.moveTo(L, Math.round(Y(at)) + 0.5);
+			g.lineTo(R, Math.round(Y(at)) + 0.5);
+			g.stroke();
+			g.restore();
+		}
 		g.strokeStyle = c("--field-line");
 		g.lineWidth = 2;
 		g.lineJoin = "round";
@@ -351,7 +445,7 @@ function draw() {
 		g.textAlign = "left";
 		g.fillText(String(vals.at(-1)), X(rows.at(-1).t) + 6, Y(vals.at(-1)));
 		if (!pointer) continue;
-		// both plots show the reading nearest the pointer's time
+		// every plot shows the reading nearest the pointer's time
 		const t = start + SPAN * (pointer.x - L) / (R - L);
 		const i = rows.reduce((b, r, k) => (Math.abs(r.t - t) < Math.abs(rows[b].t - t) ? k : b), 0);
 		g.globalAlpha = 0.6;
@@ -375,7 +469,97 @@ for (const [id] of PLOTS) {
 	$(id).addEventListener("pointermove", (e) => { pointer = { x: e.offsetX }; draw(); });
 	$(id).addEventListener("pointerleave", () => { pointer = null; draw(); });
 }
-addEventListener("resize", draw);
+addEventListener("resize", () => { draw(); drawBatt(); });
+
+// ---- the battery log
+
+// The drain over the newest run off the charger, as the radio works it out (battlog_rate): % an hour, or null
+function drainRate(recs) {
+	let dt = 0, dp = 0;
+	for (let i = recs.length - 1; i > 0; i--) {
+		const a = recs[i - 1], b = recs[i];
+		if ([...a.flags, ...b.flags].some((f) => f === "charging" || f === "full")) break;
+		if (b.flags.includes("boot") || b.up_min < a.up_min || a.pct === null || b.pct === null) continue;
+		dt += b.up_min - a.up_min;
+		dp += a.pct - b.pct;
+		if (dt >= 24 * 60) break;
+	}
+	return dt >= 30 ? { rate: dp * 60 / dt, minutes: dt } : null;
+}
+
+$("bl-read").addEventListener("click", async () => {
+	$("bl-now").className = "muted";
+	$("bl-now").textContent = "Reading ...";
+	try {
+		S.batt = await job((link) => battlog(link, (f) => ($("bl-now").textContent = `Reading ... ${Math.round(f * 100)}%`)));
+		const last = S.batt.at(-1), d = drainRate(S.batt);
+		$("bl-now").textContent = !last ? "The log is empty." : `${S.batt.length} samples. Last: ${last.pct ?? "?"}%, ${(last.mv / 1000).toFixed(2)} V` +
+			(d ? `; draining ${d.rate.toFixed(1)}%/h over the last ${(d.minutes / 60).toFixed(1)} h` : "");
+	} catch (e) {
+		$("bl-now").className = "err";
+		$("bl-now").textContent = `The read failed: ${why(e)}.`;
+	}
+	refresh();
+	drawBatt();
+});
+$("bl-csv").addEventListener("click", () => save(`radiovibe_battery_${stamp()}.csv`, battlogCsv(S.batt), "text/csv"));
+
+function drawBatt() {
+	const css = getComputedStyle(document.documentElement), c = (n) => css.getPropertyValue(n).trim();
+	const cv = $("p-batt"), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+	if (!w) return;
+	cv.width = w * dpr;
+	cv.height = h * dpr;
+	const g = cv.getContext("2d");
+	g.scale(dpr, dpr);
+	g.font = '12px "IBM Plex Mono", ui-monospace, monospace';
+	const recs = S.batt || [], n = Math.max(recs.length, 2);
+	const L = 40, R = w - 12, T = 8, B = h - 20;
+	const X = (i) => L + (R - L) * i / (n - 1), Y = (v) => B - (B - T) * v / 100;
+	const ink = c("--field-ink");
+	g.fillStyle = g.strokeStyle = ink;
+	g.textBaseline = "middle";
+	g.lineWidth = 1;
+	for (const v of [0, 50, 100]) {
+		g.globalAlpha = 0.25;
+		g.beginPath();
+		g.moveTo(L, Math.round(Y(v)) + 0.5);
+		g.lineTo(R, Math.round(Y(v)) + 0.5);
+		g.stroke();
+		g.globalAlpha = 0.8;
+		g.textAlign = "right";
+		g.fillText(`${v}%`, L - 6, Y(v));
+	}
+	g.textAlign = "center";
+	if (recs.length > 1) g.fillText(`${((recs.length - 1) * 15 / 60).toFixed(1)} h of samples`, (L + R) / 2, h - 8);
+	g.globalAlpha = 0.16;
+	recs.forEach((r, i) => {
+		if (r.flags.includes("charging") || r.flags.includes("full")) g.fillRect(X(i - 0.5), T, (R - L) / (n - 1), B - T);
+	});
+	g.globalAlpha = 0.6;
+	g.setLineDash([3, 3]);
+	recs.forEach((r, i) => {
+		if (!i || !r.flags.includes("boot")) return;
+		g.beginPath();
+		g.moveTo(Math.round(X(i)) + 0.5, T);
+		g.lineTo(Math.round(X(i)) + 0.5, B);
+		g.stroke();
+	});
+	g.setLineDash([]);
+	g.globalAlpha = 1;
+	g.strokeStyle = c("--field-line");
+	g.lineWidth = 2;
+	g.lineJoin = "round";
+	g.beginPath();
+	let pen = false;
+	recs.forEach((r, i) => {
+		if (r.pct === null) return void (pen = false);
+		pen ? g.lineTo(X(i), Y(r.pct)) : g.moveTo(X(i), Y(r.pct));
+		pen = true;
+	});
+	g.stroke();
+}
+drawBatt();
 
 // ---- the console
 

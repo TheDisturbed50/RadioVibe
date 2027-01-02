@@ -9,8 +9,10 @@ import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFrom
 import { equal } from "../flasher/bytes.js";
 import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js";
 import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js";
-import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
-import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX } from "../codeplug/records.js";
+import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
+import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
+	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES, FMP_MAX, FMP_NAME, fmpMhzValid,
+	fmpNameValid } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js";
 import { FastError } from "../codeplug/fastlink.js";
 import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js";
@@ -191,13 +193,37 @@ function renderToolbar(errors) {
 	);
 }
 
+// The form tabs are made again on every change: the field that had focus (by its id) gets it back, so typing and Tab
+// go on where they were
+// A text box keeps what is being typed in it (not yet a change) and its caret
+function focusState() {
+	const a = document.activeElement;
+	if (!a?.id) return null;
+	const text = a.tagName === "INPUT" && a.type === "text";
+	return { id: a.id, value: text ? a.value : null, at: text ? a.selectionStart : null };
+}
+function focusBack(f) {
+	const el = f ? document.getElementById(f.id) : null;
+	if (!el) return;
+	if (f.value !== null && el.value !== f.value) el.value = f.value;
+	if (el !== document.activeElement) el.focus();
+	if (f.at !== null) el.setSelectionRange(f.at, f.at);
+}
+function keepFocus(make) {
+	const f = focusState();
+	view.replaceChildren(make());
+	focusBack(f);
+}
+
 function renderView(p) {
 	const tab = S.tab;
-	if (tab === "radio") return view.replaceChildren(radioTab());
-	if (tab === "themes") return view.replaceChildren(radioTab("themes"));
-	if (tab === "keys") return view.replaceChildren(radioTab("keys"));
+	if (tab === "radio") return keepFocus(() => radioTab());
+	if (tab === "themes") return keepFocus(() => radioTab("themes"));
+	if (tab === "keys") return keepFocus(() => radioTab("keys"));
 	// APRS: the radio's APRS settings above the list, made again with every refresh (an undo, a radio read)
+	const focus = tab === "aprs" ? focusState() : null;
 	const panel = tab === "aprs" ? radioTab("aprs") : null;
+	const refocus = () => focusBack(focus);
 	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
 	if (tab === "systems") return view.replaceChildren(systemsTab(api(), features()));
 	if (tab === "problems") return view.replaceChildren(problemsTab(p));
@@ -209,6 +235,7 @@ function renderView(p) {
 		S.grid.update();
 		const old = view.querySelector(".ed-aprs-settings");
 		if (panel && old) old.replaceWith(panel);
+		refocus();
 		return;
 	}
 	const g = new Grid({
@@ -236,6 +263,7 @@ function renderView(p) {
 	S.grid = { table: tab, shape, g, update };
 	update();
 	view.replaceChildren(...(panel ? [panel] : []), h("div", { class: "ed-bar" }, actions, filter), g.el);
+	refocus();
 }
 
 function tableActions(tab, g) {
@@ -250,6 +278,7 @@ function tableActions(tab, g) {
 		button(t("editor.delete"), () => del(tab, g), { disabled: !g.targets().length, danger: true }),
 		button(t("editor.move_up"), () => move(tab, g, -1), { disabled: !g.targets().length, quiet: true }),
 		button(t("editor.move_down"), () => move(tab, g, 1), { disabled: !g.targets().length, quiet: true }),
+		button(t("editor.move_to"), () => moveToDialog(tab, g), { disabled: !g.targets().length, quiet: true }),
 	].filter(Boolean);
 	if (numbered) out.push(button(t("editor.renumber"), () => renumber(tab), { quiet: true }));
 	out.push(...extensions.tableActions(tab, api()));
@@ -334,6 +363,36 @@ function move(tab, g, d) {
 	g.render();
 }
 
+// The targets to a number (a zone has none: its place in the list), as one block and one undo step
+function moveToDialog(tab, g) {
+	const items = g.targets(), list = S.model[tab], zones = tab === "zones";
+	const places = zones ? list.map((_, i) => i + 1) : list.map((r) => r.number);
+	const max = Math.max(...places);
+	const input = h("input", { type: "number", min: "1", max: String(max), value: String(Math.min(...items.map((r) => places[list.indexOf(r)]))) });
+	const errs = h("p", { class: "notice bad", hidden: true });
+	const go = (close) => {
+		const at = Number(input.value);
+		if (!Number.isInteger(at) || at < 1 || at > max) {
+			errs.textContent = t("editor.err.range", { min: 1, max });
+			errs.hidden = false;
+			return;
+		}
+		close();
+		change(t("editor.undo.move"), () => moveTo(S.model, tab, items, at));
+		g.sort = null;
+		g.render();
+		g.focusRow(items[0]);
+	};
+	const d = dialog(t("editor.move_to"), [h("label", {}, t(zones ? "editor.move_to_place" : "editor.move_to_number"), " ", input),
+		h("p", { class: "small muted" }, t("editor.move_to_help")), errs], t("editor.undo.move"), go);
+	input.addEventListener("keydown", (e) => {
+		if (e.key !== "Enter") return;
+		e.preventDefault();
+		go(() => d.close());
+	});
+	input.select();
+}
+
 function renumber(tab) {
 	change(t("editor.undo.renumber"), () => {
 		const list = [...S.model[tab]].sort((a, b) => a.number - b.number);
@@ -402,7 +461,7 @@ function openRecord(tab, r) {
 // the same look, the Theme setting's value (codeplug-settings.md, key 0x000A). "Current visual theme" keeps following
 // the page while it is chosen: switching the page's theme changes the setting, as one undoable edit ---
 
-const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7, obsidian: 8 };
+const PAGE_THEMES = { vapor: 4, desktop95: 5, pager: 6, xp: 7, obsidian: 8, nightdrive: 11, hifi: 12 };
 const FOLLOW_KEY = "editor-theme-follow";
 function pageTheme() {
 	const v = PAGE_THEMES[document.documentElement.dataset.theme];
@@ -510,44 +569,55 @@ function radioTab(section = "radio") {
 		const text = def === undefined ? null : t("editor.general.default_is", { value: name(def) });
 		return text || help ? h("span", { class: "small muted" }, [text, help].filter(Boolean).join(" ")) : null;
 	};
-	// a bool kept as a key of the settings area: Default (an absent key, the radio keeps its own), On or Off
+	// A setting's select: the factory value marked "(Default)" in the list. It shows the codeplug's value, or without
+	// one the connected radio's (onRadio), else the factory value. Picking a value always writes it, the factory one
+	// too: an absent key leaves the radio as it is, so leaving it absent would never change a radio set otherwise
+	// (alpha 108 did that, and Off never reached a radio showing On). Without a known default, the old Default entry
+	// (an absent key) stays. opts: [value, text]; set(value, or null for that entry)
+	const defSelect = (id, opts, now, def, set, onRadio = null) => {
+		const known = def != null && opts.some(([v]) => v === def);
+		const shown = now ?? (onRadio != null && opts.some(([v]) => v === onRadio) ? onRadio : null);
+		const list = shown == null || opts.some(([v]) => v === shown) ? opts : [[shown, String(shown)], ...opts];
+		const sel = h("select", { id }, known ? null : h("option", { value: "" }, t("editor.general.not_set")),
+			...list.map(([v, text]) => h("option", { value: String(v) }, known && v === def ? t("editor.general.is_default", { value: text }) : text)));
+		sel.value = shown == null ? (known ? String(def) : "") : String(shown);
+		sel.addEventListener("change", () => {
+			set(sel.value === "" ? null : list.find(([v]) => String(v) === sel.value)?.[0] ?? null);
+		});
+		return sel;
+	};
+	// a bool kept as a key of the settings area: On or Off, the radio's own one marked (Default)
 	const onOff = (key, label, help = null) => {
-		const sel = h("select", { id: "g-" + key },
-			h("option", { value: "" }, t("editor.general.not_set")),
-			h("option", { value: "1" }, t("editor.general.on")),
-			h("option", { value: "0" }, t("editor.general.off")));
-		sel.value = g[key] == null ? "" : g[key] ? "1" : "0";
-		sel.addEventListener("change", () => change(t("editor.undo.edit"),
-			() => (S.model.general = { ...S.model.general, [key]: sel.value === "" ? null : sel.value === "1" })));
+		const def = KEYS.find((row) => row.name === key)?.def;
+		const sel = defSelect("g-" + key, [[true, t("editor.general.on")], [false, t("editor.general.off")]],
+			g[key] == null ? null : !!g[key], def == null ? null : !!def,
+			(v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, [key]: v })));
 		return h("div", { class: "form-row" }, h("label", { for: "g-" + key }, label), sel,
 			defaultNote(key, (v) => t(v ? "editor.general.on" : "editor.general.off"), help));
 	};
 	// a number kept as a key of the settings area, picked from the values the radio's menu offers: Default (an absent
 	// key, the radio keeps its own) or one of them; a value the menu doesn't list (set some other way) is kept as it is
 	const choice = (key, label, options) => {
-		const now = g[key];
-		const opts = now == null || options.some(([v]) => v === now) ? options : [[now, String(now)], ...options];
-		const sel = h("select", { id: "g-" + key }, h("option", { value: "" }, t("editor.general.not_set")),
-			...opts.map(([v, text]) => h("option", { value: String(v) }, text)));
-		sel.value = now == null ? "" : String(now);
-		sel.addEventListener("change", () => change(t("editor.undo.edit"),
-			() => (S.model.general = { ...S.model.general, [key]: sel.value === "" ? null : Number(sel.value) })));
+		const sel = defSelect("g-" + key, options, g[key] ?? null, KEYS.find((row) => row.name === key)?.def ?? null,
+			(v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, [key]: v })));
 		return h("div", { class: "form-row" }, h("label", { for: "g-" + key }, label), sel,
 			defaultNote(key, (v) => options.find(([o]) => o === v)?.[1] ?? String(v), null));
 	};
 	// Theme: the radio's themes, and, on a page with a theme of its own, the one of the same look
 	const themeRow = () => {
-		const opts = [4, 5, 7, 8, 9, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
-		const pv = pageTheme(), now = g.theme;
+		const opts = [4, 5, 7, 8, 11, 12, 9, 6, 0, 1, 2].map((v) => [v, t(`editor.pref.theme.${v}`)]);
+		const pv = pageTheme(), now = g.theme === 3 ? 11 : g.theme;	// 3, the retired Night (red): Night Drive
 		const page = pv !== null && followingPage() && now === pv;
-		const sel = h("select", { id: "g-theme" }, h("option", { value: "" }, t("editor.general.not_set")),
+		// the radio's own theme marked (Default): an absent key reads as it, and picking it leaves the key absent
+		const def = KEYS.find((row) => row.name === "theme")?.def;
+		const sel = h("select", { id: "g-theme" },
 			pv !== null ? h("option", { value: "page" }, t("editor.pref.theme.page", { name: t(`editor.pref.theme.${pv}`) })) : null,
 			...(now == null || opts.some(([v]) => v === now) ? opts : [[now, String(now)], ...opts])
-				.map(([v, text]) => h("option", { value: String(v) }, text)));
-		sel.value = page ? "page" : now == null ? "" : String(now);
+				.map(([v, text]) => h("option", { value: String(v) }, v === def ? t("editor.general.is_default", { value: text }) : text)));
+		sel.value = page ? "page" : String(now ?? def);
 		sel.addEventListener("change", () => {
 			setFollowing(sel.value === "page");
-			const v = sel.value === "page" ? pageTheme() : sel.value === "" ? null : Number(sel.value);
+			const v = sel.value === "page" ? pageTheme() : Number(sel.value);	// written, the factory theme too (defSelect)
 			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, theme: v }));
 		});
 		return h("div", { class: "form-row" }, h("label", { for: "g-theme" }, t("editor.pref.theme")), sel,
@@ -583,21 +653,47 @@ function radioTab(section = "radio") {
 			const now = keys[k]?.[slot] ?? 0;
 			const opts = list.filter(fnShown).filter((f) => k < side.length || homeOk(f));
 			if (!opts.includes(now)) opts.push(now);
-			const sel = h("select", { id: `g-key-${k}-${slot}` }, ...opts.map((f) => h("option", { value: String(f) }, t(`editor.keyfn.${f}`))));
+			// what Default does on this key (radios.json key_defaults: the build's keymap), shown as that function
+			const def = radio.key_defaults?.[names[k]]?.[slot];
+			const sel = h("select", { id: `g-key-${k}-${slot}` }, ...opts.map((f) => h("option", { value: String(f) },
+				f === 0 && def ? t("editor.general.is_default", { value: def }) : t(`editor.keyfn.${f}`))));
 			sel.value = String(now);
 			sel.addEventListener("change", () => change(t("editor.undo.edit"), () => {
 				const next = Array.from({ length: 9 }, (_, i) => ({ press: keys[i]?.press ?? 0, hold: keys[i]?.hold ?? 0 }));
 				next[k] = { ...next[k], [slot]: Number(sel.value) };
 				S.model.general = { ...S.model.general, sideKeys: next };
 			}));
-			// what Default does on this key (radios.json key_defaults: the build's keymap)
-			const def = radio.key_defaults?.[names[k]]?.[slot];
 			return h("div", { class: "form-row" }, h("label", { for: sel.id }, `${names[k]} · ${t(`editor.keys.${slot}`)}`), sel,
 				def ? h("span", { class: "small muted" }, t("editor.general.default_is", { value: def })) : null);
 		};
 		return [h("h3", {}, t("editor.keys.title")), h("p", { class: "small muted" }, t("editor.keys.help")),
 			h("div", { class: "form-grid ed-radio-form keys-form" }, ...names.flatMap((_, k) => [pick(k, "press", FN_PRESS), pick(k, "hold", FN_HOLD)])),
 			radio.home_keys?.length ? h("p", { class: "small muted" }, t("editor.keys.home_help")) : null];
+	};
+	// The quick menu's tiles (records.js QTILES_KEY): a function on each of keys 1..9 of the * menu, Default the radio's
+	// own there (radios.json quick_defaults, where a site names them). Functions the build lacks aren't offered
+	const QFN_SHOWN = (f) => (f === 10 ? has("BT") : f === 11 ? has("GPS") : f === 14 ? has("SPECTRUM") : f === 15 ? has("APRS_AFSK") : true);
+	const QFN_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+	const quickPart = () => {
+		const tiles = g.quickTiles || Array(QTILES).fill(0);
+		const pick = (i) => {
+			const now = tiles[i] ?? 0;
+			const opts = QFN_ORDER.filter(QFN_SHOWN);
+			if (!opts.includes(now)) opts.push(now);
+			const def = radio?.quick_defaults?.[i];
+			const sel = h("select", { id: `g-qtile-${i}` }, ...opts.map((f) => h("option", { value: String(f) },
+				f === 0 && def ? t("editor.general.is_default", { value: def }) : t(`editor.qfn.${f}`))));
+			sel.value = String(now);
+			sel.addEventListener("change", () => change(t("editor.undo.edit"), () => {
+				const next = [...tiles];
+				next[i] = Number(sel.value);
+				S.model.general = { ...S.model.general, quickTiles: next };
+			}));
+			return h("div", { class: "form-row" }, h("label", { for: sel.id }, t("editor.quick.tile", { n: i + 1 })), sel,
+				def ? h("span", { class: "small muted" }, t("editor.general.default_is", { value: def })) : null);
+		};
+		return [h("h3", {}, t("editor.quick.title")), h("p", { class: "small muted" }, t("editor.quick.help")),
+			h("div", { class: "form-grid ed-radio-form keys-form" }, ...Array.from({ length: QTILES }, (_, i) => pick(i)))];
 	};
 	// The boot picture (records.js decodeBootImage): the radio shows it in place of its logo at power-on. Ready-made
 	// pictures (data/boot-presets.json, a distribution's own: none in RadioFoundry's) live here in the editor, not on the
@@ -760,6 +856,8 @@ function radioTab(section = "radio") {
 		const mk = g.menuKeys || {};
 		const put = (key, v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general,
 			menuKeys: { ...(S.model.general.menuKeys || {}), [key]: v } }));
+		// the radio's own value: the build's list has it (tools/settings_keys.py DEFAULTS)
+		const defOf = (r) => r.default ?? (radio?.settings || []).find((b) => b.key === r.key)?.default ?? null;
 		const row = (r) => {
 			const id = `mk-${r.key}`;
 			const now = mk[r.key] ?? null;
@@ -777,14 +875,12 @@ function radioTab(section = "radio") {
 				: !scale && (r.max - r.min) / r.step <= 80 ? range(r.min, r.max, r.step, r.unit ? ` ${r.unit.trim()}` : "") : null;
 			let input;
 			if (opts) {
-				if (now != null && !opts.some(([v]) => v === now)) opts = [[now, String(now)], ...opts];
-				input = h("select", { id }, h("option", { value: "" }, t("editor.general.not_set")),
-					...opts.map(([v, text]) => h("option", { value: String(v) }, text)));
-				input.value = now == null ? "" : String(now);
-				input.addEventListener("change", () => put(r.key, input.value === "" ? null : Number(input.value)));
+				input = defSelect(id, opts, now, defOf(r), (v) => put(r.key, v), S.conn?.settings ? r.value ?? null : null);
 			} else {
+				const d = defOf(r);
 				input = h("input", { type: "number", id, min: shown(r.min), max: shown(r.max), step: scale ? String(1 / div) : String(r.step),
-					value: now == null ? "" : shown(now), placeholder: t("editor.general.not_set") });
+					value: now == null ? "" : shown(now),
+					placeholder: d == null ? t("editor.general.not_set") : t("editor.general.is_default", { value: shown(d) }) });
 				input.addEventListener("change", () => {
 					const v = input.value.trim() === "" ? null : Math.round(Number(input.value) * div);
 					if (v !== null && !(Number.isInteger(v) && v >= r.min && v <= r.max)) {
@@ -817,12 +913,13 @@ function radioTab(section = "radio") {
 		};
 		const tptRow = () => {
 			const now = tptNow();
-			const sel = h("select", { id: "g-tpt" }, h("option", { value: "" }, t("editor.general.not_set")),
-				...["none", "single", "triple"].map((p) => h("option", { value: p }, t(`editor.tpt.${p}`))),
+			// None is the factory choice: marked (Default)
+			const sel = h("select", { id: "g-tpt" },
+				...["none", "single", "triple"].map((p) => h("option", { value: p }, p === "none" ? t("editor.general.is_default", { value: t(`editor.tpt.${p}`) }) : t(`editor.tpt.${p}`))),
 				now === "custom" ? h("option", { value: "custom", disabled: "" }, t("editor.tpt.custom")) : null);
-			sel.value = now;
+			sel.value = now || "none";
 			sel.addEventListener("change", () => change(t("editor.undo.edit"),
-				() => (S.model.general = { ...S.model.general, sigBegin: sel.value === "" ? null : tptRec(sel.value) })));
+				() => (S.model.general = { ...S.model.general, sigBegin: tptRec(sel.value) })));	// None too: written, as defSelect
 			return h("div", { class: "form-row" }, h("label", { for: "g-tpt" }, t("editor.tpt.label")), sel,
 				h("span", { class: "small muted" }, `${t("editor.general.default_is", { value: t("editor.tpt.none") })} ${t("editor.tpt.help")}`));
 		};
@@ -877,7 +974,7 @@ function radioTab(section = "radio") {
 			...bootPart());
 	}
 	if (section === "keys") {
-		return h("div", {}, ...keysPart(), ...tabGroups("keys").flatMap((gr) => groupPart(gr)));
+		return h("div", {}, ...keysPart(), ...quickPart(), ...tabGroups("keys").flatMap((gr) => groupPart(gr)));
 	}
 	if (section === "aprs") {
 		// the radio's Tools > APRS settings, then Monitor Mode and its mute list, above the APRS list
@@ -886,9 +983,92 @@ function radioTab(section = "radio") {
 			field("aprsMute", t("editor.pref.aprsMute"), 200, t("editor.pref.aprsMute_help"), (v) => muteListValid(v) ?
 				{ value: muteCalls(v).join(", ") } : { error: t("editor.pref.aprsMute_bad", { max: MUTE_MAX }) })] : [];
 		const aprsGroups = tabGroups("aprs");
+		// the message composer's quick replies (records.js QUICK_KEY), offered in this order when replying
+		const quick = [h("h4", { class: "pref-title" }, t("editor.pref.quickReplies")),
+			h("p", { class: "small muted" }, t("editor.pref.quickReplies_help")),
+			h("div", { class: "form-grid ed-radio-form" }, ...QUICK_NAMES.map((n, i) => field(n, t("editor.pref.quickReply", { n: i + 1 }),
+				QUICK_LEN, null, (v) => quickReplyValid(v.trim()) ? { value: v.trim() } :
+					{ error: t("editor.pref.quickReply_bad", { max: QUICK_LEN }) })))];
+		// APRS contacts (records.js CONTACTS_KEY): the radio's Contacts and the composer's To row offer them in this order.
+		// A row with a callsign is a contact; every row is read again on each change
+		const rows = Array.from({ length: CONTACTS_MAX }, (_, i) => {
+			const c = (g.aprsContacts || [])[i] || { call: "", name: "" };
+			return {
+				call: h("input", { type: "text", value: c.call, maxlength: CONTACT_CALL - 1, spellcheck: "false", id: `ac-call-${i}`,
+					placeholder: t("editor.pref.contactCall"), "aria-label": t("editor.pref.contactCall") + " " + (i + 1) }),
+				name: h("input", { type: "text", value: c.name, maxlength: CONTACT_NAME, spellcheck: "false", id: `ac-name-${i}`,
+					placeholder: t("editor.pref.contactName"), "aria-label": t("editor.pref.contactName") + " " + (i + 1) }),
+			};
+		});
+		const contactErr = h("span", { class: "small ed-err" });
+		const readContacts = () => {
+			const list = [];
+			for (const r of rows) {
+				const call = r.call.value.trim().toUpperCase(), name = r.name.value.trim();
+				r.call.value = call;
+				if (!call && !name) continue;
+				if (!contactCallValid(call) || !contactNameValid(name)) {
+					contactErr.textContent = t("editor.pref.contact_bad", { max: CONTACT_NAME });
+					return;
+				}
+				list.push({ call, name });
+			}
+			contactErr.textContent = "";
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, aprsContacts: list }));
+		};
+		// after the focus moved on (Tab to the name), so the tab made again gives the next box its focus back
+		const later = () => setTimeout(readContacts, 0);
+		for (const r of rows) {
+			r.call.addEventListener("change", later);
+			r.name.addEventListener("change", later);
+		}
+		const contacts = [h("h4", { class: "pref-title" }, t("editor.pref.contacts")),
+			h("p", { class: "small muted" }, t("editor.pref.contacts_help", { max: CONTACTS_MAX })),
+			h("div", { class: "ed-contacts", style: "display: grid; grid-template-columns: auto 8em 1fr; gap: 0.3em 0.6em; align-items: center; max-width: 32em" },
+				...rows.flatMap((r, i) => [h("span", { class: "small muted" }, String(i + 1)), r.call, r.name])),
+			contactErr];
 		return h("details", { class: "ed-aprs-settings", open: "", style: "margin-bottom: 1em" }, h("summary", {}, t("editor.aprs.settings")),
 			...(aprsGroups.length ? aprsGroups.flatMap((gr, i) => groupPart({ ...gr, title: "" },
-				i === aprsGroups.length - 1 ? monitor : [])) : groupPart({ name: "", ids: [], title: "" }, monitor)));
+				i === aprsGroups.length - 1 ? monitor : [])) : groupPart({ name: "", ids: [], title: "" }, monitor)),
+			...quick, ...contacts);
+	}
+	// FM Radio's presets (records.js FMP_KEY): Tools > FM Radio steps through them in this order. A row with a frequency
+	// is a preset; every row is read again on each change, after the focus moved on
+	function fmPresetsPart() {
+		if (!has("BCAST_FM")) return [];
+		const rows = Array.from({ length: FMP_MAX }, (_, i) => {
+			const p = (g.fmPresets || [])[i] || { mhz: "", name: "" };
+			return {
+				mhz: h("input", { type: "text", value: p.mhz, maxlength: 6, inputmode: "decimal", spellcheck: "false", id: `fmp-mhz-${i}`,
+					placeholder: t("editor.fmp.mhz"), "aria-label": t("editor.fmp.mhz") + " " + (i + 1) }),
+				name: h("input", { type: "text", value: p.name, maxlength: FMP_NAME, spellcheck: "false", id: `fmp-name-${i}`,
+					placeholder: t("editor.fmp.name"), "aria-label": t("editor.fmp.name") + " " + (i + 1) }),
+			};
+		});
+		const err = h("span", { class: "small ed-err" });
+		const read = () => {
+			const list = [];
+			for (const r of rows) {
+				const mhz = r.mhz.value.trim().replace(",", "."), name = r.name.value.trim();
+				if (!mhz && !name) continue;
+				if (!fmpMhzValid(mhz) || !fmpNameValid(name)) {
+					err.textContent = t("editor.fmp.bad", { max: FMP_NAME });
+					return;
+				}
+				list.push({ mhz: String(Number(mhz)), name });
+			}
+			err.textContent = "";
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, fmPresets: list }));
+		};
+		const later = () => setTimeout(read, 0);
+		for (const r of rows) {
+			r.mhz.addEventListener("change", later);
+			r.name.addEventListener("change", later);
+		}
+		return [h("h3", {}, t("editor.fmp.title")), h("p", { class: "small muted" }, t("editor.fmp.help", { max: FMP_MAX })),
+			h("div", { class: "ed-contacts", style: "display: grid; grid-template-columns: auto 6em 1fr; gap: 0.3em 0.6em; align-items: center; max-width: 28em" },
+				...rows.flatMap((r, i) => [h("span", { class: "small muted" }, String(i + 1)), r.mhz, r.name])),
+			err];
 	}
 	const radioGroups = tabGroups("radio");
 	const parts = [
@@ -905,6 +1085,7 @@ function radioTab(section = "radio") {
 		// the groups in the radio's order, Signaling tones where the radio has it (else last)
 		...radioGroups.flatMap((gr) => (gr.name === "Signaling tones" ? [...groupPart(gr), ...sigPart()] : groupPart(gr))),
 		...(radioGroups.some((gr) => gr.name === "Signaling tones") ? [] : sigPart()),
+		...fmPresetsPart(),
 	];
 	if (S.conn) {
 		const p = S.conn.probe;
@@ -1030,6 +1211,26 @@ function sigPlay(rec, btn, t) {
 
 // --- Problems tab ---
 
+// A radio setting's problem: the tab that holds its row (Radio, Themes, Keys or APRS), scrolled to it and focused
+function showSetting(field) {
+	for (const tab of ["radio", "themes", "keys", "aprs"]) {
+		show(tab);
+		const el = field ? document.getElementById(`g-${field}`) : null;
+		if (el) {
+			el.scrollIntoView({ block: "center" });
+			el.focus();
+			return;
+		}
+	}
+	show("radio");
+}
+
+// A problem's field in words: a table's column name, else a Radio tab setting's label, else its own name
+const fieldLabel = (f) => {
+	for (const k of [`editor.field.${f}`, `editor.pref.${f}`, `editor.general.${f}`]) if (t(k) !== k) return t(k);
+	return f;
+};
+
 function problemsTab(p) {
 	if (!p.length) return notice(t("editor.problems.none"), "ok");
 	const rows = p.map((x) => {
@@ -1037,34 +1238,45 @@ function problemsTab(p) {
 		const go = x.item ? button(t("editor.problems.show"), () => {
 			show(x.table);
 			S.grid?.g.focusRow(x.item);
-		}, { quiet: true }) : button(t("editor.problems.show"), () => show(x.table === "general" ? "radio" : x.table), { quiet: true });
+		}, { quiet: true }) : button(t("editor.problems.show"), () => (x.table === "general" ? showSetting(x.field) : show(x.table)), { quiet: true });
 		return h("tr", {}, h("td", {}, h("span", { class: `badge ${x.level === "error" ? "badge-bad" : "badge-testing"}` }, t(`editor.level.${x.level}`))),
-			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...x.params, field: x.field ? t(`editor.field.${x.field}`) : "" })), h("td", {}, go));
+			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...x.params, field: x.field ? fieldLabel(x.field) : "" })), h("td", {}, go));
 	});
 	return h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("tbody", {}, ...rows)));
 }
 
 // --- Files ---
 
+// A codeplug read from a file in place of the one open, after a question when that has unsaved changes: load() drops
+// its undo and its draft. adopt: another firmware's, its powers taken to this radio's levels (powers.js)
+function replaceWith(image, name, then, { adopt = false } = {}) {
+	const model = decode(image);
+	if (adopt) adoptPowers(model.channels, features());
+	const go = () => {
+		load(model, name.replace(/\.[^.]+$/, ""));
+		then();
+	};
+	if (S.dirty) confirmDialog(t("editor.open_confirm", { name }), t("editor.open"), go);
+	else go();
+}
+
 async function openPicked(name, bytes) {
 	try {
 		const f = await openFile(name, bytes);
 		if (f.kind === "image") {
-			load(decode(f.image), name.replace(/\.[^.]+$/, ""));
-			say(t("editor.opened", { name }), "ok");
+			replaceWith(f.image, name, () => say(t("editor.opened", { name }), "ok"));
 		} else if (f.kind === "converted") {
 			// another firmware's codeplug (a stock radio's backup, say): converted, never shown as raw bytes
-			const m = decode(f.image);
-			adoptPowers(m.channels, features());
-			load(m, name.replace(/\.[^.]+$/, ""));
-			const c = f.counts;
-			diag.note("codeplug converted", { from: f.from, ...c, notes: f.notes });
-			say(t("editor.converted", { name, format: t(`editor.format.${f.from}`), channels: c.channels, zones: c.zones, contacts: c.contacts, rxLists: c.rxLists }),
-				f.notes.length ? "warn" : "ok");
-			if (f.notes.length) {
-				dialog(t("editor.converted_left_out"), [h("ul", {}, ...f.notes.map((x) => h("li", {}, t(`editor.qdmr.note.${x.code}`, { n: x.n }))))],
-					null, null, () => {}, { cancel: t("editor.close") });
-			}
+			replaceWith(f.image, name, () => {
+				const c = f.counts;
+				diag.note("codeplug converted", { from: f.from, ...c, notes: f.notes });
+				say(t("editor.converted", { name, format: t(`editor.format.${f.from}`), channels: c.channels, zones: c.zones, contacts: c.contacts, rxLists: c.rxLists }),
+					f.notes.length ? "warn" : "ok");
+				if (f.notes.length) {
+					dialog(t("editor.converted_left_out"), [h("ul", {}, ...f.notes.map((x) => h("li", {}, t(`editor.qdmr.note.${x.code}`, { n: x.n }))))],
+						null, null, () => {}, { cancel: t("editor.close") });
+				}
+			}, { adopt: true });
 		} else if (f.kind === "foreign") {
 			diag.note("codeplug not readable", { format: f.format, size: bytes.length });
 			say(f.format === "tyt-uv380-rdt" ? t("editor.err.foreign_rdt") : t("editor.err.foreign", { format: t(`editor.format.${f.format}`) }), "bad");
@@ -1118,7 +1330,8 @@ function newCodeplug() {
 
 // --- Radio ---
 
-async function connect() {
+// again: what the user asked for, done once more by the link that lists every port
+async function connect(again) {
 	// a connection whose port went away (a radio unplugged, or restarted after a write) is made again: kept, every
 	// later read or write went to nothing and failed with no answer
 	if (S.conn?.transport.lost) {
@@ -1149,7 +1362,7 @@ async function connect() {
 		let port = known?.port;
 		if (!port) {
 			try {
-				port = await serialApi().requestPort({ filters: [RFOUNDRY_USB, ...CABLES] });
+				port = await serialApi().requestPort(S.everyPort ? {} : { filters: [RFOUNDRY_USB, ...CABLES] });
 			} catch (e) {
 				if (e?.name !== "NotFoundError") throw e;
 				say(t("editor.connect.none"), "warn");
@@ -1160,7 +1373,9 @@ async function connect() {
 					const r = await toSerial();
 					say(t(r.back ? "flash.net.switched" : "flash.net.switch_unseen"), r.back ? "info" : "warn");
 				});
-				messages.firstChild?.append(h("p", {}, go), h("p", { class: "small" }, t("flash.net.not_secure")));
+				// a cable whose USB ID isn't in CABLES: every port, from here on in this visit
+				const all = h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); S.everyPort = true; again(); } }, t("flash.c7.connect.all_ports"));
+				messages.firstChild?.append(...(S.everyPort ? [] : [h("p", {}, all)]), h("p", {}, go), h("p", { class: "small" }, t("flash.net.not_secure")));
 				return null;
 			}
 		}
@@ -1405,7 +1620,7 @@ function readSkippedIddb() {
 async function readRadio() {
 	const go = () => exclusive(async () => {
 		try {
-			const c = await connect();
+			const c = await connect(readRadio);
 			if (!c) return;
 			await onLine(c);
 			// the ID database can be megabytes: its header first, and a long read of it offered, not made. Then one read
@@ -1510,7 +1725,7 @@ async function planWrite() {
 	}
 	let stage = "connect";
 	try {
-		const c = await connect();
+		const c = await connect(writeRadio);
 		if (!c) return;
 		stage = "prepare radio";
 		if (!await ensureStorage(c)) return;

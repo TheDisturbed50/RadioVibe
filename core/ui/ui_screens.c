@@ -13,6 +13,7 @@
 #include "ui_svc_aprs.h"
 #include "cjk_font.h"	// CJK_FONT_H: the line height a CJK language needs (CONFIG_LANG_ZH)
 #include "config.h"
+#include "radio/tones.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
 #include "settings/settings.h"	// SETTINGS_THEME_VIBE_BASE: the theme values stored (vibe_theme)
 #if CONFIG_DMR_TRUNK
@@ -30,7 +31,8 @@ static uint8_t ui_theme;	// dark until the settings are read (the boot splash ke
 _Static_assert(UI_THEME_VAPOR == SETTINGS_THEME_VIBE_BASE && UI_THEME_XP == SETTINGS_THEME_VIBE_BASE +
 	       SETTINGS_VIBE_THEMES && UI_THEME_XP == SETTINGS_THEME_XP && UI_THEME_OBSIDIAN == SETTINGS_THEME_OBSIDIAN &&
 	       UI_THEME_CUSTOM == SETTINGS_THEME_CUSTOM && UI_THEME_RETIRED == SETTINGS_THEME_RETIRED &&
-	       UI_THEME_COUNT == UI_THEME_RETIRED + 1,
+	       UI_THEME_NIGHT == SETTINGS_THEME_NIGHT && UI_THEME_NIGHT_DRIVE == SETTINGS_THEME_NIGHT_DRIVE && UI_THEME_HIFI == SETTINGS_THEME_HIFI &&
+	       UI_THEME_COUNT == UI_THEME_HIFI + 1,
 	       "settings_t.vibe_theme's mapping (core/settings/settings.h)");
 
 enum { DECO_NONE, DECO_BEVEL, DECO_GLOSS };
@@ -90,6 +92,13 @@ static void accent_apply(void)
 	ui_col.chnum = ui_col.dim;
 	if (!CONFIG_UI_COLOR)
 		return;
+	if (ui_theme == UI_THEME_NIGHT_DRIVE) {	// red only, as Night: its own strip and focus whatever the highlight
+		ui_col.strip_bg = RGB565(160, 16, 0);
+		ui_col.strip_warn = RGB565(0, 0, 0);
+		ui_col.focus_fg = RGB565(0, 0, 0);
+		ui_col.chnum = RGB565(255, 64, 48);
+		return;
+	}
 	if (ui_theme == UI_THEME_NIGHT) {
 		ui_col.strip_bg = ui_col.focus = ui_col.chnum = ui_col.fg;
 		ui_col.strip_warn = ui_col.focus_fg = ui_col.bg;
@@ -147,6 +156,11 @@ static void accent_apply(void)
 		ui_col.strip_warn = RGB565(255, 232, 0);
 		ui_col.focus_fg = RGB565(255, 255, 255);	// white on the deep violet selection
 		ui_col.chnum = RGB565(176, 130, 245);
+	} else if (ui_theme == UI_THEME_HIFI) {
+		ui_col.strip_bg = RGB565(168, 176, 184);	// brushed aluminum, black text
+		ui_col.strip_warn = RGB565(112, 56, 0);
+		ui_col.focus_fg = RGB565(0, 8, 16);
+		ui_col.chnum = RGB565(208, 240, 255);
 	} else if (ui_theme == UI_THEME_CUSTOM) {
 		ui_col.strip_bg = custom[CUSTOM_STRIP_BG];
 		ui_col.strip_warn = custom[CUSTOM_STRIP_WARN];
@@ -223,6 +237,49 @@ static void theme_colors(uint8_t theme)
 		ui_col.idle = ui_col.hint_bg = NIGHT_R1;
 		ui_col.pill_fg = RGB565(0, 0, 0);	// on the brightest red
 		ui_col.idle_fg = NIGHT_R4;
+		accent_apply();
+		return;
+	}
+	if (theme == UI_THEME_NIGHT_DRIVE) {
+		// RadioVibe Night Drive: a dashboard at night. Red only, on black, with raised keys and a segmented meter
+		ui_col.bg = RGB565(0, 0, 0);
+		ui_col.fg = ui_col.tx = RGB565(255, 40, 24);
+		ui_col.dim = RGB565(184, 16, 0);
+		ui_col.line = RGB565(96, 8, 0);
+		ui_col.rx = RGB565(160, 16, 0);
+		ui_col.warn = RGB565(255, 96, 64);
+		ui_col.idle = RGB565(56, 4, 0);
+		ui_col.pill_fg = ui_col.pill_dark_fg = RGB565(0, 0, 0);
+		ui_col.focus = RGB565(216, 24, 8);
+		ui_col.hint_bg = RGB565(24, 0, 0);
+		ui_col.priv = RGB565(192, 24, 8);
+		ui_deco = DECO_BEVEL;
+		deco_hi = RGB565(160, 16, 0);
+		deco_lo = RGB565(48, 4, 0);
+		deco_edge = RGB565(96, 8, 0);
+		ui_col.idle_fg = RGB565(255, 40, 24);
+		accent_apply();
+		return;
+	}
+	if (theme == UI_THEME_HIFI) {
+		// RadioVibe Hi-Fi Stack: a rack stereo's charcoal faceplate, ice-blue readouts, a rising level meter
+		ui_col.bg = RGB565(24, 28, 32);
+		ui_col.fg = RGB565(144, 216, 255);
+		ui_col.dim = RGB565(104, 152, 192);
+		ui_col.line = RGB565(72, 80, 88);
+		ui_col.tx = RGB565(200, 32, 40);
+		ui_col.rx = RGB565(72, 176, 255);
+		ui_col.warn = RGB565(255, 176, 64);
+		ui_col.idle = RGB565(56, 60, 72);
+		ui_col.pill_dark_fg = RGB565(0, 0, 0);
+		ui_col.focus = RGB565(144, 216, 255);
+		ui_col.hint_bg = RGB565(40, 44, 52);
+		ui_col.priv = RGB565(176, 168, 255);
+		ui_deco = DECO_BEVEL;
+		deco_hi = RGB565(104, 112, 120);
+		deco_lo = RGB565(8, 8, 8);
+		deco_edge = RGB565(0, 0, 0);
+		ui_col.idle_fg = ui_col.pill_fg;
 		accent_apply();
 		return;
 	}
@@ -380,9 +437,26 @@ static void scan_apply(void)
 	gfx_set_scanlines(bg, dark, m == SETTINGS_SCAN_ALL);
 }
 
+static uint8_t ui_font;		// SETTINGS_FONT_*
+
+// The font the setting and the theme give together
+static void font_apply(void)
+{
+#if CONFIG_FONT_LCD
+	font_lcd_on = ui_font == SETTINGS_FONT_LCD || (ui_font == SETTINGS_FONT_DEFAULT && ui_theme == UI_THEME_HIFI);
+#endif
+}
+
+void ui_font_set(uint8_t mode)
+{
+	ui_font = mode <= SETTINGS_FONT_LCD ? mode : SETTINGS_FONT_DEFAULT;
+	font_apply();
+}
+
 void ui_theme_set(uint8_t theme)
 {
 	theme_colors(theme);
+	font_apply();
 	scan_apply();
 }
 
@@ -616,17 +690,14 @@ static const mark_size_t bt_sizes[] = { { 9, 7, bt_rows9 }, { 7, 5, bt_rows7 } }
 static const strip_mark_t bt_mark = { 2, bt_sizes };
 #endif
 #if CONFIG_GPS
-// The GPS: a map pin, hollow while the GPS is off, hollow with a dot while it searches, solid with its hole with a fix
-static const uint16_t gps_off9[9] = { 0x1c, 0x22, 0x41, 0x41, 0x22, 0x14, 0x14, 0x08, 0x08 };
+// The GPS: a map pin, hollow with a dot while it searches, solid with its hole with a fix (none while it is off)
 static const uint16_t gps_search9[9] = { 0x1c, 0x22, 0x49, 0x49, 0x22, 0x14, 0x14, 0x08, 0x08 };
 static const uint16_t gps_fix9[9] = { 0x1c, 0x3e, 0x63, 0x63, 0x3e, 0x1c, 0x1c, 0x08, 0x08 };
-static const uint16_t gps_off7[7] = { 0x0e, 0x11, 0x11, 0x0a, 0x0a, 0x04, 0x04 };
 static const uint16_t gps_search7[7] = { 0x0e, 0x11, 0x15, 0x0a, 0x0a, 0x04, 0x04 };
 static const uint16_t gps_fix7[7] = { 0x0e, 0x1b, 0x1b, 0x0e, 0x0e, 0x04, 0x04 };
-static const mark_size_t gps_off_sizes[] = { { 9, 7, gps_off9 }, { 7, 5, gps_off7 } };
 static const mark_size_t gps_search_sizes[] = { { 9, 7, gps_search9 }, { 7, 5, gps_search7 } };
 static const mark_size_t gps_fix_sizes[] = { { 9, 7, gps_fix9 }, { 7, 5, gps_fix7 } };
-static const strip_mark_t gps_marks[] = { { 2, gps_off_sizes }, { 2, gps_search_sizes }, { 2, gps_fix_sizes } };
+static const strip_mark_t gps_marks[] = { { 2, gps_search_sizes }, { 2, gps_fix_sizes } };	// none while GPS is off
 #endif
 
 // Repeat, talkaround (direct) or reverse, as the status strip and the key's toast show them
@@ -685,6 +756,9 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		pfg = sbg;
 	}
 	gfx_fill(0, 0, w, L->strip_h, sbg);
+	if (filled && ui_theme == UI_THEME_HIFI)	// brushed metal
+		for (int r = 0; r < L->strip_h; r += 2)
+			gfx_hline(0, r, w, RGB565(152, 160, 168));
 	if (filled && ui_deco == DECO_GLOSS)
 		gfx_fill(0, 0, w, L->strip_h / 3, deco_shine);	// Desktop XP: the title bar's gloss
 	int x = 0;
@@ -751,8 +825,8 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		gfx_icon_bars(rx, ty + f->ascent - bh - 1, sw, bh + 1, 4, rssi_bars(v->rssi_dbm), sfg, filled ? ui_col.idle : ui_col.line);
 		int room = L->strip_h - 1;	// the strip's rows but its last, which parts it from the screen
 #if CONFIG_GPS
-		if (s->gps != UI_GPS_NONE) {
-			const mark_size_t *z = mark_pick(&gps_marks[s->gps == UI_GPS_OFF ? 0 : s->gps == UI_GPS_FIX ? 2 : 1],
+		if (s->gps != UI_GPS_NONE && s->gps != UI_GPS_OFF) {	// GPS switched off: no icon, as Bluetooth has none unlinked
+			const mark_size_t *z = mark_pick(&gps_marks[s->gps == UI_GPS_FIX ? 1 : 0],
 							  room < bh + 3 ? room : bh + 3);
 			rx -= z->w + f->w / 2;
 			mark_draw(rx, (room - z->h + 1) / 2, z, sfg);
@@ -1824,8 +1898,7 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 				sb_chr(&b, 'T');
 			sb_tone(&b, &v->ch.tx_tone);
 		}
-		bool differ = v->ch.rx_tone.type != v->ch.tx_tone.type || v->ch.rx_tone.value != v->ch.tx_tone.value;
-		if (v->ch.rx_tone.type != TONE_NONE && differ) {
+		if (v->ch.rx_tone.type != TONE_NONE && !tones_same(&v->ch.rx_tone, &v->ch.tx_tone)) {
 			if (v->ch.tx_tone.type != TONE_NONE)
 				sb_chr(&b, ' ');
 			sb_chr(&b, 'R');
@@ -1848,7 +1921,7 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 }
 
 // RX signal meter: segments for -120 .. -60 dBm
-static void draw_meter(int x, int y, int w, int h, int16_t dbm)
+void ui_draw_meter(int x, int y, int w, int h, int16_t dbm)
 {
 	int seg = 10;
 	int pitch = w / seg;
@@ -1857,13 +1930,20 @@ static void draw_meter(int x, int y, int w, int h, int16_t dbm)
 	if (lit > seg) lit = seg;
 	if (dbm > -120 && lit == 0)
 		lit = 1;
+	bool color = gfx_bpp() != 1;
 	for (int i = 0; i < seg; i++) {
-		if (i < lit)
-			gfx_fill(x + i * pitch, y, pitch - 1, h, ui_col.rx);
-		else if (gfx_bpp() == 1)
+		color_t c = i < lit ? ui_col.rx : ui_col.line;
+		// Hi-Fi Stack: the bars rise left to right. It and Night Drive: each bar cut into LED segments
+		bool led = color && (ui_theme == UI_THEME_HIFI || ui_theme == UI_THEME_NIGHT_DRIVE);
+		int bh = color && ui_theme == UI_THEME_HIFI ? h / 3 + (h - h / 3) * i / (seg - 1) : h;
+		if (i >= lit && !color)
 			gfx_rect(x + i * pitch, y, pitch - 1, h, ui_col.line);
+		else if (!led)
+			gfx_fill(x + i * pitch, y, pitch - 1, h, c);
 		else
-			gfx_fill(x + i * pitch, y, pitch - 1, h, ui_col.line);
+			for (int r = 0; r < bh; r++)	// from the bottom: two rows lit, one dark
+				if (r % 3 != 2)
+					gfx_hline(x + i * pitch, y + h - 1 - r, pitch - 1, c);
 	}
 }
 
@@ -2740,7 +2820,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 		sb_str(&b, " dBm");
 		int tw = gfx_text_width(L->small, buf);
 		gfx_text(L->small, w - tw, y, buf, ui_col.fg);
-		draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
+		ui_draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
 	}
 	ui_draw_hint(d->state == RDMR_RX_OTHER ? TR(CALL_HINT_MON_DMON, "MON: digital monitor") :
 		TR(HINT_PTT_REPLIES, "PTT replies"), false);
@@ -2897,6 +2977,11 @@ static const tr_id_t pty_rbds[32] = { TR_NONE,
 	TRX(PTY_HIP_HOP, "Hip hop"), TR_NONE, TR_NONE, TRX(PTY_WEATHER, "Weather"),
 	TRX(PTY_EMERGENCY_TEST, "Emergency test"), TRX(PTY_EMERGENCY, "Emergency") };
 
+const char *ui_rds_pty(const radio_view_t *v)
+{
+	return v->bcast_pty < 32u ? tr((v->bcast_rbds ? pty_rbds : pty_rds)[v->bcast_pty]) : NULL;
+}
+
 // Broadcast FM with RDS heard: the activity area is the station's. The name large with the programme type at the
 // right, then the RadioText word-wrapped on the lines below; a text longer than they hold moves on a line every 3 s
 static void draw_rds(const radio_view_t *v, const ui_state_t *s)
@@ -2907,7 +2992,7 @@ static void draw_rds(const radio_view_t *v, const ui_state_t *s)
 	int y = L->activity_y;
 	if (L->activity_h < big->h + sm->h)
 		big = sm;
-	const char *pty = v->bcast_pty < 32u ? tr((v->bcast_rbds ? pty_rbds : pty_rds)[v->bcast_pty]) : NULL;
+	const char *pty = ui_rds_pty(v);
 	int pw = pty != NULL ? gfx_text_width(sm, pty) : 0;
 	char fit[48];
 	if (v->bcast_ps[0] != '\0') {
@@ -2917,13 +3002,17 @@ static void draw_rds(const radio_view_t *v, const ui_state_t *s)
 	if (pty != NULL && pw <= w)
 		gfx_text(sm, w - pw, y + big->h - sm->h, pty, ui_col.dim);
 	y += big->h;
-	int rows = (L->activity_y + L->activity_h - y) / sm->h;
-	if (rows <= 0 || v->bcast_rt[0] == '\0')
+	ui_draw_rt(v->bcast_rt, sm, y, (L->activity_y + L->activity_h - y) / sm->h, s->now_ms, ui_col.fg);
+}
+
+void ui_draw_rt(const char *t, const font_t *sm, int y, int rows, uint32_t now_ms, color_t col)
+{
+	int w = gfx_width();
+	if (rows <= 0 || t[0] == '\0')
 		return;
 	// Word wrap: a line breaks at the last space that fits, or mid-word for a word wider than a line
 	enum { MAX_LINES = 8 };
 	int starts[MAX_LINES + 1], lens[MAX_LINES], n = 0;
-	const char *t = v->bcast_rt;
 	int at = 0, len = (int)strlen(t);
 	while (at < len && n < MAX_LINES) {
 		while (at < len && t[at] == ' ')
@@ -2952,13 +3041,13 @@ static void draw_rds(const radio_view_t *v, const ui_state_t *s)
 	}
 	int first = 0;
 	if (n > rows)
-		first = (int)((s->now_ms / 3000u) % (uint32_t)(n - rows + 1));
+		first = (int)((now_ms / 3000u) % (uint32_t)(n - rows + 1));
 	for (int i = 0; i < rows && first + i < n; i++) {
 		char line[48];
 		int l = lens[first + i] < (int)sizeof line - 1 ? lens[first + i] : (int)sizeof line - 1;
 		memcpy(line, t + starts[first + i], (size_t)l);
 		line[l] = '\0';
-		gfx_text(sm, 0, y + i * sm->h, line, ui_col.fg);
+		gfx_text(sm, 0, y + i * sm->h, line, col);
 	}
 }
 #endif
@@ -3007,7 +3096,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 		sb_str(&b, " dBm");
 		int tw = gfx_text_width(big, buf);
 		gfx_text(big, w - tw, y, buf, ui_col.fg);
-		draw_meter(0, y + big->h / 4, w - tw - big->w, big->h / 2, v->rssi_dbm);
+		ui_draw_meter(0, y + big->h / 4, w - tw - big->w, big->h / 2, v->rssi_dbm);
 		if (!two)
 			break;
 #if CONFIG_AIR
@@ -3183,25 +3272,52 @@ static const font_t *large_font(const char *text, int room, char *out, size_t ca
 	return L->medium;	// out: the shortest form, shortened when drawn
 }
 
-// Large-text Home (accessibility): the status strip, the channel and the talk target, each as large as fits
+// One Large text line: text in the largest font no taller than room that fits the width (its alternates tried, font.h),
+// or in font when one is given (shortened to fit)
+static void large_line(const char *text, int y, int room, color_t c, const font_t *font)
+{
+	char form[48], fit[48];
+	const font_t *f = font;
+	if (f == NULL) {
+		f = large_font(text, room, form, sizeof form);
+	} else {
+		bool more;
+		gfx_text_alt(text, 0, form, sizeof form, &more);
+		for (int level = 1; more && gfx_text_width(f, form) > gfx_width(); level++)
+			gfx_text_alt(text, level, form, sizeof form, &more);
+	}
+	gfx_text_fit(f, form, gfx_width(), fit, sizeof fit);
+	gfx_text(f, 0, y, fit, c);
+}
+
+// Large-text Home (accessibility), three lines: the channel's name ("VFO A" on a VFO) and the frequency (the transmit
+// one while transmitting, the digits being typed on the VFO) each as large as fits, then the mode with the tone (on DMR
+// the talk target) always in the medium font (the smallest 107 gave it), so the name and the frequency stand out
 static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
-	int w = gfx_width();
-	char buf[48], fit[48];
+	char buf[48];
 	sbuf_t b;
 	int y = L->strip_h + 2;
-	int room = (L->hint_y - y) / 2;
-	char form[48];
+	int room = (L->hint_y - y) / 3;
+	bool tx = v->state == RS_TX, rx = v->state == RS_RX;
 	sb_init(&b, buf, sizeof buf);
-	bool tx = v->state == RS_TX && v->vfo;
-	if (v->vfo)
-		sb_freq(&b, tx ? v->ch.tx_hz : v->ch.rx_hz);
-	else
+	if (v->vfo) {
+		sb_str(&b, "VFO ");
+		sb_chr(&b, (char)('A' + (v->vfo_index < 26u ? v->vfo_index : 0u)));
+	} else {
 		sb_str(&b, v->ch.name);
-	const font_t *f = large_font(buf, room, form, sizeof form);
-	gfx_text_fit(f, form, w, fit, sizeof fit);
-	gfx_text(f, 0, y, fit, tx ? ui_col.tx : ui_col.fg);
+	}
+	large_line(buf, y, room, ui_col.fg, NULL);
+	y += room;
+	if (s->entry) {
+		home_entry_text(s, buf, sizeof buf);
+		large_line(buf, y, room, ui_col.warn, NULL);
+	} else {
+		sb_init(&b, buf, sizeof buf);
+		sb_freq(&b, tx ? v->ch.tx_hz : v->ch.rx_hz);
+		large_line(buf, y, room, tx ? ui_col.tx : rx ? ui_col.rx : ui_col.fg, NULL);
+	}
 	y += room;
 	sb_init(&b, buf, sizeof buf);
 #if CONFIG_DMR
@@ -3221,12 +3337,15 @@ static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 #endif
 	{
 		sb_str(&b, mode_word(v));
-		sb_chr(&b, ' ');
-		sb_str(&b, ui_power_name(v->power, v->ch.tx_hz));
+		char tone[8];
+		sbuf_t tb;
+		sb_init(&tb, tone, sizeof tone);
+		if (v->ch.mode == RADIO_MODE_FM && !v->am && sb_tone_tag(&tb, &v->ch.tx_tone, &v->ch.rx_tone)) {
+			sb_chr(&b, ' ');
+			sb_str(&b, tone);
+		}
 	}
-	f = large_font(buf, room, form, sizeof form);
-	gfx_text_fit(f, form, w, fit, sizeof fit);
-	gfx_text(f, 0, y, fit, v->state == RS_TX ? ui_col.tx : v->state == RS_RX ? ui_col.rx : ui_col.fg);
+	large_line(buf, y, room, ui_col.fg, L->medium);
 }
 
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
@@ -3466,7 +3585,8 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		tfg = ui_col.pill_dark_fg;
 	} else if (sel) {
 		tbg = dual_sel_bg();
-		tfg = ui_deco != DECO_NONE ? ui_col.pill_fg : ui_col.bg;
+		tfg = ui_theme == UI_THEME_HIFI ? ui_col.focus_fg :	// its selected tag is light
+		      ui_deco != DECO_NONE ? ui_col.pill_fg : ui_col.bg;
 	}
 	bool busy = p->busy && !rx && !tx;
 	if (tbg != ui_col.bg)
@@ -3688,8 +3808,10 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	}
 }
 
-// Large text (Settings > Display): the two channels only, each as large as fits. The selected one has the arrow;
-// the one a call comes in on is green and says RX (a word, for mono displays)
+// Large text (Settings > Display): each channel on two lines, its name ("VFO A" on a VFO) as large as fits, and under
+// it in a smaller font the frequency (the transmit one while it transmits, the digits being typed) with the tone. The
+// selected one has the arrow; the one a call comes in on is green with its first letter in a filled box (the box,
+// for mono displays)
 static void dual_large(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3701,26 +3823,41 @@ static void dual_large(const radio_view_t *v, const ui_state_t *s)
 		const ui_dual_pane_t *p = &d->pane[i];
 		char buf[48], form[48], fit[48];
 		sbuf_t b;
+		bool tx = v->state == RS_TX && d->sel == i, rx = !tx && p->rx;
+		bool typing = s->entry && d->sel == i && p->vfo;
+		// The second line first: the medium font, or the small one where it doesn't fit the width
 		sb_init(&b, buf, sizeof buf);
-		sb_str(&b, i ? "B " : "A ");
+		if (typing) {
+			home_entry_text(s, buf, sizeof buf);
+		} else if (p->mode == RADIO_MODE_DMR && p->target[0]) {
+			sb_str(&b, p->target);
+		} else {
+			sb_freq(&b, tx ? p->tx_hz : p->rx_hz);
+			if (p->tone[0]) {
+				sb_chr(&b, ' ');
+				sb_str(&b, p->tone);
+			}
+		}
+		const font_t *sf = gfx_text_width(L->medium, buf) <= w && 2 * L->medium->h <= room ? L->medium : L->small;
+		int name_room = room - sf->h;
+		sb_init(&b, form, sizeof form);
 		if (p->vfo) {
-			char name[24];
-			dual_name(s, i, name, sizeof name);
-			sb_str(&b, name);
-		} else
+			sb_str(&b, "VFO ");
+			sb_chr(&b, i ? 'B' : 'A');
+		} else {
 			sb_str(&b, p->name);
-		const font_t *f = large_font(buf, room, form, sizeof form);
+		}
+		const font_t *f = large_font(form, name_room, fit, sizeof fit);
+		memcpy(form, fit, sizeof form);
 		if (gfx_text_width(f, form) + (d->sel == i ? f->w / 3 + 2 : 0) > w) {
 			const font_t *smaller[] = { L->large, L->medium, L->small };
 			for (unsigned k = 0; k < sizeof smaller / sizeof smaller[0]; k++) {
 				f = smaller[k];
-				if (f->h <= room && gfx_text_width(f, form) + (d->sel == i ? f->w / 3 + 2 : 0) <= w)
+				if (f->h <= name_room && gfx_text_width(f, form) + (d->sel == i ? f->w / 3 + 2 : 0) <= w)
 					break;
 			}
 		}
-		bool tx = v->state == RS_TX && d->sel == i, rx = !tx && p->rx;
-		color_t c = s->entry && d->sel == i && p->vfo ? ui_col.warn :
-			    tx ? ui_col.tx : rx ? ui_col.rx : d->sel == i ? ui_col.fg : ui_col.dim;
+		color_t c = tx ? ui_col.tx : rx ? ui_col.rx : d->sel == i ? ui_col.fg : ui_col.dim;
 		// The arrow in the room a selection bar would take: f->w / 3 wide, half the letter high, a 2 px gap; the
 		// other line starts at 0
 		int aw = d->sel == i ? f->w / 3 + 2 : 0, ah = (f->h / 2) | 1;
@@ -3735,6 +3872,8 @@ static void dual_large(const radio_view_t *v, const ui_state_t *s)
 		} else {
 			gfx_text(f, aw, y, fit, c);
 		}
+		gfx_text_fit(sf, buf, w - aw, fit, sizeof fit);
+		gfx_text(sf, aw, y + f->h, fit, typing ? ui_col.warn : c);
 		y += room;
 	}
 }
@@ -3803,7 +3942,7 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 				sb_str(&b, TR(DUAL_STATE_MUTED, ", muted"));
 			int x = gfx_text(sm, 0, y, buf, ui_col.rx) + sm->w;
 			if (w - x >= 4 * sm->w)
-				draw_meter(x, y + sm->h / 4, w - x, sm->h / 2, d->pane[i].rssi_dbm);
+				ui_draw_meter(x, y + sm->h / 4, w - x, sm->h / 2, d->pane[i].rssi_dbm);
 			y += sm->h;
 			lines--;
 		}
@@ -3964,24 +4103,29 @@ void ui_draw_banner(const ui_state_t *s)
 	int y = L->hint_y - h;
 	int top = overlay_top(y);	// the box grows up to a gap between lines; its text stays at the bottom
 	color_t edge = bn->warn ? ui_col.warn : ui_col.focus;
+	// An alert: white on red whatever the theme, so it reads as one at a glance
+	const color_t alert_bg = RGB565(0xC8, 0x10, 0x10), alert_fg = RGB565(0xFF, 0xFF, 0xFF);
 	if (gfx_bpp() == 1) {
 		// inverse video box (wireframe 128x64)
 		gfx_fill(0, top, w, L->hint_y - top, ui_col.fg);
+	} else if (bn->alert) {
+		gfx_fill(0, top, w, L->hint_y - top, alert_bg);
+		gfx_rect(0, top, w, L->hint_y - top, alert_fg);
 	} else {
 		gfx_fill(0, top, w, L->hint_y - top, ui_col.hint_bg);
 		gfx_rect(0, top, w, L->hint_y - top, edge);
 	}
-	color_t fg = gfx_bpp() == 1 ? ui_col.bg : ui_col.fg;
+	color_t fg = gfx_bpp() == 1 ? ui_col.bg : bn->alert ? alert_fg : ui_col.fg;
 	int ty = y + pad;
 	for (int i = 0; i < nt; i++, ty += f->h)
-		gfx_text(f, 2, ty, title[i], gfx_bpp() == 1 ? fg : bn->warn ? ui_col.warn : ui_col.fg);
+		gfx_text(f, 2, ty, title[i], gfx_bpp() == 1 || bn->alert ? fg : bn->warn ? ui_col.warn : ui_col.fg);
 	for (int i = 0; i < nx; i++, ty += f->h)
 		gfx_text(f, 2, ty, text[i], fg);
 	const char *act = (bn->kind == UI_BANNER_MESSAGE || bn->kind == UI_BANNER_ZONE_OFFER || bn->kind == UI_BANNER_APRS_MESSAGE) ?
 		TR(BANNER_HINT_OPEN, "# Open") :
 		(bn->kind == UI_BANNER_CALL_ALERT || bn->kind == UI_BANNER_PRIVATE) ?
 			TR(BANNER_HINT_ACTIONS, "# Actions") : TR(BANNER_HINT_HIDE, "Back hide");
-	gfx_text(f, 2, ty, act, gfx_bpp() == 1 ? fg : ui_col.dim);
+	gfx_text(f, 2, ty, act, gfx_bpp() == 1 || bn->alert ? fg : ui_col.dim);
 	if (bn->hold)
 		return;	// no countdown: it waits for the user
 	char sec[8];
@@ -3990,7 +4134,7 @@ void ui_draw_banner(const ui_state_t *s)
 	uint32_t left = (int32_t)(bn->until_ms - s->now_ms) > 0 ? bn->until_ms - s->now_ms : 0;
 	sb_u32(&b, (left + 999u) / 1000u, 1);
 	sb_chr(&b, 's');
-	gfx_text(f, w - 2 - gfx_text_width(f, sec), ty, sec, gfx_bpp() == 1 ? fg : ui_col.dim);
+	gfx_text(f, w - 2 - gfx_text_width(f, sec), ty, sec, gfx_bpp() == 1 || bn->alert ? fg : ui_col.dim);
 }
 
 // --- List screens (Hub, Contacts, Find, Settings, ...): title, optional header and body, rows, hint ---
@@ -4109,10 +4253,21 @@ static size_t label_len(const char *t)
 	return 0;
 }
 
+static bool text_page_top;	// ui_draw_text_page_titled: the title bar, idle too
+
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
 {
 	return ui_draw_text_page_big(v, s, title, text, first, labels, false, 0, NULL);
+}
+
+int ui_draw_text_page_titled(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, bool labels)
+{
+	text_page_top = true;
+	int r = ui_draw_text_page_big(v, s, title, text, first, labels, false, 0, NULL);
+	text_page_top = false;
+	return r;
 }
 
 // big: the medium font (8x16 on a 160 px panel) for a page read at a glance, at arm's length (APRS Monitor Mode's
@@ -4128,7 +4283,7 @@ int ui_draw_text_page_big(const radio_view_t *v, const ui_state_t *s, const char
 	gfx_clear(ui_col.bg);
 	// No status strip while idle: the page gets the whole height. A call or a transmission brings it back (P2: the
 	// TX / RX pill is never hidden)
-	int y = v->state != RS_IDLE ? ui_draw_top(v, s, NULL, title) : 0;
+	int y = v->state != RS_IDLE ? ui_draw_top(v, s, NULL, title) : text_page_top ? ui_draw_top(v, s, title, NULL) : 0;
 	int y_end = list_bottom(s);
 	int rows = (y_end - y) / f->h;
 	if (rows < 1)
@@ -4543,6 +4698,32 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 
 // --- Quick settings (3x3 grid, positions match the keypad; a numbered list on 128x64) ---
 
+_Static_assert(UI_QFN_BLUETOOTH == 10 && UI_QFN_GPS == 11 && UI_QFN_SAVER == 12 && UI_QFN_NOTHING == 16,
+	       "stored numbers (the codeplug's quick tiles, boards' quick_tiles)");
+
+static uint8_t quick_fn[UI_QUICK_TILES];	// the codeplug's assignment (ui_quick_set_tiles)
+
+void ui_quick_set_tiles(const uint8_t fn[UI_QUICK_TILES])
+{
+	for (int i = 0; i < UI_QUICK_TILES; i++)
+		quick_fn[i] = fn[i] < UI_QFN_COUNT ? fn[i] : UI_QFN_DEFAULT;	// a later version's function: the default
+}
+
+// An assigned function's tile kind. Copy to VFO is Mode in the VFO, as the built-in tile 4
+static uint8_t qfn_kind(uint8_t fn, const radio_view_t *v)
+{
+	static const uint8_t kinds[UI_QFN_COUNT] = {
+		[UI_QFN_POWER] = QT_POWER, [UI_QFN_SQUELCH] = QT_SQUELCH, [UI_QFN_TONE] = QT_TONE,
+		[UI_QFN_COPY_VFO] = QT_TO_VFO, [UI_QFN_MONITOR] = QT_MONITOR, [UI_QFN_TX_FREQ] = QT_SPLIT,
+		[UI_QFN_DUAL_SCAN] = QT_SCAN, [UI_QFN_WIDTH] = QT_BANDWIDTH, [UI_QFN_BRIGHTNESS] = QT_BRIGHTNESS,
+		[UI_QFN_BLUETOOTH] = QT_BLUETOOTH, [UI_QFN_GPS] = QT_GPS, [UI_QFN_SAVER] = QT_SAVER,
+		[UI_QFN_TALKAROUND] = QT_TALKAROUND, [UI_QFN_SPECTRUM] = QT_SPECTRUM, [UI_QFN_APRS_BEACON] = QT_APRS_BEACON,
+		[UI_QFN_NOTHING] = QT_NOTHING,
+	};
+	uint8_t k = kinds[fn];
+	return k == QT_TO_VFO && v->vfo ? QT_MODE : k;
+}
+
 uint8_t ui_quick_kind(int pos, const radio_view_t *v)
 {
 	static const uint8_t fm[UI_QUICK_TILES] = {
@@ -4553,6 +4734,12 @@ uint8_t ui_quick_kind(int pos, const radio_view_t *v)
 	};
 	if (pos < 0 || pos >= UI_QUICK_TILES)
 		return QT_POWER;
+	// The codeplug's assignment, else the board's, else the built-in tile below
+	uint8_t fn = quick_fn[pos];
+	if (fn == UI_QFN_DEFAULT && board.quick_tiles != NULL && board.quick_tiles[pos] < UI_QFN_COUNT)
+		fn = board.quick_tiles[pos];
+	if (fn != UI_QFN_DEFAULT)
+		return qfn_kind(fn, v);
 	if (!v->vfo && pos == 3)
 		return QT_TO_VFO;	// a channel's tile 4 copies it to the VFO; the VFO's stays Mode
 	uint8_t kind = v->ch.mode == RADIO_MODE_DMR ? dmr[pos] : fm[pos];
@@ -4581,10 +4768,12 @@ bool ui_quick_absent(uint8_t kind)
 {
 #if CONFIG_UI_HIDE_ABSENT
 	return (kind == QT_VOX && !feat(UI_FEAT_VOX)) || (kind == QT_MODE && !CONFIG_DMR) ||
-	       (kind == QT_SCAN && !feat(UI_FEAT_SCAN)) || (kind == QT_PRIVACY && !feat(UI_FEAT_PRIVACY));
+	       (kind == QT_SCAN && !feat(UI_FEAT_SCAN)) || (kind == QT_PRIVACY && !feat(UI_FEAT_PRIVACY)) ||
+	       (kind == QT_BLUETOOTH && !CONFIG_BT) || (kind == QT_GPS && !CONFIG_GPS) ||
+	       (kind == QT_SPECTRUM && !(CONFIG_SPECTRUM && feat(UI_FEAT_SPECTRUM))) ||
+	       (kind == QT_APRS_BEACON && !CONFIG_APRS_AFSK) || kind == QT_NOTHING;
 #else
-	(void)kind;
-	return false;
+	return kind == QT_NOTHING;
 #endif
 }
 
@@ -4620,6 +4809,13 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 		[QT_RX_DGID] = TRX(QUICK_LABEL_RX_DGID, TEXT_ALT_OPEN "RX DG-ID" TEXT_ALT_NEXT "RX DG" TEXT_ALT_CLOSE),
 		[QT_YSF_VOICE] = TRN(QUICK_LABEL_VOICE, "Voice"),
 		[QT_YSF_GPS] = TRN(QUICK_LABEL_SEND_GPS, TEXT_ALT_OPEN "Send GPS" TEXT_ALT_NEXT "GPS TX" TEXT_ALT_CLOSE),
+		[QT_BLUETOOTH] = TRN(QUICK_LABEL_BLUETOOTH, TEXT_ALT_OPEN "Bluetooth" TEXT_ALT_NEXT "BT" TEXT_ALT_CLOSE),
+		[QT_GPS] = TRX(WORD_GPS, "GPS"),
+		[QT_SAVER] = TRN(QUICK_LABEL_SAVER, TEXT_ALT_OPEN "Battery saver" TEXT_ALT_NEXT "Saver" TEXT_ALT_CLOSE),
+		[QT_TALKAROUND] = TRN(QUICK_LABEL_TALKAROUND, TEXT_ALT_OPEN "Talkaround" TEXT_ALT_NEXT "TA/Rev" TEXT_ALT_CLOSE),
+		[QT_SPECTRUM] = TRN(QUICK_LABEL_SPECTRUM, TEXT_ALT_OPEN "Spectrum" TEXT_ALT_NEXT "Spect" TEXT_ALT_CLOSE),
+		[QT_APRS_BEACON] = TRN(QUICK_LABEL_BEACON, TEXT_ALT_OPEN "APRS beacon" TEXT_ALT_NEXT "Beacon" TEXT_ALT_CLOSE),
+		[QT_NOTHING] = TRN(VALUE_NONE, "None"),
 	};
 	uint8_t kind = ui_quick_kind(tile, v);
 	bool editing = s->quick_edit && s->quick_focus == tile;
@@ -4658,21 +4854,27 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 		}
 		if (!editing && (v->temp & (RADIO_TEMP_TX_TONE | RADIO_TEMP_RX_TONE)))
 			sb_str(&b, GLYPH_DOT);
-		const subtone_t *t = &v->ch.tx_tone;
-		bool same = v->ch.tx_tone.type == v->ch.rx_tone.type &&
-			(v->ch.tx_tone.type == TONE_NONE || v->ch.tx_tone.value == v->ch.rx_tone.value);
-		if (editing) {
-			t = &s->tone_edit;
-		} else if (!same && v->ch.tx_tone.type != TONE_NONE) {
-			sb_chr(&b, 'T');	// TX only, or TX and RX differ: the TX tone, marked
-		} else if (!same) {
-			sb_chr(&b, 'R');
-			t = &v->ch.rx_tone;
+		const subtone_t *tx = &v->ch.tx_tone, *rx = &v->ch.rx_tone;
+		if (editing || tones_same(tx, rx)) {
+			// The one tone: what the editor will apply, or both sides' own
+			const subtone_t *t = editing ? &s->tone_edit : tx;
+			if (t->type == TONE_NONE)
+				sb_str(&b, TR(VALUE_NONE, "None"));
+			else
+				sb_tone(&b, t);
+		} else {
+			// They differ: each side that has one, marked as on Home ("T100.0 R67.0"; the grid splits it in two)
+			if (tx->type != TONE_NONE) {
+				sb_chr(&b, 'T');
+				sb_tone(&b, tx);
+			}
+			if (rx->type != TONE_NONE) {
+				if (tx->type != TONE_NONE)
+					sb_chr(&b, ' ');
+				sb_chr(&b, 'R');
+				sb_tone(&b, rx);
+			}
 		}
-		if (t->type == TONE_NONE)
-			sb_str(&b, TR(VALUE_NONE, "None"));
-		else
-			sb_tone(&b, t);
 		return v->ch.mode == RADIO_MODE_FM;
 	}
 	case QT_MODE:
@@ -4715,6 +4917,31 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 	case QT_YSF_ROOMS:
 		sb_str(&b, TR(QUICK_VALUE_OPEN, "Open"));
 		return CONFIG_YSF;
+	case QT_BLUETOOTH:
+		sb_str(&b, ui_svc_setting_get(UI_SET_BLUETOOTH) ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		return CONFIG_BT;
+	case QT_GPS: {
+		// Off on a radio without one, as Settings shows it (the stored value stays)
+		bool on = board_has_gps() && ui_svc_setting_get(UI_SET_GPS);
+		sb_str(&b, on ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		return CONFIG_GPS && board_has_gps();
+	}
+	case QT_SAVER: {
+		static const tr_id_t lv[] = { TRN(VALUE_OFF, "Off"), TRN(SAVER_VALUE_LOW, "Low"),
+			TRN(SAVER_VALUE_MEDIUM, "Medium"), TRN(SAVER_VALUE_HIGH, "High") };
+		int32_t n = ui_svc_setting_get(UI_SET_BATTERY_SAVER);
+		sb_str(&b, tr(lv[n < 0 || n > 3 ? 0 : n]));
+		return true;
+	}
+	case QT_TALKAROUND:
+		sb_str(&b, v->split_ok ? ui_split_word(v->split) : "-");
+		return v->split_ok;
+	case QT_SPECTRUM:
+		sb_str(&b, TR(QUICK_VALUE_OPEN, "Open"));
+		return true;
+	case QT_APRS_BEACON:
+		sb_str(&b, TR(QUICK_VALUE_SEND, "Send"));
+		return true;
 #if CONFIG_YSF
 	case QT_DGID:
 		sb_u32(&b, editing ? s->dgid_edit : v->ysf.tx_dgid, 2);
@@ -4839,7 +5066,7 @@ static void __attribute__((noinline)) draw_quick_tiles(const radio_view_t *v, co
 		int cx = i % 3, cy = i / 3;
 		int x0 = w * cx / 3, x1 = w * (cx + 1) / 3 - (cx == 2 ? 1 : 0);
 		int y0 = top + gh * cy / 3, y1 = top + gh * (cy + 1) / 3 - (cy == 2 ? 1 : 0);
-		char value[12], fit[12];	// label: "5" and the name's alternates
+		char value[16], fit[16];	// label: "5" and the name's alternates; value: "T100.0 R67.0" and a dot
 		bool ok = ui_quick_tile(i, v, s, label, sizeof label, value, sizeof value);
 		bool focus = i == s->quick_focus;
 		color_t fg = ok ? ui_col.fg : ui_col.line, bg = ui_col.bg;
@@ -4881,6 +5108,21 @@ static void __attribute__((noinline)) draw_quick_tiles(const radio_view_t *v, co
 		const font_t *tf = vf;	// a value too wide for the tile ("<D023N>") drops to the label font
 		if (gfx_text_width(tf, value) > x1 - x0 - 3)
 			tf = lf;
+		// Two values (Tone's TX and RX) too wide for one line: a line each, in the tiny font where the label font's
+		// two lines don't fit under the label
+		char *second = strchr(value, ' ');
+		int room = y1 - y0 - 1 - lf->h;
+		const font_t *f2 = room >= 2 * lf->h ? lf : L->tiny;
+		if (second != NULL && gfx_text_width(tf, value) > x1 - x0 - 3 && room >= 2 * f2->h) {
+			*second++ = 0;
+			int ly = y0 + 1 + lf->h + (room - 2 * f2->h) / 2;
+			for (const char *line = value; line != NULL; line = line == value ? second : NULL, ly += f2->h) {
+				gfx_text_fit(f2, line, x1 - x0 - 3, fit, sizeof fit);
+				gfx_text(f2, x0 + (x1 - x0 + 1 - gfx_text_width(f2, fit)) / 2, ly, fit, fg);
+			}
+			gfx_clip_off();
+			continue;
+		}
 		gfx_text_fit(tf, value, x1 - x0 - 3, fit, sizeof fit);
 		int vx = x0 + (x1 - x0 + 1 - gfx_text_width(tf, fit)) / 2;
 		int vy = y0 + 1 + lf->h + (y1 - y0 - 1 - lf->h - tf->h) / 2;

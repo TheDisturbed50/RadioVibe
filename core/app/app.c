@@ -47,6 +47,9 @@
 #if CONFIG_CPS_FAST
 #include "cps/cps_fast.h"
 #endif
+#if CONFIG_BATT_LOG
+#include "power/battlog.h"
+#endif
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -64,6 +67,39 @@
 
 // knob: the user switched off (or the battery is flat), so the supply is going away whatever happens; otherwise this
 // is the UI's auto power off, and the knob may still hold the supply: then the radio carries on and says so
+#if CONFIG_BATT_LOG
+// What the battery log records now (battlog.h)
+static void battlog_read_now(battlog_now_t *n)
+{
+	n->mv = board.power->battery_mv != NULL ? board.power->battery_mv() : 0u;
+	n->pct = board.power->battery_pct != NULL ? board.power->battery_pct() : 0xFFu;
+	uint8_t ch = board.power->charge != NULL ? board.power->charge() : HAL_CHARGE_NONE;
+	n->charging = ch == HAL_CHARGE_CHARGING;
+	n->full = ch == HAL_CHARGE_FULL;
+	radio_state_t rs = radio_get_state();
+	n->tx = rs == RS_TX;
+	n->rx = rs == RS_RX;
+	n->lit = ui_backlight() != 0u;
+	const settings_t *st = settings_begin();
+	n->bt = CONFIG_BT && st->bt_off == 0u;
+	n->gps = CONFIG_GPS && st->gps != 0u;
+	n->saver = st->rs_rx_save != 0u;
+	settings_end(hal_millis());	// nothing changed: nothing to save
+}
+
+static void battlog_poll(void)
+{
+	static uint8_t passes;
+	if (++passes < 1000u / HOUSEKEEPING_MS) {
+		return;
+	}
+	passes = 0;
+	battlog_now_t n;
+	battlog_read_now(&n);
+	battlog_second(&n, hal_millis() / 1000u);
+}
+#endif
+
 static void power_off(bool knob)
 {
 	radio_req_ptt(false);		// stop any transmission first
@@ -73,6 +109,11 @@ static void power_off(bool knob)
 		hal_delay_ms(50);
 	}
 	settings_flush();		// unsaved changes (the debounce hadn't run out yet)
+#if CONFIG_BATT_LOG
+	battlog_now_t bn;
+	battlog_read_now(&bn);
+	battlog_power_off(&bn, hal_millis() / 1000u);	// the last sample: a drain test ends here
+#endif
 	board.display->set_backlight(0);
 	board.power->latch(false);
 	for (uint32_t t = 0; knob || t < POWER_OFF_STAY_MS; t += 100) {	// the supply goes away; nothing more to do
@@ -134,6 +175,9 @@ static void startup_task(void *arg)
 		// migration, which leaves the bytes this pass wrote as they are
 	}
 	board.radio->init();
+#if CONFIG_BATT_LOG
+	battlog_init();
+#endif
 	radio_core_start();
 	input_start();
 	ui_start();
@@ -168,6 +212,9 @@ static void startup_task(void *arg)
 		}
 #endif
 		accept_sync();
+#if CONFIG_BATT_LOG
+		battlog_poll();
+#endif
 		if (!board.power->switch_on() || radio_power_off_wanted()) {
 			power_off(true);	// the knob, or the radio core after a long critical battery (battery_off_s)
 		} else if (ui_app_power_off_due()) {

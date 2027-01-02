@@ -159,6 +159,7 @@ Contacts, Recent and Messages are the "people" side, Zones, Channels and Tools t
 - Home shows a split VFO's TX frequency: on FM after PTT→; on DMR in the top row ("VFO  TX 147.120"), or as the offset among the chips on displays without that row. While transmitting, the large frequency is the TX frequency, in the TX color; the DMR call screen has a "TX 147.120 MHz" line under the target.
 - Each tile shows its current value. The voice prompt reads "Power, high" etc.
 - `BACK` or `QUICK` again closes and returns to where the user was.
+- Reassignable tiles: a board may name its own function for any tile (`board_t.quick_tiles`), and the codeplug may set any tile (key 0x0021, [codeplug-settings.md](../spec/codeplug-settings.md); the Codeplug Editor's Keys tab). A function set either way (`UI_QFN_*`) is the same tile in every mode; Copy to VFO is still Mode in the VFO. Beyond the built-in tiles there are Bluetooth and GPS (toggles), Battery saver (cycles Off, Low, Medium, High), Talkaround/Rev (as its key; dimmed on simplex), Spectrum (opens Tools > Spectrum in place of quick settings), Send APRS beacon, and None (blank).
 
 DMR channel with no codec installed (any DMR tile, and the VFO's Mode tile switching to DMR): the DMR tiles show "DMR needs the codec (see docs)" instead of failing silently.
 

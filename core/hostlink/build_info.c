@@ -84,6 +84,27 @@ static const char features[] =
 #if CONFIG_P25_MONITOR
 	"P25_MONITOR,"
 #endif
+#if CONFIG_BT
+	"BT,"
+#endif
+#if CONFIG_ACTIVITY_LOG
+	"ACTIVITY_LOG,"
+#endif
+#if CONFIG_FOXHUNT
+	"FOXHUNT,"
+#endif
+#if CONFIG_BATT_LOG
+	"BATT_LOG,"
+#endif
+#if CONFIG_RX_AUDIO
+	"RX_AUDIO,"
+#endif
+#if CONFIG_IDLE_SLEEP
+	"IDLE_SLEEP,"
+#endif
+#if CONFIG_WX_ALERT
+	"WX_ALERT,"
+#endif
 #if CONFIG_DMR_DATA_CORE
 	"DMR_DATA_CORE,"
 #endif

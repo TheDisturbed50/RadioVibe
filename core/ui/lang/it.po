@@ -102,6 +102,26 @@ msgctxt "PART_AGO"
 msgid " ago"
 msgstr " fa"
 
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_TOAST_CLEARED"
+msgid "Log cleared"
+msgstr "Registro cancellato"
+
+#: core/ui/ui_activity.c core/ui/ui_menus.c
+msgctxt "TITLE_ACTLOG"
+msgid "Activity log"
+msgstr "Attività"
+
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_HINT"
+msgid "Menu tune  Back"
+msgstr "Menu: sintonizza"
+
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_EMPTY"
+msgid "Nothing heard yet"
+msgstr "Ancora nulla"
+
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"
 msgid "OK Menu  * Quick"
@@ -222,7 +242,7 @@ msgctxt "APRS_TOAST_HEARD"
 msgid "APRS: "
 msgstr "APRS: "
 
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
 msgstr "Salvataggio non riuscito: riprova"
@@ -528,6 +548,16 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX: non ancora su questa radio"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_WHY_TX_FREQ_VFO_ONLY"
+msgid "TX freq: in the VFO only"
+msgstr "Freq. TX: solo in VFO"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_WHY_NO_GPS"
+msgid "No GPS on this radio"
+msgstr "Questa radio non ha GPS"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_KEY_NOT_USED"
 msgid "Not used here"
 msgstr "Non usato qui"
@@ -556,6 +586,46 @@ msgstr "Solo AM in banda aerea"
 msgctxt "QUICK_WHY_FM_ONLY_BROADCAST"
 msgid "FM only in the broadcast band"
 msgstr "Solo FM in banda broadcast"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_BLUETOOTH_ON"
+msgid "Bluetooth on"
+msgstr "Bluetooth acceso"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_BLUETOOTH_OFF"
+msgid "Bluetooth off"
+msgstr "Bluetooth spento"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_GPS_ON"
+msgid "GPS on"
+msgstr "GPS acceso"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_GPS_OFF"
+msgid "GPS off"
+msgstr "GPS spento"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_OFF"
+msgid "Battery saver off"
+msgstr "Risparmio batteria spento"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_LOW"
+msgid "Battery saver low"
+msgstr "Risparmio batteria basso"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_MEDIUM"
+msgid "Battery saver medium"
+msgstr "Risparmio batteria medio"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_HIGH"
+msgid "Battery saver high"
+msgstr "Risparmio batteria alto"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_VOX_OFF"
@@ -797,6 +867,16 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "Spostato in "
 
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TONE_ON"
+msgid "Alert tone on "
+msgstr "Tono di allerta su "
+
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TITLE"
+msgid "WX ALERT"
+msgstr "ALLERTA WX"
+
 #: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
 msgctxt "VALUE_NONE"
 msgid "None"
@@ -997,6 +1077,11 @@ msgctxt "APRS_TITLE_PACKET_LOG"
 msgid "Packet log"
 msgstr "Registro pacchetti"
 
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "APRS_LABEL_DIGIPEATER"
+msgid "Digipeater"
+msgstr "Digipeater"
+
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
@@ -1142,7 +1227,7 @@ msgctxt "APRS_TOAST_UNMUTED"
 msgid "Unmuted in Monitor Mode"
 msgstr "Riattivato nel monitor"
 
-#: core/ui/ui_aprs.c core/ui/ui_bt.c
+#: core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK scegli  Indietro"
@@ -1328,9 +1413,79 @@ msgid "Packet"
 msgstr "Pacchetto"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_PKT_HINT_MORE_REPLY"
+msgid "Up/Dn more  # reply"
+msgstr "Su/Giù altro  # rispondi"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_PKT_HINT_REPLY"
+msgid "# reply  Back"
+msgstr "# rispondi  Indietro"
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_ROW_MSG"
 msgid "msg"
 msgstr "msg"
+
+#: core/ui/ui_battlog.c core/ui/ui_menus.c
+msgctxt "TITLE_BATTERY_LOG"
+msgid "Battery log"
+msgstr "Registro batteria"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_HINT"
+msgid "Hold 0 clear  Back"
+msgstr "Tieni 0 cancella  Indietro"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_EMPTY"
+msgid "No samples yet. The first is taken a minute after power-on, then one every 15 minutes."
+msgstr "Ancora nessun campione. Il primo viene preso un minuto dopo l'accensione, poi uno ogni 15 minuti."
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_UNIT_PER_H"
+msgid "%/h"
+msgstr "%/h"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_FULL"
+msgid "On the charger, full"
+msgstr "Sul caricatore, carica"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_CHARGING"
+msgid "On the charger, charging"
+msgstr "Sul caricatore, in carica"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_ABOUT"
+msgid "About "
+msgstr "Circa "
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_H_LEFT"
+msgid " h left"
+msgstr " h rimaste"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_NEED_MORE"
+msgid "Rate after 30 min off the charger"
+msgstr "Consumo dopo 30 min senza caricatore"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_LABEL_NOW"
+msgid "now"
+msgstr "ora"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_TOAST_HOLD"
+msgid "Hold 0 to clear the log"
+msgstr "Tieni premuto 0 per cancellare"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_TOAST_CLEARED"
+msgid "Battery log cleared"
+msgstr "Registro cancellato"
 
 #: core/ui/ui_bt.c
 msgctxt "BT_KIND_DEVICE"
@@ -1372,15 +1527,15 @@ msgctxt "BT_WHY_OFF"
 msgid "Turn Bluetooth on first"
 msgstr "Attiva prima Bluetooth"
 
-#: core/ui/ui_bt.c
-msgctxt "BT_WHY_CONNECT_FROM_PEER"
-msgid "Connect from the phone or computer"
-msgstr "Collegati dal telefono o dal computer"
-
 #: core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "WHY_NOT_ON_THIS_RADIO"
 msgid "Not on this radio"
 msgstr "Non su questa radio"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_WHY_CONNECT_FROM_PEER"
+msgid "Connect from the phone or computer"
+msgstr "Collegati dal telefono o dal computer"
 
 #: core/ui/ui_bt.c
 msgctxt "BT_WHY_NOTHING_LINKED"
@@ -1458,6 +1613,16 @@ msgid "Computer link"
 msgstr "Collegamento PC"
 
 #: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_VERSION"
+msgid "Module version"
+msgstr "Versione del modulo"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_UPDATE"
+msgid "Module update"
+msgstr "Aggiorna modulo"
+
+#: core/ui/ui_bt.c
 msgctxt "BT_VALUE_TOGGLES"
 msgid "Toggles"
 msgstr "Alterna"
@@ -1521,6 +1686,41 @@ msgstr "Premi il pulsante PTT per associare"
 msgctxt "BT_TOAST_DISCONNECTING"
 msgid "Disconnecting"
 msgstr "Disconnessione"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_TOAST_MODULE_RESTARTING"
+msgid "Bluetooth module restarting"
+msgstr "Riavvio del modulo Bluetooth"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE"
+msgid "The Bluetooth module stays powered and the radio sends it nothing, so the Retevis phone app can update it. Start the update in the app, and keep this page open until the app says the update is complete."
+msgstr "Il modulo Bluetooth resta alimentato e la radio non gli invia nulla, così l'app Retevis può aggiornarlo. Avvia l'aggiornamento nell'app e tieni aperta questa pagina finché l'app non indica che è completato."
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_MODULE"
+msgid "Module: "
+msgstr "Modulo: "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_VALUE_NO_ANSWER"
+msgid "No answer"
+msgstr "Nessuna risposta"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_BATTERY"
+msgid "Battery: "
+msgstr "Batteria: "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE_CHARGE"
+msgid "Charge the battery to 50% or more before updating."
+msgstr "Carica la batteria almeno al 50% prima di aggiornare."
+
+#: core/ui/ui_bt.c
+msgctxt "BT_HINT_UPDATE"
+msgid "Back ends update mode"
+msgstr "Indietro esce dalla modalità"
 
 #: core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_position.c
 msgctxt "HINT_OK_CHANGE_BACK"
@@ -1777,6 +1977,11 @@ msgctxt "DUAL_TOAST_NO_OTHER_ZONE"
 msgid "No other zone"
 msgstr "Nessun'altra zona"
 
+#: core/ui/ui_dual.c core/ui/ui_menus.c
+msgctxt "ZONE_EMPTY_NO_CHANNELS"
+msgid "Empty zone"
+msgstr "Zona vuota"
+
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_NO_OTHER_CHANNEL"
 msgid "{No other channel to watch|No other channel}"
@@ -2001,6 +2206,196 @@ msgstr "Nessuna azione per questo risultato"
 msgctxt "FIND_HINT"
 msgid "PTT talk  OK open  # more"
 msgstr "PTT parla  OK apri  # altro"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_NEW"
+msgid "No new stations found"
+msgstr "Nessuna nuova stazione trovata"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_ONE"
+msgid " new preset saved"
+msgstr " nuova memoria salvata"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_MANY"
+msgid " new presets saved"
+msgstr " nuove memorie salvate"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_PRESETS"
+msgid "No presets yet: 5 saves one"
+msgstr "Nessuna memoria: 5 ne salva una"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_FULL"
+msgid "Presets full: delete one first"
+msgstr "Memorie piene: cancellane una"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "Già memoria "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_SAVED"
+msgid "Saved as preset "
+msgstr "Salvata come memoria "
+
+#: core/ui/ui_fmradio.c core/ui/ui_menus.c
+msgctxt "TITLE_FM_RADIO"
+msgid "FM Radio"
+msgstr "Radio FM"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FAULT"
+msgid "FM receiver not answering"
+msgstr "Il ricevitore FM non risponde"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_TX"
+msgid "Transmitting on the channel"
+msgstr "Trasmissione sul canale"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_CHANNEL"
+msgid "Channel call: FM paused"
+msgstr "Chiamata sul canale: FM in pausa"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_PRESETS"
+msgid "Scanning presets"
+msgstr "Scansione memorie"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_BAND"
+msgid "Scanning the band"
+msgstr "Scansione della banda"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FINDING"
+msgid "Finding stations: "
+msgstr "Ricerca stazioni: "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FOUND_NEW"
+msgid " new"
+msgstr " nuove"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SEEKING"
+msgid "Seeking..."
+msgstr "Ricerca..."
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_NONE_FOUND"
+msgid "No station found"
+msgstr "Nessuna stazione trovata"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_LABEL_STEREO"
+msgid "Stereo  "
+msgstr "Stereo  "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_SCAN"
+msgid "Any key stops"
+msgstr "Un tasto ferma"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT"
+msgid "4/6 Seek  Menu Options"
+msgstr "4/6 Cerca  Menu Opzioni"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOTHING_HEARD"
+msgid "No preset heard"
+msgstr "Nessuna memoria ricevuta"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_PRESETS"
+msgid "Presets"
+msgstr "Memorie"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SAVE"
+msgid "Save as preset"
+msgstr "Salva come memoria"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_FIND"
+msgid "Find stations"
+msgstr "Trova stazioni"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_PRESETS"
+msgid "Scan presets"
+msgstr "Scansiona memorie"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_BAND"
+msgid "Scan the band"
+msgstr "Scansiona la banda"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_UP"
+msgid "Seek up"
+msgstr "Cerca su"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_DOWN"
+msgid "Seek down"
+msgstr "Cerca giù"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_VALUE_KEY"
+msgid "Key "
+msgstr "Tasto "
+
+#: core/ui/ui_fmradio.c
+msgctxt "HINT_MENU_SELECT_BACK"
+msgid "Menu select  Back"
+msgstr "Menu scegli  Indietro"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_DELETED"
+msgid "Preset deleted"
+msgstr "Memoria cancellata"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_PRESETS"
+msgid "Menu tune  # delete  Back"
+msgstr "Menu sintonizza  # cancella  Indietro"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_EMPTY_PRESETS"
+msgid "No presets yet. On the FM Radio page 5 saves the station, or add them in the Codeplug Editor."
+msgstr "Ancora nessuna memoria. Nella pagina Radio FM, 5 salva la stazione; puoi anche aggiungerle nel Codeplug Editor."
+
+#: core/ui/ui_foxhunt.c core/ui/ui_menus.c
+msgctxt "TITLE_FOXHUNT"
+msgid "Fox hunt"
+msgstr "Caccia volpe"
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_ATTEN"
+msgid "Att "
+msgstr "Att "
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_PEAK"
+msgid "Peak "
+msgstr "Picco "
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_HINT"
+msgid "1/3 att  0 reset"
+msgstr "1/3 att  0 azzera"
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_HINT_NO_ATT"
+msgid "0 reset  Back"
+msgstr "0 azzera  Indietro"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_TITLE_STATUS"
@@ -2378,6 +2773,16 @@ msgid "Contacts: not in this build"
 msgstr "Contatti: non in questa build"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_GROUP"
+msgid "Group messages"
+msgstr "Messaggi di gruppo"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_VALUE_NEW"
+msgid " new"
+msgstr " nuovi"
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_ROW_NEW_APRS"
 msgid "New APRS message"
 msgstr "Nuovo messaggio APRS"
@@ -2418,6 +2823,11 @@ msgid "Delete"
 msgstr "Elimina"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_REPLY"
+msgid "Reply "
+msgstr "Rispondi "
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_TOAST_DELETED"
 msgid "Message deleted"
 msgstr "Messaggio eliminato"
@@ -2441,6 +2851,81 @@ msgstr "A "
 msgctxt "HINT_OK_CHOOSE_MORE_BACK"
 msgid "OK choose  # more  Back"
 msgstr "OK scegli  # altro  Indietro"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_SENDING"
+msgid "sending"
+msgstr "invio in corso"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_DELIVERED"
+msgid "delivered"
+msgstr "consegnato"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_NO_REPLY"
+msgid "no reply"
+msgstr "nessuna risposta"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_REFUSED"
+msgid "refused"
+msgstr "rifiutato"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_SENT"
+msgid "sent"
+msgstr "inviato"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_TO"
+msgid " to "
+msgstr " a "
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_YOU"
+msgid "You"
+msgstr "Tu"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_EMPTY"
+msgid "No messages"
+msgstr "Nessun messaggio"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_HINT"
+msgid "Menu reply  # more"
+msgstr "Menu rispondi  # altro"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_REPLY"
+msgid "Reply"
+msgstr "Rispondi"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_DELETE"
+msgid "Delete conversation"
+msgstr "Elimina conversazione"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_TOAST_CONV_DELETED"
+msgid "Conversation deleted"
+msgstr "Conversazione eliminata"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_ROW_TYPE_CALLSIGN"
+msgid "Type a callsign..."
+msgstr "Scrivi nominativo..."
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CONTACTS_HINT"
+msgid "OK message  # chat  Back"
+msgstr "OK messaggio  # chat  Indietro"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CONTACTS_EMPTY"
+msgid "No contacts. Add them in the Codeplug Editor."
+msgstr "Nessun contatto. Aggiungili nel Codeplug Editor."
 
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "CALL_VALUE_TO_YOU"
@@ -2721,11 +3206,6 @@ msgstr "{OK vai  # invia  0-9 cerca|OK vai  # invia}"
 msgctxt "ZONE_HINT_CHANNELS"
 msgid "OK go  0-9 find  Back"
 msgstr "OK vai  0-9 cerca  Indietro"
-
-#: core/ui/ui_menus.c
-msgctxt "ZONE_EMPTY_NO_CHANNELS"
-msgid "Empty zone"
-msgstr "Zona vuota"
 
 #: core/ui/ui_menus.c
 msgctxt "TEXT_TOAST_FULL"
@@ -4243,6 +4723,11 @@ msgid "Serial"
 msgstr "Seriale"
 
 #: core/ui/ui_menus.c
+msgctxt "WHY_FMR_NOT_ON_RADIO"
+msgid "FM Radio: not on this radio"
+msgstr "Radio FM: non presente su questa radio"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
 msgid "10s/dim"
 msgstr "10s/fioca"
@@ -4288,6 +4773,16 @@ msgid "Obsidian"
 msgstr "Ossidiana"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_NIGHT_DRIVE"
+msgid "Night Drive"
+msgstr "Guida notturna"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_HIFI"
+msgid "Hi-Fi Stack"
+msgstr "Impianto hi-fi"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_CUSTOM"
 msgid "Custom"
 msgstr "Personalizzato"
@@ -4313,9 +4808,19 @@ msgid "High contrast"
 msgstr "Alto contrasto"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_NIGHT"
-msgid "Night (red)"
-msgstr "Notte (rosso)"
+msgctxt "SET_VALUE_FOLLOW_THEME"
+msgid "Theme"
+msgstr "Tema"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FONT_STANDARD"
+msgid "Standard"
+msgstr "Standard"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FONT_LCD"
+msgid "LCD"
+msgstr "LCD"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_RED"
@@ -4512,17 +5017,17 @@ msgctxt "SET_VALUE_KEY_TYPE_16_BIT"
 msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16 bit (0-65535)|16 bit}"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_LOW"
 msgid "Low"
 msgstr "Basso"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_MEDIUM"
 msgid "Medium"
 msgstr "Medio"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_HIGH"
 msgid "High"
 msgstr "Alto"
@@ -4701,6 +5206,11 @@ msgstr "Retroill. Dim/Off"
 msgctxt "SET_LABEL_THEME"
 msgid "Theme"
 msgstr "Tema"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FONT"
+msgid "Font"
+msgstr "Carattere"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HIGHLIGHT_COLOR"
@@ -4963,6 +5473,11 @@ msgid "APRS beacons"
 msgstr "Beacon APRS"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DEEP_SLEEP"
+msgid "Deep sleep"
+msgstr "Sonno profondo"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_N"
 msgid "Key "
 msgstr "Tasto "
@@ -5096,6 +5611,16 @@ msgstr "Toni di Segnalazione"
 msgctxt "SET_ROW_ADVANCED"
 msgid "Advanced"
 msgstr "Avanzate"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_VALUE_DIGI_FILL_IN"
+msgid "Fill-in"
+msgstr "Fill-in"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_VALUE_DIGI_WIDE"
+msgid "Wide"
+msgstr "Wide"
 
 #: core/ui/ui_menus.c
 msgctxt "POS_LABEL_FIXED_LAT"
@@ -5286,6 +5811,11 @@ msgstr "Niente GPS su questa radio"
 msgctxt "WHY_DMR_POSITION_NOT_IN_BUILD"
 msgid "DMR position: not in this build"
 msgstr "Posizione DMR: non in questa build"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_DEFAULT_SHORT"
+msgid "Def."
+msgstr "Pred."
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"
@@ -5521,6 +6051,11 @@ msgstr "%  Chiamate "
 msgctxt "P25MON_BODY_SKIPPED"
 msgid "  Skipped "
 msgstr "  Saltate "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_HOST"
+msgid "Voice to the computer"
+msgstr "Voce al computer"
 
 #: core/ui/ui_p25mon.c
 msgctxt "P25MON_BODY_AFTER"
@@ -6818,6 +7353,31 @@ msgid "{Send GPS|GPS TX}"
 msgstr "{Invio GPS|GPS TX}"
 
 #: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_BLUETOOTH"
+msgid "{Bluetooth|BT}"
+msgstr "{Bluetooth|BT}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_SAVER"
+msgid "{Battery saver|Saver}"
+msgstr "{Risparmio|Risp.}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_TALKAROUND"
+msgid "{Talkaround|TA/Rev}"
+msgstr "{Diretta|Dir/Inv}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_SPECTRUM"
+msgid "{Spectrum|Spect}"
+msgstr "{Spettro|Spett}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_BEACON"
+msgid "{APRS beacon|Beacon}"
+msgstr "{Beacon APRS|Beacon}"
+
+#: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_TONE_TX"
 msgid "Tone TX"
 msgstr "Tono TX"
@@ -6836,6 +7396,11 @@ msgstr "Copia"
 msgctxt "QUICK_VALUE_OPEN"
 msgid "Open"
 msgstr "Apri"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_VALUE_SEND"
+msgid "Send"
+msgstr "Invia"
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_VALUE_ALL"
@@ -6891,6 +7456,16 @@ msgstr "Scansione..."
 msgctxt "SPECTRUM_TOAST_STEP"
 msgid "Step "
 msgstr "Passo "
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_WATERFALL"
+msgid "Waterfall"
+msgstr "Cascata"
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_BARS"
+msgid "Bars"
+msgstr "Barre"
 
 #: core/ui/ui_spectrum.c
 msgctxt "SPECTRUM_TOAST_PEAK_ON"

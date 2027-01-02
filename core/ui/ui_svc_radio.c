@@ -84,7 +84,7 @@ static void rs_send(const radio_settings_t *was)
 // FM monitor latch: the squelch held open until off (a press of the MONITOR key ends it too)
 bool ui_svc_monitor(bool on)
 {
-	radio_req_monitor(on);
+	radio_req_monitor_latch(on);
 	return true;
 }
 #endif
@@ -296,6 +296,8 @@ uint32_t ui_svc_feat_radio(void)
 	       (CONFIG_SUBTONE && board.radio->tone_heard != NULL ? UI_FEAT_TONE_MONITOR : 0) |
 	       (CONFIG_P25_MONITOR && board.p25tap != NULL ? UI_FEAT_P25_MONITOR : 0) |
 	       (CONFIG_SPECTRUM && board.radio->sweep_rssi != NULL ? UI_FEAT_SPECTRUM : 0) |
+	       (board.radio->rx_sleep != NULL && board.radio->rx_sleep_deep != NULL ? UI_FEAT_SAVER_DEEP : 0) |
+	       (CONFIG_FOXHUNT && board.radio->rx_atten != NULL ? UI_FEAT_ATTEN : 0) |
 #if CONFIG_P25
 	       (radio_p25_fits() ? UI_FEAT_P25 : 0) |
 #endif
@@ -347,6 +349,9 @@ bool ui_svc_scan_skip(void)
 void ui_svc_p25_monitor(uint8_t arg) { radio_req_p25_monitor(arg); }
 
 bool ui_svc_p25_monitor_get(p25_mon_view_t *out) { return radio_get_p25_monitor(out); }
+#endif
+#if CONFIG_FOXHUNT
+void ui_svc_rx_atten(uint8_t step) { radio_req_rx_atten(step); }
 #endif
 
 #if CONFIG_SPECTRUM
@@ -613,6 +618,9 @@ void ui_svc_apply(uint8_t id, int32_t value)
 		break;
 	case UI_SET_TONE_MONITOR:
 		rs.tone_monitor = value != 0;
+		break;
+	case UI_SET_SAVER_DEEP:
+		rs.rx_save_deep = value != 0;
 		break;
 	case UI_SET_REPLY_S:		// 0..30 s. The value shown for "the codeplug's" (at start-up) keeps it so
 		if (value != ui_svc_reply_shown(&rs)) {

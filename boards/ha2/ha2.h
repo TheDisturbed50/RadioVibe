@@ -121,7 +121,7 @@ extern ha2_afsk_cap_t ha2_afsk_cap;
 // the bench (tools/ha2_update.py --p25-capture; tools/p25cap fits the equalizer's taps on them). A tool writes state 1
 // while Tools > P25 Monitor is open; full, the radio sets 3. Otherwise data holds a call's voice (hal_p25tap_t store)
 #define HA2_P25CAP_MAGIC	0x47353250u	// 'P25G'
-#define HA2_P25CAP_LEN		19200u		// 0.8 s
+#define HA2_P25CAP_LEN		14000u		// 0.58 s, or 46 s of stored voice: what the RAM has left
 #define HA2_P25CAP_HZ		24000u
 typedef struct {
 	uint32_t magic;

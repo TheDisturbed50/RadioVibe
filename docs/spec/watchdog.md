@@ -27,6 +27,10 @@ Code: `hal/hal_watchdog.h`, `core/app/watchdog.c` (the feed), `platform/stm32f4/
 was away since its last pass: the longest such gap since start is `watchdog.max_gap_ms` on the debug link (6). That
 number shows how close legitimate work comes to the timeout.
 
+With `CONFIG_IDLE_SLEEP` the hook then sleeps the core until the next interrupt (`hal_idle_wait()`, `hal_time.h`):
+the tick wakes it at least once a millisecond, so the feed still runs every pass. The time slept since start is
+`watchdog.sleep_ms` on the debug link; against the uptime it is the share of time nothing needed the processor.
+
 | Phase | Who feeds |
 |---|---|
 | `main()`, before the scheduler | `main()` after the start, after `board_early_init()` and after `app_start()`; `hal_delay_ms()` once a millisecond while it busy-waits before the scheduler runs |

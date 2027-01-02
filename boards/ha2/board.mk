@@ -25,6 +25,6 @@ MCU_DEFS   += -DconfigTOTAL_HEAP_SIZE=26624
 HA2_BOOT_REPORT ?= 1
 MCU_DEFS   += -DHA2_BOOT_REPORT=$(HA2_BOOT_REPORT)
 # Transmit on the stock firmware's wide table (136-174 and 400-480 MHz, stock 0x08041038), said as WIDE_TX in the debug
-# link's features: the default. HA2_WIDE_TX=0 builds the amateur-band image (2 m and 70 cm transmit only)
+# link's features: the default. HA2_WIDE_TX=0 builds the amateur-band image (2 m, 1.25 m and 70 cm transmit only)
 HA2_WIDE_TX ?= 1
 MCU_DEFS   += -DHA2_WIDE_TX=$(HA2_WIDE_TX)

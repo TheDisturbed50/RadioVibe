@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // The UI's APRS services over core/aprs (ui_svc_aprs.h)
+#include "aprs/aprs_igate.h"	// the digipeater modes
 #include "config.h"
 #if CONFIG_APRS
 #include "ui_svc_aprs.h"
@@ -39,7 +40,7 @@ void ui_svc_aprs_set_cfg(const aprs_cfg_t *c)
 	if (c->path != old.path || c->ssid != old.ssid || c->region != old.region || c->freq_hz != old.freq_hz) {
 		(void)storage_job_post(codeplug_job, NULL);	// busy with another job: the codeplug keeps its own
 	} else if (c->tx_on != old.tx_on || c->power != old.power || c->interval_s != old.interval_s ||
-		   c->smart != old.smart || c->kiss != old.kiss || c->mute != old.mute) {
+		   c->smart != old.smart || c->kiss != old.kiss || c->mute != old.mute || c->digi != old.digi) {
 		ui_svc_setting_follow();	// the codeplug's keys of Tools > APRS's rows, where it has them
 	}
 }
@@ -56,6 +57,7 @@ int32_t ui_svc_aprs_setting_get(uint8_t id)
 	case UI_SET_APRS_SMART: return c.smart;
 	case UI_SET_APRS_KISS: return c.kiss;
 	case UI_SET_APRS_MUTE: return c.mute;
+	case UI_SET_APRS_DIGI: return c.digi;
 	default: return INT32_MIN;
 	}
 }
@@ -79,6 +81,11 @@ bool ui_svc_aprs_setting_set(uint8_t id, int32_t value)
 	case UI_SET_APRS_SMART: c.smart = value != 0; break;
 	case UI_SET_APRS_KISS: c.kiss = value != 0; break;
 	case UI_SET_APRS_MUTE: c.mute = value != 0; break;
+	case UI_SET_APRS_DIGI:
+		if (value < APRS_DIGI_OFF || value > APRS_DIGI_WIDE)
+			return false;
+		c.digi = (uint8_t)value;
+		break;
 	default: return false;
 	}
 	(void)aprs_set_cfg_only(&c, hal_millis());	// in use at once, and saved; none of the identity's fields changed
@@ -102,7 +109,47 @@ bool ui_svc_aprs_msg(uint8_t i, aprs_msg_t *out, bool read)
 	return read ? aprs_msg(i, out) : aprs_msg_peek(i, out);
 }
 bool ui_svc_aprs_msg_delete(uint8_t i) { return aprs_msg_delete(i); }
+uint8_t ui_svc_aprs_group_count(void) { return aprs_group_count(); }
+bool ui_svc_aprs_group(uint8_t i, aprs_group_t *out, bool read) { return aprs_group(i, out, read); }
+bool ui_svc_aprs_group_delete(uint8_t i) { return aprs_group_delete(i); }
+void ui_svc_aprs_conv_read(const char *peer) { aprs_conv_read(peer); }
+uint8_t ui_svc_aprs_conv_delete(const char *peer) { return aprs_conv_delete(peer); }
 #endif
+uint8_t ui_svc_aprs_sent_count(void) { return aprs_sent_count(); }
+bool ui_svc_aprs_sent(uint8_t i, aprs_sent_t *out) { return aprs_sent(i, out); }
+
+_Static_assert(UI_APRS_CONTACTS == CODEPLUG_APRS_CONTACTS && sizeof(((ui_aprs_contact_t *)0)->call) ==
+	       CODEPLUG_APRS_CONTACT_CALL + 1u && sizeof(((ui_aprs_contact_t *)0)->name) == CODEPLUG_APRS_CONTACT_NAME + 1u,
+	       "the UI's APRS contacts are the codeplug record's");
+
+// The APRS contacts, read again when the codeplug's settings area changes: an entry without a callsign is skipped, a
+// byte outside printable ASCII ends a field
+uint8_t ui_svc_aprs_contacts(const ui_aprs_contact_t **list)
+{
+	static ui_aprs_contact_t c[CODEPLUG_APRS_CONTACTS];
+	static uint8_t n, serial = 0xFFu;
+	*list = c;
+	if (codeplug_kv_serial() == serial)
+		return n;
+	serial = codeplug_kv_serial();
+	n = 0;
+	enum { ONE = CODEPLUG_APRS_CONTACT_CALL + CODEPLUG_APRS_CONTACT_NAME };
+	static uint8_t raw[CODEPLUG_APRS_CONTACTS * ONE];	// static: the UI task's stack has no room for it
+	memset(raw, 0, sizeof raw);
+	int len = codeplug_kv_get(CODEPLUG_KEY_APRS_CONTACTS, raw, sizeof raw);
+	for (uint8_t i = 0; len > 0 && i < CODEPLUG_APRS_CONTACTS && (i + 1) * ONE <= len; i++) {
+		const uint8_t *r = raw + i * ONE;
+		memset(&c[n], 0, sizeof c[n]);
+		for (uint8_t k = 0; k < CODEPLUG_APRS_CONTACT_CALL && r[k] > 0x20u && r[k] <= 0x7Eu; k++)
+			c[n].call[k] = (char)r[k];
+		for (uint8_t k = 0; k < CODEPLUG_APRS_CONTACT_NAME && r[CODEPLUG_APRS_CONTACT_CALL + k] >= 0x20u &&
+		     r[CODEPLUG_APRS_CONTACT_CALL + k] <= 0x7Eu; k++)
+			c[n].name[k] = (char)r[CODEPLUG_APRS_CONTACT_CALL + k];
+		if (c[n].call[0])
+			n++;
+	}
+	return n;
+}
 
 #if CONFIG_APRS_RX
 // The beacon alerts' mute list, read again when the codeplug's settings area changes

@@ -29,7 +29,7 @@
 #define CODEPLUG_KEY_SIG_IDLE	0x0009u		// record: ... of a reception's end
 // The radio's preferences (Settings on the radio; the UI's, core/ui/ui_svc_storage.c ui_keys): each the value the
 // menu row stores (docs/spec/codeplug-settings.md 3)
-#define CODEPLUG_KEY_THEME	0x000Au		// enum: 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager, 7 Desktop XP, 8 Obsidian, 9 Custom, 10 retired (read as 4)
+#define CODEPLUG_KEY_THEME	0x000Au		// enum: 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager, 7 Desktop XP, 8 Obsidian, 9 Custom, 10 retired (read as 4), 11 Night Drive, 12 Hi-Fi Stack
 #define CODEPLUG_KEY_BRIGHTNESS	0x000Bu		// uint: backlight percent, 10-100
 #define CODEPLUG_KEY_BACKLIGHT	0x000Cu		// int: dim after this many s (off after 4 x), negative: dim only, 0 never
 #define CODEPLUG_KEY_KEY_TONES	0x000Du		// bool: key beeps
@@ -61,6 +61,28 @@
 #define CODEPLUG_KEY_APRS_MUTE	0x001Eu
 #define CODEPLUG_APRS_MUTES	16u
 #define CODEPLUG_APRS_MUTE_LEN	10u
+// record: the message composer's quick replies, up to CODEPLUG_QUICK_REPLIES texts of CODEPLUG_QUICK_REPLY_LEN bytes
+// each, NUL padded, printable ASCII, in the composer's order; absent or empty: the built-in ones (translated)
+#define CODEPLUG_KEY_QUICK_REPLIES	0x001Fu
+// record: APRS contacts, up to CODEPLUG_APRS_CONTACTS entries of a callsign (CODEPLUG_APRS_CONTACT_CALL bytes, NUL padded,
+// "N0CALL-7") and a name (CODEPLUG_APRS_CONTACT_NAME bytes, NUL padded, printable ASCII, may be empty), in list order
+#define CODEPLUG_KEY_APRS_CONTACTS	0x0020u
+#define CODEPLUG_APRS_CONTACTS	16u
+#define CODEPLUG_APRS_CONTACT_CALL	10u
+#define CODEPLUG_APRS_CONTACT_NAME	14u
+// record: the quick menu's tiles 1..9, a byte each, UI_QFN_* (core/ui/ui_screens.h: 0 the default tile there, 1 Power,
+// 2 Squelch, 3 Tone, 4 Copy to VFO, 5 Monitor, 6 TX freq, 7 Dual watch / Scan, 8 Width, 9 Brightness, 10 Bluetooth,
+// 11 GPS, 12 Battery saver, 13 Talkaround/Rev, 14 Spectrum, 15 Send APRS beacon, 16 nothing); absent or short: default
+#define CODEPLUG_KEY_QUICK_TILES	0x0021u
+// record: FM Radio's presets (Tools > FM Radio), up to CODEPLUG_FM_PRESETS entries in order, each the frequency in
+// 10 kHz (u16 LE, 6400..10800: 98.5 MHz is 9850) and a name of CODEPLUG_FM_PRESET_NAME bytes (NUL padded, printable
+// ASCII, may be empty). A frequency out of range ends the list
+#define CODEPLUG_KEY_FM_PRESETS		0x0022u
+#define CODEPLUG_FM_PRESETS		20u
+#define CODEPLUG_FM_PRESET_NAME		10u
+#define CODEPLUG_FM_PRESET_LEN		(2u + CODEPLUG_FM_PRESET_NAME)
+#define CODEPLUG_QUICK_REPLIES	6u
+#define CODEPLUG_QUICK_REPLY_LEN	32u
 #define CODEPLUG_KEY_KNOB_HOME	0x0019u		// enum: the channel knob on Home, 0 channel (VFO: frequency), 1 zone, 2 squelch
 
 // Key families (record lists): record n is base + n (docs/spec/channel-modes.md 3). Every range is reserved whole,

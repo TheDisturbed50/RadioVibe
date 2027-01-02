@@ -29,6 +29,7 @@ typedef enum {
 	BT_S_OFF,
 	BT_S_WAKE,		// the supply restored after a transmission: waiting for the module
 	BT_S_HELLO,		// a wake-up the module (or a board in front of it) needs sent: waiting for its start
+	BT_S_HOLD,		// the update mode (hal_bt_config_t.hold): the supply on, nothing sent, left only by the user
 } bt_session_state_t;
 
 typedef struct {

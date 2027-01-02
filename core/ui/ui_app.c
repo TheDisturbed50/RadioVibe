@@ -58,6 +58,9 @@ ui_state_t ui_st;
 ui_target_t ui_target;
 zone_t ui_tmp_zone;	// ui_nav.h
 channel_t ui_tmp_ch;	// ui_nav.h
+#if CONFIG_APRS_RX
+static char banner_aprs_from[AX25_CALL_LEN + 4];	// the APRS banner's sender: Open goes to the conversation
+#endif
 static const radio_view_t *view;
 static const radio_view_t view_none;	// until the first tick (const: flash, not RAM)
 #if CONFIG_DUAL_WATCH
@@ -164,7 +167,7 @@ static void update_focus_target(void)
 		ui_svc_focus_target(0, false);
 }
 
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_P25_MONITOR
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM || CONFIG_FOXHUNT || CONFIG_P25_MONITOR || CONFIG_BT
 // Screens from the top down to stack level `from` leave the stack: each runs its leave hook (the backlight tests give
 // the light back)
 static void left(uint8_t from)
@@ -641,7 +644,10 @@ void ui_open_caller_actions(void)
 
 static ui_event_t events[UI_EVENTS];
 static volatile uint8_t ev_head, ev_tail;
-static bool wake_req;		// a banner or the emergency screen came up: ui_app_take_wake
+static bool wake_req;
+#if CONFIG_WX_ALERT
+static uint8_t wx_seen;		// view.wx_alerts already shown (the radio core's count starts at 0 with the UI's)
+#endif		// a banner or the emergency screen came up: ui_app_take_wake
 
 bool ui_notify(const ui_event_t *ev)
 {
@@ -669,6 +675,7 @@ static void banner(uint8_t kind, bool warn, uint32_t id, const char *title, cons
 	name_mark = NULL;
 	b->kind = kind;
 	b->warn = warn;
+	b->alert = false;
 	b->id = id;
 	b->hold = kind == UI_BANNER_ZONE_OFFER;	// the offer is the user's to answer, not to miss
 	b->until_ms = now + BANNER_MS;
@@ -678,6 +685,11 @@ static void banner(uint8_t kind, bool warn, uint32_t id, const char *title, cons
 	b->text[sizeof b->text - 1] = 0;
 	ui_st.toast = NULL;	// the banner has the news now ("Checking Joe..." is answered)
 	dirty = true;
+	wake_req = true;
+}
+
+void ui_keep_lit(void)
+{
 	wake_req = true;
 }
 
@@ -792,6 +804,7 @@ static void handle_event(const ui_event_t *ev)
 		break;
 #if CONFIG_APRS_RX
 	case UI_EV_APRS_MESSAGE:
+		str_copy(banner_aprs_from, sizeof banner_aprs_from, ev->name);	// Open goes to the conversation
 		sb_str(&b, TR(APRS_BANNER_MSG_FROM, "APRS message from "));
 		sb_str(&b, ev->name);
 		banner(UI_BANNER_APRS_MESSAGE, false, 0, title, ev->text);
@@ -916,7 +929,7 @@ static void banner_open(void)
 #endif
 #if CONFIG_APRS_RX
 	else if (kind == UI_BANNER_APRS_MESSAGE)
-		ui_push(SCR_MESSAGES, 0);
+		ui_aprs_chat_open(banner_aprs_from);
 #endif
 	else
 		ui_open_actions(&t);
@@ -1414,6 +1427,9 @@ void ui_home_draw(void)
 
 void ui_quick_enter(void)
 {
+	uint8_t fn[UI_QUICK_TILES];
+	ui_svc_quick_tiles(fn);		// the codeplug's assignment (Codeplug Editor > Keys > Quick menu)
+	ui_quick_set_tiles(fn);
 	ui_st.quick_focus = 0;
 	ui_st.quick_edit = false;
 	entry_cancel();
@@ -1523,9 +1539,22 @@ static void quick_change(uint8_t kind, int8_t dir)
 	dirty = true;
 }
 
+// The Tone editor applies what it shows to the side(s) it edits when OK, * or a digit closes it. Up / Down apply as
+// they step; this catches the rest: # moved to sides that hold another tone ("None" on both, with an RX tone only,
+// clears it). BACK drops that, as it cancels a spinner
+static void tone_commit(void)
+{
+	uint8_t t = ui_st.tone_target;
+	if (((t & RADIO_TONE_TX) && !tones_same(&view->ch.tx_tone, &ui_st.tone_edit)) ||
+	    ((t & RADIO_TONE_RX) && !tones_same(&view->ch.rx_tone, &ui_st.tone_edit)))
+		radio_req_tone(t, ui_st.tone_edit);
+}
+
 static void quick_close_editor(void)
 {
 	uint8_t kind = ui_quick_kind(ui_st.quick_focus, view);
+	if (kind == QT_TONE && ui_st.quick_edit)
+		tone_commit();
 	if (kind == QT_SPLIT && ui_st.quick_edit && !split_commit())
 		return;		// the editor stays open on what was typed
 	if (kind == QT_CC && ui_st.quick_edit && !ui_svc_dmr_color_code(ui_st.cc_edit))
@@ -1560,6 +1589,9 @@ static void quick_unavailable(uint8_t kind)
 	case QT_MODE: ui_toast(TR(WHY_VFO_ONE_MODE_IN_BUILD, "VFO: one mode in this build")); break;
 	case QT_TO_VFO: ui_toast(TR(WHY_VFO_NOT_IN_BUILD, "VFO: not in this build")); break;
 	case QT_VOX: ui_toast(TR(WHY_VOX_NOT_ON_RADIO_YET, "VOX: not on this radio yet")); break;
+	case QT_SPLIT: ui_toast(TR(QUICK_WHY_TX_FREQ_VFO_ONLY, "TX freq: in the VFO only")); break;
+	case QT_GPS: ui_toast(TR(QUICK_WHY_NO_GPS, "No GPS on this radio")); break;
+	case QT_TALKAROUND: ui_toast(TR(HOME_TOAST_KEY_NOT_USED, "Not used here")); break;
 	default: ui_toast(TR(WHY_NOT_IN_BUILD, "Not in this build")); break;
 	}
 }
@@ -1607,9 +1639,20 @@ void ui_split_key(void)
 	ui_toast(ui_split_word(next));
 }
 
+// A setting a tile changes, saved and acted on as its Settings row does
+static void quick_set(uint8_t id, int32_t v)
+{
+	if (ui_svc_setting_set(id, v)) {
+		ui_apply_setting(id, v);
+		ui_svc_apply(id, v);
+	} else {
+		ui_toast(TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
+	}
+}
+
 static void quick_activate(int tile)
 {
-	char label[20], value[12];
+	char label[20], value[16];
 	ui_st.quick_focus = (uint8_t)tile;
 	uint8_t kind = ui_quick_kind(tile, view);
 	if (!ui_quick_tile(tile, view, &ui_st, label, sizeof label, value, sizeof value)) {
@@ -1625,8 +1668,7 @@ static void quick_activate(int tile)
 		break;
 	}
 	case QT_TONE: {
-		bool same = view->ch.tx_tone.type == view->ch.rx_tone.type &&
-			(view->ch.tx_tone.type == TONE_NONE || view->ch.tx_tone.value == view->ch.rx_tone.value);
+		bool same = tones_same(&view->ch.tx_tone, &view->ch.rx_tone);
 		ui_st.tone_target = same ? RADIO_TONE_BOTH : RADIO_TONE_TX;
 		ui_st.tone_edit = view->ch.tx_tone;
 		ui_st.quick_edit = true;
@@ -1676,6 +1718,43 @@ static void quick_activate(int tile)
 	case QT_MONITOR:
 		quick_monitor(kind);
 		break;
+	case QT_BLUETOOTH: {
+		bool on = !ui_svc_setting_get(UI_SET_BLUETOOTH);
+		quick_set(UI_SET_BLUETOOTH, on);
+		ui_toast(on ? TR(QUICK_TOAST_BLUETOOTH_ON, "Bluetooth on") : TR(QUICK_TOAST_BLUETOOTH_OFF, "Bluetooth off"));
+		break;
+	}
+	case QT_GPS: {
+		bool on = !ui_svc_setting_get(UI_SET_GPS);
+		quick_set(UI_SET_GPS, on);
+		ui_toast(on ? TR(QUICK_TOAST_GPS_ON, "GPS on") : TR(QUICK_TOAST_GPS_OFF, "GPS off"));
+		break;
+	}
+	case QT_SAVER: {
+		// Off, Low, Medium, High in turn (Settings > Power saving > Battery saver)
+		static const tr_id_t msg[] = { TRN(QUICK_TOAST_SAVER_OFF, "Battery saver off"),
+			TRN(QUICK_TOAST_SAVER_LOW, "Battery saver low"), TRN(QUICK_TOAST_SAVER_MEDIUM, "Battery saver medium"),
+			TRN(QUICK_TOAST_SAVER_HIGH, "Battery saver high") };
+		int32_t n = ui_svc_setting_get(UI_SET_BATTERY_SAVER);
+		n = n < 0 || n >= 3 ? 0 : n + 1;
+		quick_set(UI_SET_BATTERY_SAVER, n);
+		ui_toast(tr(msg[n]));
+		break;
+	}
+	case QT_TALKAROUND:
+		ui_split_key();
+		break;
+#if CONFIG_SPECTRUM
+	case QT_SPECTRUM:
+		ui_pop();		// Back from the spectrum goes where * was pressed
+		ui_push(SCR_SPECTRUM, 0);
+		break;
+#endif
+#if CONFIG_APRS_AFSK
+	case QT_APRS_BEACON:
+		ui_aprs_beacon_now();
+		break;
+#endif
 	case QT_VOX:
 		if (ui_svc_vox(!view->vox_on))
 			ui_toast(view->vox_on ? TR(QUICK_TOAST_VOX_OFF, "VOX off") :
@@ -1804,9 +1883,13 @@ bool ui_quick_key(const input_event_t *ev)
 			ui_st.brightness = (uint8_t)(d == 0 ? 100 : d * 10);
 			quick_close_editor();
 		} else if (d == 0) {
+			if (ui_st.quick_edit && kind == QT_TONE)
+				tone_commit();
 			ui_st.quick_edit = false;
 			ui_push(SCR_SETTINGS, 0);
 		} else {
+			if (ui_st.quick_edit && kind == QT_TONE)
+				tone_commit();	// before the jump: the next tile reads the view
 			ui_st.quick_edit = false;
 			quick_activate(d - 1);
 		}
@@ -1847,7 +1930,9 @@ bool ui_quick_key(const input_event_t *ev)
 			ui_st.entry_digits[--ui_st.entry_len] = 0;
 			dirty = true;
 		} else if (press) {
-			if (ui_st.quick_edit)
+			if (ui_st.quick_edit && kind == QT_TONE)
+				ui_st.quick_edit = false;	// a # not yet applied is dropped (Up/Down already applied theirs)
+			else if (ui_st.quick_edit)
 				quick_close_editor();
 			ui_pop();
 		}
@@ -2148,12 +2233,16 @@ static bool roams_known;
 
 void ui_app_init(void)
 {
+#if CONFIG_WX_ALERT
+	wx_seen = 0;
+#endif
 #if CONFIG_DMR_ROAMING
 	roams_known = false;
 #endif
 	view = &view_none;
 #if CONFIG_DUAL_WATCH
 	radio_view = NULL;
+	ui_svc_selected_view(NULL);
 #endif
 	memset(&ui_st, 0, sizeof ui_st);
 	ui_st.volbar = -1;
@@ -2177,7 +2266,7 @@ void ui_app_init(void)
 	static const uint8_t ui_ids[] = { UI_SET_HINTS, UI_SET_LARGE_TEXT, UI_SET_AUTO_LOCK_S, UI_SET_BRIGHTNESS,
 					  UI_SET_ALIAS_SHOW, UI_SET_PTT_LOCKED, UI_SET_HEAR_ALL_DEFAULT, UI_SET_MESSAGE_TONE, UI_SET_APRS_HEARD_ALERT,
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
-					  UI_SET_STRIP, UI_SET_SCANLINES, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
+					  UI_SET_STRIP, UI_SET_SCANLINES, UI_SET_FONT, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
 					  UI_SET_KNOB_WHEN_LOCKED, UI_SET_KNOB_HOME,
 #if CONFIG_DUAL_WATCH
 					  UI_SET_DUAL_TALK_BACK,
@@ -2281,6 +2370,9 @@ void ui_apply_setting(uint8_t id, int32_t v)
 	case UI_SET_STRIP:
 		ui_strip_set(v != 0);
 		break;
+	case UI_SET_FONT:
+		ui_font_set((uint8_t)v);
+		break;
 	case UI_SET_SCANLINES:
 		ui_scanlines_set((uint8_t)v);
 		break;
@@ -2350,8 +2442,10 @@ void ui_app_key(const input_event_t *ev)
 	// The UI task refreshes the radio's view before a key, in place: where the last tick left the view on it (the
 	// receiver was on the selected channel), the receiver may be on the other one now. The selected channel's
 	// settings again, so VFO digits typed on B don't open Find while the receiver is on A's channel (#1013)
-	if (radio_view != NULL)
+	if (radio_view != NULL) {
 		view = ui_dual_view(radio_view);
+		ui_svc_selected_view(ui_st.dual.on ? view : NULL);
+	}
 #endif
 	// A programmed home key (P1, P2: board.home_keys): its function on Home, its arrow everywhere else. Home is the
 	// bottom of the stack, not while a frequency is typed there
@@ -2632,7 +2726,8 @@ void ui_app_key(const input_event_t *ev)
 // banner a minute before, then the housekeeping task switches off (ui_app_power_off_due)
 static void use_tick(const radio_view_t *v)
 {
-	if (v->state != RS_IDLE || v->scan != 0 || v->hotspot) {
+	// A Bluetooth module update (Settings > Connections > Bluetooth > Module update) holds it off too
+	if (v->state != RS_IDLE || v->scan != 0 || v->hotspot || (CONFIG_BT && ui_frame()->scr == SCR_BT_UPDATE)) {
 		last_use_ms = now;
 		off_warned = false;
 	}
@@ -2776,6 +2871,7 @@ void ui_app_set_view(const radio_view_t *v)
 #if CONFIG_DUAL_WATCH
 	radio_view = v;
 	view = ui_dual_view(v);	// in dual watch, the selected channel's settings wherever the receiver is
+	ui_svc_selected_view(ui_st.dual.on ? view : NULL);
 #else
 	view = v;
 #endif
@@ -3063,6 +3159,15 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		dirty = true;
 	}
 #endif
+#if CONFIG_ACTIVITY_LOG
+	// The activity log takes what the radio does, whatever screen is up
+	if (ui_activity_tick(view, now) && ui_frame()->scr == SCR_ACTIVITY)
+		dirty = true;
+#endif
+#if CONFIG_FOXHUNT
+	if (ui_frame()->scr == SCR_FOXHUNT && ui_foxhunt_due(now))
+		dirty = true;
+#endif
 #if CONFIG_SPECTRUM
 	// The spectrum screen follows the sweep: drawn again a few times a second
 	if (ui_frame()->scr == SCR_SPECTRUM && ui_spectrum_due(now))
@@ -3074,6 +3179,11 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		if (ui_p25mon_wakes())
 			wake_req = true;
 	}
+#endif
+#if CONFIG_BCAST_FM
+	// FM Radio follows the station (RDS, the level) and runs its scans
+	if (ui_frame()->scr == SCR_FMRADIO && ui_fmradio_due(now))
+		dirty = true;
 #endif
 #if CONFIG_BCAST_RDS
 	// A RadioText longer than its lines moves on every 3 s (draw_rds): Home drawn again once a second
@@ -3166,6 +3276,19 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	use_tick(v);
 #if CONFIG_DMR
 	hear_all_tick(v);
+#endif
+#if CONFIG_WX_ALERT
+	// The weather alert tone on the VFO (radio/wx_alert.h): a red banner, the screen lit once for it (banner())
+	if (v->wx_alerts != wx_seen) {
+		wx_seen = v->wx_alerts;
+		char fq[24];
+		sbuf_t fb;
+		sb_init(&fb, fq, sizeof fq);
+		sb_str(&fb, TR(WX_BANNER_TONE_ON, "Alert tone on "));
+		sb_freq(&fb, v->ch.rx_hz);
+		banner(UI_BANNER_INFO, false, 0, TR(WX_BANNER_TITLE, "WX ALERT"), fq);
+		ui_st.banner.alert = true;
+	}
 #endif
 	// The hint names the last caller: "OK Menu  * Quick  # Joe"
 	ui_target_t t;

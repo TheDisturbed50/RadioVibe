@@ -128,15 +128,15 @@ static const flow_t flows[] = {
 	{ "menu disabled row still explains why", "ok 7 5", "up ok", "focus=Send_position toast=No_GPS_on_this_radio", 2, false },
 	{ "menu return preserves focus", "ok 7 down down ok", "back", "screen=settings focus=Talk_&_listen", 1, false },
 	{ "menu entry skips unavailable GPS", "", "ok 7 5", "screen=group focus=Answer_GPS_requests", 3, false },
-	// The status strip's GPS icon (ui.md 3), a dish: none without a GPS, hollow with the setting off, solid while
-	// searching, with waves on a fix; the setting off hollows it within a second. Without a GPS the setting reads
+	// The status strip's GPS icon (ui.md 3): none without a GPS or with the setting off (ui.gps still tells off from
+	// absent), a pin while searching, solid on a fix; the setting off clears it within a second. Without a GPS the setting reads
 	// Off, whatever is stored (#349)
 	{ "GPS icon: none without a GPS", "", "", "gps=0", 0, false },
 	{ "GPS setting reads Off without a GPS", "gps:none", "ok 7 5", "screen=group hides=On", 3, false },
 	{ "GPS icon: off", "gps:off", "", "gps=1 screen=home", 0, false },
 	{ "GPS icon: searching", "gps:search", "", "gps=2 screen=home", 0, false },
 	{ "GPS icon: fix", "gps:fix", "", "gps=3 screen=home", 0, false },
-	{ "GPS icon: setting off hollows it", "gps:fix ok 7 5", "ok wait:1100", "gps=1 focus=GPS", 1, false },
+	{ "GPS icon: setting off clears it", "gps:fix ok 7 5", "ok wait:1100", "gps=1 focus=GPS", 1, false },
 	{ "1 next channel", "", "up", "pos=4", 1, false },
 	{ "1 channel 12 by number", "", "1 2 ok", "pos=12 screen=home", 3, false },
 	// A P25 channel (the debug link's mode): named P25 in the strip; FM's tiles say why they are off
@@ -189,6 +189,16 @@ static const flow_t flows[] = {
 	// (00: every DG-ID, so a gateway's answer on another one still plays); a channel's for now. Tiles 5 and 6 are
 	// empty on a channel (Monitor and VOX are FM's)
 	{ "Q YSF: tile 8 is the TX DG-ID", "dlmode:ysf", "quick 8", "screen=quick shows=TX_DG", 2, false },
+	// The weather alert tone on the VFO (radio/wx_alert.h): a banner
+	{ "WX alert: banner", "", "wxalert wait:200", "shows=WX_ALERT", 0, false },
+	// The codeplug's quick menu tiles (CODEPLUG_KEY_QUICK_TILES, UI_QFN_*)
+	{ "Q tiles: the codeplug's Bluetooth, GPS and saver", "dlmode:fm qtiles:5=10,6=11,9=12", "quick",
+	  "screen=quick hides=Bright", 1, false },
+	{ "Q tiles: battery saver steps round", "dlmode:fm qtiles:9=12", "quick 9 9 9 9", "screen=quick", 5, false },
+	{ "Q tiles: Bluetooth toggles", "dlmode:fm qtiles:5=10", "quick 5", "toast=Bluetooth_off", 2, false },
+	{ "Q tiles: TX freq on a channel", "dlmode:fm qtiles:2=6", "quick 2", "toast=TX_freq:_in_the_VFO_only", 2, false },
+	{ "Q tiles: Talkaround on a simplex channel", "dlmode:fm qtiles:4=13", "quick 4", "toast=Not_used_here", 2, false },
+	{ "Q tiles: Spectrum opens from its tile", "dlmode:fm qtiles:3=14", "quick 3", "screen=spectrum", 2, false },
 	{ "Q YSF: tile 2 is the RX DG-ID", "dlmode:ysf", "quick 2 1 7 ok", "dgid=0 rxdgid=17 shows=RX_DG shows=17", 5, false },
 	{ "Q YSF: tile 5 sends GPS", "dlmode:ysf", "quick 5", "screen=quick shows=GPS hides=MON toast=GPS_in_YSF_calls_on pos_ysfgps=1", 2, false },
 	{ "Q YSF: tile 5 again, not", "dlmode:ysf", "quick 5 5", "screen=quick toast=GPS_in_YSF_calls_off pos_ysfgps=0", 3, false },
@@ -261,12 +271,29 @@ static const flow_t flows[] = {
 	{ "K P25 monitor: voice loudness", "ok 6 up ok", "6", "screen=p25mon shows=Voice_loudness_3", 1, false },
 	{ "K P25 monitor: voice live", "ok 6 up ok", "0", "screen=p25mon shows=Voice_live", 1, false },
 	{ "K P25 monitor: let go", "ok 6 up ok ok", "ok", "screen=p25mon hides=HOLD", 1, false },
-#define SPECTRUM_UP "up up"
-#else
-#define SPECTRUM_UP "up"
 #endif
-	{ "Spectrum: from Tools", "", "ok 6 " SPECTRUM_UP " ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 5, false },
+	{ "Spectrum: from Tools", "", "ok 6 up up up up up ok", "screen=spectrum shows=Spectrum shows=-62_dBm", 8, false },
+	{ "Spectrum: 8 switches to the waterfall", "", "spectrumkey 8", "screen=spectrum toast=Waterfall", 2, false },
+	{ "Spectrum: 8 again, the bars", "", "spectrumkey 8 8", "screen=spectrum toast=Bars", 3, false },
+	// Tools > Activity log and Fox hunt, the last rows
+	{ "Activity log: from Tools", "", "ok 6 up up up ok long:0", "screen=activity shows=Nothing_heard_yet toast=Log_cleared", 7, false },
+	{ "Fox hunt: from Tools", "", "ok 6 up up ok", "screen=foxhunt shows=Fox_hunt shows=Peak", 5, false },
+	{ "Fox hunt: 3 adds attenuation", "", "ok 6 up up ok 3", "screen=foxhunt shows=Att_20_dB", 6, false },
 	{ "Spectrum: side key", "", "spectrumkey", "screen=spectrum", 1, false },
+	// Tools > FM Radio (ui_fmradio.c): the sim's band has stations at 88.5, 91.7, 98.5, 101.1 and 104.3 MHz
+	{ "FM Radio: from Tools", "bcast", "ok 6 up up up up ok", "screen=fmradio shows=MHz shows=Seek", 7, false },
+	{ "FM Radio: seek up finds a station", "bcast", "ok 6 up up up up ok 6", "screen=fmradio shows=88.5 shows=KNPR", 8, false },
+	{ "FM Radio: 5 saves a preset", "bcast", "ok 6 up up up up ok 6 5", "toast=Saved_as_preset_1", 9, false },
+	{ "FM Radio: 3 goes to the next preset", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up up up up ok 3", "shows=98.5 shows=P2",
+	  8, false },
+	{ "FM Radio: options", "bcast", "ok 6 up up up up ok ok", "screen=fmradio-menu shows=Scan", 10, false },
+	{ "FM Radio: presets list deletes", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up up up up ok ok 1 ctx",
+	  "screen=fmradio-presets toast=Preset_deleted", 10, false },
+	{ "FM Radio: a scan stops on a key", "bcast fmpresets:91.7=KSKA,98.5", "ok 6 up up up up ok 7 up",
+	  "screen=fmradio shows=Seek", 9, false },
+	{ "FM Radio: no presets to scan", "bcast", "ok 6 up up up up ok 7", "toast=No_presets_yet:_5_saves_one", 8, false },
+	{ "FM Radio: 8 finds and saves the stations", "bcast", "ok 6 up up up up ok 8 wait:20000 ok 1",
+	  "screen=fmradio-presets shows=KNPR shows=COUNTRY", 10, false },
 	{ "Spectrum: tune to the strongest", "", "spectrumkey 5 ok", "screen=home", 3, false },
 #endif
 #if CONFIG_BCAST_RDS
@@ -497,6 +524,26 @@ static const flow_t flows[] = {
 	{ "9 power count=2 stays 2 steps", "powercfg:2,0 power:0",
 	  "quick 1 expect:power=1 1 back", "power=0 screen=home", 4, false },
 	{ "9 squelch 2 steps (FM)", "down", "quick 2 up up back", "sq=7 screen=home", 5, false },
+#if CONFIG_SUBTONE
+	// Tone (quick 3) on an FM channel with TX 100.0, no RX tone: # picks the side(s), Up/Dn step, closing the editor
+	// applies what it shows; the tile shows both tones when they differ
+	{ "9 tone: # to RX, Up sets RX only", "down", "quick 3 ctx up ok",
+	  "screen=quick txtone=ctcss:1000 rxtone=ctcss:670", 5, false },
+	{ "9 tone: TX and RX differ, the tile shows both", "down quick 3 ctx up ok", "", "shows=T100.0 shows=R67.0", 0,
+	  false },
+	{ "9 tone: # to both, OK makes them the same", "down quick 3 ctx up ok", "3 ctx ctx ok",
+	  "txtone=ctcss:1000 rxtone=ctcss:1000 shows=100.0 hides=R67.0", 4, false },
+	{ "9 tone: RX only shows R", "down quick 3 ctx up ctx ctx down down down down down down down down down down down down down ok", "",
+	  "txtone=none:0 rxtone=ctcss:670 shows=R67.0", 0, false },
+	{ "9 tone: RX only, # to both, None, OK clears it", "down quick 3 ctx up ctx ctx down down down down down down down down down down down down down ok",
+	  "3 ctx ctx ok", "txtone=none:0 rxtone=none:0 shows=None", 4, false },
+	{ "9 tone: Down to None on RX clears only RX", "down quick 3 ctx up ok", "3 ctx down ok",
+	  "txtone=ctcss:1000 rxtone=none:0", 4, false },
+	{ "9 tone: BACK drops a # not applied", "down quick 3 ctx up ok", "3 ctx ctx back",
+	  "screen=home txtone=ctcss:1000 rxtone=ctcss:670", 4, false },
+	{ "9 tone: a digit to another tile applies it too", "down quick 3 ctx up ctx ctx down down down down down down down down down down down down down ok",
+	  "3 ctx ctx 2", "txtone=none:0 rxtone=none:0", 4, false },
+#endif
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
 	{ "10 privacy", "", "quick 6 back", "privacy=1 screen=home", 3, false },
 #endif
@@ -526,6 +573,10 @@ static const flow_t flows[] = {
 	// Back clears the selected channel's changes first, then asks
 	{ "11 dual watch: Back undoes changes first", "quick 7 ctx 3 5 ok quick 2 back", "back", "dual=1 temporary=0 toast=Changes_undone",
 	  1, false },
+	// A save acts on the selected channel, given also while the receiver is on it: it may move before the save (#1843)
+	{ "11 dual watch: a save's channel, receiver on A", "quick 7 ctx 3 5 ok", "tune:a wait:100", "dual=1 sel=A savepos=3", 0, false },
+	{ "11 dual watch: a save's channel, receiver on B", "quick 7 ctx 3 5 ok", "tune:b wait:100", "dual=1 sel=A savepos=3", 0, false },
+	{ "11 dual watch: a save's channel after it stops", "quick 7 ctx 3 5 ok", "quick 7 wait:100", "dual=0 savepos=0", 2, false },
 	{ "11 dual watch: quick 7 stops it", "quick 7 ctx 3 5 ok", "quick 7", "dual=0 pos=3", 2, false },
 	{ "11 dual watch: a quick setting keeps it on", "down quick 7 ctx 3 5 ok", "quick 8 back", "dual=1 sel=A", 3, false },
 	{ "11 dual watch, two receivers: a call on each", "receivers:2 quick 7 ctx 3 5 ok",
@@ -703,7 +754,7 @@ static const flow_t flows[] = {
 	  "dual=1 sel=B entry=1465 showsraw=146.5__", 4, false },
 	{ "11 dual watch: B VFO shows a deleted digit", "quick 7 ctx 1 vfokey tune:a", "1 4 6 5 back",
 	  "dual=1 sel=B entry=146 showsraw=146.___", 5, false },
-	{ "11 dual watch: Large text shows typed B VFO frequency", "ok 7 2 down down down down down ok long:back quick 7 ctx 1 vfokey",
+	{ "11 dual watch: Large text shows typed B VFO frequency", "ok 7 2 down down down down down down down ok long:back quick 7 ctx 1 vfokey",
 	  "1 4 6 5", "dual=1 sel=B entry=1465 showsraw=146.5__", 4, false },
 	// Up / Down with nothing to step to says why
 	{ "11 dual watch: one channel in the zone", "zonesize:1,1 quick 7 ctx 1 zone+", "up",
@@ -770,6 +821,19 @@ static const flow_t flows[] = {
 	// The first channel of the zone is the other pane's: the next one
 	{ "11 dual watch: the zone's first channel is A", "down down quick 7 ctx 3 5 ok ctx 1 zone+", "homekey",
 	  "dual=1 sel=B azone=0 apos=1 bzone=0 bpos=2", 1, false },
+	// #1057: picking a zone in the Zones list moves B there too, past A's channel, and leaves A as it is; a move
+	// to A's own channel made elsewhere (debug link) still selects A
+	{ "11 dual watch: Zones list, the zone's first channel is A", "down down quick 7 ctx 3 5 ok ctx 1 zone+",
+	  "ok 4 up ok wait:1000", "dual=1 sel=B azone=0 apos=1 bzone=0 bpos=2", 4, false },
+	// A zone whose only channel is A's: B stays where it is
+	{ "11 dual watch: Zones list, the zone has only A's channel", "down down quick 7 ctx 3 5 ok ctx 1 zone+ zonesize:0,1",
+	  "ok 4 up ok wait:1000", "dual=1 sel=B azone=0 apos=1 bzone=1 toast=No_other_channel_here:_A_has_it", 4, false },
+	{ "11 dual watch: Zones list, an empty zone", "zone+ quick 7 ctx 1 zonesize:0,1 cpdel:1", "ok 4 up ok wait:1000",
+	  "dual=1 sel=B azone=1 apos=1 bzone=1 bpos=2 toast=Empty_zone", 4, false },
+	{ "11 dual watch: Find, a zone whose first channel is A", "down down quick 7 ctx 3 5 ok ctx 1 zone+",
+	  "5 6 2 2 5 down ok wait:1000", "dual=1 sel=B azone=0 apos=1 bzone=0 bpos=2", 7, false },
+	{ "11 dual watch: A's channel tuned elsewhere selects A", "dlpos:1 wait:1000 quick 7 ctx 1 zone+ zone-",
+	  "dlpos:1 wait:1000", "dual=1 sel=A apos=1 bzone=0 bpos=2 toast=Talking_on_A", 0, false },
 	{ "11 dual watch: the zone key on the VFO", "quick 7 ctx 1 vfokey ctx 1 ctx 1", "zone+", "dual=1 sel=B bvfo=0 bzone=0 bpos=1", 1, false },
 	{ "11 dual watch: Up/Down on zone moves the selected", "ok 7 8 down down ok long:back quick 7 ctx 3 5 ok", "up",
 	  "dual=1 azone=1 bzone=0", 1, false },
@@ -1091,6 +1155,11 @@ static const flow_t flows[] = {
 	{ "S DMR ID 0 is refused", "ok 7 0 ok 3 1 ok", "0 ok", "set76=31 toast=IDs_start screen=dmr-id", 2, false },
 #if CONFIG_BT
 	// Bluetooth (Settings > Connections, the row above Data services): the page, a search, the paired list, a device
+	{ "S Bluetooth module update page", "bt:on ok 7 6 up up ok", "up ok",
+	  "screen=bluetooth-update shows=Module_update", 2, false },
+	{ "S Bluetooth module version row", "bt:on ok 7 6 up up ok", "up up", "screen=bluetooth shows=IM-V2.1", 2, false },
+	{ "S Bluetooth module update ends on Back", "bt:on ok 7 6 up up ok up ok", "back",
+	  "screen=bluetooth toast=Bluetooth_module_restarting", 1, false },
 	{ "S Bluetooth opens", "bt:on", "ok 7 6 up up ok", "screen=bluetooth shows=Pair_a_device shows=Paired_devices", 6,
 	  false },
 	{ "S Bluetooth search lists devices", "bt:on ok 7 6 up up ok", "down ok", "screen=bluetooth-found shows=Car_kit", 2,
@@ -1374,7 +1443,9 @@ static const flow_t flows[] = {
 	{ "G GPS signal page", "ok 6 2", "3", "shows=9_of_14_in_the_fix", 1, false },
 	{ "G GPS grid page", "ok 6 2", "4", "shows=FN42li", 1, false },
 	{ "G GPS pages wrap", "ok 6 2", "up down", "shows=Status", 2, false },
-	{ "A KISS on USB", "ok 6 8", "up up up up up up up ok", "aprs_kiss=1", 8, false },
+	{ "A KISS on USB", "ok 6 8", "up up up up up up up up ok", "aprs_kiss=1", 9, false },
+	// The digipeater, above Monitor Mode: Off, Fill-in, Wide
+	{ "A APRS digipeater steps through its modes", "ok 6 8 up up up up up", "ok ok", "focus=Digipeater shows=Wide", 2, false },
 	// Monitor Mode: above Monitor popup, Packet log and SSID
 	{ "A Monitor Mode switches, and back", "ok 6 8", "up up up up ok ok", "screen=aprs shows=Monitor_Mode", 6, false },
 	// Monitor popup steps through its times (15 s by default); the packet log lists the last packets, each on its page
@@ -1423,22 +1494,50 @@ static const flow_t flows[] = {
 	{ "A SSID: the next one", "ok 6 8 up", "ok ok", "aprs_ssid=9 shows=9", 2, false },
 	{ "A SSID: long OK steps back", "ok 6 8 up", "long:ok", "aprs_ssid=6", 1, false },
 	{ "A SSID wraps 15 to 0", "ok 6 8 up ok ok ok ok ok ok ok ok", "ok", "aprs_ssid=0", 1, false },
-	{ "A stations heard", "", "ok 6 8 up up up up up up ok", "screen=aprs-heard count=2", 10, false },
-	{ "A station message survives a newer packet", "ok 6 8 up up up up up up ok ok aprs:reorder", "ok",
+	{ "A stations heard", "", "ok 6 8 up up up up up up up ok", "screen=aprs-heard count=2", 11, false },
+	{ "A station message survives a newer packet", "ok 6 8 up up up up up up up ok ok aprs:reorder", "ok",
 	  "screen=compose shows=Q4WABC-15", 1, false },
-	{ "A station opens its Message action", "ok 6 8 up up up up up up ok", "ok", "screen=aprs-station shows=Message", 1, false },
-	{ "A station Message fills its callsign", "ok 6 8 up up up up up up ok ok", "ok", "screen=compose shows=Q4WABC-15", 1, false },
+	{ "A station opens its Message action", "ok 6 8 up up up up up up up ok", "ok", "screen=aprs-station shows=Message", 1, false },
+	{ "A station Message fills its callsign", "ok 6 8 up up up up up up up ok ok", "ok", "screen=compose shows=Q4WABC-15", 1, false },
 	{ "A new APRS message appears independently of DMR format", "", "ok 2", "shows=New_APRS_message", 2, false },
 	{ "A new APRS message opens its composer", "ok 2", "ok", "screen=compose shows=To_callsign", 1, false },
 	{ "A new APRS message needs our callsign", "aprs:nocall ok 2", "", "hides=New_APRS_message", 0, false },
-	{ "A received APRS message opens in Messages", "aprs:message ok 2", "ok", "screen=message shows=Hello_APRS", 1, false },
-	{ "A received APRS message replies over APRS", "aprs:message ok 2 ok", "ok", "sent=1 aprs_to=Q4WAB-9 text=OK", 1, false },
-	{ "A received APRS message opens a typed reply", "aprs:message ok 2 ok", "ctx",
+	// APRS conversations (docs/spec/aprs.md 10): a station's messages and ours together, Menu replies, # more
+	{ "A received APRS message opens its conversation", "aprs:message ok 2", "ok",
+	  "screen=aprs-chat shows=Hello_APRS shows=Q4WAB-9", 1, false },
+	{ "A received APRS message replies over APRS", "aprs:message ok 2 ok", "ok ok", "sent=1 aprs_to=Q4WAB-9 text=OK", 2,
+	  false },
+	{ "A received APRS message opens a typed reply", "aprs:message ok 2 ok", "ok",
 	  "screen=compose shows=Q4WAB-9", 1, false },
+	{ "APRS conversations in Messages", "aprs:chat", "ok 2",
+	  "screen=messages shows=QJ4XYZ:_Great shows=Q2EOC shows=Group_messages shows=2_new", 2, false },
+	{ "An APRS conversation shows our delivered reply", "aprs:chat ok 2", "ok",
+	  "screen=aprs-chat shows=delivered shows=Great,_see_you_there", 1, false },
+	{ "An APRS message without an ack says no reply", "aprs:chat ok 2 down", "ok",
+	  "screen=aprs-chat shows=no_reply shows=Shelter_status?", 1, false },
+	{ "An APRS conversation's more: delete", "aprs:chat ok 2 ok", "ctx down ok",
+	  "screen=messages toast=Conversation_deleted hides=QJ4XYZ", 3, false },
+	{ "APRS group messages", "aprs:chat ok 2 down down", "ok", "screen=aprs-group shows=BLN1_Q1BUL shows=CQ_Q1CQ", 1,
+	  false },
+	{ "An APRS group message opens", "aprs:chat ok 2 down down ok", "ok",
+	  "screen=aprs-chat shows=Q1BUL_to_BLN1 shows=Club_net", 1, false },
+	{ "An APRS group message replies to its sender", "aprs:chat ok 2 down down ok", "ctx ok",
+	  "sent=1 aprs_to=Q1BUL text=OK", 2, false },
+	{ "The APRS message banner opens the conversation", "aprs:chat aprs:msgfrom", "ctx",
+	  "screen=aprs-chat shows=QJ4XYZ", 1, false },
+	{ "A packet page replies to its sender", "ok 6 8 up up ok ok", "ctx", "screen=compose shows=Q4WABC-15", 1, false },
+	{ "APRS contacts name a conversation", "acontacts:QJ4XYZ=Jim aprs:chat ok 2", "ok",
+	  "screen=aprs-chat shows=Jim", 1, false },
+	{ "The composer picks an APRS contact", "acontacts:QJ4XYZ=Jim|Q2EOC=County_EOC ok 2 down down down ok", "ok down down ok",
+	  "screen=compose shows=Q2EOC", 4, false },
+	{ "The composer still types a callsign", "acontacts:QJ4XYZ=Jim ok 2 down down down ok", "ok ok",
+	  "screen=aprs-to", 2, false },
+	{ "Quick replies from the codeplug", "replies:Copy_that|73 aprs:message ok 2 ok", "ok",
+	  "screen=compose shows=Copy_that shows=73 hides=On_my_way", 1, false },
 	{ "A DMR message context uses its sender", "msg:9991234,Hi wait:9000 ok 2 ok", "ctx 3 ok",
 	  "sent=1 txid=9991234 text=OK", 3, false },
 	{ "A newer APRS message sorts before DMR", "msg:9991234,Older wait:9000 aprs:message ok 2", "ok",
-	  "screen=message shows=Hello_APRS", 1, false },
+	  "screen=aprs-chat shows=Hello_APRS", 1, false },
 	{ "A newer DMR message sorts before APRS", "aprs:message wait:1100 msg:9991234,Newer wait:9000 ok 2", "ok",
 	  "screen=message shows=Newer", 1, false },
 	{ "DMR arrivals keep the open reply target",
@@ -1451,8 +1550,8 @@ static const flow_t flows[] = {
 	  "msg:9991234,Opened wait:9000 ok 2 ok msg:1,One msg:2,Two msg:3,Three msg:4,Four "
 	  "msg:5,Five msg:6,Six msg:7,Seven msg:8,Eight wait:9000",
 	  "down down down ok", "screen=messages toast=Message_deleted", 4, false },
-	{ "A new DMR message does not change an open APRS reply", "aprs:message ok 2 ok msg:9991234,Newer wait:9000", "ok",
-	  "sent=1 aprs_to=Q4WAB-9 text=OK", 1, false },
+	{ "A new DMR message does not change an open APRS reply", "aprs:message ok 2 ok msg:9991234,Newer wait:9000", "ok ok",
+	  "sent=1 aprs_to=Q4WAB-9 text=OK", 2, false },
 	{ "A not in this build", "aprs:off", "ok 6 8 2", "toast=APRS:_not aprs_auto=0", 4, false },
 	// The crash log and its report (docs/spec/crash-log.md): Settings > Advanced > Crash log, after the restart
 	// Settings > Advanced > Storage: the flash bar's parts and the stored data against its room
@@ -1523,6 +1622,8 @@ static const flow_t flows[] = {
 	  5, true },
 	{ "23 the menu stays: the digit again moves it on", "ok 4 ctx ctx 2", "2 2", "pos=6 writes=3 toast=Position_6_of_16",
 	  2, true },
+	{ "23 dual watch: a save's channel after it moved, receiver on the other", "quick 7 ctx 3 5 ok tune:b wait:100",
+	  "ok 4 ctx ctx 2 wait:100", "dual=1 sel=A savepos=4", 5, true },
 	{ "23 back on the list, on the moved channel", "ok 4 ctx ctx 2", "back", "screen=zone focus=04_COUNTY_DMR", 1,
 	  true },
 	{ "23 move up", "ok 4 ctx", "ctx 1", "pos=2 writes=1 toast=Position_2_of_16", 2, true },
@@ -1670,10 +1771,10 @@ static const flow_t flows_mono[] = {
 	  "shows=TG_201_Main toast=Talkgroup_number_first", 1, false },
 #if CONFIG_UI_COLOR
 	{ "S theme on a monochrome screen: dimmed", "", "ok 7 2 down down ok", "toast=Colors_are_for set7=0", 6, false },
-	{ "S highlight color on a monochrome screen: dimmed", "", "ok 7 2 down down down ok",
-	  "toast=Colors_are_for set61=0", 7, false },
-	{ "S filled status bar on a monochrome screen: dimmed", "", "ok 7 2 down down down down ok",
-	  "toast=Colors_are_for set62=1", 8, false },	// unchanged: on by default
+	{ "S highlight color on a monochrome screen: dimmed", "", "ok 7 2 down down down down ok",
+	  "toast=Colors_are_for set61=0", 8, false },
+	{ "S filled status bar on a monochrome screen: dimmed", "", "ok 7 2 down down down down down ok",
+	  "toast=Colors_are_for set62=1", 9, false },	// unchanged: on by default
 #else
 	{ "S no color rows on a monochrome screen", "", "ok 7 2", "hides=Theme hides=Highlight hides=Filled", 3, false },
 #endif
@@ -1694,11 +1795,12 @@ static const flow_t flows_k[] = {
 	  "dual=1 azone=0 apos=4", 1, false },
 #if CONFIG_UI_COLOR
 	{ "S theme light (color screens)", "", "ok 7 2 down down ok", "set7=1", 6, false },
-	{ "S highlight color red (the first after Default)", "", "ok 7 2 down down down ok", "set61=1", 7, false },
-	{ "S filled status bar off (on by default)", "", "ok 7 2 down down down down ok", "set62=0", 8, false },
-	{ "S theme night, the last", "", "ok 7 2 down down ok ok ok", "set7=3", 8, false },
-	// Night shows red only: its highlight is its own red, so the row is dimmed and says why
-	{ "S night: the highlight color is red only", "theme:night ok 7 2 down down down", "ok",
+	{ "S font: Standard (the first after Default)", "", "ok 7 2 down down down ok", "set188=1", 7, false },
+	{ "S highlight color red (the first after Default)", "", "ok 7 2 down down down down ok", "set61=1", 8, false },
+	{ "S filled status bar off (on by default)", "", "ok 7 2 down down down down down ok", "set62=0", 9, false },
+	{ "S theme high contrast, the last", "", "ok 7 2 down down ok ok", "set7=2", 8, false },
+	// Night Drive shows red only: its highlight is its own red, so the row is dimmed and says why
+	{ "S night: the highlight color is red only", "theme:night_drive ok 7 2 down down down down", "ok",
 	  "toast=Night_theme set61=0", 1, false },
 #else
 	// Built without CONFIG_UI_COLOR: Display has no color rows; the third row is Large text
@@ -2006,6 +2108,30 @@ static const flow_t ysf_dual_flows[] = {
 	  "dual=1 shows=DN:_SP0ABCD/P shows=87.6_km_NW", 0, false },
 	{ "YSF dual watch: no distance in the next call", "dlmode:ysf quick 7 tune:a ysfrx:SP0ABCD/P,0 ysfgps:87600,315", "ysfrx:N1ABC,0,w",
 	  "dual=1 shows=VW:_N1ABC hides=87.6_km", 0, false },
+};
+#endif
+#if CONFIG_P25_TRUNK
+// #1744: the radio refuses to watch a trunked channel or one that can't be read, so a start never offers one as B: not
+// the next channel, not the last B, not the last A. Each setup checks where it leaves the radio
+#define TRUNKED_B_PICKED	"chkind:5,p25tr quick 7 ctx 1 expect:sel=B ok 5 5 ctx wait:1000 expect:dual=0 expect:pos=5 " \
+	"ok 5 up up up ctx wait:1000 expect:dual=0 expect:pos=2 expect:screen=home "
+#define B_IS_5	"quick 7 ctx 3 5 ok expect:bpos=5 back back expect:dual=0 expect:pos=3 "
+static const flow_t trunked_dual_flows[] = {
+	{ "11 dual watch: the next channel is trunked", "chkind:4,p25tr expect:pos=3", "quick 7", "dual=1 sel=A apos=3 bpos=5",
+	  2, false },
+	{ "11 dual watch: the next channel is conventional P25", "chkind:4,p25 expect:pos=3", "quick 7",
+	  "dual=1 sel=A apos=3 bpos=4", 2, false },
+	{ "11 dual watch: after a trunked channel picked for B", TRUNKED_B_PICKED, "quick 7", "dual=1 sel=A apos=2 bpos=3", 2,
+	  false },
+	{ "11 dual watch: after a trunked channel picked for B and power off", TRUNKED_B_PICKED "reboot expect:pos=2", "quick 7",
+	  "dual=1 sel=A apos=2 bpos=3", 2, false },
+	{ "11 dual watch: the last B made trunked", B_IS_5 "chkind:5,p25tr", "quick 7", "dual=1 sel=A apos=3 bpos=4", 2, false },
+	{ "11 dual watch: the last B can't be read", B_IS_5 "chbad:5", "quick 7", "dual=1 sel=A apos=3 bpos=4", 2, false },
+	{ "11 dual watch: the last B made conventional P25", B_IS_5 "chkind:5,p25", "quick 7", "dual=1 sel=A apos=3 bpos=5", 2,
+	  false },
+	{ "11 dual watch: on the last B, the last A trunked",
+	  "chkind:5,p25tr quick 7 expect:bpos=4 dlpos:5 wait:1000 expect:dual=0 dlpos:4 wait:1000 expect:dual=0 expect:pos=4",
+	  "quick 7", "dual=1 sel=A apos=4 bpos=6", 2, false },
 };
 #endif
 
@@ -2381,7 +2507,7 @@ static void heard_checks(void)
 	for (int g = 0; g < sim_geom_count; g++) {
 		for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
 			sim_reset(&sim_geoms[g], SIM_MAP_K);
-			snprintf(buf, sizeof buf, "%sok 6 8 up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 "
+			snprintf(buf, sizeof buf, "%sok 6 8 up up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 "
 				 "expect:shows=QJ4XYZ expect:%s=14.5_km_NE", cases[i].setup,
 				 cases[i].range ? "shows" : "hides");
 			if (!sim_run(buf, err, sizeof err)) {
@@ -2393,7 +2519,7 @@ static void heard_checks(void)
 	// Packets without a position since the last one: the row's age is the position's (10 min), not the last
 	// packet's (1 min), so it says how old the range is
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
-	if (!sim_run("wait:600000 ok 6 8 up up up up up up ok expect:shows=14.5_km_NE expect:shows=10m expect:hides=1m", err,
+	if (!sim_run("wait:600000 ok 6 8 up up up up up up up ok expect:shows=14.5_km_NE expect:shows=10m expect:hides=1m", err,
 		     sizeof err)) {
 		printf("FAIL stations heard position age [%s]: %s\n", sim_geoms[0].name, err);
 		fails++;
@@ -2401,7 +2527,7 @@ static void heard_checks(void)
 	// BVA on the row's width: a display too narrow for the call, the range and the age gives up the range, never
 	// the call (96 px: under 20 cells, the call and the range alone are 20)
 	sim_reset(sim_geom_find("96x64m"), SIM_MAP_K);
-	if (!sim_run("ok 6 8 up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 expect:hides=km", err, sizeof err)) {
+	if (!sim_run("ok 6 8 up up up up up up up ok expect:screen=aprs-heard expect:shows=Q4WABC-15 expect:hides=km", err, sizeof err)) {
 		printf("FAIL stations heard narrow [96x64m]: %s\n", err);
 		fails++;
 	}
@@ -2411,33 +2537,33 @@ static void heard_checks(void)
 static void station_checks(void)
 {
 	static const struct { const char *name, *script; } cases[] = {
-		{ "position", "wait:600000 ok 6 8 up up up up up up ok ok expect:screen=aprs-station expect:count=10 "
+		{ "position", "wait:600000 ok 6 8 up up up up up up up ok ok expect:screen=aprs-station expect:count=10 "
 		  "down expect:shows=14.5_km_NE down expect:shows=1m down expect:shows=Direct "
 		  "down expect:shows=10m down expect:shows=19_km/h down expect:shows=40 "
 		  "down expect:shows=/> down expect:shows=On_the_road down expect:focus=Packets expect:shows=3 "
 		  "ok expect:screen=aprs-station" },
-		{ "no local position", "aprs:nopos ok 6 8 up up up up up up ok ok expect:count=8 down expect:shows=Heard" },
-		{ "no speed", "aprs:nospeed ok 6 8 up up up up up up ok ok expect:count=7 down down down down expect:shows=/>" },
-		{ "no station position", "ok 6 8 up up up up up up ok down ok expect:count=5 down down "
+		{ "no local position", "aprs:nopos ok 6 8 up up up up up up up ok ok expect:count=8 down expect:shows=Heard" },
+		{ "no speed", "aprs:nospeed ok 6 8 up up up up up up up ok ok expect:count=7 down down down down expect:shows=/>" },
+		{ "no station position", "ok 6 8 up up up up up up up ok down ok expect:count=5 down down "
 		  "expect:shows=Via_digipeater down expect:shows=At_home down expect:shows=Packets" },
-		{ "speed unknown", "aprs:speedunknown ok 6 8 up up up up up up ok ok expect:count=8 "
+		{ "speed unknown", "aprs:speedunknown ok 6 8 up up up up up up up ok ok expect:count=8 "
 		  "down down down down expect:focus=Course expect:shows=40 expect:hides=Speed" },
-		{ "course unknown", "aprs:courseunknown ok 6 8 up up up up up up ok ok expect:count=8 "
+		{ "course unknown", "aprs:courseunknown ok 6 8 up up up up up up up ok ok expect:count=8 "
 		  "down down down down expect:focus=Speed expect:shows=19_km/h down expect:focus=Symbol" },
-		{ "known zero motion", "aprs:zero ok 6 8 up up up up up up ok ok expect:count=9 "
+		{ "known zero motion", "aprs:zero ok 6 8 up up up up up up up ok ok expect:count=9 "
 		  "down down down down expect:focus=Speed expect:shows=0_km/h down expect:focus=Course expect:shows=0" },
-		{ "equal ages", "wait:600000 aprs:sameage ok 6 8 up up up up up up ok ok expect:count=9 "
+		{ "equal ages", "wait:600000 aprs:sameage ok 6 8 up up up up up up up ok ok expect:count=9 "
 		  "down down expect:focus=Heard expect:shows=1m down expect:focus=Direct down expect:focus=Speed" },
-		{ "position lost while open", "wait:600000 ok 6 8 up up up up up up ok ok aprs:stationnopos down "
+		{ "position lost while open", "wait:600000 ok 6 8 up up up up up up up ok ok aprs:stationnopos down "
 		  "expect:count=6 expect:shows=Q4WABC-15 expect:focus=Heard expect:hides=km "
 		  "down expect:focus=Direct down expect:focus=Symbol" },
-		{ "empty text and symbol", "aprs:emptytext ok 6 8 up up up up up up ok ok expect:count=7 "
+		{ "empty text and symbol", "aprs:emptytext ok 6 8 up up up up up up up ok ok expect:count=7 "
 		  "up expect:focus=Packets up expect:focus=Course" },
-		{ "retained text", "aprs:longtext ok 6 8 up up up up up up ok ok up up "
+		{ "retained text", "aprs:longtext ok 6 8 up up up up up up up ok ok up up "
 		  "expect:focus=12345678901234567890123" },
-		{ "reordered detail", "ok 6 8 up up up up up up ok ok aprs:reorder down expect:count=9 "
+		{ "reordered detail", "ok 6 8 up up up up up up up ok ok aprs:reorder down expect:count=9 "
 		  "expect:shows=Q4WABC-15 expect:shows=14.5_km_NE up ok expect:screen=compose expect:shows=Q4WABC-15" },
-		{ "evicted", "ok 6 8 up up up up up up ok ok aprs:evict down expect:count=2 expect:shows=No_longer_in_list "
+		{ "evicted", "ok 6 8 up up up up up up up ok ok aprs:evict down expect:count=2 expect:shows=No_longer_in_list "
 		  "up ok expect:screen=compose expect:shows=Q4WABC-15" },
 	};
 	char err[300];
@@ -2882,6 +3008,10 @@ int main(void)
 #if CONFIG_YSF
 	for (size_t i = 0; i < sizeof ysf_dual_flows / sizeof ysf_dual_flows[0]; i++)
 		run_flow(&ysf_dual_flows[i], sim_geom_find("240x320"), SIM_MAP_K, "K 240x320");
+#endif
+#if CONFIG_P25_TRUNK
+	for (size_t i = 0; i < sizeof trunked_dual_flows / sizeof trunked_dual_flows[0]; i++)
+		run_flow(&trunked_dual_flows[i], sim_geom_find("240x320"), SIM_MAP_K, "K 240x320");
 #endif
 #if CONFIG_SATELLITE_TLE
 	const sim_geom_t *satellite_geom = sim_geom_find("240x320");

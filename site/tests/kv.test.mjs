@@ -447,3 +447,71 @@ test("general settings: the signaling tone records, absent until set", () => {
 	const bad = decode(encode(m)).general;
 	assert.equal(bad.sigEnd, null, "a value out of range is not written");
 });
+
+test("general settings: the quick replies (key 0x001F), kept in order, gone when all are empty", () => {
+	const m = empty();
+	assert.equal(m.general.quickReply1, "");
+	assert.ok(area(encode(m)).every((x) => x === 0xFF), "untouched: the area stays erased");
+	m.general = { ...m.general, quickReply1: "Copy that", quickReply3: "73" };
+	const img = encode(m);
+	const raw = getValue(decodeArea(img.bytes).entries, 0x001F);
+	assert.equal(raw.length, 2 * 32, "the empty second reply takes no slot");
+	const back = decode(img).general;
+	assert.equal(back.quickReply1, "Copy that");
+	assert.equal(back.quickReply2, "73");
+	assert.equal(back.quickReply3, "");
+	const m2 = decode(img);
+	m2.general = { ...m2.general, quickReply1: "", quickReply2: "" };
+	assert.equal(getValue(decodeArea(encode(m2).bytes).entries, 0x001F), null, "all empty: the record goes");
+	const m3 = decode(img);
+	m3.general = { ...m3.general, quickReply1: "Caf\u00e9" };
+	assert.equal(decode(encode(m3)).general.quickReply1, "Copy that", "an accent: not written");
+});
+
+test("general settings: APRS contacts (key 0x0020), in order, gone when none", () => {
+	const m = empty();
+	assert.deepEqual(m.general.aprsContacts, []);
+	m.general = { ...m.general, aprsContacts: [{ call: "QJ4XYZ", name: "Jim" }, { call: "Q2EOC-15", name: "" }] };
+	const img = encode(m);
+	assert.equal(getValue(decodeArea(img.bytes).entries, 0x0020).length, 2 * 24);
+	assert.deepEqual(decode(img).general.aprsContacts, [{ call: "QJ4XYZ", name: "Jim" }, { call: "Q2EOC-15", name: "" }]);
+	const bad = decode(img);
+	bad.general = { ...bad.general, aprsContacts: [{ call: "not a call", name: "" }] };
+	assert.equal(decode(encode(bad)).general.aprsContacts.length, 2, "an invalid list: not written");
+	const none = decode(img);
+	none.general = { ...none.general, aprsContacts: [] };
+	assert.equal(getValue(decodeArea(encode(none).bytes).entries, 0x0020), null);
+});
+
+test("general settings: the quick menu's tiles (key 0x0021), a byte each, gone when all are Default", () => {
+	const m = empty();
+	assert.deepEqual(m.general.quickTiles, [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+	assert.ok(area(encode(m)).every((x) => x === 0xFF), "untouched: the area stays erased");
+	m.general = { ...m.general, quickTiles: [0, 0, 0, 0, 10, 11, 13, 0, 12] };
+	const img = encode(m);
+	assert.deepEqual([...getValue(decodeArea(img.bytes).entries, 0x0021)], [0, 0, 0, 0, 10, 11, 13, 0, 12]);
+	assert.deepEqual(decode(img).general.quickTiles, [0, 0, 0, 0, 10, 11, 13, 0, 12]);
+	const m2 = decode(img);
+	m2.general = { ...m2.general, quickTiles: Array(9).fill(0) };
+	assert.equal(getValue(decodeArea(encode(m2).bytes).entries, 0x0021), null, "all Default: the record goes");
+	const m3 = decode(img);
+	m3.general = { ...m3.general, quickTiles: [99, 0, 0, 0, 0, 0, 0, 0, 0] };
+	assert.deepEqual(decode(encode(m3)).general.quickTiles, [0, 0, 0, 0, 10, 11, 13, 0, 12], "a function out of range: not written");
+});
+
+test("general settings: FM Radio's presets (key 0x0022), 10 kHz and a name each, gone when none", () => {
+	const m = empty();
+	assert.deepEqual(m.general.fmPresets, []);
+	m.general = { ...m.general, fmPresets: [{ mhz: "91.7", name: "KSKA" }, { mhz: "98.3", name: "" }] };
+	const img = encode(m);
+	const raw = getValue(decodeArea(img.bytes).entries, 0x0022);
+	assert.equal(raw.length, 24);
+	assert.deepEqual([raw[0], raw[1]], [9170 & 0xFF, 9170 >> 8]);
+	assert.deepEqual(decode(img).general.fmPresets, [{ mhz: "91.7", name: "KSKA" }, { mhz: "98.3", name: "" }]);
+	const m2 = decode(img);
+	m2.general = { ...m2.general, fmPresets: [] };
+	assert.equal(getValue(decodeArea(encode(m2).bytes).entries, 0x0022), null, "none: the record goes");
+	const m3 = decode(img);
+	m3.general = { ...m3.general, fmPresets: [{ mhz: "120", name: "" }] };
+	assert.equal(decode(encode(m3)).general.fmPresets.length, 2, "out of range: not written");
+});

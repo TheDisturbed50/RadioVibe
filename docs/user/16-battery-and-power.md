@@ -81,6 +81,10 @@ channel with a receive tone, where the radio stays awake while it checks the ton
 A higher level saves more but answers a call later: up to the sleep time, so High can clip the start of a short
 transmission.
 
+**Deep sleep** (below Battery saver, on radios that can) also switches the receiver's front end off while it sleeps, for
+a little more saving. Use the battery log to compare the drain with it on and off. If you hear a click at each sleep,
+turn it off.
+
 These stop the battery saver:
 
 - a key press, monitor, scan or VOX;
@@ -93,6 +97,29 @@ These stop the battery saver:
 Besides the receiver, the largest draws are the screen's backlight, the GPS receiver, the Bluetooth module and any
 transmission on a timer (position reports and APRS beacons). **Settings > Power saving** has a row for each of them, so
 you can turn them off in one place.
+
+## Charging
+
+While the charger is connected the battery icon shows the charge and the radio's light is red; when the battery is
+full the light turns green and the icon shows full. Where a radio's charger may never say it has finished (a radio
+left on while charging can keep it charging), the radio also counts the battery as full once its voltage has stayed
+at the full level (8.3 V for a two-cell pack) for 30 minutes on the charger.
+
+## Battery log
+
+**Settings > Power saving > Battery log** (on radios with room for it in their memory: `BATT_LOG` in the [feature matrix](../feature-matrix.md)) shows how
+the battery has gone. The radio keeps a sample a minute after it is switched on, then one every 15 minutes and one
+as it switches off, in its own memory, so they last through power-off and a flat battery. It keeps the last 85 to 170
+hours of samples (a week or so); the oldest go first.
+
+The page shows the latest percentage and voltage, the drain rate in percent an hour over the latest stretch off the
+charger (at least 30 minutes of it, at most a day), the time that leaves at that rate, and a graph of the percentage:
+newest at the right, green while charging, an orange dotted line where the radio was switched on. Hold **0** to clear
+the log, for example before a drain test.
+
+Each sample also counts the seconds spent transmitting, receiving and with the backlight on since the one before,
+and whether Bluetooth, GPS and the battery saver were on. The **Debug** page of RadioVibe Web reads the whole log
+over the Programming Cable (**Battery log > Read log**) and saves it as a CSV.
 
 ## Auto power off
 

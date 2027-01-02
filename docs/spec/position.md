@@ -161,10 +161,10 @@ APRS or not:
 | `pos.built`, `pos.host_built` | 1, and whether the host half is built |
 | `pos.src` | none, gps, host, fixed |
 | `pos.lat`, `pos.lon`, `pos.err_m`, `pos.age_s` | the position a DMR report would carry now |
-| `pos.gps_heard`, `pos.gps_fix`, `pos.gps_sats` | the board GPS (`CONFIG_GPS`) |
 | `set.aprs_pos_src`, `set.aprs_dmr_gps`, `set.ysf_gps`, `set.pos_ambiguity`, `set.pos_lat`, `set.pos_lon` | the settings (the settings part of the view, `aprs_set`) |
 | `pos.gps_present`, `pos.gps_on` | in `aprs_set`, after the settings (the `aprs` part is full on radios with APRS receive): the module was heard; it is powered and listened to now (`board_t.gps`, `CONFIG_GPS`) |
 | `pos.gps_nmea`, `pos.gps_baud` | in `aprs_set`: valid / bad sentences / bytes received; the rate listened at; 0 while off, once given up, or unknown |
+| `pos.gps_heard`, `pos.gps_fix`, `pos.gps_sats` | in `aprs_set`, last: the board GPS heard lately, its fix and satellites (`CONFIG_GPS`) |
 
 The APRS command's SET fields for the fixed latitude and longitude, the source, "Send in DMR calls", "Send in YSF calls" and the
 ambiguity, and its NMEA operation (host half), are answered by the position service, so they work without APRS.

@@ -9,6 +9,9 @@
 #include "hal_watchdog.h"
 #if CONFIG_CRASH_LOG
 #include "crash/crash.h"
+#if CONFIG_P25_MONITOR
+#include "p25/p25_monitor.h"
+#endif
 #endif
 
 static watchdog_state_t st;
@@ -133,4 +136,14 @@ void vApplicationIdleHook(void);
 void vApplicationIdleHook(void)
 {
 	watchdog_idle(hal_millis());
+#if CONFIG_IDLE_SLEEP
+#if CONFIG_P25_MONITOR
+	if (p25_monitor_on())
+		return;		// its input sits next to the supply: a steady load, no steps as the core sleeps and wakes
+#endif
+	// Nothing else to run: the core sleeps until the next interrupt (the tick at most 1 ms away)
+	uint32_t us = st.sleep_us + hal_idle_wait();
+	st.sleep_ms += us / 1000u;
+	st.sleep_us = us % 1000u;
+#endif
 }

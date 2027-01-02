@@ -113,6 +113,17 @@ void sb_tone(sbuf_t *b, const subtone_t *t)
 	}
 }
 
+bool sb_tone_tag(sbuf_t *b, const subtone_t *tx, const subtone_t *rx)
+{
+	const subtone_t *t = tx->type != TONE_NONE ? tx : rx;
+	if (t->type == TONE_NONE)
+		return false;
+	if (t->type == TONE_CTCSS)
+		sb_chr(b, 'T');
+	sb_tone(b, t);
+	return true;
+}
+
 void sb_split(sbuf_t *b, uint32_t rx_hz, uint32_t tx_hz)
 {
 	if (tx_hz == rx_hz) {

@@ -104,6 +104,26 @@ msgctxt "PART_AGO"
 msgid " ago"
 msgstr " 前"
 
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_TOAST_CLEARED"
+msgid "Log cleared"
+msgstr "记录已清除"
+
+#: core/ui/ui_activity.c core/ui/ui_menus.c
+msgctxt "TITLE_ACTLOG"
+msgid "Activity log"
+msgstr "活动记录"
+
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_HINT"
+msgid "Menu tune  Back"
+msgstr "菜单调谐 返回"
+
+#: core/ui/ui_activity.c
+msgctxt "ACTLOG_EMPTY"
+msgid "Nothing heard yet"
+msgstr "尚无记录"
+
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"
 msgid "OK Menu  * Quick"
@@ -224,7 +244,7 @@ msgctxt "APRS_TOAST_HEARD"
 msgid "APRS: "
 msgstr "APRS: "
 
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
 msgstr "保存失败：请重试"
@@ -530,6 +550,16 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX：本机尚未支持"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_WHY_TX_FREQ_VFO_ONLY"
+msgid "TX freq: in the VFO only"
+msgstr "发射频率：仅限VFO"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_WHY_NO_GPS"
+msgid "No GPS on this radio"
+msgstr "本机无GPS"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_KEY_NOT_USED"
 msgid "Not used here"
 msgstr "此处未使用"
@@ -558,6 +588,46 @@ msgstr "航空波段仅 AM"
 msgctxt "QUICK_WHY_FM_ONLY_BROADCAST"
 msgid "FM only in the broadcast band"
 msgstr "广播波段仅 FM"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_BLUETOOTH_ON"
+msgid "Bluetooth on"
+msgstr "Bluetooth 开"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_BLUETOOTH_OFF"
+msgid "Bluetooth off"
+msgstr "Bluetooth 关"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_GPS_ON"
+msgid "GPS on"
+msgstr "GPS 开"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_GPS_OFF"
+msgid "GPS off"
+msgstr "GPS 关"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_OFF"
+msgid "Battery saver off"
+msgstr "省电 关"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_LOW"
+msgid "Battery saver low"
+msgstr "省电 低"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_MEDIUM"
+msgid "Battery saver medium"
+msgstr "省电 中"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_SAVER_HIGH"
+msgid "Battery saver high"
+msgstr "省电 高"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_VOX_OFF"
@@ -799,6 +869,16 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "已移至 "
 
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TONE_ON"
+msgid "Alert tone on "
+msgstr "警报音 频率 "
+
+#: core/ui/ui_app.c
+msgctxt "WX_BANNER_TITLE"
+msgid "WX ALERT"
+msgstr "WX警报"
+
 #: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
 msgctxt "VALUE_NONE"
 msgid "None"
@@ -999,6 +1079,11 @@ msgctxt "APRS_TITLE_PACKET_LOG"
 msgid "Packet log"
 msgstr "数据包记录"
 
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "APRS_LABEL_DIGIPEATER"
+msgid "Digipeater"
+msgstr "数字中继"
+
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
@@ -1144,7 +1229,7 @@ msgctxt "APRS_TOAST_UNMUTED"
 msgid "Unmuted in Monitor Mode"
 msgstr "已在监听中恢复"
 
-#: core/ui/ui_aprs.c core/ui/ui_bt.c
+#: core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK 选  返回"
@@ -1330,9 +1415,79 @@ msgid "Packet"
 msgstr "数据包"
 
 #: core/ui/ui_aprs.c
+msgctxt "APRS_PKT_HINT_MORE_REPLY"
+msgid "Up/Dn more  # reply"
+msgstr "上/下 更多  # 回复"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_PKT_HINT_REPLY"
+msgid "# reply  Back"
+msgstr "# 回复  返回"
+
+#: core/ui/ui_aprs.c
 msgctxt "APRS_ROW_MSG"
 msgid "msg"
 msgstr "消息"
+
+#: core/ui/ui_battlog.c core/ui/ui_menus.c
+msgctxt "TITLE_BATTERY_LOG"
+msgid "Battery log"
+msgstr "电池记录"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_HINT"
+msgid "Hold 0 clear  Back"
+msgstr "长按0清除  返回"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_EMPTY"
+msgid "No samples yet. The first is taken a minute after power-on, then one every 15 minutes."
+msgstr "暂无记录。开机一分钟后记录第一次，后续15分钟一次。"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_UNIT_PER_H"
+msgid "%/h"
+msgstr "%/时"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_FULL"
+msgid "On the charger, full"
+msgstr "已充满"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_CHARGING"
+msgid "On the charger, charging"
+msgstr "充电中"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_ABOUT"
+msgid "About "
+msgstr "预计还可用 "
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_H_LEFT"
+msgid " h left"
+msgstr " 小时"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_BODY_NEED_MORE"
+msgid "Rate after 30 min off the charger"
+msgstr "离开充电器30分钟后显示速率"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_LABEL_NOW"
+msgid "now"
+msgstr "现在"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_TOAST_HOLD"
+msgid "Hold 0 to clear the log"
+msgstr "长按0清除记录"
+
+#: core/ui/ui_battlog.c
+msgctxt "BATTLOG_TOAST_CLEARED"
+msgid "Battery log cleared"
+msgstr "电池记录已清除"
 
 #: core/ui/ui_bt.c
 msgctxt "BT_KIND_DEVICE"
@@ -1374,15 +1529,15 @@ msgctxt "BT_WHY_OFF"
 msgid "Turn Bluetooth on first"
 msgstr "请先打开Bluetooth"
 
-#: core/ui/ui_bt.c
-msgctxt "BT_WHY_CONNECT_FROM_PEER"
-msgid "Connect from the phone or computer"
-msgstr "请从移动设备或电脑连接"
-
 #: core/ui/ui_bt.c core/ui/ui_menus.c
 msgctxt "WHY_NOT_ON_THIS_RADIO"
 msgid "Not on this radio"
 msgstr "本机不支持"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_WHY_CONNECT_FROM_PEER"
+msgid "Connect from the phone or computer"
+msgstr "请从移动设备或电脑连接"
 
 #: core/ui/ui_bt.c
 msgctxt "BT_WHY_NOTHING_LINKED"
@@ -1460,6 +1615,16 @@ msgid "Computer link"
 msgstr "电脑连接"
 
 #: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_VERSION"
+msgid "Module version"
+msgstr "组件版本"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_ROW_MODULE_UPDATE"
+msgid "Module update"
+msgstr "组件更新"
+
+#: core/ui/ui_bt.c
 msgctxt "BT_VALUE_TOGGLES"
 msgid "Toggles"
 msgstr "切换"
@@ -1523,6 +1688,41 @@ msgstr "按PTT按钮进行配对"
 msgctxt "BT_TOAST_DISCONNECTING"
 msgid "Disconnecting"
 msgstr "正在断开"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_TOAST_MODULE_RESTARTING"
+msgid "Bluetooth module restarting"
+msgstr "Bluetooth组件正在重启"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE"
+msgid "The Bluetooth module stays powered and the radio sends it nothing, so the Retevis phone app can update it. Start the update in the app, and keep this page open until the app says the update is complete."
+msgstr "更新期间Bluetooth组件保持通电，本机不发送任何数据，Retevis应用可更新组件。请在应用中开始更新，保持此页打开，直到应用显示更新完成。"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_MODULE"
+msgid "Module: "
+msgstr "组件： "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_VALUE_NO_ANSWER"
+msgid "No answer"
+msgstr "无应答"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_LABEL_BATTERY"
+msgid "Battery: "
+msgstr "电池： "
+
+#: core/ui/ui_bt.c
+msgctxt "BT_BODY_UPDATE_CHARGE"
+msgid "Charge the battery to 50% or more before updating."
+msgstr "更新前请先把电池充至50%。"
+
+#: core/ui/ui_bt.c
+msgctxt "BT_HINT_UPDATE"
+msgid "Back ends update mode"
+msgstr "返回 结束更新模式"
 
 #: core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_position.c
 msgctxt "HINT_OK_CHANGE_BACK"
@@ -1779,6 +1979,11 @@ msgctxt "DUAL_TOAST_NO_OTHER_ZONE"
 msgid "No other zone"
 msgstr "无其他区域"
 
+#: core/ui/ui_dual.c core/ui/ui_menus.c
+msgctxt "ZONE_EMPTY_NO_CHANNELS"
+msgid "Empty zone"
+msgstr "空区域"
+
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_NO_OTHER_CHANNEL"
 msgid "{No other channel to watch|No other channel}"
@@ -2003,6 +2208,196 @@ msgstr "此结果无操作"
 msgctxt "FIND_HINT"
 msgid "PTT talk  OK open  # more"
 msgstr "PTT 通话  OK 打开  # 更多"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_NEW"
+msgid "No new stations found"
+msgstr "未找到新电台"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_ONE"
+msgid " new preset saved"
+msgstr " 个新预设已保存"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NEW_MANY"
+msgid " new presets saved"
+msgstr " 个新预设已保存"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NO_PRESETS"
+msgid "No presets yet: 5 saves one"
+msgstr "暂无预设：按5保存"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_FULL"
+msgid "Presets full: delete one first"
+msgstr "预设已满：请先删除一个"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_ALREADY"
+msgid "Already preset "
+msgstr "已是预设 "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_SAVED"
+msgid "Saved as preset "
+msgstr "已保存为预设 "
+
+#: core/ui/ui_fmradio.c core/ui/ui_menus.c
+msgctxt "TITLE_FM_RADIO"
+msgid "FM Radio"
+msgstr "FM收音机"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FAULT"
+msgid "FM receiver not answering"
+msgstr "FM接收机未连接"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_TX"
+msgid "Transmitting on the channel"
+msgstr "正在信道上发射"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_CHANNEL"
+msgid "Channel call: FM paused"
+msgstr "信道呼叫：FM暂停"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_PRESETS"
+msgid "Scanning presets"
+msgstr "正在扫描预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SCAN_BAND"
+msgid "Scanning the band"
+msgstr "正在扫描频段"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FINDING"
+msgid "Finding stations: "
+msgstr "正在查找电台： "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_FOUND_NEW"
+msgid " new"
+msgstr " 个新"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_SEEKING"
+msgid "Seeking..."
+msgstr "正在搜索..."
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_BODY_NONE_FOUND"
+msgid "No station found"
+msgstr "未找到电台"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_LABEL_STEREO"
+msgid "Stereo  "
+msgstr "立体声  "
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_SCAN"
+msgid "Any key stops"
+msgstr "按任意键停止"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT"
+msgid "4/6 Seek  Menu Options"
+msgstr "4/6搜索  Menu选项"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOTHING_HEARD"
+msgid "No preset heard"
+msgstr "未收到预设电台"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_PRESETS"
+msgid "Presets"
+msgstr "预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SAVE"
+msgid "Save as preset"
+msgstr "保存为预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_FIND"
+msgid "Find stations"
+msgstr "查找电台"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_PRESETS"
+msgid "Scan presets"
+msgstr "扫描预设"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SCAN_BAND"
+msgid "Scan the band"
+msgstr "扫描频段"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_UP"
+msgid "Seek up"
+msgstr "往上搜索"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_SEEK_DOWN"
+msgid "Seek down"
+msgstr "往下搜索"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_VALUE_KEY"
+msgid "Key "
+msgstr "按键 "
+
+#: core/ui/ui_fmradio.c
+msgctxt "HINT_MENU_SELECT_BACK"
+msgid "Menu select  Back"
+msgstr "Menu选择  返回"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_DELETED"
+msgid "Preset deleted"
+msgstr "预设已删除"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_PRESETS"
+msgid "Menu tune  # delete  Back"
+msgstr "Menu收听  #删除  返回"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_EMPTY_PRESETS"
+msgid "No presets yet. On the FM Radio page 5 saves the station, or add them in the Codeplug Editor."
+msgstr "暂无预设。在FM收音机页按5保存电台，或在Codeplug Editor中添加。"
+
+#: core/ui/ui_foxhunt.c core/ui/ui_menus.c
+msgctxt "TITLE_FOXHUNT"
+msgid "Fox hunt"
+msgstr "信号测位"
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_ATTEN"
+msgid "Att "
+msgstr "调弱 "
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_PEAK"
+msgid "Peak "
+msgstr "峰值 "
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_HINT"
+msgid "1/3 att  0 reset"
+msgstr "1/3调弱 0复位"
+
+#: core/ui/ui_foxhunt.c
+msgctxt "FOXHUNT_HINT_NO_ATT"
+msgid "0 reset  Back"
+msgstr "0复位 返回"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_TITLE_STATUS"
@@ -2380,6 +2775,16 @@ msgid "Contacts: not in this build"
 msgstr "联系人：本版本无"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_GROUP"
+msgid "Group messages"
+msgstr "群组消息"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_VALUE_NEW"
+msgid " new"
+msgstr " 新"
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_ROW_NEW_APRS"
 msgid "New APRS message"
 msgstr "新 APRS 消息"
@@ -2420,6 +2825,11 @@ msgid "Delete"
 msgstr "删除"
 
 #: core/ui/ui_menus.c
+msgctxt "MSG_ROW_REPLY"
+msgid "Reply "
+msgstr "回复 "
+
+#: core/ui/ui_menus.c
 msgctxt "MSG_TOAST_DELETED"
 msgid "Message deleted"
 msgstr "消息已删除"
@@ -2443,6 +2853,81 @@ msgstr "至 "
 msgctxt "HINT_OK_CHOOSE_MORE_BACK"
 msgid "OK choose  # more  Back"
 msgstr "OK 选  # 更多  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_SENDING"
+msgid "sending"
+msgstr "发送中"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_DELIVERED"
+msgid "delivered"
+msgstr "已送达"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_NO_REPLY"
+msgid "no reply"
+msgstr "无回应"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_REFUSED"
+msgid "refused"
+msgstr "拒收"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_SENT"
+msgid "sent"
+msgstr "已发送"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_TO"
+msgid " to "
+msgstr " 发给 "
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_YOU"
+msgid "You"
+msgstr "你"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_EMPTY"
+msgid "No messages"
+msgstr "无消息"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_HINT"
+msgid "Menu reply  # more"
+msgstr "Menu 回复  # 更多"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_REPLY"
+msgid "Reply"
+msgstr "回复"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CHAT_DELETE"
+msgid "Delete conversation"
+msgstr "删除对话"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_TOAST_CONV_DELETED"
+msgid "Conversation deleted"
+msgstr "对话已删除"
+
+#: core/ui/ui_menus.c
+msgctxt "MSG_ROW_TYPE_CALLSIGN"
+msgid "Type a callsign..."
+msgstr "输入呼号..."
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CONTACTS_HINT"
+msgid "OK message  # chat  Back"
+msgstr "OK 消息  # 对话  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_CONTACTS_EMPTY"
+msgid "No contacts. Add them in the Codeplug Editor."
+msgstr "无联系人。请在 Codeplug Editor 中添加。"
 
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "CALL_VALUE_TO_YOU"
@@ -2723,11 +3208,6 @@ msgstr "{OK 进入  # 共享  0-9 查找|OK 进入  # 共享}"
 msgctxt "ZONE_HINT_CHANNELS"
 msgid "OK go  0-9 find  Back"
 msgstr "OK 进入  0-9 查找  返回"
-
-#: core/ui/ui_menus.c
-msgctxt "ZONE_EMPTY_NO_CHANNELS"
-msgid "Empty zone"
-msgstr "空区域"
 
 #: core/ui/ui_menus.c
 msgctxt "TEXT_TOAST_FULL"
@@ -4245,6 +4725,11 @@ msgid "Serial"
 msgstr "串口"
 
 #: core/ui/ui_menus.c
+msgctxt "WHY_FMR_NOT_ON_RADIO"
+msgid "FM Radio: not on this radio"
+msgstr "FM收音机：本机不支持"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
 msgid "10s/dim"
 msgstr "10秒/暗"
@@ -4290,6 +4775,16 @@ msgid "Obsidian"
 msgstr "黑石"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_NIGHT_DRIVE"
+msgid "Night Drive"
+msgstr "Night Drive"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_HIFI"
+msgid "Hi-Fi Stack"
+msgstr "Hi-Fi Stack"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_CUSTOM"
 msgid "Custom"
 msgstr "自定义"
@@ -4315,9 +4810,19 @@ msgid "High contrast"
 msgstr "高对比度"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_NIGHT"
-msgid "Night (red)"
-msgstr "晚间（红色）"
+msgctxt "SET_VALUE_FOLLOW_THEME"
+msgid "Theme"
+msgstr "主题"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FONT_STANDARD"
+msgid "Standard"
+msgstr "标准"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FONT_LCD"
+msgid "LCD"
+msgstr "LCD"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_RED"
@@ -4514,17 +5019,17 @@ msgctxt "SET_VALUE_KEY_TYPE_16_BIT"
 msgid "{16-bit (0-65535)|16-bit}"
 msgstr "{16 位 (0-65535)|16 位}"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_LOW"
 msgid "Low"
 msgstr "低"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_MEDIUM"
 msgid "Medium"
 msgstr "中"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "SAVER_VALUE_HIGH"
 msgid "High"
 msgstr "高"
@@ -4703,6 +5208,11 @@ msgstr "背光变暗/关闭"
 msgctxt "SET_LABEL_THEME"
 msgid "Theme"
 msgstr "主题"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FONT"
+msgid "Font"
+msgstr "字体"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HIGHLIGHT_COLOR"
@@ -4965,6 +5475,11 @@ msgid "APRS beacons"
 msgstr "APRS 信标"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DEEP_SLEEP"
+msgid "Deep sleep"
+msgstr "深度省电"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_N"
 msgid "Key "
 msgstr "按键 "
@@ -5098,6 +5613,16 @@ msgstr "信令音"
 msgctxt "SET_ROW_ADVANCED"
 msgid "Advanced"
 msgstr "高级"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_VALUE_DIGI_FILL_IN"
+msgid "Fill-in"
+msgstr "本地"
+
+#: core/ui/ui_menus.c
+msgctxt "APRS_VALUE_DIGI_WIDE"
+msgid "Wide"
+msgstr "广域"
 
 #: core/ui/ui_menus.c
 msgctxt "POS_LABEL_FIXED_LAT"
@@ -5288,6 +5813,11 @@ msgstr "本机无 GPS"
 msgctxt "WHY_DMR_POSITION_NOT_IN_BUILD"
 msgid "DMR position: not in this build"
 msgstr "DMR 定位：本版本无"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_DEFAULT_SHORT"
+msgid "Def."
+msgstr "默认"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"
@@ -5523,6 +6053,11 @@ msgstr "%  呼叫 "
 msgctxt "P25MON_BODY_SKIPPED"
 msgid "  Skipped "
 msgstr "  已跳过 "
+
+#: core/ui/ui_p25mon.c
+msgctxt "P25MON_BODY_HOST"
+msgid "Voice to the computer"
+msgstr "语音到电脑"
 
 #: core/ui/ui_p25mon.c
 msgctxt "P25MON_BODY_AFTER"
@@ -6820,6 +7355,31 @@ msgid "{Send GPS|GPS TX}"
 msgstr "{发送 GPS|GPS TX}"
 
 #: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_BLUETOOTH"
+msgid "{Bluetooth|BT}"
+msgstr "{Bluetooth|BT}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_SAVER"
+msgid "{Battery saver|Saver}"
+msgstr "{省电|省电}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_TALKAROUND"
+msgid "{Talkaround|TA/Rev}"
+msgstr "{直通|直通}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_SPECTRUM"
+msgid "{Spectrum|Spect}"
+msgstr "{扫频|扫频}"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_BEACON"
+msgid "{APRS beacon|Beacon}"
+msgstr "{APRS信标|信标}"
+
+#: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_TONE_TX"
 msgid "Tone TX"
 msgstr "发射亚音"
@@ -6838,6 +7398,11 @@ msgstr "复制"
 msgctxt "QUICK_VALUE_OPEN"
 msgid "Open"
 msgstr "打开"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_VALUE_SEND"
+msgid "Send"
+msgstr "发送"
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_VALUE_ALL"
@@ -6893,6 +7458,16 @@ msgstr "扫描中..."
 msgctxt "SPECTRUM_TOAST_STEP"
 msgid "Step "
 msgstr "步进 "
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_WATERFALL"
+msgid "Waterfall"
+msgstr "记录显示"
+
+#: core/ui/ui_spectrum.c
+msgctxt "SPECTRUM_TOAST_BARS"
+msgid "Bars"
+msgstr "当前显示"
 
 #: core/ui/ui_spectrum.c
 msgctxt "SPECTRUM_TOAST_PEAK_ON"

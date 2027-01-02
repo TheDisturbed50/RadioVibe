@@ -28,6 +28,7 @@
 //   dlsel:a|b           the debug link selects A or B of the dual watch (view.dual_sel); no UI tick after it
 //   cpwrite, cpdel:<n>, zonesize:<z>,<n>   the codeplug is written: channel 40 first in zone 0, channel n deleted,
 //                       zone z cut to n channels
+//   chbad:<n>           channel n stays in its zone, but its record can't be read
 //   zonejob:<z>         another task (an import) deletes zone z (0-based) through the zone storage job
 //   fmrx / fmrxend      an FM signal opens / closes the squelch
 //   p25rx:<src>,<dst>[,u|e|o]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk group
@@ -39,7 +40,8 @@
 //   ysftxgps:on|nofix|off       our position in our DN calls: on with a position, on without one, off
 //   ysfend                      the YSF call heard ends
 //   chsq:<n>,<level>    channel n's own squelch level (0 = current), for the next time it is loaded
-//   chkind:<n>,p25|nxdn|aes|ysf[,<name>]  a stored tagged channel (0 = current), with an optional name (_ = space)
+//   chkind:<n>,p25|p25tr|nxdn|aes|ysf[,<name>]  a stored tagged channel (0 = current; p25tr a trunked P25 one), with an
+//                       optional name (_ = space)
 //   p25t:<state>[,<tg>[,<reg>[,<tx>[,<why>[,<p2>]]]]]  the channel on view is a trunked P25 one (CONFIG_P25_TRUNK
 //                       builds), its follower in state 1 finding the system, 2 on the control channel, 3 following
 //                       talk group tg; reg the registration state (p25_reg_t, 8 blocked); tx 1 turns the transmit side
@@ -538,6 +540,18 @@ static bool usb_net;	// the USB personality (Tools > USB network)
 static bool usb_up;	// the computer has brought the network adapter up (hal_netif_t.up)
 
 // APRS (Tools > APRS, core/ui/ui_aprs.c): a small stand-in for the engine's view and configuration
+// The simulator's APRS message lists (sim_messages_set), quick replies ("replies:") and contacts ("acontacts:")
+static ui_aprs_contact_t sim_contacts[UI_APRS_CONTACTS];
+static uint8_t sim_ncontacts;
+static char sim_quick[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u];
+static uint8_t sim_quick_n;
+static aprs_msg_t sim_msgs[APRS_MESSAGES];
+static uint8_t sim_nmsg;
+static aprs_sent_t sim_sent[APRS_SENT];
+static uint8_t sim_nsent;
+static aprs_group_t sim_group[APRS_GROUP];
+static uint8_t sim_ngroup;
+
 static struct {
 	bool off;		// "aprs:off": not in this build
 	bool no_call;		// "aprs:nocall": no callsign anywhere
@@ -552,9 +566,23 @@ static struct {
 	aprs_cfg_t cfg;
 	uint32_t sent;
 } aprs_sim;
+#if CONFIG_BATT_LOG
+static bool sim_battlog_empty;	// "battlog:empty" (ui_svc_battlog_get)
+#endif
+// "qtiles:5=10,6=11,9=12": the codeplug's quick menu tiles (tile=UI_QFN_*), until the next reset
+static uint8_t sim_qtiles[9];
+void ui_svc_quick_tiles(uint8_t out[9]) { memcpy(out, sim_qtiles, 9); }
 static void aprs_sim_reset(void)
 {
 	memset(&aprs_sim, 0, sizeof aprs_sim);
+	sim_nmsg = sim_nsent = sim_ngroup = 0;	// the message lists (sim_messages_set)
+	memset(sim_quick, 0, sizeof sim_quick);
+	sim_quick_n = 0;
+	sim_ncontacts = 0;
+#if CONFIG_BATT_LOG
+	sim_battlog_empty = false;
+#endif
+	memset(sim_qtiles, 0, sizeof sim_qtiles);
 	aprs_sim.cfg.region = APRS_REGION_NA;
 	aprs_sim.cfg.ssid = 7;
 	aprs_sim.cfg.path = APRS_PATH_WIDE1_WIDE2;
@@ -579,8 +607,13 @@ bool ui_svc_aprs_view(aprs_view_t *v)
 	v->next_s = aprs_sim.cfg.tx_on ? 245 : 0xFFFFu;
 	v->rf_sent = aprs_sim.sent;
 	v->stations = 2;
-	v->messages = aprs_sim.message ? 1 : 0;
-	v->unread = aprs_sim.message && !aprs_sim.message_read ? 1 : 0;
+	v->messages = sim_nmsg;
+	v->unread = 0;
+	for (uint8_t i = 0; i < sim_nmsg; i++)
+		v->unread = (uint8_t)(v->unread + !sim_msgs[i].read);
+	v->group_unread = 0;
+	for (uint8_t i = 0; i < sim_ngroup; i++)
+		v->group_unread = (uint8_t)(v->group_unread + !sim_group[i].read);
 	return true;
 }
 void ui_svc_aprs_cfg(aprs_cfg_t *c) { *c = aprs_sim.cfg; }
@@ -700,26 +733,145 @@ bool ui_svc_aprs_log(uint8_t i, uint32_t serial, ui_aprs_packet_t *out)
 	}
 	return true;
 }
-uint8_t ui_svc_aprs_msg_count(void) { return aprs_sim.message ? 1 : 0; }
+// The simulator's message lists, newest first: "aprs:message" one unread message; "aprs:chat" two conversations (one
+// with a delivered reply and an unread answer, one whose message went unanswered) and two group messages; messages
+// sent from the composer join them
+
+static void sim_msg_in(const char *from, const char *text, uint32_t ago_ms, bool read)
+{
+	if (sim_nmsg < APRS_MESSAGES)
+		sim_nmsg++;
+	memmove(&sim_msgs[1], &sim_msgs[0], (size_t)(sim_nmsg - 1u) * sizeof sim_msgs[0]);
+	memset(&sim_msgs[0], 0, sizeof sim_msgs[0]);
+	strcpy(sim_msgs[0].from, from);
+	strcpy(sim_msgs[0].text, text);
+	sim_msgs[0].ms = now_ms - ago_ms;
+	sim_msgs[0].read = read;
+}
+
+static void sim_msg_out(const char *to, const char *text, uint32_t ago_ms, uint8_t state)
+{
+	if (sim_nsent < APRS_SENT)
+		sim_nsent++;
+	memmove(&sim_sent[1], &sim_sent[0], (size_t)(sim_nsent - 1u) * sizeof sim_sent[0]);
+	memset(&sim_sent[0], 0, sizeof sim_sent[0]);
+	strncpy(sim_sent[0].to, to, sizeof sim_sent[0].to - 1);
+	strncpy(sim_sent[0].text, text, sizeof sim_sent[0].text - 1);
+	sim_sent[0].ms = now_ms - ago_ms;
+	sim_sent[0].state = state;
+	sim_sent[0].tries = 1;
+}
+
+static void sim_group_in(const char *from, const char *to, const char *text, uint32_t ago_ms)
+{
+	if (sim_ngroup < APRS_GROUP)
+		sim_ngroup++;
+	memmove(&sim_group[1], &sim_group[0], (size_t)(sim_ngroup - 1u) * sizeof sim_group[0]);
+	memset(&sim_group[0], 0, sizeof sim_group[0]);
+	strcpy(sim_group[0].from, from);
+	strcpy(sim_group[0].to, to);
+	strcpy(sim_group[0].text, text);
+	sim_group[0].ms = now_ms - ago_ms;
+}
+
+// "replies:Yes_sir|73|QSY_to_146.52": the codeplug's quick replies ('_' a space), "replies:" none (the built-in ones)
+// "acontacts:QJ4XYZ=Jim|Q2EOC=County_EOC|Q1ABC": the codeplug's APRS contacts ('_' a space)
+uint8_t ui_svc_aprs_contacts(const ui_aprs_contact_t **list)
+{
+	*list = sim_contacts;
+	return sim_ncontacts;
+}
+
+uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u])
+{
+	memcpy(out, sim_quick, sizeof sim_quick);
+	return sim_quick_n;
+}
+
+static void sim_messages_set(const char *arg)
+{
+	sim_nmsg = sim_nsent = sim_ngroup = 0;
+	if (strcmp(arg, "message") == 0) {
+		sim_msg_in("Q4WAB-9", "Hello APRS", 0, false);
+	} else if (strcmp(arg, "chat") == 0) {
+		sim_group_in("Q1CQ", "CQ", "Anyone on 146.52 this morning?", 3600000u);
+		sim_msg_out("Q2EOC", "Shelter status?", 1500000u, APRS_SENT_NO_REPLY);
+		sim_msg_in("QJ4XYZ", "Are you on the net tonight?", 900000u, true);
+		sim_msg_out("QJ4XYZ", "Yes, I'll check in at 7", 840000u, APRS_SENT_DELIVERED);
+		sim_group_in("Q1BUL", "BLN1", "Club net tonight at 7 pm on the 146.94 repeater", 600000u);
+		sim_msg_in("QJ4XYZ", "Great, see you there", 120000u, false);
+	}
+}
+
+uint8_t ui_svc_aprs_msg_count(void) { return sim_nmsg; }
 bool ui_svc_aprs_msg(uint8_t i, aprs_msg_t *out, bool read)
 {
-	if (i != 0 || !aprs_sim.message)
+	if (i >= sim_nmsg)
 		return false;
-	memset(out, 0, sizeof *out);
-	strcpy(out->from, "Q4WAB-9");
-	strcpy(out->text, "Hello APRS");
-	out->ms = aprs_sim.message_ms;
-	out->read = aprs_sim.message_read;
+	*out = sim_msgs[i];
 	if (read)
-		aprs_sim.message_read = true;
+		sim_msgs[i].read = true;
 	return true;
 }
 bool ui_svc_aprs_msg_delete(uint8_t i)
 {
-	if (i != 0 || !aprs_sim.message)
+	if (i >= sim_nmsg)
 		return false;
-	aprs_sim.message = false;
+	memmove(&sim_msgs[i], &sim_msgs[i + 1u], (size_t)(sim_nmsg - i - 1u) * sizeof sim_msgs[0]);
+	sim_nmsg--;
 	return true;
+}
+uint8_t ui_svc_aprs_sent_count(void) { return sim_nsent; }
+bool ui_svc_aprs_sent(uint8_t i, aprs_sent_t *out)
+{
+	if (i >= sim_nsent)
+		return false;
+	*out = sim_sent[i];
+	return true;
+}
+uint8_t ui_svc_aprs_group_count(void) { return sim_ngroup; }
+bool ui_svc_aprs_group(uint8_t i, aprs_group_t *out, bool read)
+{
+	if (i >= sim_ngroup)
+		return false;
+	*out = sim_group[i];
+	if (read)
+		sim_group[i].read = true;
+	return true;
+}
+bool ui_svc_aprs_group_delete(uint8_t i)
+{
+	if (i >= sim_ngroup)
+		return false;
+	memmove(&sim_group[i], &sim_group[i + 1u], (size_t)(sim_ngroup - i - 1u) * sizeof sim_group[0]);
+	sim_ngroup--;
+	return true;
+}
+void ui_svc_aprs_conv_read(const char *peer)
+{
+	for (uint8_t i = 0; i < sim_nmsg; i++)
+		if (strcmp(sim_msgs[i].from, peer) == 0)
+			sim_msgs[i].read = true;
+}
+uint8_t ui_svc_aprs_conv_delete(const char *peer)
+{
+	uint8_t n = 0;
+	for (uint8_t i = 0; i < sim_nmsg;)
+		if (strcmp(sim_msgs[i].from, peer) == 0) {
+			ui_svc_aprs_msg_delete(i);
+			n++;
+		} else {
+			i++;
+		}
+	for (uint8_t i = 0; i < sim_nsent;)
+		if (strcmp(sim_sent[i].to, peer) == 0) {
+			memmove(&sim_sent[i], &sim_sent[i + 1u], (size_t)(sim_nsent - i - 1u) * sizeof sim_sent[0]);
+			sim_nsent--;
+			n++;
+		} else {
+			i++;
+		}
+	return n;
 }
 bool hostlink_request_usb_network(bool network) { usb_net = network; return true; }
 bool hostlink_network_mode(void) { return usb_net; }
@@ -963,8 +1115,12 @@ uint16_t codeplug_channel_count(void)
 	return top;
 }
 
+static uint16_t sim_ch_bad;	// chbad:N: channel N's record can't be read
+
 bool codeplug_channel(uint16_t number, channel_t *out)
 {
+	if (sim_ch_bad != 0 && number == sim_ch_bad)
+		return false;
 	const channel_t *e = sim_edit(number);
 	if (e != NULL) {
 		*out = *e;
@@ -1710,6 +1866,70 @@ static void sim_vfo_rx(uint32_t hz)
 	vfo_rx_hz = hz;
 	vfo_tx_hz = carries ? tx : hz;
 }
+#if CONFIG_BCAST_FM
+// FM Radio: a band with five stations, each with an RDS name ("fmpresets:" sets the codeplug's presets)
+static const struct { uint32_t khz; const char *ps; uint8_t rssi; } sim_stations[] = {
+	{ 88500u, "KNPR", 52 }, { 91700u, "KSKA", 61 }, { 98500u, "ROCK 98", 58 }, { 101100u, "KXYZ", 47 },
+	{ 104300u, "COUNTRY", 55 },
+};
+static ui_fm_preset_t sim_fmp[UI_FM_PRESETS];
+static uint8_t sim_nfmp;
+static uint32_t sim_fmr_last;
+uint8_t ui_svc_fm_presets(ui_fm_preset_t out[UI_FM_PRESETS]) { memcpy(out, sim_fmp, sizeof sim_fmp); return sim_nfmp; }
+bool ui_svc_fm_presets_save(const ui_fm_preset_t *p, uint8_t n)
+{
+	memcpy(sim_fmp, p, n * sizeof *p);
+	sim_nfmp = n;
+	return true;
+}
+uint32_t ui_svc_fmr_last(void) { return sim_fmr_last; }
+void ui_svc_fmr_set_last(uint32_t khz) { sim_fmr_last = khz; }
+
+static void sim_fmr_at(uint32_t khz)
+{
+	view.fmr_khz = khz;
+	view.fmr_tuning = false;
+	view.bcast_ps[0] = view.bcast_rt[0] = '\0';
+	view.bcast_pty = 0xFF;
+	view.fmr_station = view.fmr_stereo = false;
+	view.fmr_rssi = 18;
+	for (unsigned i = 0; i < sizeof sim_stations / sizeof sim_stations[0]; i++) {
+		if (sim_stations[i].khz == khz) {
+			view.fmr_station = view.fmr_stereo = true;
+			view.fmr_rssi = sim_stations[i].rssi;
+			str_copy(view.bcast_ps, sizeof view.bcast_ps, sim_stations[i].ps);
+			str_copy(view.bcast_rt, sizeof view.bcast_rt, "Now playing: a song with a long title by an artist");
+			view.bcast_pty = 10;
+			view.bcast_rbds = true;
+		}
+	}
+	view.fmr_serial++;
+	changed();
+}
+void radio_req_fmr(bool on, uint32_t khz)
+{
+	view.fmr = on;
+	if (on)
+		sim_fmr_at(khz != 0u ? khz : 87500u);
+	changed();
+}
+void radio_req_fmr_tune(uint32_t khz) { sim_fmr_at(khz); }
+void radio_req_fmr_seek(int dir)
+{
+	unsigned n = sizeof sim_stations / sizeof sim_stations[0];
+	uint32_t k = view.fmr_khz, best = dir > 0 ? sim_stations[0].khz : sim_stations[n - 1].khz;
+	for (unsigned i = 0; i < n; i++) {
+		unsigned j = dir > 0 ? i : n - 1 - i;
+		if (dir > 0 ? sim_stations[j].khz > k : sim_stations[j].khz < k) {
+			best = sim_stations[j].khz;
+			break;
+		}
+	}
+	view.fmr_seek_failed = false;
+	sim_fmr_at(best);
+}
+#endif
+
 void radio_req_vfo_step(int8_t dir)
 {
 	retune();
@@ -2215,6 +2435,8 @@ bool ui_svc_vox(bool on)
 	changed();
 	return true;
 }
+static const radio_view_t *save_view;	// ui_svc_selected_view: what a save acts on, NULL the radio's view
+void ui_svc_selected_view(const radio_view_t *v) { save_view = v; }
 bool ui_svc_save_channel(void)
 {
 	if (sim_hold())
@@ -2280,6 +2502,36 @@ bool ui_svc_p25_monitor_get(p25_mon_view_t *out)
 	return out->state != P25_MON_OFF;
 }
 #endif
+#if CONFIG_BATT_LOG
+// The battery log ("battlog:empty" clears it): charging from 70 % to full, switched off, then 9 hours on the battery
+// draining about 3.5 % an hour with a transmission now and then
+static unsigned sim_battlog_n(void) { return sim_battlog_empty ? 0u : 46u; }
+uint16_t ui_svc_battlog_count(void) { return (uint16_t)sim_battlog_n(); }
+bool ui_svc_battlog_get(uint16_t i, battlog_rec_t *out)
+{
+	if (i >= sim_battlog_n())
+		return false;
+	memset(out, 0, sizeof *out);
+	if (i < 9u) {
+		out->pct = (uint8_t)(70u + i * 30u / 8u);
+		out->flags = (uint8_t)(i == 8u ? BATTLOG_F_FULL : BATTLOG_F_CHARGING) | (i == 0u ? BATTLOG_F_BOOT : 0u);
+		out->up_min = (uint16_t)(1u + i * 15u);
+		if (i == 8u)
+			out->flags |= BATTLOG_F_OFF;
+	} else {
+		unsigned k = i - 9u;
+		out->pct = (uint8_t)(100u - k * 35u / 40u);
+		out->flags = k == 0u ? BATTLOG_F_BOOT : 0u;
+		out->up_min = (uint16_t)(k == 0u ? 1u : k * 15u);
+		out->tx_s = (uint16_t)(k % 4u == 1u ? 45u : 0u);
+		out->rx_s = (uint16_t)(k % 3u == 0u ? 120u : 20u);
+		out->lit_s = 90;
+	}
+	out->mv = (uint16_t)(7000u + out->pct * 14u);
+	return true;
+}
+bool ui_svc_battlog_clear(void) { sim_battlog_empty = true; return true; }
+#endif
 #if CONFIG_SPECTRUM
 // The spectrum analyzer: a whole sweep at once of a made-up band, a noise floor near -120 dBm with carriers on the
 // channel's frequency and 25 kHz steps around it, so a render shows bars, peaks and the marker
@@ -2304,6 +2556,9 @@ bool ui_svc_spectrum(const spectrum_cfg_t *cfg)
 	return true;
 }
 void ui_svc_spectrum_off(void) { sim_spec.on = false; }
+#if CONFIG_FOXHUNT
+void ui_svc_rx_atten(uint8_t step) { (void)step; }
+#endif
 bool ui_svc_spectrum_get(spectrum_t *out)
 {
 	*out = sim_spec;
@@ -2405,8 +2660,10 @@ bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 	for (int i = 0; i < 2; i++) {
 		if (!ref[i].vfo) {
 			zone_t z;
-			if (!codeplug_zone(ref[i].zone, &z) || ref[i].pos >= z.count)
-				return false;
+			channel_t c;
+			if (!codeplug_zone(ref[i].zone, &z) || ref[i].pos >= z.count ||
+			    !codeplug_channel(z.channels[ref[i].pos], &c) || codeplug_kind_trunked(c.kind))
+				return false;	// unreadable or trunked: refused, as in ui_svc_radio.c
 		}
 		if (!sim_same(&sim_dual[i], &ref[i]))
 			sim_keep_ok[i] = false;
@@ -2559,6 +2816,7 @@ bool ui_svc_aprs_send_message(const char *to, const char *text, uint8_t flags)
 	strncpy(sim_rec.last_aprs_to, to, sizeof(sim_rec.last_aprs_to) - 1);
 	strncpy(sim_rec.last_text, text, sizeof(sim_rec.last_text) - 1);
 	sim_rec.last_aprs_flags = flags;
+	sim_msg_out(to, text, 0, APRS_SENT_SENDING);
 	return true;
 }
 bool ui_svc_radio_check(uint32_t id) { sim_rec.radio_checks++; check_id = id; check_due = now_ms + 800; return true; }
@@ -2655,13 +2913,17 @@ static void sim_bt_drop(hal_bt_peer_t *list, uint8_t *n, int i)
 bool bt_present(void) { return sim_bt.present; }
 bool bt_serial_only(void) { return sim_bt.serial_only; }
 bool bt_lacks(uint8_t cap) { (void)cap; return false; }
+static bool sim_bt_hold;
+void bt_set_hold(bool on) { sim_bt_hold = on; }
+bool bt_hold(void) { return sim_bt_hold; }
 void bt_status(hal_bt_status_t *st)
 {
 	memset(st, 0, sizeof *st);
 	if (!sim_bt.present)
 		return;
 	st->present = true;
-	st->state = ui_svc_setting_get(UI_SET_BLUETOOTH) ? HAL_BT_ON : HAL_BT_OFF;
+	st->state = sim_bt_hold ? HAL_BT_HOLD : ui_svc_setting_get(UI_SET_BLUETOOTH) ? HAL_BT_ON : HAL_BT_OFF;
+	snprintf(st->module, sizeof st->module, "%s", "IM-V2.1");
 	st->links = sim_bt.n_linked;
 	st->link_gen = sim_bt.gen;
 	snprintf(st->name, sizeof st->name, "%s", sim_bt.name);
@@ -3242,6 +3504,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	sim_cp_serial = 0;
 	sim_cp_insert = false;
 	sim_cp_deleted = 0;
+	sim_ch_bad = 0;
 	memset(sim_zone_size, 0, sizeof sim_zone_size);
 	sim_zones_edited = false;
 	sim_zn = 0;
@@ -3258,6 +3521,10 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	view.volume_b = -1;	// one knob, until a "knobb" token
 	view.volume_src = RVOL_KNOB;
 	bcast_rx = false;
+#if CONFIG_BCAST_FM
+	sim_nfmp = 0;
+	sim_fmr_last = 0;
+#endif
 	p25_radio = false;
 	nxdn_radio = false;
 	ysf_radio = false;
@@ -3522,6 +3789,12 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "toast") == 0) { snprintf(got, sizeof got, "%s", s.toast[0] ? s.toast : "none"); prefix = true; }
 	else if (strcmp(key, "power") == 0) snprintf(got, sizeof got, "%u", view.power);
 	else if (strcmp(key, "sq") == 0) snprintf(got, sizeof got, "%u", view.squelch);
+	// A tone as the debug link writes it, type:value ("ctcss:1000", "none:0")
+	else if (strcmp(key, "txtone") == 0 || strcmp(key, "rxtone") == 0) {
+		static const char *const kinds[] = { "none", "ctcss", "dcs", "dcs_inv" };
+		const subtone_t *t = key[0] == 't' ? &view.ch.tx_tone : &view.ch.rx_tone;
+		snprintf(got, sizeof got, "%s:%u", kinds[t->type & 3u], t->type == TONE_NONE ? 0u : (unsigned)t->value);
+	}
 	else if (strcmp(key, "ts") == 0) snprintf(got, sizeof got, "%u", view.dmr.ts);
 	else if (strcmp(key, "cc") == 0) snprintf(got, sizeof got, "%u", view.dmr.cc);
 	else if (strcmp(key, "temporary") == 0) snprintf(got, sizeof got, "%u", view.temporary);
@@ -3539,6 +3812,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "apos") == 0) snprintf(got, sizeof got, "%u", sim_dual[0].pos + 1u);
 	else if (strcmp(key, "bzone") == 0) snprintf(got, sizeof got, "%u", sim_dual[1].zone);
 	else if (strcmp(key, "bvfo") == 0) snprintf(got, sizeof got, "%u", sim_dual[1].vfo);
+	else if (strcmp(key, "savepos") == 0) snprintf(got, sizeof got, "%u", save_view != NULL ? save_view->zone_pos + 1u : 0u);
 	else if (strcmp(key, "bpos") == 0) snprintf(got, sizeof got, "%u", sim_dual[1].pos + 1u);
 	else if (strcmp(key, "avfo") == 0) snprintf(got, sizeof got, "%u", sim_dual[0].vfo);
 	else if (strcmp(key, "bfreq") == 0) snprintf(got, sizeof got, "%u", (unsigned)ui_st.dual.pane[1].rx_hz);
@@ -3856,6 +4130,10 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(300);
 		return true;
 	}
+	if (strcmp(t, "chbad") == 0 && arg != NULL) {
+		sim_ch_bad = (uint16_t)atoi(arg);
+		return true;
+	}
 	if (strcmp(t, "cpwrite") == 0 || (strcmp(t, "cpdel") == 0 && arg != NULL) ||
 			(strcmp(t, "zonesize") == 0 && arg != NULL)) {	// the codeplug changes under the radio
 		if (t[2] == 'w') {
@@ -4084,7 +4362,8 @@ static bool run_token(char *t, char *err, size_t len)
 					*ch = ' ';
 		}
 		c.kind = strcmp(k, "aes") == 0 ? CODEPLUG_KIND_DMR_AES : strcmp(k, "ysf") == 0 ? CODEPLUG_KIND_YSF :
-			strcmp(k, "nxdn") == 0 ? CODEPLUG_KIND_NXDN : CODEPLUG_KIND_P25;
+			strcmp(k, "nxdn") == 0 ? CODEPLUG_KIND_NXDN :
+			strcmp(k, "p25tr") == 0 ? CODEPLUG_KIND_P25_TRUNK : CODEPLUG_KIND_P25;
 		c.mode = RADIO_MODE_DMR;
 		if (sim_write((uint16_t)n, &c) < 0) {
 			snprintf(err, len, "no room for %s", t);
@@ -4314,6 +4593,59 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+	if (strcmp(t, "wxalert") == 0) {	// the weather alert tone heard on the VFO
+		view.wx_alerts++;
+		changed();
+		return true;
+	}
+	if (strcmp(t, "qtiles") == 0 && arg != NULL) {
+		for (const char *p = arg; *p;) {
+			int tile = atoi(p);
+			const char *eq = strchr(p, '=');
+			if (eq == NULL || tile < 1 || tile > 9)
+				return false;
+			sim_qtiles[tile - 1] = (uint8_t)atoi(eq + 1);
+			p = strchr(eq, ',');
+			if (p == NULL)
+				break;
+			p++;
+		}
+		return true;
+	}
+#if CONFIG_BATT_LOG
+	if (strcmp(t, "battlog") == 0) {
+		sim_battlog_empty = arg != NULL && strcmp(arg, "empty") == 0;
+		return true;
+	}
+#endif
+	if (strcmp(t, "acontacts") == 0) {
+		memset(sim_contacts, 0, sizeof sim_contacts);
+		sim_ncontacts = 0;
+		for (const char *q = arg != NULL ? arg : ""; *q && sim_ncontacts < UI_APRS_CONTACTS;) {
+			size_t n = strcspn(q, "|");
+			const char *eq = memchr(q, '=', n);
+			size_t cl = eq != NULL ? (size_t)(eq - q) : n;
+			ui_aprs_contact_t *c = &sim_contacts[sim_ncontacts++];
+			memcpy(c->call, q, cl < sizeof c->call - 1 ? cl : sizeof c->call - 1);
+			for (size_t j = 0; eq != NULL && j < n - cl - 1 && j < sizeof c->name - 1; j++)
+				c->name[j] = eq[1 + j] == '_' ? ' ' : eq[1 + j];
+			q += n + (q[n] == '|');
+		}
+		return true;
+	}
+	if (strcmp(t, "replies") == 0) {
+		memset(sim_quick, 0, sizeof sim_quick);
+		sim_quick_n = 0;
+		for (const char *q = arg != NULL ? arg : ""; *q && sim_quick_n < UI_QUICK_REPLIES;) {
+			size_t n = strcspn(q, "|");
+			size_t k = n < UI_QUICK_REPLY_LEN ? n : UI_QUICK_REPLY_LEN;
+			for (size_t j = 0; j < k; j++)
+				sim_quick[sim_quick_n][j] = q[j] == '_' ? ' ' : q[j];
+			sim_quick_n++;
+			q += n + (q[n] == '|');
+		}
+		return true;
+	}
 	if (strcmp(t, "zoneexpire") == 0) {
 		zs_sim.pending = false;
 		advance(200);
@@ -4322,9 +4654,11 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "aprs") == 0 && arg != NULL) {	// aprs:off (not built), aprs:nocall, aprs:nopos, aprs:custom (a custom frequency set)
 		aprs_sim.off = strcmp(arg, "off") == 0;
 		aprs_sim.no_call = strcmp(arg, "nocall") == 0;
-		aprs_sim.message = strcmp(arg, "message") == 0;
+		aprs_sim.message = strcmp(arg, "message") == 0 || strcmp(arg, "chat") == 0;
 		if (aprs_sim.message)
 			aprs_sim.message_ms = now_ms;
+		if (aprs_sim.message || strcmp(arg, "nomessages") == 0)
+			sim_messages_set(arg);	// aprs:chat, aprs:message: the message lists
 		aprs_sim.no_pos = strcmp(arg, "nopos") == 0;
 		aprs_sim.weather = strcmp(arg, "weather") == 0;
 		aprs_sim.reordered = strcmp(arg, "reorder") == 0;
@@ -4637,6 +4971,31 @@ static bool run_token(char *t, char *err, size_t len)
 		bcast_rx = true;
 		return true;
 	}
+#if CONFIG_BCAST_FM
+	if (strcmp(t, "fmpresets") == 0 && arg != NULL) {	// "98.5=KSKA,101.1=": FM Radio's presets
+		sim_nfmp = 0;
+		for (const char *p = arg; *p && sim_nfmp < UI_FM_PRESETS;) {
+			ui_fm_preset_t *e = &sim_fmp[sim_nfmp++];
+			e->khz = (uint32_t)(atof(p) * 1000.0 + 0.5);
+			e->name[0] = '\0';
+			const char *eq = strchr(p, '='), *cm = strchr(p, ',');
+			if (eq != NULL && (cm == NULL || eq < cm)) {
+				size_t l = (size_t)((cm != NULL ? cm : eq + strlen(eq)) - eq - 1);
+				if (l > UI_FM_PRESET_NAME)
+					l = UI_FM_PRESET_NAME;
+				memcpy(e->name, eq + 1, l);
+				e->name[l] = '\0';
+				for (char *u = e->name; *u; u++)
+					if (*u == '_')
+						*u = ' ';
+			}
+			if (cm == NULL)
+				break;
+			p = cm + 1;
+		}
+		return true;
+	}
+#endif
 	if (strcmp(t, "p25") == 0) {		// this radio runs P25
 		p25_radio = true;
 		return true;
@@ -4765,7 +5124,7 @@ static bool run_token(char *t, char *err, size_t len)
 	return press(t, false, err, len);
 }
 
-const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night", "vapor", "desktop95", "pager", "xp", "obsidian", "custom", "retired" };	// ui_theme_set's order
+const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night", "vapor", "desktop95", "pager", "xp", "obsidian", "custom", "retired", "night_drive", "hifi" };	// ui_theme_set's order
 
 int sim_theme_find(const char *name)
 {

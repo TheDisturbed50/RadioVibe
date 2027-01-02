@@ -425,6 +425,57 @@ uint8_t bt_dev_poll(uint32_t now)
 		supply_want = -1;
 		ses.t = now;
 	}
+	// The module's update mode (hal_bt_config_t.hold): its supply on whether or not it answers, nothing sent, its
+	// lines still read. The phone app that updates it needs the module left alone, also after an interrupted update
+	// (a module that no longer answers), so the session's restarts and BT_S_ABSENT don't apply
+	if (cfg.hold && !lacks(HAL_BT_CAP_HOLD)) {
+		lock();
+		if (ses.state != BT_S_HOLD) {
+			bt_release(&bt);
+			bt.links = 0;
+			bt_off_list_clear(&bt);
+			bt.data_link = false;
+			bt.send_wait = false;
+			bt.scanning = false;
+			gate_on = false;
+			bt_session_go(&ses, BT_S_HOLD, 0, now);
+		}
+		if (CS->stall != NULL) {
+			CS->stall(&bt, now);
+		} else {
+			bt_stall(&bt, now);
+		}
+		was_state = ses.state;
+		unlock();
+#if CONFIG_BT_AUDIO
+		if (routed != BT_ROUTE_NONE && port->route != NULL) {
+			port->route(BT_ROUTE_NONE, cfg.local_speaker, false);	// the radio's own speaker and microphone
+		}
+		routed = BT_ROUTE_NONE;
+		routed_link = false;
+#endif
+		supply_want = -1;
+		if (supply != 1 && port->supply != NULL && port->supply(true)) {
+			supply = 1;
+		}
+		return 0;
+	}
+	if (ses.state == BT_S_HOLD) {
+		// Out of it: the module restarted and set up as at power-on, its version read again (an update changes it)
+		lock();
+		ses.restarted = false;
+		ses.tries = 0;
+		bt.present = false;
+		bt.module_ver[0] = '\0';
+		bt_session_go(&ses, BT_S_CUT, 0, now);
+		unlock();
+		if (port->supply != NULL && port->supply(false)) {
+			supply = 0;
+		} else {
+			supply_want = 0;
+		}
+		return 0;
+	}
 	// Nothing changes while audio plays or a transmission runs, nor for a hold-off after, nor before a supply change
 	// is through
 	bool q = quiet();
@@ -614,6 +665,7 @@ static void hal_status(hal_bt_status_t *st)
 	case BT_S_ABSENT: st->state = HAL_BT_ABSENT; break;
 	case BT_S_ON: st->state = HAL_BT_ON; break;
 	case BT_S_OFF: st->state = HAL_BT_OFF; break;
+	case BT_S_HOLD: st->state = HAL_BT_HOLD; break;
 	default: st->state = bt.present || !ses.restarted ? HAL_BT_STARTING : HAL_BT_ABSENT; break;
 	}
 	st->present = bt.present;

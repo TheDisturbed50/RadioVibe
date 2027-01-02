@@ -1767,6 +1767,10 @@
  "editor.delete": "删除",
  "editor.move_up": "上移",
  "editor.move_down": "下移",
+ "editor.move_to": "移动到",
+ "editor.move_to_number": "新编号",
+ "editor.move_to_place": "新位置",
+ "editor.move_to_help": "所选的第一行移动到此处，其余所选行按当前顺序跟随其后。其他行会依次移位以腾出位置。",
  "editor.renumber": "重新编号",
  "editor.bulk_edit": "批量编辑",
  "editor.bulk_edit_n": "批量编辑（{n}）",
@@ -1786,6 +1790,7 @@
  "editor.delete_confirm.one": "删除 {n} 条记录？",
  "editor.delete_confirm.other": "删除 {n} 条记录？",
  "editor.read_confirm": "从电台读取电台频率？当前电台频率中未保存的更改将丢失。",
+ "editor.open_confirm": "打开 {name}？当前电台频率中未保存的更改将丢失。",
  "editor.empty.channels": "还没有信道。选择“添加”来创建信道。",
  "editor.empty.zones": "没有区域。没有区域时，电台会显示一个包含所有信道的区域。",
  "editor.empty.contacts": "还没有联系人。",
@@ -2668,7 +2673,6 @@
  "editor.pref.theme.0": "深色",
  "editor.pref.theme.1": "浅色",
  "editor.pref.theme.2": "高对比度",
- "editor.pref.theme.3": "夜间",
  "editor.pref.theme.4": "Vapor Chrome",
  "editor.pref.theme.5": "Desktop 95",
  "editor.pref.theme.6": "Pixel Pager",
@@ -2732,8 +2736,9 @@
  "editor.boot.preset_now": "{name}，此编辑器自带的图片",
  "editor.pref.theme.7": "Desktop XP",
  "editor.pref.theme.8": "黑曜石",
+ "editor.pref.theme.11": "夜间驾驶",
+ "editor.pref.theme.12": "高保真音响",
  "editor.pref.theme.page": "当前视觉主题（{name}）",
  "editor.pref.theme.page_help": "当前视觉主题：电台使用本页面的主题（顶部的切换），写入前更改页面主题时随之更新。",
- "editor.themes.preset.highContrast": "高对比度",
- "editor.themes.preset.night": "夜间"
+ "editor.themes.preset.highContrast": "高对比度"
 }

@@ -62,8 +62,33 @@
       <button id="mon-clear" disabled>Clear</button><span id="mon-now" class="muted"></span></div>
     <figure class="plot"><figcaption>Signal strength (dBm)</figcaption><canvas id="p-rssi" role="img" aria-label="Signal strength over the last minute"></canvas></figure>
     <figure class="plot"><figcaption>Noise (chip reading; lower is a cleaner signal)</figcaption><canvas id="p-noise" role="img" aria-label="Noise over the last minute"></canvas></figure>
-    <p class="muted">The last 60 seconds. A shaded band marks when the squelch is open. The CSV has every reading since
-      Start.</p>
+    <figure class="plot"><figcaption>Roughness (chip glitch count; lower is steadier audio)</figcaption><canvas id="p-glitch" role="img" aria-label="Glitch count over the last minute"></canvas></figure>
+    <p class="muted">The last 60 seconds. A shaded band marks when the squelch is open. The dashed lines are where the
+      squelch may open: noise under the level's line, and roughness under its line for about a tenth of a second (a reading
+      over 40 noise needs both). The CSV has every reading since Start.</p>
+  </div></section>
+
+  <section class="win"><div class="body">
+    <h2>RECEIVE AUDIO</h2>
+    <p>Plays what the radio receives, over the programming cable: the FM audio the radio samples for APRS, a fraction of a
+      second behind. The radio's speaker is unchanged.</p>
+    <div class="row"><button id="rxa" class="live" disabled>Listen</button>
+      <label class="row" style="gap:6px"><input type="checkbox" id="rxa-sq" checked> Follow the squelch</label>
+      <label class="row" style="gap:6px">Volume <input type="range" id="rxa-vol" min="0" max="200" value="100"></label>
+      <button id="rxa-wav" disabled>Save WAV</button><span id="rxa-now" class="muted"></span></div>
+    <canvas id="rxa-level" height="14" style="display:block;width:100%;height:14px;background:var(--field)" role="img" aria-label="Audio level"></canvas>
+    <p class="muted">Follow the squelch keeps it quiet between calls; off, you hear the channel's hiss too. The WAV has
+      everything since Listen, squelch or not.</p>
+  </div></section>
+
+  <section class="win"><div class="body">
+    <h2>BATTERY LOG</h2>
+    <p>The radio keeps a sample of the battery every 15 minutes (Settings &gt; Power saving &gt; Battery log): read them to
+      see a charge or a drain test, and save them as a CSV.</p>
+    <div class="row"><button id="bl-read" class="live" disabled>Read log</button><button id="bl-csv" disabled>Save CSV</button>
+      <span id="bl-now" class="muted"></span></div>
+    <figure class="plot"><figcaption>Battery (%); shaded while on the charger, a dashed line where the radio was switched on</figcaption>
+      <canvas id="p-batt" role="img" aria-label="Battery percent over the samples in the log"></canvas></figure>
   </div></section>
 
   <section class="win"><div class="body">

@@ -229,7 +229,7 @@ static void render_set(const char *cls)
 	v.temporary = true;
 	ui_draw_home(&v, &s);
 	snprintf(name, sizeof name, "%s_home_temp", cls); save(name);
-	char label[20], value[12];
+	char label[20], value[16];
 	CHECK(ui_quick_tile(QT_BANDWIDTH, &v, &s, label, sizeof label, value, sizeof value));
 	CHECK(strcmp(label, "8Width") == 0 && strcmp(value, GLYPH_DOT "12.5k") == 0);
 	s.quick_edit = false;
@@ -238,6 +238,22 @@ static void render_set(const char *cls)
 	v.ch.rx_tone.type = TONE_NONE;
 	CHECK(ui_quick_tile(QT_TONE, &v, &s, label, sizeof label, value, sizeof value));
 	CHECK(strcmp(value, GLYPH_DOT "T100.0") == 0);
+	// TX and RX differ: both, as on Home; RX only: marked R
+	v.ch.rx_tone.type = TONE_CTCSS; v.ch.rx_tone.value = 670;
+	CHECK(ui_quick_tile(QT_TONE, &v, &s, label, sizeof label, value, sizeof value));
+	CHECK(strcmp(value, GLYPH_DOT "T100.0 R67.0") == 0);
+	v.ch.tx_tone.type = TONE_DCS_INV; v.ch.tx_tone.value = 0754;
+	v.ch.rx_tone.type = TONE_DCS; v.ch.rx_tone.value = 023;
+	CHECK(ui_quick_tile(QT_TONE, &v, &s, label, sizeof label, value, sizeof value));
+	CHECK(strcmp(value, GLYPH_DOT "TD754I RD023N") == 0);	// the longest: fits the grid's buffer
+	s.quick_focus = 0;
+	ui_draw_quick(&v, &s);
+	snprintf(name, sizeof name, "%s_quick_tone_split", cls); save(name);
+	v.ch.tx_tone.type = TONE_NONE;
+	CHECK(ui_quick_tile(QT_TONE, &v, &s, label, sizeof label, value, sizeof value));
+	CHECK(strcmp(value, GLYPH_DOT "RD023N") == 0);
+	v.ch.tx_tone.type = TONE_CTCSS; v.ch.tx_tone.value = 1000;
+	v.ch.rx_tone.type = TONE_NONE;
 	s.quick_focus = QT_TONE; s.quick_edit = true; s.tone_target = RADIO_TONE_TX;
 	s.tone_edit.type = TONE_DCS_INV; s.tone_edit.value = 0754;
 	CHECK(ui_quick_tile(QT_TONE, &v, &s, label, sizeof label, value, sizeof value));
@@ -694,6 +710,35 @@ static void test_flush_bands(void)
 	CHECK(flushes > 0 && rests == 0);
 }
 
+// Rows are hashed in groups of 4: a change to any row sends its group, and a panel whose height isn't a multiple of 4
+// ends with a shorter group
+static void test_row_groups(void)
+{
+	static hal_display_t d;
+	d = disp;
+	d.width = 160; d.height = 118; d.bpp = 16;
+	d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
+	CHECK(gfx_init(&d) && gfx_height() == 118);
+	gfx_clear(0);
+	gfx_flush();
+	gfx_pixel(3, 5, RGB565(255, 0, 0));
+	flushes = flushed_rows = 0;
+	gfx_flush();
+	CHECK(flushes == 1 && flushed_rows == 4);
+	gfx_pixel(3, 8, RGB565(255, 0, 0));
+	gfx_pixel(3, 11, RGB565(0, 255, 0));
+	flushes = flushed_rows = 0;
+	gfx_flush();
+	CHECK(flushes == 1 && flushed_rows == 4);
+	gfx_pixel(3, 117, RGB565(255, 0, 0));
+	flushes = flushed_rows = 0;
+	gfx_flush();
+	CHECK(flushes == 1 && flushed_rows == 2);
+	flushes = 0;
+	gfx_flush();
+	CHECK(flushes == 0);
+}
+
 // The UI task's pacing while a capture holds redraws: it waits a frame each pass rather than spinning with a wait of 0,
 // which kept the idle task from feeding the watchdog during a 40-chunk color screenshot (the radio restarted)
 static void test_pass_wait(void)
@@ -946,7 +991,7 @@ int main(void)
 	CHECK(gfx_row_next(0) < 0);
 	gfx_frame_begin();
 	CHECK(!gfx_frame_idle(&seq));
-	gfx_fill(10, 50, 20, 4, RGB565(255, 0, 255));
+	gfx_fill(10, 48, 20, 4, RGB565(255, 0, 255));	// one group of hashed rows
 	flushed_rows = 0;
 	gfx_flush();
 	CHECK(gfx_frame_idle(&seq2) && seq2 == seq);
@@ -1015,6 +1060,7 @@ int main(void)
 	test_splash_footer();
 	test_pass_wait();
 	test_flush_bands();
+	test_row_groups();
 	test_idle_pill_contrast();
 	test_big_text();
 	test_hc_strip_white();

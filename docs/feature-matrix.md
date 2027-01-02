@@ -334,6 +334,10 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Broadcast FM receiver | `BCAST_FM` | ~0* | — | Needs a second receiver chip (DM-32's RDA5807M); glue not written yet |
 | P25 monitor, Tools > P25 Monitor | `P25_MONITOR` | —* | — | Receive only, for a radio without a digital modem whose MCU samples the discriminator (`board.p25tap`) |
 | Spectrum analyzer, Tools > Spectrum | `SPECTRUM` | —* | — | Needs a receiver with the sweep hook (`hal_radio_t` sweep_rssi); not measured on these two radios |
+| Activity log, Tools > Activity log | `ACTIVITY_LOG` | —* | — | Off by default; on for HA2 |
+| Fox hunt, Tools > Fox hunt | `FOXHUNT` | —* | — | Off by default; on for HA2. The attenuator needs the `hal_radio_t` rx_atten hook (HA2 only so far) |
+| Battery log, Settings > Power saving | `BATT_LOG` | —* | — | Needs a board flash map with the battlog area (`hal_flash_map_t` battlog_*); HA2 only so far |
+| Weather alert tone banner (VFO) | `WX_ALERT` | —* | — | Needs the board's receive audio path (`hal_afsk_t` rx_*); HA2 only so far |
 | Receive past the rated bands, Settings > Advanced | `RX_EXT` | 560 | — | Receive only, FM, off by default; ranges from each receiver chip's documents and, where measured, where its synthesizer locks. MD-380: no receiver range in its chip documents |
 | DMR Tier II voice (modem, call stack, AMBE FEC, vocoder) | `DMR` | 377,332 | 275,716 | Includes every DMR feature and everything on IP over DMR |
 | P25 Phase 1 conventional: the air interface (framer, soft modem, shared FEC), the engine, the P25 channel mode and the full-rate voice decoder on the MBE core | `P25` | 40,588 | 24,640* | Needs a board with an air interface provider (`board.air`); without one nothing runs ([air-interface.md](spec/air-interface.md)). Off on the MD-380 until receive is written ([hardware-md380.md](spec/hardware-md380.md) 4.11). Receive and transmit checked on air against the SDR bench on the DM-32UV and the DM-1701, receive, zone scan and dual watch on the MD-9600. The D578UV has no PCM path on the MCU: its baseband carries the voice codec's microphone and speaker as PCM ([modem-sct.md](spec/modem-sct.md) 7.3), receive and transmit checked against the SDR bench; the VFO's mode tile, the debug link or a stored P25 channel sets it ([p25.md](spec/p25.md)). RAM: 6,640 B on the DM-1701, 424 B on the MD-380 |
@@ -439,6 +443,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Support info on About and the debug link (build source, chips, image hash) | `SUPPORT_INFO` | 3,016 | 2,572 | About 515 bytes of RAM, most of it About's longer text. Read only when About opens or a host asks ([support-info.md](spec/support-info.md)) |
 | Color screen settings (theme, highlight color, filled status bar) | `UI_COLOR` | 1,088 | 1,040 | Off on the DM-1801 Pro (monochrome screen) |
 | 16x32 font | `FONT_XL` | 6,352* | — | Only useful at 240 px and wider (MD-380 is 160 px). Anti-aliased on the DM-32 (7.4 KB of glyphs) |
+| LCD font | `FONT_LCD` | — | — | Dot-matrix letters and 7-segment digits; about 6 KB on the HA2 (no effect with `FONT_AA`) |
 | Anti-aliased fonts | `FONT_AA` | 6,040* | 6,032* | Smooth text on color panels; the DM-32's image grew 9.5 KB with it and `FONT_XL` |
 | Larger text | `FONT_BIG` | — | — | 9x18 lists and labels on 240 px color panels (needs `FONT_AA`); 3,588 B on the DM-32 |
 | Spanish on the radio | `LANG_ES` | 28,616 | 27,068 | The first language brings the lookup and the accented letters of every font (about 7.5 KB); the rest is its text, only the strings the build compiles (a switch that is off takes its strings out of every language) |

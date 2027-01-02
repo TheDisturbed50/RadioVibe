@@ -19,6 +19,7 @@
 #endif
 #include "hal_time.h"
 #include "hal_watchdog.h"
+#include "input/keyassign.h"
 #include <stdio.h>
 #include "FreeRTOS.h"
 #include "task.h"
@@ -28,7 +29,9 @@
 
 // The HA2's ranges (Ailunce's specification: 136-174 and 400-520 MHz). Transmit on the 2 m and 70 cm amateur bands
 // only (radio_ha2.c checks the same); the rest receives only. The wide-transmit build (HA2_WIDE_TX) uses the stock
-// firmware's wide table instead: 136-174 and 400-480 MHz
+// firmware's wide table instead: 136-174 and 400-480 MHz. Both add the 1.25 m amateur band, 222-225 MHz, receive and
+// transmit, for radios their owners have modified for it: the factory calibration has five points there and the stock
+// firmware sets the chip's PA by it, but a stock HA2's filters are for 2 m and 70 cm (docs/radiovibe/1.25m-band.md)
 #if CONFIG_AM_RX
 #define HA2_CAP_AM	CAP_AM_RX
 #else
@@ -54,6 +57,7 @@ static const band_t bands[] = {
 	HA2_BCAST_BAND
 	HA2_AIR_BAND
 	{ 136000000, 174000000, true },
+	{ 222000000, 225000000, true },
 	{ 400000000, 480000000, true },
 	{ 480000001, 520000000, false },
 };
@@ -64,6 +68,7 @@ static const band_t bands[] = {
 	{ 136000000, 143999999, false },
 	{ 144000000, 148000000, true },
 	{ 148000001, 174000000, false },
+	{ 222000000, 225000000, true },
 	{ 400000000, 419999999, false },
 	{ 420000000, 450000000, true },
 	{ 450000001, 520000000, false },
@@ -79,8 +84,10 @@ static const char *const power_names[] = { "L", "M", "H", "UH" };	// UH: stock's
 
 #if CONFIG_DMR_EMERGENCY
 #define TK_ACTION	ACT_EMERGENCY
+#define TK_DEFAULTS	KEYFN_EMERGENCY, KEYFN_EMERGENCY
 #else
 #define TK_ACTION	ACT_USER_3
+#define TK_DEFAULTS	KEYFN_POWER, KEYFN_NONE
 #endif
 
 // The five key rules (docs/ux/principles.md): MENU is Ok, EXIT is Back, the arrows move (and repeat), * is Quick and #
@@ -110,11 +117,18 @@ static const keymap_entry_t keymap[] = {
 };
 
 static const uint8_t side_keys[] = { KEY_SK1, KEY_SK2, KEY_TK };
+// What the key map above does with each, press and long press, as Settings names it: SK1 the monitor, SK2 the previous
+// zone and dual watch (ACT_USER_1 / _2 on Home), TK the power level
+static const uint8_t side_key_defaults[] = { KEYFN_MONITOR, KEYFN_MONITOR, KEYFN_ZONE_DOWN, KEYFN_DUAL_WATCH, TK_DEFAULTS };
 static const char *const side_key_names[] = { "SK1", "SK2", "TK" };
 // Keys the menus need, programmable on Home (keyassign.h): the arrows and EXIT press and hold; MENU, * and # their
 // hold only (their press opens the menu, the quick tiles and the context menu)
 static const uint8_t home_keys[] = { KEY_UP, KEY_DOWN, KEY_EXIT, KEY_MENU, KEY_STAR, KEY_HASH };
 static const char *const home_key_names[] = { "Up", "Down", "Exit", "Menu", "*", "#" };
+
+// The quick menu (*): in place of the built-in Monitor (Monitor has SK1), VOX (none on this radio) and Brightness
+// (Settings > Display), Bluetooth, GPS and the battery saver, in every mode. UI_QFN_* (core/ui/ui_screens.h)
+static const uint8_t quick_tiles[9] = { 0, 0, 0, 0, 10 /* Bluetooth */, 11 /* GPS */, 0, 0, 12 /* Battery saver */ };
 
 const board_t board = {
 	.name = "HA2",
@@ -130,6 +144,7 @@ const board_t board = {
 	.power_default = 2,		// High
 	.power_default_levels = 3,	// Ultra High only where a channel or the quick tile asks for it
 	.power_cycle_all = true,	// the quick tile steps through all four, Ultra included
+	.quick_tiles = quick_tiles,
 	.display = &ha2_display,
 	.input = &ha2_input,
 	.keymap = keymap,
@@ -137,6 +152,7 @@ const board_t board = {
 	.side_keys = side_keys,
 	.side_key_names = side_key_names,
 	.side_key_count = sizeof(side_keys),
+	.side_key_defaults = side_key_defaults,
 	.home_keys = home_keys,
 	.home_key_names = home_key_names,
 	.home_key_count = sizeof(home_keys),

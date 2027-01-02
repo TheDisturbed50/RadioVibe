@@ -22,6 +22,7 @@ typedef enum {
 	HAL_BT_STARTING,	// probing and setting up
 	HAL_BT_OFF,		// the user's setting is off: the module stays powered and is ignored
 	HAL_BT_ON,		// set up: scans, links, PTT and keys
+	HAL_BT_HOLD,		// held for an update (hal_bt_config_t.hold): the supply on, nothing sent to the module
 } hal_bt_state_t;
 
 // What a device is: how it pairs, what it carries and which settings apply (docs/spec/bluetooth.md 3). From the class
@@ -61,6 +62,7 @@ typedef struct {
 #define HAL_BT_CAP_PIN		0x04u	// the pairing PIN set
 #define HAL_BT_CAP_LEVELS	0x08u	// the hands-free microphone and speaker levels
 #define HAL_BT_CAP_DATA		0x10u	// a serial data link: the host link (CONFIG_BT_HOSTLINK)
+#define HAL_BT_CAP_HOLD		0x20u	// a module update mode (hal_bt_config_t.hold): the supply held on, nothing sent
 
 // Which list hal_bt_t.peers reads
 enum { HAL_BT_FOUND, HAL_BT_LINKED };
@@ -91,6 +93,10 @@ typedef struct {
 	bool host_link;			// the host link may run over a serial data link (CONFIG_BT_HOSTLINK)
 	uint8_t mic_gain, spk_gain;	// 0..HAL_BT_GAIN_LEVELS - 1
 	bool has_paired;		// the paired list holds a device: a module that reconnects at start-up tries
+	// The module's update mode (HAL_BT_CAP_HOLD; Settings > Connections > Bluetooth > Module update): its supply on
+	// whether or not it answers, no command or data sent, its lines still read. Cleared: the module restarted and set
+	// up as at power-on. Never stored
+	bool hold;
 } hal_bt_config_t;
 
 // What a speaker microphone with a screen shows (hal_bt_t.mic_view; CONFIG_BT01): the channel in use and the call

@@ -142,8 +142,8 @@ static void p25mon_draw(void)
 	}
 	if (run && mon.can_after && y + t->h < L->hint_y) {	// the keys for voice played after its call, and what is stored
 		sb_init(&b, buf, sizeof buf);
-		sb_str(&b, mon.after ? TR(P25MON_BODY_AFTER, "0 After call") : TR(P25MON_BODY_LIVE, "0 Live"));
-		if (mon.after) {
+		sb_str(&b, mon.host ? TR(P25MON_BODY_HOST, "Voice to the computer") : mon.after ? TR(P25MON_BODY_AFTER, "0 After call") : TR(P25MON_BODY_LIVE, "0 Live"));
+		if (mon.after && !mon.host) {
 			sb_str(&b, TR(P25MON_BODY_REPLAY, "  5 Replay "));
 			sb_u32(&b, mon.stored_s, 1);
 			sb_str(&b, " s");

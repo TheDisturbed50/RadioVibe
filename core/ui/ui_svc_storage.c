@@ -22,6 +22,7 @@
 #include "settings/settings.h"
 #include "radio/ref_trim.h"
 #include "storage/storage.h"
+#include "codeplug/codeplug_kv.h"
 #include "crash/crash.h"
 #include "codeplug/codeplug.h"
 #include "codeplug/codeplug_kv.h"
@@ -29,6 +30,10 @@
 #include "dmr/dmr_emergency.h"	// the emergency tone (Settings > Sound); stubs without CONFIG_DMR_EMERGENCY
 #include "hal_time.h"
 #include "config.h"
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+#include "radio/dual_power.h"
+#include "radio/scan.h"
+#endif
 #if CONFIG_BT
 #include "bt/bt.h"
 #endif
@@ -174,9 +179,12 @@ static __attribute__((noinline)) int32_t setting_get_radio(uint8_t id)
 	case UI_SET_BACKLIGHT_S:
 	case UI_SET_BATTERY_SAVER:
 	case UI_SET_TONE_MONITOR:
+	case UI_SET_SAVER_DEEP:
 		radio_get_settings(&rs);
 		if (id == UI_SET_KEY_TONES)
 			return rs.key_beep;
+		if (id == UI_SET_SAVER_DEEP)
+			return rs.rx_save_deep;
 		if (id == UI_SET_TONE_MONITOR)
 			return rs.tone_monitor;
 		if (id == UI_SET_TONE_VOLUME)
@@ -263,6 +271,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return radio_volume_step(SETTINGS_FIELD(volume));
 	case UI_SET_KNOB_WHEN_LOCKED:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
+	case UI_SET_FONT:
+		return SETTINGS_FIELD(ui_font);
 	case UI_SET_SCANLINES: {
 		uint8_t m = (uint8_t)((SETTINGS_FIELD(sound_flags) & SETTINGS_SCAN_MASK) >> SETTINGS_SCAN_SHIFT);
 		return m == SETTINGS_SCAN_AUTO ? SETTINGS_SCAN_OFF : m;	// Auto, an older record's: Off
@@ -370,9 +380,17 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 			return SETTINGS_THEME_OBSIDIAN;
 		if (vibe == SETTINGS_VIBE_CUSTOM)
 			return SETTINGS_THEME_CUSTOM;
+		if (vibe == SETTINGS_VIBE_NIGHT_DRIVE)
+			return SETTINGS_THEME_NIGHT_DRIVE;
+		if (vibe == SETTINGS_VIBE_HIFI)
+			return SETTINGS_THEME_HIFI;
 		if (vibe == SETTINGS_VIBE_RETIRED)
 			return SETTINGS_THEME_VIBE_BASE;	// a retired theme (bringup 83): Vapor Chrome, the default
-		return vibe < SETTINGS_VIBE_THEMES ? SETTINGS_THEME_VIBE_BASE + vibe : settings_theme_of(SETTINGS_FIELD(theme));
+		if (vibe < SETTINGS_VIBE_THEMES)
+			return SETTINGS_THEME_VIBE_BASE + vibe;
+		uint8_t classic = settings_theme_of(SETTINGS_FIELD(theme));
+		// the classic Night (red) is retired: Night Drive
+		return classic == SETTINGS_THEME_NIGHT ? SETTINGS_THEME_NIGHT_DRIVE : classic;
 	}
 	case UI_SET_ACCENT:
 		return SETTINGS_FIELD(accent) & SETTINGS_ACCENT_COLOR;
@@ -518,6 +536,7 @@ static bool setting_set(uint8_t id, int32_t value)
 	case UI_SET_BACKLIGHT_S:
 	case UI_SET_BATTERY_SAVER:
 	case UI_SET_TONE_MONITOR:
+	case UI_SET_SAVER_DEEP:
 	case UI_SET_REPLY_S:
 	case UI_SET_TALK_PERMIT:
 	case UI_SET_SCAN_TONE:
@@ -621,6 +640,7 @@ static bool setting_set(uint8_t id, int32_t value)
 #endif
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
+	case UI_SET_FONT:
 	case UI_SET_STRIP:
 	case UI_SET_UPDOWN_HOME:
 	case UI_SET_LOW_BATTERY:
@@ -636,12 +656,20 @@ static bool setting_set(uint8_t id, int32_t value)
 				st->vibe_theme = SETTINGS_VIBE_OBSIDIAN;
 			} else if (value == (int)SETTINGS_THEME_CUSTOM) {
 				st->vibe_theme = SETTINGS_VIBE_CUSTOM;
+			} else if (value == (int)SETTINGS_THEME_NIGHT_DRIVE) {
+				st->vibe_theme = SETTINGS_VIBE_NIGHT_DRIVE;
+			} else if (value == (int)SETTINGS_THEME_HIFI) {
+				st->vibe_theme = SETTINGS_VIBE_HIFI;
 			} else if (value == (int)SETTINGS_THEME_RETIRED) {
 				st->vibe_theme = 0;	// a retired theme: Vapor Chrome
 			} else {
 				st->vibe_theme = SETTINGS_VIBE_CLASSIC;
 				st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
+				if (clamp16(value, 0, 3) == SETTINGS_THEME_NIGHT)	// retired: Night Drive
+					st->vibe_theme = SETTINGS_VIBE_NIGHT_DRIVE;
 			}
+		} else if (id == UI_SET_FONT) {
+			st->ui_font = (uint8_t)clamp16(value, 0, SETTINGS_FONT_LCD);
 		} else if (id == UI_SET_ACCENT) {
 			st->accent = (uint8_t)((st->accent & ~SETTINGS_ACCENT_COLOR) |
 					       clamp16(value, 0, SETTINGS_ACCENT_COLOR));
@@ -985,6 +1013,9 @@ static struct {
 	};
 	uint32_t id;		// the talk target's, or the radio's own DMR ID
 	bool private_call;
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+	bool dual_power;
+#endif
 #if CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF
 	bool air_set;		// write_channel_job: air is the channel's block
 	ui_air_conv_t air;
@@ -1067,6 +1098,11 @@ static bool cp_post(void (*fn)(void *ctx))
 	if (job.held != 0) {
 		return false;
 	}
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+	if (fn == save_channel_job)
+		job.dual_power = ui_svc_view.scan == SCAN_DUAL && job.temp == RADIO_TEMP_POWER &&
+				 ui_svc_view.split == RADIO_SPLIT_OFF;
+#endif
 	if (!codeplug_foreign()) {
 		return storage_job_post(fn, NULL);
 	}
@@ -1469,8 +1505,21 @@ static void save_channel_job(void *ctx)
 	if ((job.temp & RADIO_TEMP_SQUELCH) && own_squelch)
 		job_ch.squelch = job.squelch != 0 ? job.squelch : 1;	// a stored 0 is the radio's default, not open: the loosest
 	bool ok;
-	if (!air_save_now(job.channel, &job_ch, &ok))
-		ok = codeplug_set_channel(job.channel, &job_ch);
+	if (!air_save_now(job.channel, &job_ch, &ok)) {
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+		// Publish the channel with the write. A clear request here would follow a later A/B selection.
+		if (job.dual_power) {
+			storage_lock();
+			ok = codeplug_set_channel(job.channel, &job_ch);
+			if (ok)
+				radio_dual_power_saved(job.channel);
+			storage_unlock();
+			if (ok)
+				return;
+		} else
+#endif
+			ok = codeplug_set_channel(job.channel, &job_ch);
+	}
 	if (!ok) {
 		save_failed(TRN(STORE_ERR_CODEPLUG_WRITE, "Couldn't write the codeplug: not saved"));
 		return;
@@ -1483,27 +1532,59 @@ static void save_channel_job(void *ctx)
 	radio_req_clear_temporary();
 }
 
-// Whether the radio is on a stored channel (its view in ui_svc_view)
-static bool take_channel(void)
+#if CONFIG_DUAL_WATCH
+static const radio_view_t *selected;	// ui_svc_selected_view: the UI's, NULL the radio's
+
+void ui_svc_selected_view(const radio_view_t *v)
 {
-	if (job_busy()) {
-		return false;	// the last write is still going on
-	}
+	selected = v;
+}
+#endif
+
+// The view a save acts on, in ui_svc_view: in dual watch the selected channel's wherever the receiver is, as the
+// requests after it do (RQ_SELECTED, #1843)
+static void selected_view(void)
+{
 	radio_get_view(&ui_svc_view);
-	if (ui_svc_view.vfo || ui_svc_view.channel_number == 0 || ui_svc_view.hotspot) {
-		return false;
+#if CONFIG_DUAL_WATCH
+	if (selected != NULL)
+		ui_svc_view = *selected;
+#endif
+}
+
+// A save belongs to the selected pane, even while the receiver is listening to the other one.
+static const radio_view_t *save_view(void)
+{
+	selected_view();
+#if CONFIG_DUAL_WATCH
+	ui_dual_ref_t ref[2];
+	uint8_t sel;
+	if (ui_svc_dual_get(ref, &sel)) {
+		// ui_dual_view can fall back to the tuned channel until the selected pane has a snapshot.
+		const radio_view_t *v = &ui_svc_view;
+		if (v->vfo != ref[sel].vfo || (!v->vfo && (v->zone_index != ref[sel].zone || v->zone_pos != ref[sel].pos)))
+			return NULL;
 	}
-	job.channel = ui_svc_view.channel_number;
-	job.temp = ui_svc_view.temp;
-	job.power = ui_svc_view.power;
-	job.squelch = ui_svc_view.squelch;
-	job.now = ui_svc_view.ch;
+#endif
+	return &ui_svc_view;
+}
+
+// Take the channel number and the changes for now from the same view before posting the job.
+static bool take_channel(const radio_view_t *v)
+{
+	if (job_busy() || !v || v->vfo || v->channel_number == 0 || v->hotspot)
+		return false;
+	job.channel = v->channel_number;
+	job.temp = v->temp;
+	job.power = v->power;
+	job.squelch = v->squelch;
+	job.now = v->ch;
 	return true;
 }
 
 bool ui_svc_save_channel(void)
 {
-	return take_channel() && cp_post(save_channel_job);
+	return take_channel(save_view()) && cp_post(save_channel_job);
 }
 
 #if CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF
@@ -1581,7 +1662,7 @@ static bool write_channel_post(uint16_t number, const channel_t *ch, uint16_t fr
 	if (number == 0 || number > CODEPLUG_CHANNELS_MAX || job_busy()) {
 		return false;
 	}
-	radio_get_view(&ui_svc_view);
+	selected_view();
 	job.channel = number;
 	job.temp = !ui_svc_view.vfo && ui_svc_view.channel_number == number && ui_svc_view.temporary;	// here: drop the temporary changes after it
 	job.now = *ch;
@@ -1732,14 +1813,16 @@ bool ui_svc_save_talk_target(uint32_t id, bool private_call)
 {
 	if (id == 0)
 		return false;
-	radio_get_view(&ui_svc_view);
-	if (ui_svc_view.vfo) {
-		if (!(CONFIG_VFO && CONFIG_DMR) || ui_svc_view.hotspot)
+	const radio_view_t *v = save_view();
+	if (!v)
+		return false;
+	if (v->vfo) {
+		if (!(CONFIG_VFO && CONFIG_DMR) || v->hotspot)
 			return false;
 		radio_req_dmr_target(id, private_call, false);	// the VFO's own target: kept with its settings, nothing to write
 		return true;
 	}
-	if (!take_channel())
+	if (!take_channel(v))
 		return false;
 	job.id = id;
 	job.private_call = private_call;
@@ -2027,7 +2110,7 @@ typedef struct {
 } ui_keyed_t;
 
 static const codeplug_key_row_t ui_keys[] = {
-	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 10),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_THEME, CODEPLUG_T_ENUM, CONFIG_UI_COLOR, ui_keyed_t, theme, 0, 12),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BRIGHTNESS, CODEPLUG_T_UINT, 1, ui_keyed_t, brightness, 10, 100),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BACKLIGHT, CODEPLUG_T_INT, 1, ui_keyed_t, backlight, -600, 600),
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_KEY_TONES, CODEPLUG_T_BOOL, CONFIG_BEEP, ui_keyed_t, key_tones, 0, 1),
@@ -2286,3 +2369,105 @@ static bool key_follow(uint8_t id, int32_t value)
 	job.id = (uint32_t)value;
 	return storage_job_post(key_follow_job, NULL);
 }
+
+#if CONFIG_BCAST_FM
+_Static_assert(UI_FM_PRESETS == CODEPLUG_FM_PRESETS && UI_FM_PRESET_NAME == CODEPLUG_FM_PRESET_NAME, "FM presets");
+
+uint8_t ui_svc_fm_presets(ui_fm_preset_t out[UI_FM_PRESETS])
+{
+	static uint8_t raw[CODEPLUG_FM_PRESETS * CODEPLUG_FM_PRESET_LEN];	// off the UI task's stack
+	int len = codeplug_kv_get(CODEPLUG_KEY_FM_PRESETS, raw, sizeof raw);
+	uint8_t n = 0;
+	for (int at = 0; len > 0 && at + (int)CODEPLUG_FM_PRESET_LEN <= len && n < UI_FM_PRESETS;
+	     at += (int)CODEPLUG_FM_PRESET_LEN) {
+		uint32_t k10 = (uint32_t)raw[at] | ((uint32_t)raw[at + 1] << 8);
+		if (k10 < 6400u || k10 > 10800u)
+			break;
+		out[n].khz = k10 * 10u;
+		uint8_t j = 0;
+		for (; j < UI_FM_PRESET_NAME; j++) {
+			char c = (char)raw[at + 2 + j];
+			if (c == '\0')
+				break;
+			out[n].name[j] = c >= ' ' && c <= '~' ? c : '?';
+		}
+		out[n].name[j] = '\0';
+		n++;
+	}
+	return n;
+}
+
+bool ui_svc_fm_presets_save(const ui_fm_preset_t *p, uint8_t n)
+{
+	static uint8_t raw[CODEPLUG_FM_PRESETS * CODEPLUG_FM_PRESET_LEN];
+	if (n > UI_FM_PRESETS)
+		n = UI_FM_PRESETS;
+	memset(raw, 0, sizeof raw);
+	for (uint8_t i = 0; i < n; i++) {
+		uint8_t *e = raw + i * CODEPLUG_FM_PRESET_LEN;
+		uint32_t k10 = p[i].khz / 10u;
+		e[0] = (uint8_t)k10;
+		e[1] = (uint8_t)(k10 >> 8);
+		strncpy((char *)e + 2, p[i].name, CODEPLUG_FM_PRESET_NAME);
+	}
+	return codeplug_kv_set(CODEPLUG_KEY_FM_PRESETS, raw, (uint16_t)(n * CODEPLUG_FM_PRESET_LEN));
+}
+
+uint32_t ui_svc_fmr_last(void)
+{
+	settings_t *st = settings_begin();
+	uint32_t k = (uint32_t)st->fmr_khz10 * 10u;
+	settings_end(hal_millis());
+	return k;
+}
+
+void ui_svc_fmr_set_last(uint32_t khz)
+{
+	settings_t *st = settings_begin();
+	st->fmr_khz10 = (uint16_t)(khz / 10u);
+	settings_end(hal_millis());
+}
+#endif
+
+// The quick menu's tiles: absent, short or a byte left 0 is the default there
+void ui_svc_quick_tiles(uint8_t out[9])
+{
+	memset(out, 0, 9);
+	(void)codeplug_kv_get(CODEPLUG_KEY_QUICK_TILES, out, 9);
+}
+
+_Static_assert(UI_QUICK_REPLIES == CODEPLUG_QUICK_REPLIES && UI_QUICK_REPLY_LEN == CODEPLUG_QUICK_REPLY_LEN,
+	       "the UI's quick replies are the codeplug record's");
+
+// The quick replies, read again when the codeplug's settings area changes: a text with a byte outside printable
+// ASCII ends there (the editor writes only those)
+uint8_t ui_svc_quick_replies(char out[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u])
+{
+	static uint8_t raw[CODEPLUG_QUICK_REPLIES * CODEPLUG_QUICK_REPLY_LEN];
+	static uint8_t serial = 0xFFu;
+	static int len;
+	if (codeplug_kv_serial() != serial) {
+		serial = codeplug_kv_serial();
+		memset(raw, 0, sizeof raw);
+		len = codeplug_kv_get(CODEPLUG_KEY_QUICK_REPLIES, raw, sizeof raw);
+	}
+	uint8_t n = 0;
+	for (uint8_t i = 0; len > 0 && i < CODEPLUG_QUICK_REPLIES; i++) {
+		const uint8_t *r = raw + i * CODEPLUG_QUICK_REPLY_LEN;
+		uint8_t k = 0;
+		while (k < CODEPLUG_QUICK_REPLY_LEN && r[k] >= 0x20u && r[k] <= 0x7Eu) {
+			out[n][k] = (char)r[k];
+			k++;
+		}
+		out[n][k] = '\0';
+		if (k > 0)
+			n++;
+	}
+	return n;
+}
+
+#if CONFIG_BATT_LOG
+uint16_t ui_svc_battlog_count(void) { return battlog_count(); }
+bool ui_svc_battlog_get(uint16_t i, battlog_rec_t *out) { return battlog_get(i, out); }
+bool ui_svc_battlog_clear(void) { return battlog_clear(); }
+#endif

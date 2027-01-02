@@ -31,6 +31,9 @@ void debuglink_view_watchdog(dl_text_t *t)
 		(unsigned)hal_watchdog_timeout_ms(), (unsigned)s->feeds, s->starving);
 	dl_text(t, "watchdog.idle_age_ms=%u\nwatchdog.max_gap_ms=%u\n",
 		s->seen ? (unsigned)(hal_millis() - s->last_idle_ms) : 0u, (unsigned)s->max_gap_ms);
+#if CONFIG_IDLE_SLEEP
+	dl_text(t, "watchdog.sleep_ms=%u\n", (unsigned)s->sleep_ms);
+#endif
 	if (s->starving) {
 		// Polled until the link goes quiet: the last answer bounds the timeout from below
 		dl_text(t, "watchdog.starved_ms=%u\n", (unsigned)(hal_millis() - s->starve_ms));

@@ -146,7 +146,7 @@ static void at_on(void)
 		feed("OK\r\n");
 	}
 	CHECK(hal_state() == HAL_BT_ON);
-	CHECK(bt_dev_hal.lacks() == 0u);
+	CHECK(bt_dev_hal.lacks() == HAL_BT_CAP_HOLD);	// no update mode in this command set
 }
 
 // The hello in the speaker mic's tunnel: the answer in tunnel 01, as one send

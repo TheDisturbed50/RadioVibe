@@ -52,7 +52,17 @@ typedef enum {
 	// Settings > Connections > Bluetooth (UI_BT, ui_bt.c): the page, a search's devices, the paired devices, one,
 	// and the question for a device that linked unasked
 	SCR_BT, SCR_BT_FOUND, SCR_BT_PAIRED, SCR_BT_DEVICE, SCR_BT_ASK, SCR_BT_FORGET_ALL,
+	SCR_BT_UPDATE,			// Bluetooth > Module update (ui_bt.c: the update mode, bt_set_hold)
 	SCR_SPECTRUM,			// Tools > Spectrum (CONFIG_SPECTRUM, ui_spectrum.c)
+	SCR_BATTLOG,			// Settings > Power saving > Battery log (CONFIG_BATT_LOG, ui_battlog.c)
+	SCR_FMRADIO,			// Tools > FM Radio (CONFIG_BCAST_FM, ui_fmradio.c)
+	SCR_FMR_MENU,			// ... its options
+	SCR_FMR_PRESETS,		// ... its presets
+	SCR_APRS_CHAT, SCR_APRS_CHAT_MORE,	// an APRS conversation (arg 0x8000 | i: group message i), its actions
+	SCR_APRS_GROUP,			// APRS group traffic: bulletins, announcements, CQ
+	SCR_APRS_CONTACTS,		// APRS contacts (arg 1: the composer's To row picks one)
+	SCR_ACTIVITY,			// Tools > Activity log (CONFIG_ACTIVITY_LOG, ui_activity.c)
+	SCR_FOXHUNT,			// Tools > Fox hunt (CONFIG_FOXHUNT, ui_foxhunt.c)
 	SCR_P25_MONITOR,		// Tools > P25 Monitor (CONFIG_P25_MONITOR, ui_p25mon.c)
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
@@ -136,7 +146,7 @@ typedef struct {
 	bool (*key)(const input_event_t *ev);		// screen keys before the list's own (true: used)
 	void (*draw)(void);				// own drawing instead of the list
 	void (*enter)(void);				// on push
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_P25_MONITOR
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_SPECTRUM || CONFIG_BCAST_FM || CONFIG_FOXHUNT || CONFIG_P25_MONITOR || CONFIG_BT
 	void (*leave)(void);				// on leaving the stack (BACK, Home, replaced)
 #endif
 	const ui_filter_def_t *filter;			// SF_FILTER: the rows before filtering (NULL: not a filtered list)
@@ -163,12 +173,21 @@ const radio_view_t *ui_view(void);
 ui_frame_t *ui_frame(void);
 uint8_t ui_depth(void);
 void ui_push(uint8_t scr, uint16_t arg);
+#if CONFIG_ACTIVITY_LOG
+bool ui_activity_tick(const radio_view_t *v, uint32_t now);	// ui_activity.c: true when its screen is due a redraw
+#endif
+#if CONFIG_FOXHUNT
+bool ui_foxhunt_due(uint32_t now);	// ui_foxhunt.c: a sample taken, draw the screen again
+#endif
 #if CONFIG_SPECTRUM
 bool ui_spectrum_due(uint32_t now);	// ui_spectrum.c: the spectrum screen is due a redraw
 #endif
 #if CONFIG_P25_MONITOR
 bool ui_p25mon_due(uint32_t now);	// ui_p25mon.c: the same for the P25 monitor's
 bool ui_p25mon_wakes(void);	// a call comes in or plays: the screen lights, as for a call on a channel
+#endif
+#if CONFIG_BCAST_FM
+bool ui_fmradio_due(uint32_t now);	// ui_fmradio.c: the FM Radio page is due a redraw (its scans run here)
 #endif
 // A packet of the APRS log on its page (ui_aprs.c); popup: Monitor Mode's, closing on its own after Settings >
 // Display > APRS popup. ui_aprs_popup_due: that time is up (from the opening or the last key)
@@ -181,6 +200,8 @@ void ui_backlight_hold(int16_t percent);
 #endif
 void ui_go_home(void);
 void ui_toast(const char *text);
+// The backlight stays on (as after a key) while a screen calls this on each tick: a scan the user watches
+void ui_keep_lit(void);
 // Save temporary channel changes and tell the user why a save cannot start
 bool ui_try_save_channel(void);
 void ui_dirty(void);
@@ -190,6 +211,7 @@ void ui_focus_changed(void);
 // Open the actions for a target (SCR_ACTIONS)
 void ui_open_actions(const ui_target_t *t);
 void ui_aprs_compose(const char *call);
+void ui_aprs_chat_open(const char *peer);	// the APRS conversation with peer (Messages)
 // Send a position beacon now and say so (Tools > APRS > Send position now, or a key set to Send APRS beacon)
 void ui_aprs_beacon_now(void);
 #if CONFIG_CONTACT_EDIT
@@ -221,6 +243,7 @@ void ui_dual_select(uint8_t pane);		// PTT and the keys on pane 0 (A) or 1 (B)
 void ui_dual_ab_key(void);			// the A/B key: the other channel (a toast when the watch is off)
 bool ui_dual_zone_step(int dir);		// the zone keys: the selected channel's zone (false: the watch is off)
 bool ui_dual_zone_home(void);			// the Home zone key: the selected channel to the first zone (same)
+bool ui_dual_zone_pick(uint16_t zi);		// Zones list, Find: the selected channel to zone zi, then Home (same)
 void ui_dual_key(void);				// the Dual watch key: on (the last B, or the picker) / off
 bool ui_dual_home_key(const input_event_t *ev);	// Home's keys while it runs (true: used)
 bool ui_dual_tick(const radio_view_t *v, uint32_t now);	// true: redraw

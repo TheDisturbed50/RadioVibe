@@ -87,8 +87,22 @@ export class DebugRadio {
 		case 0x20: return this.chipReg(p, ok, no);
 		case 0x25: return ok(enc("source=official\nhw.rf=BK4819\n"));
 		case 0x2A: return ok(enc("row=0|0x0011|1|list|0|3|1|1|Power|Battery saver||0:Off~1:Low\nrow=1|0x0070|2|number|0|9|1|5|Sound|Key beep volume|%|\n"));
+		case 0x2C: return this.rxAudio(p, ok, no);
 		default: return no(1);
 		}
+	}
+
+	// Receive audio (DL_CMD_RXAUDIO): a 700 Hz tone, three blocks a read, the squelch open every other read; a block of
+	// silence coded as zero codes from rest decodes to silence, which is all a test of the page needs
+	rxAudio(p, ok, no) {
+		if (p[0] === 0) { this.rxa = true; this.rxaReads = 0; }
+		else if (p[0] === 1) this.rxa = false;
+		else if (p[0] !== 2) return no(2);
+		const state = Uint8Array.of(1, this.rxa ? 3 : 0, 0x80, 0x25, 0, 0, 0, 0, 0, 0);
+		if (p[0] !== 2) return ok(state);
+		const open = (this.rxaReads++ & 1) === 0;
+		const block = (o) => { const b = new Uint8Array(256); b[3] = o ? 1 : 0; for (let i = 4; i < 256; i++) b[i] = 0x97; return b; };
+		return ok(state, Uint8Array.of(this.rxa ? 3 : 0), ...(this.rxa ? [block(open), block(open), block(open)] : []));
 	}
 
 	chipReg(p, ok, no) {

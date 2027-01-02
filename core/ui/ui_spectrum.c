@@ -3,7 +3,7 @@
 // Tools > Spectrum (CONFIG_SPECTRUM, docs/spec/radio-features.md 3.12): the signal strength across a span around the
 // channel's frequency as bars, with a peak hold and a marker. The knob (or 4 / 6) moves the marker, Up / Down move the
 // span, 1 / 3 change the step, 7 / 9 the bar width, 5 puts the marker on the strongest signal, 0 turns the peak hold
-// on or off, and Menu tunes the VFO to the marker. The sweep runs while the screen is open (radio/spectrum.h): the
+// on or off, 8 switches between the bars and the waterfall (radio/waterfall.h), and Menu tunes the VFO to the marker. The sweep runs while the screen is open (radio/spectrum.h): the
 // receiver leaves the channel, and Back gives it back.
 #include "config.h"
 #if CONFIG_SPECTRUM
@@ -11,6 +11,7 @@
 #include "ui_nav.h"
 #include "fmt.h"
 #include "i18n.h"
+#include "radio/waterfall.h"
 
 static const uint32_t steps_hz[] = { 6250u, 8330u, 12500u, 25000u, 50000u, 100000u, 200000u, 500000u };
 #define STEPS		(sizeof steps_hz / sizeof steps_hz[0])
@@ -26,6 +27,9 @@ static uint32_t center_hz;
 static uint8_t step_i = STEP_DEFAULT, bar_i = BAR_DEFAULT;
 static uint8_t marker;
 static bool peak_on = true;
+static bool fall_on;		// the waterfall in place of the bars
+static waterfall_t fall;
+static uint16_t fall_sweep;	// the sweep last added to it
 static spectrum_t spec;		// the sweep as last read: too big for the UI task's stack
 static uint32_t asked_ms;	// when the sweep was last asked for (ui_spectrum_due starts it again after PTT)
 static uint32_t now_ms;
@@ -68,6 +72,8 @@ static void restart(uint32_t marker_hz)
 	ui_svc_spectrum(&c);
 	asked_ms = now_ms;
 	memset(&spec, 0, sizeof spec);
+	waterfall_clear(&fall);
+	fall_sweep = 0;
 	ui_dirty();
 }
 
@@ -124,7 +130,17 @@ static void spectrum_draw(void)
 	for (int d = TOP_DBM; d > FLOOR_DBM; d -= 20)
 		for (int gx = 0; gx < w; gx += 4)
 			gfx_fill(gx, base - bar_h(d, hmax), 1, 1, ui_col.line);
-	if (have && spec.sweeps > 0u) {
+	if (fall_on && have && spec.sweeps > 0u) {
+		// The newest sweep at the top, a row of pixels (or more, where there is room) a sweep
+		int rh = hmax >= WATERFALL_ROWS * 2 ? 2 : 1;
+		color_t shade[] = { ui_col.bg, ui_col.dim, ui_col.rx, ui_col.warn, ui_col.fg };
+		for (unsigned a = 0; a < fall.count && (int)(a + 1u) * rh <= hmax; a++)
+			for (unsigned i = 0; i < spec.cfg.bins; i++) {
+				uint8_t l = waterfall_at(&fall, a, i);
+				if (l > 0u && l < 5u)
+					gfx_fill((int)i * px, y + (int)a * rh, px, rh, shade[l]);
+			}
+	} else if (have && spec.sweeps > 0u) {
 		for (unsigned i = 0; i < spec.cfg.bins; i++) {
 			int bh = bar_h(spec.dbm[i], hmax);
 			int bx = (int)i * px, bw = px > 2 ? px - 1 : px;
@@ -225,6 +241,10 @@ static bool spectrum_key(const input_event_t *ev)
 			ui_dirty();
 		}
 		return true;
+	case ACT_DIGIT_8:
+		fall_on = !fall_on;
+		ui_toast(fall_on ? TR(SPECTRUM_TOAST_WATERFALL, "Waterfall") : TR(SPECTRUM_TOAST_BARS, "Bars"));
+		return true;
 	case ACT_DIGIT_0:
 		peak_on = !peak_on;
 		ui_toast(peak_on ? TR(SPECTRUM_TOAST_PEAK_ON, "Peak hold on") : TR(SPECTRUM_TOAST_PEAK_OFF, "Peak hold off"));
@@ -242,6 +262,7 @@ static bool spectrum_key(const input_event_t *ev)
 static void spectrum_enter(void)
 {
 	const radio_view_t *v = ui_view();
+	fall_on = false;
 	center_hz = v->ch.rx_hz;
 	step_i = STEP_DEFAULT;
 	restart(center_hz);
@@ -261,8 +282,13 @@ bool ui_spectrum_due(uint32_t now)
 	if (now - drawn < REDRAW_MS)
 		return false;
 	drawn = now;
-	if (!ui_svc_spectrum_get(&spec) && ui_view()->state != RS_TX && now - asked_ms >= 1000u)
-		restart(marker_hz());
+	if (!ui_svc_spectrum_get(&spec)) {
+		if (ui_view()->state != RS_TX && now - asked_ms >= 1000u)
+			restart(marker_hz());
+	} else if (spec.sweeps != fall_sweep && spec.cfg.bins == bins()) {
+		fall_sweep = spec.sweeps;
+		waterfall_push(&fall, spec.dbm, spec.cfg.bins);
+	}
 	return true;
 }
 

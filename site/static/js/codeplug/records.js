@@ -384,6 +384,110 @@ export function muteListValid(text) {
 	const calls = muteCalls(text);
 	return calls.length <= MUTE_MAX && calls.every((c) => MUTE_CALL.test(c));
 }
+// The message composer's quick replies (key 0x001F): up to 6 texts of 32 bytes, NUL padded, printable ASCII. The
+// editor keeps them as quickReply1..6; all empty: the record goes, and the radio offers its built-in replies
+export const QUICK_KEY = 0x001F;
+export const QUICK_MAX = 6;
+export const QUICK_LEN = 32;
+export const QUICK_NAMES = Array.from({ length: QUICK_MAX }, (_, i) => `quickReply${i + 1}`);
+export function quickReplyValid(text) {
+	return String(text ?? "").length <= QUICK_LEN && /^[\x20-\x7e]*$/.test(String(text ?? ""));
+}
+function decodeQuickReplies(v) {
+	const out = Object.fromEntries(QUICK_NAMES.map((n) => [n, ""]));
+	for (let i = 0; v && i < QUICK_MAX && (i + 1) * QUICK_LEN <= v.length; i++)
+		out[QUICK_NAMES[i]] = String.fromCharCode(...v.slice(i * QUICK_LEN, (i + 1) * QUICK_LEN)).replace(/\0.*$/s, "");
+	return out;
+}
+function encodeQuickReplies(s) {
+	const texts = QUICK_NAMES.map((n) => String(s[n] ?? "").trim()).filter(Boolean);
+	const b = new Uint8Array(texts.length * QUICK_LEN);
+	texts.forEach((t, i) => [...t].slice(0, QUICK_LEN).forEach((ch, j) => (b[i * QUICK_LEN + j] = ch.charCodeAt(0))));
+	return b;
+}
+
+// FM Radio's presets (key 0x0022, core/codeplug/codeplug_kv.h CODEPLUG_KEY_FM_PRESETS): up to 20, each the frequency
+// in 10 kHz (u16 LE, 6400..10800) and a name of 10 bytes (NUL padded, printable ASCII). The editor keeps them as
+// fmPresets, [{mhz: "98.5", name}] in the radio's order; none: the record goes
+export const FMP_KEY = 0x0022;
+export const FMP_MAX = 20;
+export const FMP_NAME = 10;
+export const fmpMhzValid = (m) => /^\d{2,3}(\.\d{1,2})?$/.test(String(m ?? "")) && Number(m) >= 88 && Number(m) <= 108 &&
+	Math.round(Number(m) * 100) % 10 === 0;	// FM Radio tunes the 100 kHz points
+export const fmpNameValid = (n) => String(n ?? "").length <= FMP_NAME && /^[\x20-\x7e]*$/.test(String(n ?? ""));
+export const fmPresetsValid = (list) => Array.isArray(list) && list.length <= FMP_MAX &&
+	list.every((p) => fmpMhzValid(p.mhz) && fmpNameValid(p.name));
+const mhzText = (k10) => {
+	const s = (k10 / 100).toFixed(2);
+	return s.endsWith("0") ? s.slice(0, -1) : s;
+};
+function decodeFmPresets(v) {
+	const out = [];
+	for (let i = 0; v && (i + 1) * 12 <= v.length && i < FMP_MAX; i++) {
+		const k10 = v[i * 12] | (v[i * 12 + 1] << 8);
+		if (k10 < 6400 || k10 > 10800) break;
+		out.push({ mhz: mhzText(k10), name: String.fromCharCode(...v.slice(i * 12 + 2, i * 12 + 12)).replace(/\0.*$/s, "") });
+	}
+	return out;
+}
+function encodeFmPresets(list) {
+	const b = new Uint8Array(list.length * 12);
+	list.forEach((p, i) => {
+		const k10 = Math.round(Number(p.mhz) * 100);
+		b[i * 12] = k10 & 0xFF;
+		b[i * 12 + 1] = k10 >> 8;
+		[...p.name].slice(0, FMP_NAME).forEach((ch, j) => (b[i * 12 + 2 + j] = ch.charCodeAt(0)));
+	});
+	return b;
+}
+
+// The quick menu's tiles 1..9 (key 0x0021, core/codeplug/codeplug_kv.h CODEPLUG_KEY_QUICK_TILES): a byte each, the
+// firmware's UI_QFN_* (core/ui/ui_screens.h), 0 the radio's default tile there. Absent: all default
+export const QTILES_KEY = 0x0021;
+export const QTILES = 9;
+export const QFN_COUNT = 17;
+export function decodeQuickTiles(v) {
+	return Array.from({ length: QTILES }, (_, i) => (v && i < v.length && v[i] < QFN_COUNT ? v[i] : 0));
+}
+export const quickTilesValid = (a) => Array.isArray(a) && a.length === QTILES && a.every((f) => Number.isInteger(f) && f >= 0 && f < QFN_COUNT);
+
+// APRS contacts (key 0x0020): up to 16 entries of a callsign (10 bytes) and a name (14 bytes), NUL padded, printable
+// ASCII. The editor keeps them as aprsContacts, [{call, name}] in the radio's order; none: the record goes
+export const CONTACTS_KEY = 0x0020;
+export const CONTACTS_MAX = 16;
+export const CONTACT_CALL = 10;
+export const CONTACT_NAME = 14;
+const CONTACT_CALL_RE = /^[A-Z0-9]{1,6}(-(1[0-5]|[1-9]))?$/;
+export function contactCallValid(call) { return CONTACT_CALL_RE.test(String(call ?? "")); }
+export function contactNameValid(name) {
+	const n = String(name ?? "");
+	return n.length <= CONTACT_NAME && /^[\x20-\x7e]*$/.test(n);
+}
+export function contactsValid(list) {
+	return Array.isArray(list) && list.length <= CONTACTS_MAX &&
+		list.every((c) => contactCallValid(c.call) && contactNameValid(c.name));
+}
+function decodeContacts(v) {
+	const out = [];
+	const one = CONTACT_CALL + CONTACT_NAME;
+	const field = (a, b) => String.fromCharCode(...v.slice(a, b)).replace(/\0.*$/s, "");
+	for (let i = 0; v && (i + 1) * one <= v.length && i < CONTACTS_MAX; i++) {
+		const call = field(i * one, i * one + CONTACT_CALL);
+		if (call) out.push({ call, name: field(i * one + CONTACT_CALL, (i + 1) * one) });
+	}
+	return out;
+}
+function encodeContacts(list) {
+	const one = CONTACT_CALL + CONTACT_NAME;
+	const b = new Uint8Array(list.length * one);
+	list.forEach((c, i) => {
+		[...c.call].forEach((ch, j) => (b[i * one + j] = ch.charCodeAt(0)));
+		[...c.name].slice(0, CONTACT_NAME).forEach((ch, j) => (b[i * one + CONTACT_CALL + j] = ch.charCodeAt(0)));
+	});
+	return b;
+}
+const sameContacts = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+
 function decodeMuteList(v) {
 	if (!v) return "";
 	const calls = [];
@@ -418,6 +522,14 @@ export function decodeGeneral(b) {
 		customTheme: decodeTheme(getValue(kv, THEME_KEY)),
 		// the beacon alerts' mute list (key 0x001E: 10-byte NUL padded callsigns) as "N0CALL, N0CALL-7"
 		aprsMute: decodeMuteList(getValue(kv, MUTE_KEY)),
+		// the composer's quick replies (key 0x001F) as quickReply1..6, "" where unset
+		...decodeQuickReplies(getValue(kv, QUICK_KEY)),
+		// APRS contacts (key 0x0020): [{call, name}]
+		aprsContacts: decodeContacts(getValue(kv, CONTACTS_KEY)),
+		// the quick menu's tiles (key 0x0021): [9 functions], 0 the default
+		quickTiles: decodeQuickTiles(getValue(kv, QTILES_KEY)),
+		// FM Radio's presets (key 0x0022): [{mhz, name}]
+		fmPresets: decodeFmPresets(getValue(kv, FMP_KEY)),
 		// the radio's other Settings rows (kv.js getMenuKeys): {key: value}
 		menuKeys: getMenuKeys(kv),
 	};
@@ -455,6 +567,38 @@ export function encodeGeneral(s, b) {
 			const entries = dedupe(area.entries);
 			const bytes = encodeMuteList(s.aprsMute);
 			putArea(b, bytes.length ? setValue(entries, MUTE_KEY, bytes) : deleteValue(entries, MUTE_KEY));
+		}
+	}
+	if (QUICK_NAMES.some((n) => s[n] !== undefined && (was[n] ?? "") !== (s[n] ?? "")) &&
+	    QUICK_NAMES.every((n) => quickReplyValid(s[n]))) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			const bytes = encodeQuickReplies(s);
+			putArea(b, bytes.length ? setValue(entries, QUICK_KEY, bytes) : deleteValue(entries, QUICK_KEY));
+		}
+	}
+	if (s.aprsContacts !== undefined && !sameContacts(was.aprsContacts, s.aprsContacts) && contactsValid(s.aprsContacts)) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			const bytes = encodeContacts(s.aprsContacts);
+			putArea(b, bytes.length ? setValue(entries, CONTACTS_KEY, bytes) : deleteValue(entries, CONTACTS_KEY));
+		}
+	}
+	if (s.fmPresets !== undefined && !sameContacts(was.fmPresets, s.fmPresets) && fmPresetsValid(s.fmPresets)) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			const bytes = encodeFmPresets(s.fmPresets);
+			putArea(b, bytes.length ? setValue(entries, FMP_KEY, bytes) : deleteValue(entries, FMP_KEY));
+		}
+	}
+	if (s.quickTiles !== undefined && quickTilesValid(s.quickTiles) && s.quickTiles.some((f, i) => f !== was.quickTiles[i])) {
+		const area = decodeArea(b);
+		if (area.state !== "newer") {
+			const entries = dedupe(area.entries);
+			putArea(b, s.quickTiles.some((f) => f) ? setValue(entries, QTILES_KEY, Uint8Array.from(s.quickTiles)) : deleteValue(entries, QTILES_KEY));
 		}
 	}
 	if (s.menuKeys !== undefined) {

@@ -1,0 +1,3 @@
+- **Receive audio on the Debug page**: Listen plays what the radio receives over the Programming Cable, with Follow the squelch, a volume and Save WAV.
+- **Boot pictures** for Night Drive (a red sunset with lit segments and the rising meter) and Hi-Fi Stack (a component front panel with an LCD window and LED meters), on the Codeplug page's Themes tab.
+- **Codeplug Editor fix**: a setting set to its factory value (such as Large text or Scan lines Off) now reaches the radio.

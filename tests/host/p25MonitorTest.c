@@ -574,6 +574,57 @@ static void interrupted(bool trunk)
 	store_len = 12 * 230;
 }
 
+// The voice to a host: live, all of it bit exact, calls one after the other, the board's speaker never on. An encrypted call
+// is silence. The host gone, the voice is stored again
+static uint32_t host_blocks, host_open;
+static void to_host(const int16_t pcm[160], bool voice)
+{
+	host_blocks++;
+	host_open += voice;
+	if (!voice)
+		for (int i = 0; i < 160; i++)
+			CHECK(pcm[i] == 0, "sound without a call");
+	if (voice && nheard + 160 <= sizeof heard / sizeof heard[0]) {
+		memcpy(heard + nheard, pcm, 320);
+		nheard += 160;
+	}
+}
+static void hosted(void)
+{
+	p25_mon_view_t v;
+	uint32_t n;
+
+	tap.store = t_store;
+	tap.raw_mute = t_mute;
+	air_reset(0.1);
+	chans[1].hz = HZ(60);
+	n = put_call(&chans[1], SYMS(500), 9, 55, 99);
+	put_call(&chans[1], n + SYMS(300), 9, 56, 99);
+	put_enc_call(&chans[1], SYMS(9000), 9, 4);
+	put_call(&chans[1], SYMS(13000), 9, 57, 99);
+	tuned = HZ(60);
+	p25_monitor_start(&tap, HZ(60), 0);
+	p25_monitor_host(to_host);
+	run_to(1500);
+	p25_monitor_view(&v);
+	CHECK(v.host && host_open > 20, "the voice is late: %u blocks after 1 s of a call", (unsigned)host_open);
+	run_to(8500);
+	p25_monitor_view(&v);
+	CHECK(matched(99) == 99 && v.calls == 2 && v.voice == 198 && nheard >= 160u * 198, "to the host: %d frames, %u calls, %u heard",
+	      matched(99), v.calls, (unsigned)nheard / 160u);
+	n = nheard;
+	run_to(12500);
+	CHECK(nheard == n && spk_ons == 0 && !muted, "an encrypted call, or the speaker on");
+	CHECK(host_blocks >= 615 && host_blocks <= 626, "%u blocks in 12.5 s", (unsigned)host_blocks);
+	p25_monitor_host(NULL);
+	run_to(14500);
+	p25_monitor_view(&v);
+	CHECK(!v.host && v.stored_s > 0 && spk_ons == 0, "the host gone: %u s stored", v.stored_s);
+	p25_monitor_stop();
+	tap.store = NULL;
+	tap.raw_mute = NULL;
+}
+
 // The brighter tones play the same voice, with more of its treble against the low end each time and nothing clipped
 static void tones(void)
 {
@@ -661,6 +712,7 @@ int main(void)
 	after_call();
 	interrupted(false);
 	interrupted(true);
+	hosted();
 	tones();
 	loudness();
 	quiet();

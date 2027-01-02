@@ -49,6 +49,7 @@ typedef struct {
 	bool can_after, after;		// voice can be, and is, played after its call (p25_monitor_after)
 	uint8_t tone;			// p25_monitor_tone: 0 as decoded .. 3 brightest
 	uint8_t loud;			// p25_monitor_loud: 1..3, 0 the board has the voice as decoded
+	bool host;			// the voice goes to a host (p25_monitor_host)
 	uint8_t stored_s;		// seconds of voice waiting, or kept from the last call
 	uint32_t work_us, span_us;	// time spent receiving, and the signal it covered
 } p25_mon_view_t;
@@ -70,6 +71,11 @@ void p25_monitor_after(void);
 void p25_monitor_tone(void);
 // The next of the voice's three loudness steps. Kept while the radio is on
 void p25_monitor_loud(void);
+// The voice to a host instead of the speaker, as it is received (NULL: to the speaker again). The speaker carries the raw
+// signal and the host doesn't, so the host's voice is live and clean and nothing is missed for it. out gets 20 ms at 8 kHz
+// every 20 ms, silence between the calls; voice: a call is on
+typedef void (*p25_monitor_host_t)(const int16_t pcm[HAL_P25TAP_BLOCK], bool voice);
+void p25_monitor_host(p25_monitor_host_t out);
 // Play what is stored now, again if it was played; or stop playing
 void p25_monitor_replay(void);
 void p25_monitor_view(p25_mon_view_t *out);

@@ -78,6 +78,10 @@ bool bt_set_name(const char *name);
 bool bt_set_pin(const char *pin);
 // The settings to the module (at start-up and after each change)
 void bt_apply(void);
+// The module's update mode (HAL_BT_CAP_HOLD, hal_bt_config_t.hold): set while the Module update page is open, so
+// Retevis's phone app can update the module; cleared, the module restarts. Never stored
+void bt_set_hold(bool on);
+bool bt_hold(void);
 // The host link over the serial link (CONFIG_BT_HOSTLINK): off at every start, the user turns it on
 bool bt_host_link(void);
 void bt_set_host_link(bool on);

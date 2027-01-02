@@ -39,6 +39,7 @@ frequency, your position and its source, and when the next beacon goes out. If t
 | SmartBeaconing | More often when you move fast, at once after a turn, rarely when you stand still |
 | Send via | AFSK (on FM), DMR, or both |
 | KISS on USB | The radio works as a KISS TNC for APRS programs on the computer |
+| Digipeater | Repeats other stations' packets while you listen on the APRS frequency (radios that can receive APRS). Off (the default), Fill-in (repeats WIDE1-1 packets only, to help nearby stations) or Wide (repeats WIDE1-1 and WIDE2 packets, for a high location). Set your callsign first, and follow your local APRS network's guidance before you use Wide |
 | Stations heard | Stations the radio heard (radios that can receive APRS), newest first. A station that sent its position shows how far away and which way it was from yours, when the radio has a position too; the age on that row is then the age of that position. Other rows show when the station was last heard. Objects and items a station sends don't count as its position, and a position more than a day old is dropped. Select one and choose Message to fill its callsign |
 | SSID | The number after your callsign (`N0ABC-9`): 0 to 15, 7 by default. **OK** steps up, holding **OK** steps down; 0 sends the callsign alone. See SSID below. Dimmed on radios that can't send APRS over the air |
 
@@ -105,8 +106,43 @@ turned it on) passes packets on. Messages from internet stations (an APRS messag
 through a nearby iGate. They appear under the sender's callsign, and the acknowledgment goes back to that sender.
 
 When a message arrives, a banner ("APRS message from &lt;callsign&gt;") appears on the home screen for about 8 seconds.
-The home screen's last-activity area also shows the sender's callsign and how long ago the message came in, in place
-of the usual "Last activity Xm ago".
+Press **#** to open the conversation. The home screen's last-activity area also shows the sender's callsign and how
+long ago the message came in, in place of the usual "Last activity Xm ago".
+
+## Messages
+
+**Messages** lists your APRS conversations, one row per station, newest first. A row shows the latest message to or
+from that station; an arrow marks one you sent, and a highlighted row has messages you haven't read.
+
+Open a conversation to see its messages, oldest at the top and the newest at the bottom. Each message is headed with
+who sent it and when. For your own messages, the heading also says how delivery went:
+
+| Heading says | It means |
+|---|---|
+| sending | Waiting for the station's acknowledgment. The radio tries again at 30, 60 and 120 s |
+| delivered | The station acknowledged it |
+| no reply | No acknowledgment after the last try, or you sent another message before it came |
+| refused | The station refused it |
+| sent | Sent once, without asking for an acknowledgment |
+
+In a conversation, **Menu** replies and **#** offers Reply and Delete conversation. **Up** and **Down** scroll.
+
+**Group messages** (shown once one is heard) holds messages to everyone rather than to you: bulletins (BLN1-BLN9),
+announcements (BLNA-BLNZ), weather bulletins (NWS) and CQ, QST and ALL. A bulletin heard again only moves up the
+list. Open one to read it, or press **#** to reply to its sender. Group messages don't sound the message alert.
+
+You can also reply from a packet's page (**#**, in the packet log or Monitor Mode), and from a station's details in
+Stations heard (**Message**).
+
+**Contacts.** Program up to 16 APRS stations, each a callsign and an optional name, in the Codeplug Editor's APRS
+tab under Contacts. On a radio without DMR, **Contacts** in the main menu lists them: **OK** starts a message to the
+station and **#** opens your conversation with it. When you write a new message, **To callsign** offers your contacts
+first, then **Type a callsign...**. Messages and conversations show a contact's name in place of the callsign.
+
+**Quick replies.** When you write or reply, the radio offers quick replies first: OK, On my way, Call me and Can't
+talk now. Set your own (up to six, 32 characters each, no accents) in the Codeplug Editor's APRS tab, under Quick
+replies. The radio keeps the last 12 messages to you, 8 of yours and 8 group messages; they're cleared when it's
+switched off.
 
 - It listens only on the APRS frequency, in FM, and the tuned frequency must equal the APRS **Frequency** exactly.
   On other FM channels nothing is decoded.

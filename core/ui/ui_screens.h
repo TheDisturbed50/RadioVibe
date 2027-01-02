@@ -37,6 +37,7 @@ typedef enum {
 typedef struct {
 	uint8_t kind;		// ui_banner_kind_t
 	bool warn;		// a failure: amber
+	bool alert;		// an alert to see at once (the weather alert tone): white on red
 	bool hold;		// stays until opened, hidden with BACK or what it is about is gone (until_ms unused)
 	uint8_t name_at;	// where the station's name starts in title (0: none): a title too long breaks there
 	uint32_t until_ms;
@@ -56,6 +57,8 @@ typedef struct {
 	uint8_t mode;		// radio_mode_t
 	bool am;		// an FM channel (or the VFO) received in AM: the air band (radio_am_channel)
 	uint32_t rx_hz;
+	uint32_t tx_hz;
+	char tone[8];		// the tone in short, "T100.0" or "D023N" ("" none; sb_tone_tag): Large text
 	char name[CODEPLUG_NAME_LEN + 1];
 	char zone[CODEPLUG_NAME_LEN + 1];	// the zone's name, "VFO" for the VFO
 	char target[32];	// what PTT talks to here on DMR: "TG 3100 USA" ("" on FM: Home shows the frequency)
@@ -133,7 +136,7 @@ typedef struct {
 	char clock_ap[3];	// "AM" or "PM" after a 12-hour clock where the strip has room, else empty
 	char tone[24];		// the tone monitor's text for the hint row ("A: DCS 065N"), "" none (ui_tone_text)
 	bool hints;		// the hint row is shown (Settings > Display)
-	bool large_text;	// Home shows only the channel and the talk target (Settings > Display)
+	bool large_text;	// Home shows the channel, frequency and mode with tone, large (Settings > Display)
 	bool privacy;		// the next DMR transmission is encrypted
 	bool hear_all;		// hear all latched (quick tile 5 on DMR); follows the radio view where the radio has it
 	// Here, in the byte before auto_lock_s that was padding: the radio with the least RAM has none to spare in its
@@ -176,7 +179,34 @@ enum {
 	QT_RX_DGID,		// YSF, in place of the squelch (it doesn't gate YSF): the receive DG-ID
 	QT_YSF_VOICE,		// YSF, in place of VOX: whether PTT sends DN or VW
 	QT_YSF_GPS,		// YSF, in place of the monitor: our position in DN calls
+	// Only where a tile is assigned them (UI_QFN_*), or a board's default (board_t.quick_tiles) names them
+	QT_BLUETOOTH,		// Bluetooth on / off (Settings > Connections)
+	QT_GPS,			// GPS on / off
+	QT_SAVER,		// battery saver Off, Low, Medium, High in turn
+	QT_TALKAROUND,		// repeat, talkaround, reverse in turn (as the Talkaround/Rev key)
+	QT_SPECTRUM,		// opens Tools > Spectrum
+	QT_APRS_BEACON,		// sends an APRS beacon now
+	QT_NOTHING,		// a blank tile
 };
+// What a quick menu tile does, as the codeplug keeps it (CODEPLUG_KEY_QUICK_TILES, a byte a tile, keys 1..9; Codeplug
+// Editor > Keys > Quick menu) and a board's default names it (board_t.quick_tiles). The numbers are stored: never
+// renumber, add at the end. UI_QFN_DEFAULT: the built-in tile for that position and the channel's mode
+enum {
+	UI_QFN_DEFAULT, UI_QFN_POWER, UI_QFN_SQUELCH, UI_QFN_TONE, UI_QFN_COPY_VFO, UI_QFN_MONITOR, UI_QFN_TX_FREQ,
+	UI_QFN_DUAL_SCAN, UI_QFN_WIDTH, UI_QFN_BRIGHTNESS, UI_QFN_BLUETOOTH, UI_QFN_GPS, UI_QFN_SAVER, UI_QFN_TALKAROUND,
+	UI_QFN_SPECTRUM, UI_QFN_APRS_BEACON, UI_QFN_NOTHING,
+	UI_QFN_COUNT
+};
+// The codeplug's assignment, read when the quick menu opens (ui_svc_quick_tiles): UI_QFN_* per tile
+void ui_quick_set_tiles(const uint8_t fn[UI_QUICK_TILES]);
+// RX signal meter: segments for -120 .. -60 dBm
+void ui_draw_meter(int x, int y, int w, int h, int16_t dbm);
+#if CONFIG_BCAST_RDS
+// The RDS programme type's name for the view's station (NULL: none heard)
+const char *ui_rds_pty(const radio_view_t *v);
+// RadioText t word-wrapped on rows lines of sm from y; a text longer than they hold moves on a line every 3 s
+void ui_draw_rt(const char *t, const font_t *sm, int y, int rows, uint32_t now_ms, color_t col);
+#endif
 // The tile kind at position 0..8 (keys 1..9) for this channel or the VFO
 uint8_t ui_quick_kind(int pos, const radio_view_t *v);
 // A tile CONFIG_UI_HIDE_ABSENT leaves blank: what this build or radio doesn't have (its key does nothing)
@@ -225,6 +255,7 @@ extern ui_colors_t ui_col;
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_VAPOR, UI_THEME_DESKTOP95,
        UI_THEME_PAGER, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_CUSTOM,
        UI_THEME_RETIRED,	// retired (bringup 83): its stored value reads as Vapor Chrome, the menu doesn't offer it
+       UI_THEME_NIGHT_DRIVE, UI_THEME_HIFI,
        UI_THEME_COUNT };
 // A settings record without RadioVibe's byte (vibe_theme 0) reads Vapor Chrome: the default
 // After ui_layout_init; a value out of range is the dark theme
@@ -236,6 +267,8 @@ void ui_accent_set(uint8_t accent);
 void ui_strip_set(bool filled);
 // Settings > Display > Scan lines (SETTINGS_SCAN_*): drawn on a 4 bpp panel as it is sent (gfx_set_scanlines)
 void ui_scanlines_set(uint8_t mode);
+// Settings > Display > Font: SETTINGS_FONT_*
+void ui_font_set(uint8_t mode);
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);
@@ -263,7 +296,7 @@ void ui_draw_banner(const ui_state_t *s);
 
 typedef struct {
 	char label[36];
-	char value[44];		// may hold text alternates (font.h); an empty last alternate leaves the value out
+	char value[80];		// may hold text alternates (font.h); an empty last alternate leaves the value out
 	char num;		// key shown before the label ('1'..'9', '0'), 0 = none
 	uint8_t flags;
 } ui_item_t;
@@ -292,6 +325,9 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 // that scrolls with it (head draws it), none when head is NULL
 int ui_draw_text_page_big(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels, bool big, int head_px, void (*head)(int y, int h));
+// The smallest font's page with its title always shown, idle too (an APRS conversation: who it is with)
+int ui_draw_text_page_titled(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
+	uint16_t *first, bool labels);
 // No scan lines while quiet (a screen read for its text), whatever Settings > Display > Scan lines says
 void ui_scanlines_quiet(bool quiet);
 // Rows that fit below the title (and header) on this display, for paging

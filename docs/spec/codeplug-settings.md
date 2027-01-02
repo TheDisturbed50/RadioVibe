@@ -103,7 +103,7 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x0007 | Start tone | record | The signaling tone of a transmission's start: outputs and chain (3.3) | `sig_dmr[0]`, `sig_fm[0]`, `sig_hz[0]`, `sig_ms[0]` | Signaling tones in the build (`CONFIG_SIG_TONES`) |
 | 0x0008 | End tone | record | The same for a transmission's end | `sig_dmr[1]`, `sig_fm[1]`, `sig_hz[1]`, `sig_ms[1]` | `CONFIG_SIG_TONES` |
 | 0x0009 | Idle tone | record | The same for a reception's end (no on-air output) | `sig_dmr[2]`, `sig_fm[2]`, `sig_hz[2]`, `sig_ms[2]` | `CONFIG_SIG_TONES` |
-| 0x000A | Theme | enum | 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager, 7 Desktop XP, 8 Obsidian (Settings > Display > Theme) | `settings_t.vibe_theme`, `theme` | `CONFIG_UI_COLOR` |
+| 0x000A | Theme | enum | 0 dark, 1 light, 2 high contrast, 3 night, 4 Vapor Chrome, 5 Desktop 95, 6 Pixel Pager, 7 Desktop XP, 8 Obsidian, 9 Custom, 11 Night Drive, 12 Hi-Fi Stack (Settings > Display > Theme) | `settings_t.vibe_theme`, `theme` | `CONFIG_UI_COLOR` |
 | 0x000B | Brightness | uint | Backlight percent, 10-100 | `settings_t.brightness` | |
 | 0x000C | Backlight | int | Dim after this many s, off after four times as long; negative: dim after, never off; 0 never (the menu's choices: 5, 10, 30, 60, 120, -10, -30, -60, -120, 0) | `radio_settings_t.backlight_dim_s`, `backlight_off_s` | |
 | 0x000D | Key tones | bool | Key beeps | `radio_settings_t.key_beep` | `CONFIG_BEEP` |
@@ -117,6 +117,10 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x0015 | Auto power off | uint | Minutes without use, 0 never | `settings_t.auto_off_min` | |
 | 0x0016 | Low battery warning | uint | Percent, 0 only the board's low voltage | `settings_t.low_batt_pct` | |
 | 0x0017 | Mic gain | uint | 0-10, 5 as the board sets it | `settings_t.mic_gain` | |
+| 0x001F | Quick replies | record | The message composer's quick replies, in order: up to 6 texts of 32 bytes, NUL padded, printable ASCII. Absent: the built-in replies | none (codeplug data) | |
+| 0x0020 | APRS contacts | record | Up to 16 entries in list order: a callsign (10 bytes, NUL padded, "N0CALL-7") and a name (14 bytes, NUL padded, printable ASCII, may be empty) | none (codeplug data) | APRS in the build (`CONFIG_APRS`) |
+| 0x0021 | Quick menu tiles | record | Tiles 1..9 of the quick menu (*), a byte each: `UI_QFN_*` (`core/ui/ui_screens.h`): 0 the default tile there (the board's `quick_tiles`, else the built-in one), 1 Power, 2 Squelch, 3 Tone, 4 Copy to VFO, 5 Monitor, 6 TX freq, 7 Dual watch / Scan, 8 Width, 9 Brightness, 10 Bluetooth, 11 GPS, 12 Battery saver, 13 Talkaround/Rev, 14 Spectrum, 15 Send APRS beacon, 16 nothing. Short: the rest default; a number past 16: default | all default (record absent) | the quick menu, every build |
+| 0x0022 | FM Radio presets | record | Up to 20 entries in order: the frequency in 10 kHz (u16 LE, 6400..10800: 98.5 MHz is 9850) and a name (10 bytes, NUL padded, printable ASCII, may be empty). A frequency out of range ends the list | none (codeplug data) | the broadcast receiver (`CONFIG_BCAST_FM`; [airband-and-broadcast.md](airband-and-broadcast.md) 4.7) |
 | 0x0100 | Systems | record list | 0x0100-0x01FF: system n's record ([channel-modes.md](channel-modes.md) 7.1) | none (codeplug data) | the system's type built |
 | 0x0200 | System entries | record list | 0x0200-0x02FF: a system's sites, channels and plan rows ([channel-modes.md](channel-modes.md) 7.2) | none | the system's type built |
 | 0x0300 | System secrets | record list | 0x0300-0x03FF: system n's own secret ([channel-modes.md](channel-modes.md) 7.4) | none | the system's type built |

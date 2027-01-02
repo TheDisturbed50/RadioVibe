@@ -29,6 +29,9 @@ void sb_hex(sbuf_t *b, uint32_t v, int digits);
 void sb_freq(sbuf_t *b, uint32_t hz);
 // CTCSS 100.0, DCS D023N / D023I, empty for none
 void sb_tone(sbuf_t *b, const subtone_t *t);
+// A channel's tone in short, the transmit tone if it has one, else the receive tone: "T100.0", "D023N"; nothing
+// without a tone. False when there is none
+bool sb_tone_tag(sbuf_t *b, const subtone_t *tx, const subtone_t *rx);
 // TX against RX: "Off" when they are the same, else the signed offset, "+600k", "-5M", "+7.6M"
 void sb_split(sbuf_t *b, uint32_t rx_hz, uint32_t tx_hz);
 // m:ss

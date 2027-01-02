@@ -1767,6 +1767,10 @@
  "editor.delete": "Eliminar",
  "editor.move_up": "Subir",
  "editor.move_down": "Bajar",
+ "editor.move_to": "Mover a",
+ "editor.move_to_number": "Número nuevo",
+ "editor.move_to_place": "Posición nueva",
+ "editor.move_to_help": "La primera fila seleccionada pasa a este lugar y las demás filas seleccionadas la siguen en su orden actual. El resto de las filas se desplaza para hacer sitio.",
  "editor.renumber": "Renumerar",
  "editor.bulk_edit": "Edición masiva",
  "editor.bulk_edit_n": "Edición masiva ({n})",
@@ -1786,6 +1790,7 @@
  "editor.delete_confirm.one": "¿Eliminar {n} registro?",
  "editor.delete_confirm.other": "¿Eliminar {n} registros?",
  "editor.read_confirm": "¿Leer el codeplug de la radio? Se perderán los cambios sin guardar del actual.",
+ "editor.open_confirm": "¿Abrir {name}? Se perderán los cambios sin guardar del codeplug actual.",
  "editor.empty.channels": "Todavía no hay canales. Selecciona Añadir para crear un canal.",
  "editor.empty.zones": "No hay zonas. Sin zonas, la radio muestra una zona con todos los canales.",
  "editor.empty.contacts": "Aún no hay contactos.",
@@ -2668,7 +2673,6 @@
  "editor.pref.theme.0": "Oscuro",
  "editor.pref.theme.1": "Claro",
  "editor.pref.theme.2": "Alto contraste",
- "editor.pref.theme.3": "Noche",
  "editor.pref.theme.4": "Vapor Chrome",
  "editor.pref.theme.5": "Desktop 95",
  "editor.pref.theme.6": "Pixel Pager",
@@ -2732,8 +2736,9 @@
  "editor.boot.preset_now": "{name}, una imagen de este editor",
  "editor.pref.theme.7": "Desktop XP",
  "editor.pref.theme.8": "Obsidiana",
+ "editor.pref.theme.11": "Conducción nocturna",
+ "editor.pref.theme.12": "Hi-Fi",
  "editor.pref.theme.page": "Tema visual actual ({name})",
  "editor.pref.theme.page_help": "Tema visual actual: la radio toma el tema de esta página (el selector de arriba) y lo sigue si lo cambias antes de escribir.",
- "editor.themes.preset.highContrast": "Alto contraste",
- "editor.themes.preset.night": "Noche"
+ "editor.themes.preset.highContrast": "Alto contraste"
 }

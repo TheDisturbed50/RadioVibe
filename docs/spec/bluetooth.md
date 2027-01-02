@@ -321,14 +321,40 @@ Settings > Connections > Bluetooth:
 | Headset mic level, Headset volume | 5 steps (`CONFIG_BT_AUDIO`) |
 | Radio speaker too | On or Off (`CONFIG_BT_AUDIO`) |
 | Computer link | On or Off (`CONFIG_BT_HOSTLINK`) |
+| Module version | The module's version as it reported it (`hal_bt_status_t.module`), "-" before it answered |
+| Module update | Opens the update mode's page (7.1). Needs Bluetooth on, not a running module |
 
-Screens: `bluetooth`, `bluetooth-found`, `bluetooth-paired`, `bluetooth-device`, `bluetooth-ask` (section 3.1). The rows that need a running module
+Screens: `bluetooth`, `bluetooth-found`, `bluetooth-paired`, `bluetooth-device`, `bluetooth-ask` (section 3.1),
+`bluetooth-update` (7.1). The rows that need a running module
 are dimmed until one is on, with the reason in a toast. A row for something the module can't do (`hal_bt_t.lacks`,
 `HAL_BT_CAP_*`: a Low Energy PTT button, the name, the PIN, the levels, a serial data link) is dimmed with "Not on
 this radio", and so is a device's Computer link without a serial data link. With a serial bridge (`serial_only`) every row but
 Bluetooth and Computer link is dimmed. Pair a device says "Connect from the phone or computer", since the other device
 starts the link; the others say "Not on this radio". Settings are stored in `settings_t.bt_off` and `bt_flags`
 ([settings-store.md](settings-store.md)).
+
+### 7.1 Module update mode (`HAL_BT_CAP_HOLD`)
+
+A module's maker may update its firmware over Bluetooth from a phone app; the radio has only to keep the module powered
+and leave it alone. While the Module update page is open, `bt_set_hold(true)` sets `hal_bt_config_t.hold`, and the
+device layer (`drivers/bluetooth/bt_dev.c`):
+
+| While held | |
+|---|---|
+| Supply | On, whether or not the module answers: no restart, no `BT_S_ABSENT`. Also from "No module found": an interrupted update leaves a module that doesn't answer |
+| Sent | Nothing: no session command, request, audio link, name, KISS pass-through or data |
+| Received | Lines are still read (a `+IM_READY` or version changes nothing) |
+| Links | Dropped from the radio's lists; the audio route goes back to the radio's speaker and microphone; scans and connects are refused |
+| State | `HAL_BT_HOLD` (`BT_S_HOLD`) |
+| Auto power off | Held while the page is open (`ui_app.c` use_tick) |
+
+Leaving the page clears the hold: the supply goes off for `BT_IM_CUT_MS`, then the module starts as at power-on and its
+version is read again. The mode is never stored. A command set that can't be held (the AT+ set) lists
+`HAL_BT_CAP_HOLD` in `lacks`, and the row is dimmed. The page shows the module's version ("No answer" before it
+answers) and the battery, with a warning below 50 %. PTT and APRS beacons are not blocked.
+
+Tests: `btDevHoldTest` (15 minutes held with a silent module: the supply never drops and nothing goes out; held from
+"No module found"; the restart and version read on leaving), `uiFlowTest` (the page, the version row, Back).
 
 ## 8. BT01 speaker microphone (`CONFIG_BT01`)
 

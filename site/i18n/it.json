@@ -1767,6 +1767,10 @@
  "editor.delete": "Elimina",
  "editor.move_up": "Sposta su",
  "editor.move_down": "Sposta giù",
+ "editor.move_to": "Sposta a",
+ "editor.move_to_number": "Nuovo numero",
+ "editor.move_to_place": "Nuova posizione",
+ "editor.move_to_help": "La prima riga selezionata passa a questo posto e le altre righe selezionate la seguono nell'ordine attuale. Le righe restanti si spostano per fare spazio.",
  "editor.renumber": "Rinumera",
  "editor.bulk_edit": "Modifica multipla",
  "editor.bulk_edit_n": "Modifica multipla ({n})",
@@ -1786,6 +1790,7 @@
  "editor.delete_confirm.one": "Eliminare {n} record?",
  "editor.delete_confirm.other": "Eliminare {n} record?",
  "editor.read_confirm": "Leggere il codeplug dalla radio? Le modifiche non salvate a quello attuale andranno perse.",
+ "editor.open_confirm": "Aprire {name}? Le modifiche non salvate al codeplug attuale andranno perse.",
  "editor.empty.channels": "Ancora nessun canale. Seleziona Aggiungi per creare un canale.",
  "editor.empty.zones": "Nessuna zona. Senza zone la radio mostra una zona con tutti i canali.",
  "editor.empty.contacts": "Ancora nessun contatto.",
@@ -2668,7 +2673,6 @@
  "editor.pref.theme.0": "Scuro",
  "editor.pref.theme.1": "Chiaro",
  "editor.pref.theme.2": "Alto contrasto",
- "editor.pref.theme.3": "Notte",
  "editor.pref.theme.4": "Vapor Chrome",
  "editor.pref.theme.5": "Desktop 95",
  "editor.pref.theme.6": "Pixel Pager",
@@ -2732,8 +2736,9 @@
  "editor.boot.preset_now": "{name}, un'immagine di questo editor",
  "editor.pref.theme.7": "Desktop XP",
  "editor.pref.theme.8": "Ossidiana",
+ "editor.pref.theme.11": "Guida notturna",
+ "editor.pref.theme.12": "Impianto hi-fi",
  "editor.pref.theme.page": "Tema visivo attuale ({name})",
  "editor.pref.theme.page_help": "Tema visivo attuale: la radio prende il tema di questa pagina (il selettore in alto) e lo segue se lo cambi prima di scrivere.",
- "editor.themes.preset.highContrast": "Alto contrasto",
- "editor.themes.preset.night": "Notte"
+ "editor.themes.preset.highContrast": "Alto contrasto"
 }

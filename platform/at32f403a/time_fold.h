@@ -38,4 +38,14 @@ static inline void time_fold(time_fold_t *t, uint32_t now, uint32_t per_us)
 	t->ms += dm;
 }
 
+// A sleep the cycle counter missed (time.c, hal_idle_wait): the tick timer counted down from v0 to v1 across it,
+// taken modulo its period (the sleep is always under one), at scale core cycles a timer count (1 or 8), while the
+// cycle counter advanced counted. The cycles to add to the fold; 0 when the counter kept them all
+static inline uint32_t time_fold_missed(uint32_t v0, uint32_t v1, uint32_t period, uint32_t scale, uint32_t counted)
+{
+	uint32_t ticks = v0 >= v1 ? v0 - v1 : v0 + period - v1;
+	uint32_t slept = ticks * scale;
+	return slept > counted ? slept - counted : 0u;
+}
+
 #endif

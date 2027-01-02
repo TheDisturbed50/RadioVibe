@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { CodeplugImage, CODEPLUG_SPAN } from "../static/js/codeplug/image.js";
 import { decode, encode, empty, newChannel, newContact } from "../static/js/codeplug/model.js";
 import { channelAddr } from "../static/js/codeplug/records.js";
-import { parse, stringify, detect, exportTable, importTable, exportAll, importAll, ORDER } from "../static/js/codeplug/csv.js";
+import { parse, stringify, decodeText, detect, exportTable, importTable, exportAll, importAll, ORDER } from "../static/js/codeplug/csv.js";
 
 const DIR = process.env.RFOUNDRY_SITE_FIXTURES || "build/site-tests";
 const sim = () => decode(CodeplugImage.from(new Uint8Array(readFileSync(join(DIR, "codeplug_sim.bin"))).slice(0, CODEPLUG_SPAN)));
@@ -24,6 +24,17 @@ test("parse: quotes, doubled quotes, newlines in a field, CRLF, BOM, blank lines
 test("parse: semicolon and tab files", () => {
 	assert.deepEqual(parse("Name;RX\nA;438,25\n"), [["Name", "RX"], ["A", "438,25"]]);
 	assert.deepEqual(parse("Name\tRX\nA\t438.25"), [["Name", "RX"], ["A", "438.25"]]);
+});
+
+test("decodeText: UTF-8, and a spreadsheet's GBK or Windows-1252", () => {
+	const ascii = (s) => [...s].map((c) => c.charCodeAt(0));
+	const read = (...parts) => decodeText(Uint8Array.from(parts.flat()));
+	const zhongji = [0xD6, 0xD0, 0xBC, 0xCC];	// 中继 in GBK
+	assert.equal(decodeText(new TextEncoder().encode("\uFEFFName\n中继 Café")), "Name\n中继 Café");
+	assert.equal(read(ascii("Name\n"), zhongji, ascii(",438.25\n")), "Name\n中继,438.25\n");
+	assert.equal(read(zhongji), "中继", "at the very end of the file");
+	assert.equal(read(ascii("Caf"), 0xE9, ascii("\nZ"), 0xFC, ascii("rich,Ni"), 0xF1, ascii("o")), "Café\nZürich,Niño");
+	assert.equal(read(ascii("Ren"), 0xE9), "René");
 });
 
 test("stringify quotes what needs it and parses back", () => {
@@ -140,6 +151,28 @@ test("a new channel without a TX frequency in the file transmits where it listen
 	importTable(m, "Name,RX Frequency,TX Frequency\nRpt,444.1,\n");
 	assert.equal(ch.txHz, 449000000);
 	assert.equal(ch.rxOnly, false);
+});
+
+test("a new channel whose Mode can't be read is skipped, never added in another mode (#1416)", () => {
+	// a file with no Mode column, or an empty cell, gives an FM channel that transmits
+	for (const text of ["Name,RX Frequency,TX Frequency\nCalling,446.3,446.3\n", "Name,RX Frequency,TX Frequency,Mode\nCalling,446.3,446.3,\n"]) {
+		const m = empty();
+		assert.deepEqual(importTable(m, text).problems, []);
+		assert.deepEqual(m.channels.map((c) => [c.mode, c.rxOnly]), [["fm", false]]);
+	}
+	const text = "Name,RX Frequency,TX Frequency,Mode\nCalling,446.3,446.3,NXDN\n";
+	// an existing channel keeps its mode
+	let m = empty();
+	m.channels.push(newChannel({ number: 1, name: "Calling", mode: "dmr" }));
+	let r = importTable(m, text);
+	assert.deepEqual(r.problems.map((p) => [p.row, p.column, p.code, p.skipped]), [[2, "Mode", "bad_value", false]]);
+	assert.deepEqual(m.channels.map((c) => [c.mode, c.rxOnly]), [["dmr", false]]);
+	// a new one is listed and skipped, and the rows after it are still added
+	m = empty();
+	r = importTable(m, text + "Local,145.5,145.5,FM\n");
+	assert.deepEqual(r.problems.map((p) => [p.row, p.column, p.code, p.skipped]), [[2, "Mode", "bad_value", true]]);
+	assert.equal(r.added, 1);
+	assert.deepEqual(m.channels.map((c) => [c.name, c.mode]), [["Local", "fm"]]);
 });
 
 test("references by name, '#n' for duplicate names, and problems for unknown ones", () => {

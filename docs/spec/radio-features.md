@@ -158,7 +158,9 @@ A P25 or NXDN channel (a stored one, or the VFO in that mode) can be either side
 is one only where the board receives that mode at the channel's rate, never as a trunked channel, and a look there
 starts its engine, probes a carrier for up to 700 ms and holds for a call that plays. The air interface runs one engine
 at a time, so with P25 on one side and NXDN on the other each hop stops one engine and starts the other. The UI
-refuses a trunked channel (P25 or Tier III) at once; a mode the board can't receive is refused by the radio core, and
+refuses a trunked channel (P25 or Tier III) at once, and a start from the Dual watch key or tile doesn't use one it
+remembers or finds itself: when the last B (or the last A, taken when the radio is on the last B) is trunked or can't be
+read, B is the next channel that can be watched. A mode the board can't receive is refused by the radio core, and
 the watch doesn't start. The panes name the mode and show no tone or bandwidth for it, and don't show the caller of a
 P25 or NXDN call.
 
@@ -528,16 +530,57 @@ with no RX tone, not in AM or broadcast, not in hotspot mode, the core asks the 
 ### 3.12 Spectrum analyzer (CONFIG_SPECTRUM)
 
 Tools > Spectrum (`core/ui/ui_spectrum.c`) and the key function Spectrum (`KEYFN_SPECTRUM`): signal strength across a
-span as bars. Offered where the board's radio has `hal_radio_t` sweep and sweep_rssi (`UI_FEAT_SPECTRUM`).
+span as bars, or as a waterfall. Offered where the board's radio has `hal_radio_t` sweep and sweep_rssi (`UI_FEAT_SPECTRUM`).
 
 | Item | Behavior |
 |---|---|
 | Sweep | `radio_sm_spectrum` (RREQ_SPECTRUM): the reception ends and the speaker closes, then `sweep(true)` takes the receiver. Each poll reads `SPECTRUM_POLL_BINS` (4) bins with `sweep_rssi(hz)` into `spectrum_t` (`radio/spectrum.h`); no squelch, scan, dual watch, APRS or battery saving runs meanwhile |
 | Span | `bins` steps of `step_hz`, the center at bin bins / 2. Bins = the panel width / the bar width (1, 2 or 4 px), at most `SPECTRUM_BINS_MAX`. Steps 6.25, 8.33, 12.5, 25, 50, 100, 200, 500 kHz |
 | Peak hold | each bin's highest reading, falling 1 dB a sweep |
+| Waterfall | 8 switches between bars and waterfall (`radio/waterfall.h`): the last `WATERFALL_ROWS` (64) sweeps, newest at the top, 5 levels a bin. A change of span, step or bar width clears the history. The page opens on the bars |
 | End | `sweep(false)`, then the channel tuned again. Leaving the screen ends it; so does PTT, before keying. The screen starts the sweep again once the transmission is over |
 | Menu | the VFO tuned to the marker (`radio_req_vfo_set`), then Home |
 | BK4819 | `bk4819_sweep_begin`: saves 0x30 0x37 0x3D 0x43 0x47 0x48 0x7E, sets the board's filter and powers the chip; the receiver stays as for a channel. `bk4819_sweep_tune`: idle, 0x38/0x39, receive. `bk4819_sweep_read`: 0x67 once two readings 1 ms apart agree within 2 units (3 ms at least, 20 ms at most). `bk4819_sweep_end` writes the saved registers back. A stock firmware's sweep register changes and fixed 2 ms wait read the floor on every bin (bringup 94) |
+
+### 3.13 Activity log (CONFIG_ACTIVITY_LOG)
+
+Tools > Activity log (`core/ui/ui_activity.c`, `radio/actlog.h`): the signals received and the transmissions made
+since power-on, newest first. Kept in RAM, so it's empty after power-off.
+
+| Item | Behavior |
+|---|---|
+| Entry | Frequency, RX or TX, length, strongest signal (RX), age |
+| Source | The UI task's tick, from `radio_view_t`: `RS_RX` and `RS_TX`. The radio's own transmissions (`tx_auto`, `aprs_tx`) and broadcast reception are left out |
+| Joining | Activity on the same frequency and direction within `ACTLOG_JOIN_MS` (3 s) continues the entry |
+| Size | `ACTLOG_MAX` (50) entries; the oldest is dropped |
+| Keys | Menu tunes the VFO to the entry's frequency and returns Home. Hold 0 clears the log |
+
+### 3.15 Weather alert tone (CONFIG_WX_ALERT)
+
+The 1050 Hz tone a NOAA Weather Radio station sends before an alert, heard on the VFO (`core/radio/wx_alert.h`).
+
+| Item | Behavior |
+|---|---|
+| When | The VFO in FM (not AM, not a broadcast frequency) with its squelch open, not the hotspot, not while APRS receive holds the audio path or on the APRS frequency |
+| Audio | The board's receive audio path (`hal_afsk_t` rx_start / rx_read / rx_stop), opened while listening and let go when the squelch closes |
+| Detector | A Goertzel filter at 1050 Hz over 20 ms blocks: a block holds the tone when the 1050 Hz bin has 60 % of the block's energy and the level is above the receiver's hiss. One second of such blocks (gaps up to 40 ms forgiven) is an alert, once until the tone has been gone 5 s (also across a squelch flutter) |
+| Result | `view.wx_alerts` counts; the UI shows a banner, **WX ALERT** and the frequency in white on red, and lights the screen once (the backlight times out as usual) |
+| Tests | `wxAlertTest` (a second of tone, once, re-arm, near tones, 1200 and 1750 Hz, speech-like audio, hiss, a quiet tone, a short fade, strong noise), `uiFlowTest` (the banner) |
+
+Later: a weather mode with the NOAA channels and alert monitoring.
+
+### 3.14 Fox hunt (CONFIG_FOXHUNT)
+
+Tools > Fox hunt (`core/ui/ui_foxhunt.c`): direction finding on the current receive frequency. The squelch, scan and
+audio work as on Home.
+
+| Item | Behavior |
+|---|---|
+| Reading | `radio_view_t.rssi_dbm`, sampled every 200 ms: the figure, a bar with the peak marked, and the last 160 samples as a graph. No samples while transmitting |
+| 0 | Restarts the peak and the graph |
+| 1 / 3 | Less or more attenuation, where the board has `hal_radio_t.rx_atten` (`UI_FEAT_ATTEN`): 0, 20, 40 dB. Restarts the graph. The reading stays the signal at the antenna |
+| Leaving | The receiver's own gain control is restored |
+| BK4819 | The gain loop held on its top entry (0x7E bit 15, index 3) with a lower-gain word in 0x13, applied again after each retune. FM only. The 19 and 41 dB figures are estimates, not measured |
 
 ## 4. Beeps (CONFIG_BEEP)
 
@@ -904,7 +947,9 @@ On an idle FM channel after `rx_save_idle_s` without activity (keys, requests, r
 200 / 400 / 800 ms and listens 100 ms (`rx_sleeping` in the view). Any signal in the listen window keeps it awake;
 anything else (a key, a request, MONITOR, scan, VOX, DMR channel, hotspot, a channel with the codeplug "no eco" flag,
 APRS receive listening on the APRS frequency, `aprs.md` 5.3) stops it. The board's `rx_sleep` hook turns the receiver off and back on. A board that sets `rx_sleep_dmr` also lets a
-trunked system's power save use it on a DMR channel (`dmr-trunking.md` 7.13). On air
+trunked system's power save use it on a DMR channel (`dmr-trunking.md` 7.13). A board with `rx_sleep_deep` has a
+second depth, the **Deep sleep** setting (`rx_save_deep`, `settings_t.rs_rx_save_deep`, `UI_FEAT_SAVER_DEEP`): the core
+passes it to the board before each sleep, and the board switches its receive front end off as well while asleep. On air
 on an AT1846S board since 2026-10-10 (`test_battery_save*`: cycles when idle, MONITOR and a call wake it); the setting stays off by default.
 
 ### 5.5 Power switch

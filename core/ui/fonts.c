@@ -57,6 +57,26 @@ FONT(font_16x32, spleen_16x32, SPLEEN_16X32, 1);
 #endif
 #endif
 
+#if CONFIG_FONT_LCD
+#include "fonts/lcd.inc"
+bool font_lcd_on;
+
+// The LCD font's glyph for one of the Spleen sizes it stands in for, or NULL (another font, or a character it lacks:
+// the Spleen glyph is drawn)
+static const uint8_t *lcd_glyph(const font_t *f, uint8_t c)
+{
+	if (!font_lcd_on || c < 0x20 || c >= 0x7F)
+		return NULL;
+	if (f->bits == spleen_6x12_bits)
+		return lcd_6x12_bits + lcd_6x12_index[c - 0x20];
+	if (f->bits == spleen_8x16_bits)
+		return lcd_8x16_bits + lcd_8x16_index[c - 0x20];
+	if (f->bits == spleen_12x24_bits)
+		return lcd_12x24_bits + lcd_12x24_index[c - 0x20];
+	return NULL;
+}
+#endif
+
 // Latin-1 0xA0..0xFF as plain ASCII, for a font or a build without those glyphs
 static const char fold[] = " !cLoY|S ca<--r-o+23'uP.,1o>///?"
 			     "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPs"
@@ -84,6 +104,11 @@ const uint8_t *font_glyph(const font_t *f, uint8_t c, int *top, int *rows)
 		return NULL;
 	}
 	const uint8_t *g = f->bits + f->index[slot];
+#if CONFIG_FONT_LCD
+	const uint8_t *lcd = lcd_glyph(f, c);
+	if (lcd != NULL)
+		g = lcd;
+#endif
 	*top = g[0];
 	*rows = g[1];
 	return g + 2;

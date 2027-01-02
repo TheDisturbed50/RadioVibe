@@ -96,7 +96,7 @@ bool ha2_diag_line(uint8_t i, char *buf, uint8_t len)
 		snprintf(buf, len, "P25 B%lu/%lu V%lu/%lu S%lu L%u E%u G%u N%u C%u D%lu %s%u T%u V%u", (unsigned long)v.blocks,
 			 (unsigned long)v.blocks_bad, (unsigned long)v.voice, (unsigned long)v.voice_bad,
 			 (unsigned long)v.syncs, v.level + 1u, v.err_q8 * 100u / 256u, v.gain_q8 * 100u / 256u, v.noise, v.load,
-			 (unsigned long)v.lost, v.after ? "after" : "live", v.stored_s, v.tone, v.loud);
+			 (unsigned long)v.lost, v.host ? "host" : v.after ? "after" : "live", v.stored_s, v.tone, v.loud);
 		return true;
 	}
 #endif

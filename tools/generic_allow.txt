@@ -172,3 +172,7 @@ site/radiovibe/debug.html RadioVibe Web is the HA2's own web tool: its Debug pag
 site/radiovibe/debug.js RadioVibe Web's Debug page reads the HA2's report and registers
 site/radiovibe/debuglink.js RadioVibe Web's debug link client, for the HA2
 site/tests/debugfake.mjs the Debug page's test fakes an HA2
+docs/radiovibe/manual/* the RadioVibe Manual is the HA2's own user manual
+tools/radiovibe_manual.py builds the RadioVibe Manual, the HA2's own
+tools/radiovibe_shots.py takes the RadioVibe Manual's HA2 screenshots
+docs/radiovibe/1.25m-band.md the 1.25 m band page is about the HA2's own hardware and calibration

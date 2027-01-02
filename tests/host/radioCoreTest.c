@@ -2026,6 +2026,45 @@ static void test_rx_save_tone(void)
 	poll_for(200);
 }
 
+// The saver's depth (radio_settings_t.rx_save_deep, hal_radio_t.rx_sleep_deep): each sleep is told the setting
+static int deep_calls;
+static bool deep_last;
+static void save_rx_deep(bool deep)
+{
+	deep_calls++;
+	deep_last = deep;
+}
+
+static void test_rx_save_deep(void)
+{
+	setup_codeplug();
+	start();
+	fake_radio.rx_sleep = save_rx_sleep;
+	fake_radio.rx_sleep_deep = save_rx_deep;
+	save_asleep_hw = false;
+	save_sleeps = deep_calls = 0;
+	radio_settings_t rs;
+	radio_get_settings(&rs);
+	rs.rx_save = 1;
+	rs.rx_save_idle_s = 2;
+	rs.rx_save_deep = 1;
+	radio_set_settings(&rs);
+	save_air(4000, 120, false);
+	CHECK(save_sleeps >= 3 && deep_calls >= save_sleeps && deep_last);
+	rs.rx_save_deep = 0;
+	radio_set_settings(&rs);
+	save_air(4000, 120, false);
+	CHECK(!deep_last);
+	radio_get_settings(&rs);
+	CHECK(rs.rx_save_deep == 0);
+	rs.rx_save = 0;
+	radio_set_settings(&rs);
+	fake_radio.rx_sleep = NULL;
+	fake_radio.rx_sleep_deep = NULL;
+	rx_signal(120, false);
+	poll_for(200);
+}
+
 static void test_temp_bw_tone(void)
 {
 	setup_codeplug();
@@ -4828,6 +4867,7 @@ uint32_t radio_view_serial(void) { return sm.serial; }
 void radio_get_settings(radio_settings_t *s) { *s = sm.set; }
 void radio_set_settings(const radio_settings_t *s) { radio_sm_set_settings(&sm, s, now); }
 void radio_req_monitor(bool down) { req(RREQ_MONITOR, down); }
+void radio_req_monitor_latch(bool on) { req(RREQ_MONITOR, on ? 3 : 0); }
 void radio_req_reload(void) { req(RREQ_RELOAD, 0); }
 void radio_req_volume(uint8_t step) { req(RREQ_VOLUME, step); }
 void radio_req_volume_override(int8_t step) { req(RREQ_VOLUME_OVERRIDE, step); }
@@ -5019,6 +5059,48 @@ static int job_runs;
 static void test_job(void *ctx) { (void)ctx; job_runs++; }
 
 #if CONFIG_DUAL_WATCH
+static void test_ui_dual_save(void)
+{
+	const ui_dual_ref_t pair[2] = { { false, 0, 0 }, { false, 0, 3 } };
+	dmr_start(true);
+	CHECK(ui_svc_dual(pair, 1));
+	req(RREQ_POWER, 1);
+	radio_view_t b = sm.view;
+	CHECK(b.channel_number == 4 && b.power == 0 && (b.temp & RADIO_TEMP_POWER));
+	ui_svc_selected_view(&b);
+	for (int i = 0; i < 50 && sm.dual_at == 1; i++)
+		run(10);
+	CHECK(sm.dual_sel == 1 && sm.view.channel_number == 1);
+	CHECK(ui_svc_save_channel());
+	storage_job_poll();
+	CHECK(chans[4].power == 0 && chans[1].power == CODEPLUG_POWER_DEFAULT);
+
+	// Select B with A still tuned. A permanent target must change only B's contact.
+	dmr_start(true);
+	b = sm.view;
+	req(RREQ_ZONE_POS, 0);
+	CHECK(ui_svc_dual(pair, 1) && sm.dual_sel == 1 && sm.view.channel_number == 1);
+	CHECK(ui_svc_talk_to(9, false, UI_TALK_PERMANENT));
+	storage_job_poll();
+	CHECK(chans[4].contact == 3 && chans[1].contact == 0);
+
+	// The VFO keeps its own target even while the receiver is on a memory.
+	dmr_start(true);
+	req(RREQ_VFO, 1);
+	b = sm.view;
+	req(RREQ_VFO, 0);
+	const ui_dual_ref_t mixed[2] = { pair[1], { true, 0, b.vfo_index } };
+	CHECK(b.vfo && ui_svc_dual(mixed, 1) && !sm.view.vfo);
+	ui_svc_selected_view(NULL);	// the UI has no matching snapshot yet: never fall back to A
+	CHECK(!ui_svc_save_channel());
+	storage_job_poll();
+	ui_svc_selected_view(&b);
+	CHECK(ui_svc_save_talk_target(9, false) == (CONFIG_VFO && CONFIG_DMR));
+	CHECK(!storage_job_busy());
+	storage_job_poll();
+	ui_svc_selected_view(NULL);
+}
+
 // Dual watch through the UI's service (ui_svc_dual on radio_req_dual): any zone or the VFO; what can't work is refused
 // at once, the rest goes to the radio core (radioFeaturesTest covers the watch itself)
 static void test_ui_dual(void)
@@ -5074,6 +5156,70 @@ static void test_ui_dual(void)
 	CHECK(ui_svc_dual(pair, 0));		// a request saves the position
 	boot();
 	CHECK(!sm.view.vfo && sm.view.zone_index == 0 && sm.view.zone_pos == 0);
+}
+
+// Both memories start at High. Save Low on B and switch to A before or after the write.
+// A's own Low setting must survive either way, including when set before the save.
+static void test_dual_power_completion(void)
+{
+	const ui_dual_ref_t pair[2] = { { false, 0, 0 }, { false, 0, 3 } };
+	for (int preset = 0; preset < 2; ++preset) {
+		for (int late = 0; late < 2; ++late) {
+			dmr_start(true);
+			chans[1] = chans[4];
+			chans[1].rx_hz = chans[1].tx_hz = 439500000;
+			if (preset) {
+				CHECK(ui_svc_dual(pair, 0));
+				req(RREQ_POWER, 1);
+				CHECK(sm.view.channel_number == 1 && sm.view.power == 0);
+			}
+			CHECK(ui_svc_dual(pair, 1));
+			req(RREQ_POWER, 1);
+			CHECK(sm.view.channel_number == 4 && sm.view.power == 0);
+			CHECK(ui_svc_save_channel());
+			if (!late) {
+				storage_job_poll();
+				run(100);
+			}
+			CHECK(ui_svc_dual(pair, 0));
+			if (!preset)
+				req(RREQ_POWER, 1);
+			if (late)
+				storage_job_poll();
+			run(100);
+			CHECK(chans[1].power == 2 && chans[4].power == 0);
+			for (int i = 0; i < 200 && sm.dual_at != 1; ++i)
+				run(5);
+			CHECK(sm.view.channel_number == 4 && sm.view.power == 0 && !sm.view.temporary);
+			req(RREQ_PTT, 1);
+			run(400);
+			CHECK(sm.view.state == RS_TX && sm.view.channel_number == 1 && sm.view.temporary);
+			CHECK(hw.tx_hz == 439500000 && hw.tx_power == 0);
+			req(RREQ_PTT, 0);
+			run(1000);
+			req(RREQ_CLEAR_TEMP, 0);
+			CHECK(sm.view.channel_number == 1 && sm.view.power == 2 && !sm.view.temporary);
+			CHECK(ui_svc_dual(NULL, 0));
+		}
+	}
+}
+
+// #2092: the FM monitor latch belongs to the VFO it was set on, not to VFO mode. Both VFOs read channel 0
+static void test_monitor_latch_other_vfo(void)
+{
+	setup_codeplug();
+	start();
+	req(RREQ_VFO, 1);
+	req(RREQ_VFO_SET, 146550000);
+	const ui_dual_ref_t v0 = { true, 0, 0 }, v1 = { true, 0, 1 };
+	const ui_dual_ref_t vfos[2] = { v0, v1 };
+	CHECK(ui_svc_dual(vfos, 1) && ui_svc_dual(NULL, 0) && sm.view.vfo_index == 1);
+	req(RREQ_VFO_SET, 446006250);
+	CHECK(ui_svc_dual(vfos, 0) && ui_svc_dual(NULL, 0) && sm.view.vfo_index == 0);
+	CHECK(sm.view.ch.mode == RADIO_MODE_FM && ui_svc_monitor(true) && sm.view.monitor);
+	CHECK(ui_svc_dual(vfos, 1) && ui_svc_dual(NULL, 0));
+	run(50);
+	CHECK(sm.view.vfo_index == 1 && sm.view.ch.rx_hz == 446006250 && !sm.view.monitor);
 }
 
 // Two VFOs: dual watch gives each channel its own; each keeps its frequency, both come back at power on, and Copy to
@@ -5531,6 +5677,32 @@ static void test_ui_glue(void)
 	CHECK(n_ev == 1 && strstr(tr_en(last_ev.why), "for now only") != NULL && d->target_manual && d->target_id == 9999999);
 	chans[4].contact = 1;
 	reload_channel();
+#if CONFIG_DUAL_WATCH
+	// Dual watch with B (channel 6) selected and the receiver on A (channel 4): the UI's view is B's, so a save
+	// writes B and leaves A alone (#1843)
+	{
+		static radio_view_t b;
+		channel_t a4 = chans[4], b6 = chans[6];
+		b = sm.view;
+		b.channel_number = 6;
+		b.ch = chans[6];
+		b.temp = RADIO_TEMP_POWER;
+		b.power = (uint8_t)(chans[6].power == 0 ? 1 : 0);
+		ui_svc_selected_view(&b);
+		CHECK(ui_svc_save_talk_target(9, false));
+		storage_job_poll();
+		CHECK(chans[6].contact == 3 && chans[4].contact == a4.contact);
+		CHECK(ui_svc_save_channel());
+		storage_job_poll();
+		CHECK(chans[6].power == b.power && chans[4].power == a4.power);
+		ui_svc_selected_view(NULL);
+		chans[4] = a4;
+		chans[6] = b6;
+		run(20);
+		req(RREQ_CLEAR_TEMP, 0);
+		reload_channel();
+	}
+#endif
 	// Another firmware's codeplug: the write is held and the UI asked; nothing written until the answer
 	cp_foreign = true;
 	ed = chans[6];
@@ -6231,6 +6403,59 @@ static void test_ui_glue(void)
 	CHECK(sm.set.reply_s == RADIO_REPLY_CODEPLUG && sm.set.vox == RADIO_VOX_OFF);
 }
 
+#if CONFIG_FM && CONFIG_DMR
+// #1016: the FM monitor latch (quick tile 5, Monitor toggle) belongs to the channel it was set on, as digital monitor
+// does. On a DMR channel it must not become digital monitor. A monitor key held across the change still is one
+static void test_monitor_latch_fm_to_dmr(void)
+{
+	const radio_dmr_view_t *d = &sm.view.dmr;
+
+	setup_codeplug();
+	start();
+	CHECK(sm.view.ch.mode == RADIO_MODE_FM);
+	CHECK(ui_svc_monitor(true) && sm.view.monitor);
+	req(RREQ_ZONE_POS, 1);
+	CHECK(sm.view.ch.mode == RADIO_MODE_FM && sm.view.channel_number == 2 && !sm.view.monitor);	// FM to FM ends it
+	CHECK(ui_svc_monitor(false) && !sm.view.monitor);
+	CHECK(ui_svc_monitor(true) && sm.view.monitor);
+	int tunes = hw.rx_calls;
+	req(RREQ_RELOAD, 0);			// a retune of the same FM channel keeps it
+	run(50);
+	CHECK(hw.rx_calls > tunes && sm.view.channel_number == 2 && sm.view.monitor);
+	req(RREQ_MODE, RADIO_MODE_DMR);		// the same channel, DMR for now
+	run(50);
+	CHECK(sm.view.ch.mode == RADIO_MODE_DMR && !sm.view.monitor && !d->hear_all);
+	req(RREQ_MODE, RADIO_MODE_FM);
+	CHECK(ui_svc_monitor(true) && sm.view.monitor);
+	req(RREQ_ZONE_POS, 3);
+	run(50);
+	CHECK(sm.view.ch.mode == RADIO_MODE_DMR);
+	CHECK(!d->hear_all && sim.cc_filter == 2);	// the channel's color code, no digital monitor
+	CHECK(ui_svc_hear_all(true) && ui_svc_hear_all(false) && !d->hear_all);	// DMR tile 5 on, then off
+	req(RREQ_CLEAR_TEMP, 0);
+	CHECK(!d->hear_all);
+
+	// Control: the key held on FM across the change is digital monitor until released on DMR
+	start();
+	radio_req_monitor(true);
+	req(RREQ_ZONE_POS, 3);
+	run(50);
+	CHECK(sm.view.ch.mode == RADIO_MODE_DMR && d->hear_all);
+	radio_req_monitor(false);
+	CHECK(!d->hear_all && !sm.view.monitor && sim.cc_filter == 2);
+
+	// The key pressed over the latch takes it: released on DMR, it ends there and toggles nothing
+	start();
+	CHECK(ui_svc_monitor(true) && sm.view.monitor);
+	radio_req_monitor(true);
+	req(RREQ_ZONE_POS, 3);
+	run(50);
+	CHECK(sm.view.ch.mode == RADIO_MODE_DMR && d->hear_all);
+	radio_req_monitor(false);
+	CHECK(!d->hear_all && !d->hear_all_latch && !sm.view.monitor);
+}
+#endif
+
 // Every setting ui_svc_storage.c answers: where it is read from, the clamps on the way in, the privacy key slot,
 // and the codeplug jobs' refusals (no channel, a job still pending, the channel unreadable)
 static void test_ui_settings(void)
@@ -6327,7 +6552,14 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_set(UI_SET_THEME, -3) && ui_svc_setting_get(UI_SET_THEME) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 9) && ui_svc_setting_get(UI_SET_THEME) == 9);	// Custom (RadioVibe)
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 10) && ui_svc_setting_get(UI_SET_THEME) == 4);	// a retired theme: Vapor Chrome
-	CHECK(ui_svc_setting_set(UI_SET_THEME, 11) && ui_svc_setting_get(UI_SET_THEME) == 3);	// past the last: night
+	CHECK(ui_svc_setting_set(UI_SET_THEME, 11) && ui_svc_setting_get(UI_SET_THEME) == SETTINGS_THEME_NIGHT_DRIVE);
+	CHECK(ui_svc_setting_set(UI_SET_THEME, 12) && ui_svc_setting_get(UI_SET_THEME) == SETTINGS_THEME_HIFI);
+	CHECK(ui_svc_setting_set(UI_SET_THEME, 13) && ui_svc_setting_get(UI_SET_THEME) == SETTINGS_THEME_NIGHT_DRIVE);	// past the last, as 3: the retired Night
+	// The font: the theme's own until set, then Standard or LCD
+	CHECK(ui_svc_setting_get(UI_SET_FONT) == SETTINGS_FONT_DEFAULT);
+	CHECK(ui_svc_setting_set(UI_SET_FONT, 2) && ui_svc_setting_get(UI_SET_FONT) == SETTINGS_FONT_LCD);
+	CHECK(ui_svc_setting_set(UI_SET_FONT, 9) && ui_svc_setting_get(UI_SET_FONT) == SETTINGS_FONT_LCD);
+	CHECK(ui_svc_setting_set(UI_SET_FONT, 0));
 	CHECK(ui_svc_setting_set(UI_SET_THEME, 0));
 	// Stored values the setters never write (an older or a damaged record) read back as each getter's fallback or
 	// clamp. Each getter reads its own field of the settings in force (SETTINGS_FIELD), so every width is covered:
@@ -6354,7 +6586,7 @@ static void test_ui_settings(void)
 		      ui_svc_setting_get(UI_SET_POS_FORMAT) == 0 && ui_svc_setting_get(UI_SET_VFO_STEP) == 0);
 		CHECK(ui_svc_setting_get(UI_SET_REF_TRIM) == ref_trim_clamp(-250) && ui_svc_setting_get(UI_SET_REF_TRIM) < 0);
 		CHECK(ui_svc_setting_get(UI_SET_LANGUAGE) == ('e' << 8 | 's') && ui_svc_setting_get(UI_SET_AUTO_OFF_MIN) == 0x1234);
-		CHECK(ui_svc_setting_get(UI_SET_THEME) == 3 && ui_svc_setting_get(UI_SET_UPDOWN_HOME) == 0);
+		CHECK(ui_svc_setting_get(UI_SET_THEME) == SETTINGS_THEME_NIGHT_DRIVE && ui_svc_setting_get(UI_SET_UPDOWN_HOME) == 0);
 		CHECK(ui_svc_setting_get(UI_SET_KNOB_WHEN_LOCKED) == 0 && ui_svc_setting_get(UI_SET_LOW_BATTERY) == 17);
 		CHECK(ui_svc_setting_get(UI_SET_ACCENT) == 5 && ui_svc_setting_get(UI_SET_STRIP) == 0);
 		// The hand mic speaker shares sound_flags with the knob lock (SETTINGS_SOUND_HANDSET_SPK beside
@@ -7445,7 +7677,7 @@ static void test_factory_reset(void)
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
-	sim_flash_cut_after(460);	// the settings records (page 1: 200 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
+	sim_flash_cut_after(464);	// the settings records (page 1: 204 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
 	storage_job_poll();
 	sim_flash_power_on();
 	CHECK(n_ev == 1 && strstr(tr_en(last_ev.why), "native") != NULL);
@@ -14782,6 +15014,7 @@ int main(void)
 	test_codeplug_tones();
 	test_tone_squelch();
 	test_rx_save_tone();
+	test_rx_save_deep();
 	test_temp_bw_tone();
 	test_split();
 	test_tone_lists();
@@ -14856,10 +15089,16 @@ int main(void)
 	test_ui_requests();
 	test_pending_talk_target();
 	test_ui_glue();
+#if CONFIG_FM && CONFIG_DMR
+	test_monitor_latch_fm_to_dmr();
+#endif
 	test_position();
 #if CONFIG_DUAL_WATCH
 	test_ui_dual();
+	test_ui_dual_save();
 	test_dual_two_vfos();
+	test_dual_power_completion();
+	test_monitor_latch_other_vfo();
 #endif
 	test_ui_settings();
 	test_soft_volume();

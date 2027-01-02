@@ -65,7 +65,8 @@ VFO. It is two frequencies, not the two timeslots of one DMR frequency.
   menus act on it, as they do on the normal Home, even while the radio is listening to the other channel. Dual watch
   goes on after you transmit.
 - Each channel keeps its changes for now (power, squelch, tones, talk target and the like) while the radio goes back
-  and forth between them.
+  and forth between them. If you save just the power on one channel, the other channel keeps its
+  temporary power setting.
 - The radio has one receiver, so it alternates between A and B. A call on one can be missed while the radio is on the
   other. A radio with two receivers would hear both and show a call on each channel at once. No radio has that yet
   ([Radio reference](23-radios.md#dual-watch-on-each-radio)).
@@ -83,7 +84,8 @@ Home shows both channels, A over B, and "DUAL" in the status strip.
 
 If dual watch is on when you switch the radio off, it starts again when you switch it on. The radio also keeps the
 last B when you switch it off. It is found again by its channel number: in A's zone first, then in
-the first zone that holds it. If the channel is gone from the codeplug, B is the next channel again.
+the first zone that holds it. If the channel is gone from the codeplug, or is now a trunked channel,
+which dual watch can't use, B is the next channel again. The radio never chooses a trunked channel as B.
 
 If you stop dual watch with B selected, the radio stays on B. The next start watches the same two channels.
 
@@ -181,7 +183,9 @@ no frequency being typed, **#** opens the dual watch actions. Hotspot mode and a
 The zone keys (**Previous zone** and **Next zone**, and **Left** / **Right** on a radio with an **A/B** key) move the
 selected channel to the previous or next zone, on the zone's first channel that isn't the other one ("A zone:
 Simplex"). Dual watch goes on. The **Home zone** key moves it to the first zone. If **Up** / **Down** are set to **Zone** (Settings > Keys), they do
-the same, and the knob still steps the channel.
+the same, and the knob still steps the channel. Picking a zone in **Menu** > **Zones** or in Find moves the selected
+channel the same way. If the zone's only channel is the other one, the selected channel stays where it is and the
+radio shows "No other channel here: A has it" (or "B has it").
 
 ### Stop it
 
@@ -208,14 +212,14 @@ the radio is: "Dual watch off: on COUNTY DMR".
 | **VFO** | The selected channel to the VFO, and back |
 | **Back**, twice | Stops, staying on the selected channel |
 
-Starting dual watch stops a zone scan. With **Large text** on (Settings > Display) Home shows one line per channel, the selected one
-marked with an arrow.
+Starting dual watch stops a zone scan. With **Large text** on (Settings > Display) Home shows two lines per channel, the name large and the
+frequency with the tone under it, the selected one marked with an arrow.
 
 [Design and layouts for every display](../ux/dual-watch.md)
 
 ## Spectrum
 
-**Tools > Spectrum** shows signal strength across a span of frequencies around the channel you're on, as bars. Use it to
+**Tools > Spectrum** shows signal strength across a span of frequencies around the channel you're on, as bars or as a waterfall. Use it to
 find activity near a frequency, then tune to it. It's offered only on radios whose receiver can sweep
 ([feature matrix](../feature-matrix.md)). A side key can open it too: set a key to **Spectrum** in Settings > Keys.
 
@@ -240,7 +244,30 @@ starts again after you let go.
 | **7** / **9** | Narrower or wider bars. Narrower bars show more steps and sweep more slowly |
 | **5** | Puts the marker on the strongest signal |
 | **0** | Turns the peak hold on or off |
+| **8** | Switches between the bars and the waterfall. The waterfall shows the latest sweeps, newest at the top, with stronger signals in brighter colors |
 | **Menu** | Tunes the VFO to the marker and returns to Home |
 | **Back** | Returns to the channel |
 
 The radio core can also scan a VFO range set by two frequencies. There is no menu item for that yet.
+
+## Activity log
+
+**Tools > Activity log** lists what the radio has received and transmitted since you turned it on, newest first. Each
+entry shows the frequency, **RX** or **TX**, how long it lasted, the strongest signal, and how long ago it ended. Use
+it after a scan or while you're away from the radio to see which frequencies were busy.
+
+Press **Menu** on an entry to tune the VFO to that frequency, or hold **0** to clear the list. The log holds 50 entries
+and is cleared when the radio is turned off. Only radios that include the feature show it
+([feature matrix](../feature-matrix.md)).
+
+## Fox hunt
+
+**Tools > Fox hunt** helps you find a transmitter by direction. Tune to its frequency first, then open the page. The
+page shows the signal strength in large figures, the strongest reading so far, and a graph of the last half minute.
+Turn with the radio, or walk, and watch for the signal to rise.
+
+| Key | Does |
+|---|---|
+| **3** / **1** | More or less attenuation (0, 20 or 40 dB), on radios that offer it. Add attenuation when you're close and the signal reads high in every direction |
+| **0** | Restarts the peak and the graph |
+| **Back** | Leaves the page and restores the receiver's normal gain |

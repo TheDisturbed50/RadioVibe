@@ -355,7 +355,7 @@ clean:
 
 # The radio core's state machine and the input gesture engine, against a fake board and codeplug (no RTOS)
 CORE_HAL := -I$(ROOT)/hal -Wshadow
-TESTS   += radioCoreTest inputTest switchFollowTest quadratureTest serialmicTest anytoneMicTest btAtTest btImTest btDevTest bt01Test
+TESTS   += radioCoreTest inputTest switchFollowTest quadratureTest serialmicTest anytoneMicTest btAtTest btImTest btDevTest btDevHoldTest bt01Test
 
 # A Tier III trunked system on the radio (radio_sm.c's trunk block): the engine and what it reads PDUs with
 T3RADIO := $(CORE)/radio/radio_trunk.c $(CORE)/radio/radio_trunk_cp.c $(CORE)/codeplug/codeplug_tag.c $(CORE)/codeplug/codeplug_records.c \
@@ -384,6 +384,18 @@ radioCoreTest: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/cal
                $(CORE)/ui/ui_svc.h
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
 		-DCONFIG_SATELLITE_TLE=1 -o $@ $(RCORE) -lm $(CRC16)
+
+# The radio core's task around the state machine: settings and requests from other tasks, also with a full queue (the RTOS
+# and the state machine stubbed)
+TESTS   += radioTaskTest
+radioTaskTest: radioTaskTest.c $(CORE)/radio/radio_task.c $(wildcard $(CORE)/radio/*.h) $(wildcard stubs/radio_task/*.h)
+	$(CC) $(CFLAGS) $(CORE_HAL) -Istubs/radio_task -DCONFIG_HOTSPOT=0 -DCONFIG_APRS=0 -DCONFIG_SATELLITE_TLE=0 -o $@ radioTaskTest.c
+
+# the same with the modes whose settings and keys travel beside the queue
+TESTS   += radioTaskTestModes
+radioTaskTestModes: radioTaskTest.c $(CORE)/radio/radio_task.c $(wildcard $(CORE)/radio/*.h) $(wildcard stubs/radio_task/*.h)
+	$(CC) $(CFLAGS) $(CORE_HAL) -Istubs/radio_task -DCONFIG_HOTSPOT=0 -DCONFIG_APRS=0 -DCONFIG_SATELLITE_TLE=0 \
+		-DCONFIG_DMR=1 -DCONFIG_DMR_PRIVACY=1 -DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_YSF=1 -o $@ radioTaskTest.c
 
 # The same with a modem that plays the voice itself (CAP_MODEM_VOICE): the speaker path during a call
 TESTS   += radioCoreTestModemVoice
@@ -621,6 +633,8 @@ BTDEV := $(ROOT)/drivers/bluetooth/bt_dev.c $(ROOT)/drivers/bluetooth/bt_spkmic_
 BTDEV_FLAGS := -I$(ROOT)/hal -Wshadow -DCONFIG_BT=1 -DCONFIG_HOSTLINK=1 -DCONFIG_BT_HOSTLINK=1
 btDevTest: btDevTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at.c $(wildcard $(ROOT)/drivers/bluetooth/*.h $(ROOT)/drivers/bluetooth/cmd_at/*.h) $(ROOT)/hal/hal_bt.h
 	$(CC) $(CFLAGS) $(BTDEV_FLAGS) -o $@ btDevTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at.c
+btDevHoldTest: btDevHoldTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_im/bt_cmd_im.c $(wildcard $(ROOT)/drivers/bluetooth/*.h $(ROOT)/drivers/bluetooth/cmd_im/*.h) $(ROOT)/hal/hal_bt.h
+	$(CC) $(CFLAGS) $(BTDEV_FLAGS) -o $@ btDevHoldTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_im/bt_cmd_im.c
 
 bt01Test: bt01Test.c $(ROOT)/drivers/accessory/bt01.h $(ROOT)/hal/hal_bt.h
 	$(CC) $(CFLAGS) -I$(ROOT)/drivers -I$(ROOT)/hal -Wshadow -o $@ bt01Test.c
@@ -686,11 +700,13 @@ ha2FlashTest: ha2FlashTest.c $(ROOT)/boards/ha2/flash_ha2.c $(wildcard ha2flash/
 	$(CC) $(CFLAGS) -Wno-int-to-pointer-cast -no-pie -Iha2flash -I$(ROOT)/hal -I$(ROOT)/boards/ha2 -o $@ ha2FlashTest.c
 
 run: run-core
-run-core: radioCoreTest radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAir radioCoreTestAirModemVoice radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest btImTest miclevelTest resampleTest \
-          adcPcmTest sampleTapTest lineTapTest rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest radioCoreTestYsfAprs bt01Test btDevTest
+run-core: radioCoreTest radioTaskTest radioTaskTestModes radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAir radioCoreTestAirModemVoice radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest btImTest miclevelTest resampleTest \
+          adcPcmTest sampleTapTest lineTapTest rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest radioCoreTestYsfAprs bt01Test btDevTest btDevHoldTest
 	./aprsRadioTest
 	./afskTonegenTest
 	./radioCoreTest
+	./radioTaskTest
+	./radioTaskTestModes
 	./radioCoreTestModemVoice
 	./radioCoreTestNoAm
 	./radioCoreTestP25
@@ -718,6 +734,7 @@ run-core: radioCoreTest radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP
 	./btAtTest
 	./btImTest
 	./btDevTest
+	./btDevHoldTest
 	./bt01Test
 	./miclevelTest
 	./adcPcmTest
@@ -962,7 +979,7 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 # the long-press rules; uiSim renders screens to PNG (make ui-gallery: docs/ux/screens/, contact sheets in
 # docs/ux/screens/sheets/). Built without the __attribute__ override above so the weak service stubs
 # (ui_svc_stub.c) give way to the simulator's.
-UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_spectrum.c $(CORE)/ui/ui_p25mon.c $(CORE)/ui/ui_storage.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/ui/ui_bt.c $(CORE)/bt/bt_kind.c $(CORE)/radio/tones.c \
+UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_setdefaults.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_spectrum.c $(CORE)/ui/ui_p25mon.c $(CORE)/ui/ui_battlog.c $(CORE)/ui/ui_fmradio.c $(CORE)/ui/ui_activity.c $(CORE)/ui/ui_foxhunt.c $(CORE)/ui/ui_storage.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/ui/ui_bt.c $(CORE)/bt/bt_kind.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
            $(CORE)/radio/radio_bcast.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
@@ -970,8 +987,8 @@ UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_rooms.c
 ABOUT_H := out/gen/rfoundry_about.h
 $(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/AUTHORS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
 UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen \
-           '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE \
-           -DCONFIG_BT=1 -DCONFIG_SPECTRUM=1 -DCONFIG_P25_MONITOR=1
+           '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DCONFIG_FONT_LCD=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE \
+           -DCONFIG_BT=1 -DCONFIG_SPECTRUM=1 -DCONFIG_P25_MONITOR=1 -DCONFIG_BATT_LOG=1 -DCONFIG_WX_ALERT=1 -DCONFIG_ACTIVITY_LOG=1 -DCONFIG_FOXHUNT=1
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite
@@ -1617,6 +1634,15 @@ run-rds: rdsTest
 	./rdsTest
 .PHONY: run-rds
 
+# The activity log and the waterfall's rows (radio-features.md 3.12, 3.13)
+TESTS   += actlogTest
+actlogTest: actlogTest.c $(ROOT)/core/radio/actlog.h $(ROOT)/core/radio/waterfall.h $(ROOT)/core/radio/spectrum.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ actlogTest.c
+run: run-actlog
+run-actlog: actlogTest
+	./actlogTest
+.PHONY: run-actlog
+
 # The spectrum analyzer's sweep bookkeeping (radio-features.md 3.12)
 # The P25 monitor (CONFIG_P25_MONITOR): systems through a real receive path into the decision-feedback receiver
 TESTS   += p25MonitorTest
@@ -1767,6 +1793,12 @@ TESTS   += gd32TimeFoldTest
 gd32TimeFoldTest: gd32TimeFoldTest.c $(ROOT)/platform/gd32f30x/time_fold.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ gd32TimeFoldTest.c
 
+# The AT32F403A clocks' sleep correction (platform/at32f403a/time_fold.h): a counter stopped through each sleep
+TESTS   += at32TimeFoldTest
+
+at32TimeFoldTest: at32TimeFoldTest.c $(ROOT)/platform/at32f403a/time_fold.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ at32TimeFoldTest.c
+
 # The HR_C7000 codec slot (platform/hrc7000/codec_slot.h): versions 1 and 2, the move, the refusals, and the slot
 # tools/hrc7000_codec.py writes (docs/spec/codec-placement.md)
 TESTS   += hrc7000CodecSlotTest
@@ -1790,6 +1822,7 @@ run-platform: bk4819Test at1141Test fd6818shTest superhetTest superhetChipsTest 
 	./hrc7000IrqStallTest
 	./hrc7000RfburstTest
 	./gd32TimeFoldTest
+	./at32TimeFoldTest
 	./rfbus3wTest
 	python3 -I $(ROOT)/tools/hrc7000_codec.py --test-slot hrc7000_test_slot.bin
 	./hrc7000CodecSlotTest hrc7000_test_slot.bin
@@ -1892,6 +1925,28 @@ run-settings: settingsTest spiNorTest spiNandTest spiNandLutTest nandSectorsTest
 .PHONY: run-settings
 
 TESTS   += satelliteStoreTest
+TESTS   += battlogTest
+TESTS   += rxaudioTest
+rxaudioTest: rxaudioTest.c $(CORE)/radio/rxaudio.c $(CORE)/radio/rxaudio.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_RX_AUDIO=1 -o $@ rxaudioTest.c $(CORE)/radio/rxaudio.c -lm
+run: run-rxaudio
+run-rxaudio: rxaudioTest
+	./rxaudioTest
+.PHONY: run-rxaudio
+TESTS   += wxAlertTest
+wxAlertTest: wxAlertTest.c $(CORE)/radio/wx_alert.c $(CORE)/radio/wx_alert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -DCONFIG_WX_ALERT=1 -o $@ wxAlertTest.c $(CORE)/radio/wx_alert.c -lm
+run: run-wxalert
+run-wxalert: wxAlertTest
+	./wxAlertTest
+.PHONY: run-wxalert
+battlogTest: battlogTest.c $(CORE)/power/battlog.c $(CORE)/power/battlog.h $(CORE)/storage/storage.c sim/sim_flash.c sim/sim_flash.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_BATT_LOG=1 -o $@ battlogTest.c $(CORE)/power/battlog.c \
+		$(CORE)/storage/storage.c sim/sim_flash.c
+run: run-battlog
+run-battlog: battlogTest
+	./battlogTest
+.PHONY: run-battlog
 SAT_STORE := $(CORE)/debuglink/debuglink_satellite.c $(CORE)/satellite/store.c $(CORE)/satellite/orbit.c \
 	$(CORE)/satellite/frequency.c $(CORE)/storage/storage.c sim/sim_flash.c
 TESTS   += satelliteChannelsTest

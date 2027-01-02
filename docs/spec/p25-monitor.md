@@ -19,13 +19,15 @@ level, delay and polarity set by ear: on the radio that changed the noise's tone
 The seventh build
 plays voice after its call instead (3.1): on the radio no noise at all, the voice clear and a little muffled. The eighth
 gave back the treble its output lost: tone 3 sounds best. Trunked calls stuttered every second or two below the full
-level. The ninth, not on a radio yet, decides symbols over several paths (2) and looks for new calls while it plays (3.1).
+level. The ninth decides symbols over several paths (2) and looks for new calls while it plays (3.1). Builds 10 and 11 light the screen and play louder. The twelfth, not on a radio yet, is on alpha 109 and has
+live voice to a computer (3.2).
 
 | Part | Host test | Radio |
 |------|-----------|-------|
 | Control channel through the receiver (2) | recordings: 213 of 213 blocks with a good CRC; 141 of 141 with taps fitted on two other recordings | no |
 | Clear voice, trunked and conventional (3) | `p25MonitorTest`: 99 of 99 frames bit exact through the measured path | no |
 | Voice after its call (3.1) | `p25MonitorTest`: silent during the call, then 99 of 99 frames bit exact, the output muted | yes: no raw signal heard, the voice clear |
+| Live voice to a computer (3.2) | `p25MonitorTest`: 99 of 99 frames bit exact, the speaker never on | no |
 | Encrypted calls silent (3) | `p25MonitorTest` | no |
 | The screen | `uiFlowTest` | no |
 | Speaker, CPU load | instruction count only (4) | no |
@@ -100,6 +102,20 @@ Key 0 changes between this and live voice. Key 5 plays the last calls again, or 
 
 The store may be shared with a capture for the bench: while one runs, and 30 s after, voice is live.
 
+### 3.2 Live voice to a computer
+
+With the receive audio stream on ([debuglink.md](debuglink.md) 3.33, `CONFIG_RX_AUDIO`), the host gets the monitor's voice
+(`p25_monitor_host`) in place of the receiver's audio, and the speaker stays off. The raw signal is only on the speaker's
+line, so this voice is clean while the radio goes on receiving: nothing waits for a call's end, and no call is missed for
+playing another. It is about a third of a second behind the air: an LDU is 180 ms and nine frames wait before the first
+plays, then the host's own buffer. Between calls it gets silence, with the squelch flag off. Encrypted calls are silence.
+The stream ends 3 s after its last read, and voice is played after its call again.
+
+The page takes the receive audio path from the stream, the weather alert monitor and APRS as it opens.
+
+The core doesn't sleep while the monitor runs (`CONFIG_IDLE_SLEEP`): whether its steps in supply current reach the input
+isn't measured, so they are avoided.
+
 ## 4. Cost
 
 | | |
@@ -130,4 +146,4 @@ frames and syncs first):
 | C | the processor's load in percent |
 | D | times samples were dropped |
 | T, V | the voice's tone and loudness (3.1) |
-| after, live | voice after its call or live (3.1), and the seconds stored |
+| after, live, host | voice after its call or live (3.1), and the seconds stored |

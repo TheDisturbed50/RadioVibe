@@ -7,6 +7,7 @@
 #include <string.h>
 #include "board.h"
 #include "ui_nav.h"
+#include "aprs/aprs_igate.h"	// the digipeater modes
 #include "ui_svc.h"
 #include "ui_setrows.h"
 #include "ui_svc_aprs.h"
@@ -33,6 +34,7 @@
 #include "radio/radio_squelch.h"
 #include "settings/settings.h"
 #include "input/keyassign.h"
+#include "ui_setdefaults.h"
 #if CONFIG_BT
 #include "bt/bt.h"
 #endif
@@ -70,6 +72,9 @@ extern const ui_scr_def_t ui_fixed_pos_screen;	// ui_position.c
 extern const ui_scr_def_t ui_gps_screen;	// ui_gps.c
 extern const ui_scr_def_t ui_spectrum_screen;	// ui_spectrum.c
 extern const ui_scr_def_t ui_p25mon_screen;	// ui_p25mon.c
+extern const ui_scr_def_t ui_activity_screen, ui_foxhunt_screen;	// ui_activity.c, ui_foxhunt.c
+extern const ui_scr_def_t ui_battlog_screen;	// ui_battlog.c
+extern const ui_scr_def_t ui_fmradio_screen, ui_fmr_menu_screen, ui_fmr_presets_screen;	// ui_fmradio.c
 extern const ui_scr_def_t ui_storage_screen;	// ui_storage.c
 #if CONFIG_SATELLITE_TLE
 extern const ui_scr_def_t ui_satellite_screen;	// ui_satellite.c
@@ -83,7 +88,7 @@ extern const ui_scr_def_t ui_rooms_screen, ui_room_list_screen;	// ui_rooms.c
 #endif
 #if UI_BT
 extern const ui_scr_def_t ui_bt_screen, ui_bt_found_screen, ui_bt_paired_screen, ui_bt_device_screen, ui_bt_ask_screen,
-	ui_bt_forget_all_screen;	// ui_bt.c
+	ui_bt_forget_all_screen, ui_bt_update_screen;	// ui_bt.c
 #endif
 
 static void item_num(ui_item_t *it, uint16_t n)
@@ -113,7 +118,8 @@ static bool hub_present(uint8_t e)
 	bool calls = CONFIG_DMR || CONFIG_YSF;
 	switch (e) {
 	case HUB_LAST_CALLER: return calls && hub_has_last();
-	case HUB_CONTACTS: case HUB_RECENT: return calls;
+	case HUB_CONTACTS: return calls || CONFIG_APRS_AFSK;	// without calls: the APRS contacts
+	case HUB_RECENT: return calls;
 	case HUB_MESSAGES: return (ui_svc_features() & UI_FEAT_SMS) || CONFIG_APRS_AFSK;
 	case HUB_CHANNELS: return CONFIG_CHANNEL_LIST;
 	default: return true;
@@ -204,6 +210,10 @@ static void hub_select(uint16_t i, bool hold)
 			return;
 		}
 		ui_open_caller_actions();	// the last DMR caller (a YSF call has no actions)
+		return;
+	}
+	if (e == HUB_CONTACTS && !(CONFIG_DMR || CONFIG_YSF)) {
+		ui_push(SCR_APRS_CONTACTS, 0);	// no calls on this radio: its contacts are APRS stations
 		return;
 	}
 	if (!CONFIG_CHANNEL_LIST && e == HUB_CHANNELS) {
@@ -482,7 +492,22 @@ static const ui_scr_def_t actions_screen = {
 
 static const tr_id_t canned[] = { TRN(MSG_BODY_CANNED_OK, "OK"), TRN(MSG_BODY_CANNED_ON_MY_WAY, "On my way"),
 	TRN(MSG_BODY_CANNED_CALL_ME, "Call me"), TRN(MSG_BODY_CANNED_CANT_TALK, "Can't talk now") };
-#define CANNED_N	(sizeof canned / sizeof canned[0])
+#define CANNED_BUILTIN	(sizeof canned / sizeof canned[0])
+// The quick replies: the codeplug's (Codeplug Editor), else the built-in ones above. CANNED_N reads them again
+static char quick[UI_QUICK_REPLIES][UI_QUICK_REPLY_LEN + 1u];
+static uint8_t quick_n;
+static uint16_t canned_count(void)
+{
+	quick_n = ui_svc_quick_replies(quick);
+	return quick_n ? quick_n : (uint16_t)CANNED_BUILTIN;
+}
+#define CANNED_N	canned_count()
+static const char *canned_text(uint16_t i)
+{
+	if (i < quick_n)
+		return quick[i];
+	return i < CANNED_BUILTIN ? tr(canned[i]) : "";	// fewer than two of the codeplug's: the message screen's rows
+}
 // The inbox body and composer cannot be on screen at the same time.
 static char message_buffer[UI_MSG_TEXT_MAX + 48];
 static char aprs_to[AX25_CALL_LEN + 4];
@@ -519,7 +544,7 @@ static void compose_item(uint16_t i, ui_item_t *it)
 		sbuf_t b;
 		sb_init(&b, it->label, sizeof it->label);
 		sb_chr(&b, '"');
-		sb_str(&b, tr(canned[i]));
+		sb_str(&b, canned_text(i));
 		sb_chr(&b, '"');
 	} else if (i == CANNED_N) {
 		str_copy(it->label, sizeof it->label, TR(MSG_ROW_WRITE, "Write..."));
@@ -575,7 +600,11 @@ static void compose_select(uint16_t i, bool hold)
 	if (compose_aprs()) {
 		if (i == 0) {
 #if CONFIG_APRS_AFSK
-			ui_text_open_to(aprs_to, sizeof(aprs_to) - 1u);
+			const ui_aprs_contact_t *cl;
+			if (ui_svc_aprs_contacts(&cl) > 0)
+				ui_push(SCR_APRS_CONTACTS, 1);	// pick a contact, or type a callsign
+			else
+				ui_text_open_to(aprs_to, sizeof(aprs_to) - 1u);
 #endif
 			return;
 		}
@@ -583,7 +612,7 @@ static void compose_select(uint16_t i, bool hold)
 	}
 	if (i < CANNED_N) {
 		bool aprs = compose_aprs();
-		send_text(tr(canned[i]), aprs, -1);
+		send_text(canned_text(i), aprs, -1);
 	}
 	else if (i == CANNED_N) {
 #if CONFIG_DMR_SMS || CONFIG_APRS_AFSK
@@ -610,6 +639,8 @@ static void compose_enter(void)
 	str_copy(aprs_to, sizeof aprs_to, compose_aprs() ? aprs_compose_to : "");
 	aprs_compose_to[0] = 0;
 	aprs_message_flags = APRS_MSG_ACK;
+	if (compose_aprs() && aprs_to[0])
+		ui_frame()->focus = 1;	// a reply: the callsign is set, the first reply is what's chosen
 }
 
 static const ui_scr_def_t compose_screen = {
@@ -844,16 +875,100 @@ static bool aprs_new_available(void)
 #endif
 }
 
+// An APRS station's name in the contacts (Codeplug Editor), NULL when it has none
+static const char *aprs_contact_name(const char *call)
+{
+	const ui_aprs_contact_t *cl;
+	uint8_t n = ui_svc_aprs_contacts(&cl);
+	for (uint8_t i = 0; i < n; i++)
+		if (strcmp(cl[i].call, call) == 0)
+			return cl[i].name[0] ? cl[i].name : NULL;
+	return NULL;
+}
+
+// APRS conversations (docs/spec/aprs.md 10): one row per station, the messages from it and ours to it together, the
+// newest first; group traffic (bulletins, CQ) behind a row of its own
+typedef struct {
+	char peer[AX25_CALL_LEN + 4];
+	uint32_t ms;		// its newest message
+	int8_t in, out;		// that message: msgs[in] or sent[out] (-1: the other)
+	bool unread;
+} conv_t;
+#define CONV_MAX	(APRS_MESSAGES + APRS_SENT)
+static conv_t convs[CONV_MAX];
+static uint8_t nconv;
+
+static conv_t *conv_for(const char *peer)
+{
+	for (uint8_t i = 0; i < nconv; i++)
+		if (strcmp(convs[i].peer, peer) == 0)
+			return &convs[i];
+	if (nconv >= CONV_MAX)
+		return NULL;
+	conv_t *c = &convs[nconv++];
+	memset(c, 0, sizeof *c);
+	str_copy(c->peer, sizeof c->peer, peer);
+	c->in = c->out = -1;
+	return c;
+}
+
+// The conversations again from the two lists (each newest first): a station's first entry in each is its newest
+static void convs_build(void)
+{
+	nconv = 0;
+	uint8_t n = ui_svc_aprs_msg_count();
+	for (uint8_t i = 0; i < n; i++) {
+		aprs_msg_t m;
+		if (!ui_svc_aprs_msg(i, &m, false))
+			break;
+		conv_t *c = conv_for(m.from);
+		if (c == NULL)
+			continue;
+		if (c->in < 0 && c->out < 0) {
+			c->ms = m.ms;
+			c->in = (int8_t)i;
+		}
+		c->unread |= !m.read;
+	}
+	n = ui_svc_aprs_sent_count();
+	for (uint8_t i = 0; i < n; i++) {
+		aprs_sent_t e;
+		if (!ui_svc_aprs_sent(i, &e))
+			break;
+		conv_t *c = conv_for(e.to);
+		if (c == NULL || c->out >= 0)
+			continue;
+		if (c->in < 0 || (int32_t)(e.ms - c->ms) > 0) {
+			c->ms = e.ms;
+			c->in = -1;
+		}
+		c->out = (int8_t)i;
+	}
+	// newest first (a few entries: insertion sort)
+	for (uint8_t i = 1; i < nconv; i++) {
+		conv_t c = convs[i];
+		uint8_t j = i;
+		while (j > 0 && (int32_t)(c.ms - convs[j - 1u].ms) > 0) {
+			convs[j] = convs[j - 1u];
+			j--;
+		}
+		convs[j] = c;
+	}
+}
+
+static bool group_row(void) { return ui_svc_aprs_group_count() > 0; }
+
 static uint16_t msgs_count(void)
 {
-	return ui_svc_msg_count() + ui_svc_aprs_msg_count() + (aprs_new_available() ? 1u : 0u);
+	convs_build();
+	return ui_svc_msg_count() + nconv + (group_row() ? 1u : 0u) + (aprs_new_available() ? 1u : 0u);
 }
 
 // Both inboxes are newest first. Merge their small RAM lists by age for the shared Messages screen.
 static bool msg_row(uint16_t row, bool *aprs, uint16_t *index)
 {
 	uint16_t d = 0, a = 0;
-	uint16_t nd = ui_svc_msg_count(), na = ui_svc_aprs_msg_count();
+	uint16_t nd = ui_svc_msg_count(), na = nconv;
 	if (row >= nd + na)
 		return false;
 	for (uint16_t n = 0; n <= row; n++) {
@@ -867,10 +982,7 @@ static bool msg_row(uint16_t row, bool *aprs, uint16_t *index)
 					return false;
 				dmr_age = dm.age_ms;
 			}
-			aprs_msg_t am;
-			if (!ui_svc_aprs_msg((uint8_t)a, &am, false))
-				return false;
-			take_aprs = ui_st.now_ms - am.ms < dmr_age;
+			take_aprs = ui_st.now_ms - convs[a].ms < dmr_age;
 		}
 		*aprs = take_aprs;
 		*index = take_aprs ? a++ : d++;
@@ -881,8 +993,21 @@ static bool msg_row(uint16_t row, bool *aprs, uint16_t *index)
 static void msgs_item(uint16_t i, ui_item_t *it)
 {
 	uint16_t dmr_count = ui_svc_msg_count();
-	uint16_t aprs_count = ui_svc_aprs_msg_count();
-	if (aprs_new_available() && i == dmr_count + aprs_count) {
+	uint16_t aprs_count = nconv;
+	if (group_row() && i == dmr_count + aprs_count) {
+		// "Group messages  2 new"
+		str_copy(it->label, sizeof it->label, TR(MSG_ROW_GROUP, "Group messages"));
+		aprs_view_t v;
+		if (ui_svc_aprs_view(&v) && v.group_unread > 0) {
+			sbuf_t b;
+			sb_init(&b, it->value, sizeof it->value);
+			sb_u32(&b, v.group_unread, 1);
+			sb_str(&b, TR(MSG_VALUE_NEW, " new"));
+			it->flags |= UI_ITEM_WARN;
+		}
+		return;
+	}
+	if (aprs_new_available() && i == dmr_count + aprs_count + (group_row() ? 1u : 0u)) {
 		str_copy(it->label, sizeof it->label, TR(MSG_ROW_NEW_APRS, "New APRS message"));
 		return;
 	}
@@ -891,17 +1016,27 @@ static void msgs_item(uint16_t i, ui_item_t *it)
 	if (!msg_row(i, &aprs, &index))
 		return;
 	if (aprs) {
-		aprs_msg_t m;
-		if (!ui_svc_aprs_msg((uint8_t)index, &m, false))
-			return;
+		// "QJ4XYZ: Great, see you there", ours with the arrow ahead
+		const conv_t *c = &convs[index];
 		sbuf_t b;
 		sb_init(&b, it->label, sizeof it->label);
-		sb_str(&b, m.from);
+		if (c->in < 0)
+			sb_str(&b, GLYPH_ARROW);
+		const char *nm = aprs_contact_name(c->peer);
+		sb_str(&b, nm != NULL ? nm : c->peer);
 		sb_str(&b, ": ");
-		sb_str(&b, m.text);
-		ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - m.ms);
+		if (c->in >= 0) {
+			aprs_msg_t m;
+			if (ui_svc_aprs_msg((uint8_t)c->in, &m, false))
+				sb_str(&b, m.text);
+		} else {
+			aprs_sent_t e;
+			if (ui_svc_aprs_sent((uint8_t)c->out, &e))
+				sb_str(&b, e.text);
+		}
+		ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - c->ms);
 		it->flags |= UI_ITEM_PREVIEW;
-		if (!m.read)
+		if (c->unread)
 			it->flags |= UI_ITEM_WARN;
 		return;
 	}
@@ -927,13 +1062,20 @@ static void msgs_item(uint16_t i, ui_item_t *it)
 static void msgs_select(uint16_t i, bool hold)
 {
 	(void)hold;
-	if (aprs_new_available() && i == ui_svc_msg_count() + ui_svc_aprs_msg_count())
+	uint16_t base = (uint16_t)(ui_svc_msg_count() + nconv);
+	if (group_row() && i == base)
+		ui_push(SCR_APRS_GROUP, 0);
+	else if (aprs_new_available() && i == base + (group_row() ? 1u : 0u))
 		ui_aprs_compose("");
 	else {
 		bool aprs;
 		uint16_t index;
 		if (msg_row(i, &aprs, &index)) {
-			uint16_t arg = aprs ? (uint16_t)(MSG_APRS_ARG | index) : ui_svc_msg_get(index, NULL);
+			if (aprs) {
+				ui_aprs_chat_open(convs[index].peer);
+				return;
+			}
+			uint16_t arg = ui_svc_msg_get(index, NULL);
 			if (arg != 0)
 				ui_push(SCR_MESSAGE, arg);
 		}
@@ -959,9 +1101,7 @@ static void msgs_context(uint16_t i)
 	if (!msg_row(i, &aprs, &index))
 		return;
 	if (aprs) {
-		aprs_msg_t m;
-		if (ui_svc_aprs_msg((uint8_t)index, &m, false))
-			ui_aprs_compose(m.from);
+		ui_aprs_compose(convs[index].peer);
 		return;
 	}
 	ui_target_t t;
@@ -1023,6 +1163,15 @@ static void msg_item(uint16_t i, ui_item_t *it)
 		TRN(MSG_ROW_CALL, "Call"), TRN(MSG_ROW_DELETE, "Delete") };
 	uint8_t a = msg_action(i);
 	str_copy(it->label, sizeof it->label, tr(names[a]));
+	if ((a == MV_REPLY_OK || a == MV_REPLY_WAY) && canned_count() > 0u && quick_n) {
+		// the codeplug's quick replies: Reply "their text"
+		sbuf_t b;
+		sb_init(&b, it->label, sizeof it->label);
+		sb_str(&b, TR(MSG_ROW_REPLY, "Reply "));
+		sb_chr(&b, '"');
+		sb_str(&b, canned_text(a == MV_REPLY_OK ? 0u : 1u));
+		sb_chr(&b, '"');
+	}
 	if ((a == MV_REPLY_OK || a == MV_REPLY_WAY) && !message_aprs() && !(feats() & UI_FEAT_SMS))
 		it->flags |= UI_ITEM_DIM;
 	if (a == MV_CALL && message_aprs())
@@ -1050,10 +1199,12 @@ static void msg_select(uint16_t i, bool hold)
 			if (ui_svc_aprs_msg(message_aprs_index(), &m, false)) {
 				str_copy(aprs_to, sizeof aprs_to, m.from);
 				aprs_message_flags = APRS_MSG_ACK;
-				send_text(tr(i == MV_REPLY_OK ? canned[0] : canned[1]), true, -1);
+				(void)canned_count();
+				send_text(canned_text(i == MV_REPLY_OK ? 0u : 1u), true, -1);
 			}
 		} else {
-			send_text(tr(i == MV_REPLY_OK ? canned[0] : canned[1]), false, message_id());
+			(void)canned_count();
+			send_text(canned_text(i == MV_REPLY_OK ? 0u : 1u), false, message_id());
 		}
 		break;
 	case MV_CALL:
@@ -1184,6 +1335,277 @@ static uint16_t msg_read_count(void) { return 1; }
 static const ui_scr_def_t message_read_screen = {
 	.name = "message-read", .flags = SF_FIELD | SF_NO_STRIP, .key = msg_read_key, .draw = msg_read_draw,
 	.enter = msg_read_enter, .count = msg_read_count, .target = msg_target,
+};
+
+// ======================= APRS conversation and group traffic =======================
+// SCR_APRS_CHAT: one station's messages, oldest first, scrolled to the newest, each under a dim line "QJ4XYZ, 15m
+// ago:" or "You, 14m ago, delivered:". arg CHAT_GROUP | i: group message i instead (its sender, addressee and text).
+// Menu replies (to the sender), # gives the actions (Reply, Delete)
+#define CHAT_GROUP	0x8000u
+static char chat_peer[AX25_CALL_LEN + 4];
+static char chat_text[1400];
+static uint16_t chat_first, chat_max;
+
+void ui_aprs_chat_open(const char *peer)
+{
+	str_copy(chat_peer, sizeof chat_peer, peer);
+	ui_push(SCR_APRS_CHAT, 0);
+}
+
+static bool chat_group(void) { return (ui_frame()->arg & CHAT_GROUP) != 0; }
+static uint8_t chat_group_index(void) { return (uint8_t)(ui_frame()->arg & 0xFFu); }
+
+static const char *sent_word(uint8_t state)
+{
+	switch (state) {
+	case APRS_SENT_SENDING: return TR(APRS_CHAT_SENDING, "sending");
+	case APRS_SENT_DELIVERED: return TR(APRS_CHAT_DELIVERED, "delivered");
+	case APRS_SENT_NO_REPLY: return TR(APRS_CHAT_NO_REPLY, "no reply");
+	case APRS_SENT_REJECTED: return TR(APRS_CHAT_REFUSED, "refused");
+	default: return TR(APRS_CHAT_SENT, "sent");
+	}
+}
+
+// The thread as text: the newest messages that fit chat_text, oldest first
+static void chat_build(void)
+{
+	sbuf_t b;
+	sb_init(&b, chat_text, sizeof chat_text);
+	if (chat_group()) {
+		aprs_group_t g;
+		if (!ui_svc_aprs_group(chat_group_index(), &g, true)) {
+			sb_str(&b, TR(MSG_TOAST_DELETED, "Message deleted"));
+			return;
+		}
+		str_copy(chat_peer, sizeof chat_peer, g.from);
+		sb_str(&b, g.from);
+		sb_str(&b, TR(APRS_CHAT_TO, " to "));
+		sb_str(&b, g.to);
+		sb_str(&b, ", ");
+		sb_age_long(&b, ui_st.now_ms - g.ms);
+		sb_str(&b, ":\n");
+		sb_str(&b, g.text);
+		return;
+	}
+	ui_svc_aprs_conv_read(chat_peer);
+	// the station's messages, newest first: (list, index), merged by age
+	uint8_t in_i[APRS_MESSAGES], out_i[APRS_SENT], nin = 0, nout = 0;
+	uint8_t n = ui_svc_aprs_msg_count();
+	for (uint8_t i = 0; i < n && nin < APRS_MESSAGES; i++) {
+		aprs_msg_t m;
+		if (ui_svc_aprs_msg(i, &m, false) && strcmp(m.from, chat_peer) == 0)
+			in_i[nin++] = i;
+	}
+	n = ui_svc_aprs_sent_count();
+	for (uint8_t i = 0; i < n && nout < APRS_SENT; i++) {
+		aprs_sent_t e;
+		if (ui_svc_aprs_sent(i, &e) && strcmp(e.to, chat_peer) == 0)
+			out_i[nout++] = i;
+	}
+	// oldest first: walk both lists from their ends
+	int a = nin - 1, o = nout - 1;
+	bool any = false;
+	while (a >= 0 || o >= 0) {
+		aprs_msg_t m;
+		aprs_sent_t e;
+		bool have_m = a >= 0 && ui_svc_aprs_msg(in_i[a], &m, false);
+		bool have_e = o >= 0 && ui_svc_aprs_sent(out_i[o], &e);
+		if (!have_m && !have_e)
+			break;
+		bool take_in = have_m && (!have_e || (int32_t)(e.ms - m.ms) > 0);
+		if (any)
+			sb_str(&b, "\n\n");	// a blank line between messages
+		any = true;
+		if (take_in) {
+			const char *nm = aprs_contact_name(m.from);
+			sb_str(&b, nm != NULL ? nm : m.from);
+			sb_str(&b, ", ");
+			sb_age_long(&b, ui_st.now_ms - m.ms);
+			sb_str(&b, ":\n");
+			sb_str(&b, m.text);
+			a--;
+		} else {
+			sb_str(&b, TR(APRS_CHAT_YOU, "You"));
+			sb_str(&b, ", ");
+			sb_age_long(&b, ui_st.now_ms - e.ms);
+			sb_str(&b, ", ");
+			sb_str(&b, sent_word(e.state));
+			sb_str(&b, ":\n");
+			sb_str(&b, e.text);
+			o--;
+		}
+	}
+	if (!any)
+		sb_str(&b, TR(APRS_CHAT_EMPTY, "No messages"));
+}
+
+static void chat_enter(void)
+{
+	chat_first = 0xFFFFu;	// the newest: clamped to the last page at the draw
+}
+
+static void chat_draw(void)
+{
+	chat_build();
+	const char *nm = aprs_contact_name(chat_peer);
+	chat_max = (uint16_t)ui_draw_text_page_titled(ui_view(), &ui_st, chat_group() ? TR(MSG_ROW_GROUP,
+		"Group messages") : nm != NULL ? nm : chat_peer, chat_text, &chat_first, true);
+	ui_draw_bottom(&ui_st, TR(APRS_CHAT_HINT, "Menu reply  # more"));
+	ui_draw_banner(&ui_st);
+}
+
+static bool chat_key(const input_event_t *ev)
+{
+	if (text_page_key(ev, &chat_first, chat_max))
+		return true;
+	if (ev->gesture != GESTURE_PRESS)
+		return false;
+	if (ev->action == ACT_SELECT) {
+		ui_aprs_compose(chat_peer);
+		return true;
+	}
+	if (ev->action == ACT_CONTEXT) {
+		ui_push(SCR_APRS_CHAT_MORE, ui_frame()->arg);
+		return true;
+	}
+	return false;
+}
+
+static uint16_t chat_count(void) { return 1; }
+
+static const ui_scr_def_t chat_screen = {
+	.name = "aprs-chat", .flags = SF_FIELD | SF_NO_STRIP, .key = chat_key, .draw = chat_draw, .enter = chat_enter,
+	.count = chat_count,
+};
+
+// The conversation's actions (arg: the conversation screen's)
+enum { CM_REPLY, CM_DELETE, CM_COUNT };
+static uint16_t chat_more_count(void) { return CM_COUNT; }
+static void chat_more_item(uint16_t i, ui_item_t *it)
+{
+	str_copy(it->label, sizeof it->label, i == CM_REPLY ? TR(APRS_CHAT_REPLY, "Reply") :
+		chat_group() ? TR(MSG_ROW_DELETE, "Delete") : TR(APRS_CHAT_DELETE, "Delete conversation"));
+}
+static void chat_more_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	if (i == CM_REPLY) {
+		ui_pop();
+		ui_aprs_compose(chat_peer);
+		return;
+	}
+	bool done = chat_group() ? ui_svc_aprs_group_delete(chat_group_index()) : ui_svc_aprs_conv_delete(chat_peer) > 0;
+	ui_pop();
+	if (done) {
+		ui_pop();	// the conversation is gone: back to the list
+		ui_toast(chat_group() ? TR(MSG_TOAST_DELETED, "Message deleted") :
+			TR(APRS_TOAST_CONV_DELETED, "Conversation deleted"));
+	} else {
+		ui_toast(TR(MSG_TOAST_DELETE_FAILED, "Couldn't delete: try again"));
+	}
+}
+static const char *chat_more_title(void) { return chat_peer; }
+static const ui_scr_def_t chat_more_screen = {
+	.name = "aprs-chat-more", .flags = SF_LIST | SF_FIELD, .hint = TRN(HINT_OK_CHOOSE_BACK, "OK choose  Back"),
+	.count = chat_more_count, .item = chat_more_item, .select = chat_more_select, .title = chat_more_title,
+};
+
+// SCR_APRS_GROUP: group traffic, newest first: "BLN1 Q1BUL: Club net tonight..."
+static uint16_t agroup_count(void) { return ui_svc_aprs_group_count(); }
+static void agroup_item(uint16_t i, ui_item_t *it)
+{
+	aprs_group_t g;
+	if (!ui_svc_aprs_group((uint8_t)i, &g, false))
+		return;
+	sbuf_t b;
+	sb_init(&b, it->label, sizeof it->label);
+	sb_str(&b, g.to);
+	sb_chr(&b, ' ');
+	sb_str(&b, g.from);
+	sb_str(&b, ": ");
+	sb_str(&b, g.text);
+	ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - g.ms);
+	it->flags |= UI_ITEM_PREVIEW;
+	if (!g.read)
+		it->flags |= UI_ITEM_WARN;
+}
+static void agroup_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	ui_push(SCR_APRS_CHAT, (uint16_t)(CHAT_GROUP | i));
+}
+static void agroup_context(uint16_t i)
+{
+	aprs_group_t g;
+	if (ui_svc_aprs_group((uint8_t)i, &g, false))
+		ui_aprs_compose(g.from);	// # replies to the sender
+}
+static const ui_scr_def_t agroup_screen = {
+	.name = "aprs-group", .flags = SF_LIST | SF_FIELD, .prefix = TRN(MSG_ROW_GROUP, "Group messages"),
+	.hint = TRN(MSG_HINT_LIST, "OK open  # reply  Back"), .empty = TRN(MSG_EMPTY, "No messages yet"),
+	.count = agroup_count, .item = agroup_item, .select = agroup_select, .context = agroup_context,
+};
+
+// SCR_APRS_CONTACTS: the APRS contacts (Codeplug Editor), each its name and callsign. arg 0: OK writes to the station,
+// # opens the conversation with it; arg 1: the composer's To row, OK picks the station, the first row types a callsign
+static bool contacts_pick(void) { return ui_frame()->arg == 1u; }
+static uint16_t acontacts_count(void)
+{
+	const ui_aprs_contact_t *cl;
+	return (uint16_t)(ui_svc_aprs_contacts(&cl) + (contacts_pick() ? 1u : 0u));
+}
+static void acontacts_item(uint16_t i, ui_item_t *it)
+{
+	if (contacts_pick()) {
+		if (i == 0) {
+			str_copy(it->label, sizeof it->label, TR(MSG_ROW_TYPE_CALLSIGN, "Type a callsign..."));
+			return;
+		}
+		i--;
+	}
+	const ui_aprs_contact_t *cl;
+	if (i >= ui_svc_aprs_contacts(&cl))
+		return;
+	str_copy(it->label, sizeof it->label, cl[i].name[0] ? cl[i].name : cl[i].call);
+	if (cl[i].name[0])
+		str_copy(it->value, sizeof it->value, cl[i].call);
+}
+static void acontacts_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	const ui_aprs_contact_t *cl;
+	uint8_t n = ui_svc_aprs_contacts(&cl);
+	if (contacts_pick()) {
+		ui_pop();	// back to the composer
+		if (i == 0) {
+#if CONFIG_APRS_AFSK
+			ui_text_open_to(aprs_to, sizeof(aprs_to) - 1u);
+#endif
+		} else if (i - 1u < n) {
+			str_copy(aprs_to, sizeof aprs_to, cl[i - 1u].call);
+			ui_frame()->focus = 1;	// the first reply next
+			ui_dirty();
+		}
+		return;
+	}
+	if (i < n)
+		ui_aprs_compose(cl[i].call);
+}
+static void acontacts_context(uint16_t i)
+{
+	const ui_aprs_contact_t *cl;
+	if (!contacts_pick() && i < ui_svc_aprs_contacts(&cl))
+		ui_aprs_chat_open(cl[i].call);
+}
+static const char *acontacts_hint(void)
+{
+	return contacts_pick() ? TR(HINT_OK_CHOOSE_BACK, "OK choose  Back") : TR(APRS_CONTACTS_HINT, "OK message  # chat  Back");
+}
+static const ui_scr_def_t acontacts_screen = {
+	.name = "aprs-contacts", .flags = SF_LIST | SF_FIELD | SF_HINT_FN, .prefix = TRN(TITLE_CONTACTS, "Contacts"),
+	.hint_fn = acontacts_hint,
+	.empty = TRN(APRS_CONTACTS_EMPTY, "No contacts. Add them in the Codeplug Editor."),
+	.count = acontacts_count, .item = acontacts_item, .select = acontacts_select, .context = acontacts_context,
 };
 
 // ======================= Recent =======================
@@ -1387,6 +1809,10 @@ static void chans_select(uint16_t i, bool hold)
 		return;
 	}
 	uint16_t zi = (uint16_t)(raw - CH_VFO);
+#if CONFIG_DUAL_WATCH
+	if (ui_dual_zone_pick(zi))	// dual watch: the selected channel goes there, past the other one
+		return;
+#endif
 	if (v->vfo)
 		radio_req_vfo(false);
 	radio_req_zone(zi);
@@ -2818,11 +3244,6 @@ static bool ced_typed_tone(subtone_t *t);
 static char ced_digits[CE_DIGITS + 1];	// typed frequency or ID
 static uint8_t ced_len;
 
-static bool tone_same(const subtone_t *a, const subtone_t *b)
-{
-	return a->type == b->type && (a->type == TONE_NONE || a->value == b->value);
-}
-
 // Where each row's field is in channel_t, for the changed mark: offset, size (0 = never changes), and the bit for the
 // rows that share alias_tx
 #define CE_FIELD(f)	{ offsetof(channel_t, f), sizeof(((channel_t *)0)->f), 0 }
@@ -2977,7 +3398,7 @@ static bool ced_changed(uint8_t r)
 	if (r == CE_NAME)
 		return strcmp((const char *)a, (const char *)b) != 0;	// the bytes past the end may differ
 	if (r == CE_RX_TONE || r == CE_TX_TONE)
-		return !tone_same((const subtone_t *)a, (const subtone_t *)b);
+		return !tones_same((const subtone_t *)a, (const subtone_t *)b);
 	if (ced_fields[r].bit != 0)
 		return ((*a ^ *b) & ced_fields[r].bit) != 0;
 	return memcmp(a, b, ced_fields[r].len) != 0;
@@ -3424,9 +3845,12 @@ static void chinfo_item(uint16_t i, ui_item_t *it)
 	case CE_BW:
 		sb_str(&b, ch->bw == RADIO_BW_25K ? "25 kHz" : "12.5 kHz");
 		break;
-	case CE_SQUELCH:	// the channel's own level, 0: the radio's default
+	case CE_SQUELCH:	// the channel's own level, 0: the radio's default squelch, shown as its level
 		if (ch->squelch == 0) {
+			sb_i32(&b, ui_svc_setting_get(UI_SET_SQUELCH));
+			sb_str(&b, " (");
 			sb_str(&b, TR(VALUE_DEFAULT, "Default"));
+			sb_chr(&b, ')');
 		} else {
 			sb_u32(&b, ch->squelch, 1);
 		}
@@ -6711,7 +7135,7 @@ void ui_crash_tick(uint32_t now_ms)
 // Every tool keeps its number on every radio and build, so a key path (OK 6 7: Diagnostics; tests/hil/test_ui.py and the
 // user guide) is the same everywhere. A build without diagnostics skips 7, and one without satellite skips 9.
 enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_ROOMS, T_SPECTRUM,
-	T_P25_MONITOR, T_COUNT };
+	T_FMRADIO, T_ACTIVITY, T_FOXHUNT, T_P25_MONITOR, T_COUNT };
 
 // A tool this build doesn't have is left out of the list
 static bool tool_shown(uint16_t i)
@@ -6731,12 +7155,14 @@ static bool tool_shown(uint16_t i)
 	case T_ROAM: if (!CONFIG_DMR_ROAMING) return false; break;
 	case T_APRS: if (!CONFIG_APRS) return false; break;
 	case T_SPECTRUM: if (!(feats() & UI_FEAT_SPECTRUM)) return false; break;
+	case T_FMRADIO: if (!(feats() & UI_FEAT_BCAST)) return false; break;
 	case T_P25_MONITOR: if (!(feats() & UI_FEAT_P25_MONITOR)) return false; break;
 	default: break;
 	}
 #endif
 	return (i != T_DIAG || CONFIG_DIAG) && i != T_ZONE_OFFER && (i != T_SATELLITE || CONFIG_SATELLITE_TLE) &&
-	       (i != T_ROOMS || CONFIG_YSF) && (i != T_SPECTRUM || CONFIG_SPECTRUM) &&
+	       (i != T_ROOMS || CONFIG_YSF) && (i != T_SPECTRUM || CONFIG_SPECTRUM) && (i != T_FMRADIO || CONFIG_BCAST_FM) &&
+	       (i != T_ACTIVITY || CONFIG_ACTIVITY_LOG) && (i != T_FOXHUNT || CONFIG_FOXHUNT) &&
 	       (i != T_P25_MONITOR || CONFIG_P25_MONITOR);
 }
 
@@ -6784,7 +7210,8 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
 					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
-					 TRN(WX_TITLE, "Rooms"), TRN(TITLE_SPECTRUM, "Spectrum"),
+					 TRN(WX_TITLE, "Rooms"), TRN(TITLE_SPECTRUM, "Spectrum"), TRN(TITLE_FM_RADIO, "FM Radio"),
+					 TRN(TITLE_ACTLOG, "Activity log"), TRN(TITLE_FOXHUNT, "Fox hunt"),
 					 TRN(TITLE_P25_MONITOR, "P25 Monitor") };
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
@@ -6906,6 +7333,20 @@ static void tools_select(uint16_t row, bool hold)
 #if CONFIG_YSF
 	case T_ROOMS: ui_rooms_open(); break;
 #endif
+#if CONFIG_ACTIVITY_LOG
+	case T_ACTIVITY: ui_push(SCR_ACTIVITY, 0); break;
+#endif
+#if CONFIG_FOXHUNT
+	case T_FOXHUNT: ui_push(SCR_FOXHUNT, 0); break;
+#endif
+#if CONFIG_BCAST_FM
+	case T_FMRADIO:
+		if (feats() & UI_FEAT_BCAST)
+			ui_push(SCR_FMRADIO, 0);
+		else
+			ui_toast(TR(WHY_FMR_NOT_ON_RADIO, "FM Radio: not on this radio"));
+		break;
+#endif
 	default: break;
 	}
 }
@@ -6924,7 +7365,7 @@ typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
 	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_BLUETOOTH, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE,	// signaling tone steps, by sig_event_t
 	SA_TPT,		// the FM talk permit tone's presets (tpt_*)
-	SA_STORAGE };
+	SA_STORAGE, SA_BATTLOG };
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -6963,18 +7404,26 @@ static const tr_id_t n_backlight[] = { TRX(SET_VALUE_BACKLIGHT_5S_20S, "5s/20s")
 };
 #if CONFIG_UI_COLOR
 // RadioVibe's 90s themes first (Vapor Chrome the default), then RadioFoundry's
-static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_CUSTOM, UI_THEME_PAGER, UI_THEME_DARK,
+static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_NIGHT_DRIVE, UI_THEME_HIFI,
+				   UI_THEME_CUSTOM, UI_THEME_PAGER, UI_THEME_DARK,
 				   UI_THEME_LIGHT,
-				   UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT };
+				   UI_THEME_HIGH_CONTRAST };
 static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
 	TRN(SET_VALUE_THEME_DESKTOP95, "Desktop 95"), TRN(SET_VALUE_THEME_XP, "Desktop XP"),
-	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"), TRN(SET_VALUE_THEME_CUSTOM, "Custom"),
+	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"),
+	TRN(SET_VALUE_THEME_NIGHT_DRIVE, "Night Drive"), TRN(SET_VALUE_THEME_HIFI, "Hi-Fi Stack"), TRN(SET_VALUE_THEME_CUSTOM, "Custom"),
 	TRN(SET_VALUE_THEME_PAGER, "Pixel Pager"),
 	TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
-	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)") };
+	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast") };
+#if CONFIG_FONT_LCD
+static const int16_t v_font[] = { SETTINGS_FONT_DEFAULT, SETTINGS_FONT_STANDARD, SETTINGS_FONT_LCD };
+// Default: the theme's own font (Hi-Fi Stack's LCD), named so; the menu adds "(Default)" to the factory value
+static const tr_id_t n_font[] = { TRN(SET_VALUE_FOLLOW_THEME, "Theme"), TRN(SET_VALUE_FONT_STANDARD, "Standard"),
+	TRN(SET_VALUE_FONT_LCD, "LCD") };
+#endif
 static const int16_t v_accent[] = { UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL,
 				     UI_ACCENT_BLUE, UI_ACCENT_PURPLE, UI_ACCENT_PINK };
-static const tr_id_t n_accent[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_ACCENT_RED, "Red"),
+static const tr_id_t n_accent[] = { TRN(SET_VALUE_FOLLOW_THEME, "Theme"), TRN(SET_VALUE_ACCENT_RED, "Red"),
 	TRN(SET_VALUE_ACCENT_ORANGE, "Orange"), TRN(SET_VALUE_ACCENT_YELLOW, "Yellow"),
 	TRN(SET_VALUE_ACCENT_TEAL, "Teal"), TRN(SET_VALUE_ACCENT_LIGHT_BLUE, "Light blue"),
 	TRN(SET_VALUE_ACCENT_PURPLE, "Purple"), TRN(SET_VALUE_ACCENT_PINK, "Pink") };
@@ -7304,6 +7753,9 @@ static const set_item_t s_display[] = {
 		n_backlight),
 #if CONFIG_UI_COLOR	// a radio whose only screen is monochrome has no colors to set: no rows for them
 	LIST(TRN(SET_LABEL_THEME, "Theme"), "contrast", UI_SET_THEME, v_theme, n_theme),
+#if CONFIG_FONT_LCD
+	LIST(TRN(SET_LABEL_FONT, "Font"), "lcd segment dot", UI_SET_FONT, v_font, n_font),
+#endif
 	LIST(TRN(SET_LABEL_HIGHLIGHT_COLOR, "Highlight color"), "accent", UI_SET_ACCENT, v_accent, n_accent),
 	TOGGLE(TRN(SET_LABEL_FILLED_STATUS_BAR, "Filled status bar"), "top line", UI_SET_STRIP),
 	LIST(TRN(SET_LABEL_SCAN_LINES, "Scan lines"), "crt retro", UI_SET_SCANLINES, v_scan, n_scan),
@@ -7459,6 +7911,12 @@ static const set_item_t s_power[] = {
 #if CONFIG_APRS
 	TOGGLE(TRN(SET_LABEL_APRS_BEACONS, "APRS beacons"), "automatic transmit battery", UI_SET_APRS_BEACONS),
 #endif
+	// The saver's sleeps with the receive front end off too, on a board that can (hal_radio_t rx_sleep_deep)
+	TOGGLE(TRN(SET_LABEL_DEEP_SLEEP, "Deep sleep"), "battery saver front end rx", UI_SET_SAVER_DEEP),
+#if CONFIG_BATT_LOG
+	// Last, so the rows above keep their places: the samples the log kept (ui_battlog.c)
+	ACTION(TRN(TITLE_BATTERY_LOG, "Battery log"), "drain discharge charge graph voltage", SA_BATTLOG),
+#endif
 };
 #if CONFIG_KEY_ASSIGN
 // Settings > Keys: a row pair per key the board lets the user reassign, named as on the radio ("SK1", "SK1 hold")
@@ -7578,6 +8036,12 @@ const uint8_t ui_aprs_interval_count = sizeof ui_aprs_intervals / sizeof ui_aprs
 _Static_assert(sizeof ui_aprs_intervals / sizeof ui_aprs_intervals[0] ==
 	       sizeof ui_aprs_interval_names / sizeof ui_aprs_interval_names[0], "a name per interval");
 #if CONFIG_APRS
+#if CONFIG_APRS_RX
+// aprs_digi_mode_t order
+static const int16_t v_digi[] = { APRS_DIGI_OFF, APRS_DIGI_FILL_IN, APRS_DIGI_WIDE };
+const tr_id_t ui_aprs_digi_names[] = { TRN(VALUE_OFF, "Off"), TRN(APRS_VALUE_DIGI_FILL_IN, "Fill-in"),
+	TRN(APRS_VALUE_DIGI_WIDE, "Wide") };
+#endif
 static const set_item_t s_tool_aprs[] = {
 	TOGGLE(TRN(APRS_LABEL_BEACONS, "Automatic beacons"), NULL, UI_SET_APRS_BEACONS),
 #if CONFIG_APRS_AFSK
@@ -7588,6 +8052,7 @@ static const set_item_t s_tool_aprs[] = {
 	TOGGLE(TRN(APRS_LABEL_KISS_ON_USB, "KISS on USB"), NULL, UI_SET_APRS_KISS),
 #if CONFIG_APRS_RX
 	TOGGLE(TRN(APRS_LABEL_MUTE, "Mute APRS audio"), NULL, UI_SET_APRS_MUTE),
+	LIST(TRN(APRS_LABEL_DIGIPEATER, "Digipeater"), "repeat relay wide1", UI_SET_APRS_DIGI, v_digi, ui_aprs_digi_names),
 #endif
 };
 #endif
@@ -7671,6 +8136,8 @@ static bool set_hidden(const set_item_t *s)
 		return !(feats() & UI_FEAT_BCAST);
 	if (s->type != ST_ACTION && s->id == UI_SET_TONE_MONITOR)
 		return !(feats() & UI_FEAT_TONE_MONITOR);
+	if (s->type != ST_ACTION && s->id == UI_SET_SAVER_DEEP)
+		return !(feats() & UI_FEAT_SAVER_DEEP) || !board_has_battery();
 #if CONFIG_RX_EXT
 	if (s->type != ST_ACTION && s->id == UI_SET_RX_EXT)
 		return board.rx_ext_count == 0;	// a board with no measured range past its bands
@@ -8046,7 +8513,7 @@ static uint8_t tpt_now(void)
 static const char *tpt_name(uint8_t p)
 {
 	return p == TPT_SINGLE ? TR(TPT_VALUE_SINGLE, "Single tone") : p == TPT_TRIPLE ? TR(TPT_VALUE_TRIPLE, "Triple tone") :
-	       p == TPT_DEFAULT ? TR(VALUE_DEFAULT, "Default") : TR(TPT_VALUE_CUSTOM, "Custom");
+	       p == TPT_DEFAULT ? TR(VALUE_NONE, "None") : TR(TPT_VALUE_CUSTOM, "Custom");
 }
 
 // The next preset: its chain and where it sounds, one record in one write
@@ -8121,6 +8588,11 @@ static void set_value_text(const set_item_t *s, int32_t v, char *out, size_t len
 				sb_str(&b, home);
 				break;
 			}
+			// a side key at Default: the function the board's key map gives it, by the list's own name for it
+			uint8_t k = (uint8_t)(s->id - UI_SET_KEY_FIRST);
+			if (v == KEYFN_DEFAULT && s->id >= UI_SET_KEY_FIRST && s->id <= UI_SET_KEY_LAST && board.side_key_defaults &&
+			    k / 2u < board.side_key_count)
+				v = board.side_key_defaults[k];
 		}
 #endif
 		for (uint8_t k = 0; k < s->n; k++) {
@@ -8229,7 +8701,7 @@ static const char *set_why_reason(const set_item_t *s)
 		if (board.display != NULL && board.display->bpp == 1)
 			return TR(SET_WHY_COLOR_SCREENS_ONLY, "Colors are for color screens");
 		// Night shows red only: its highlight is always its own red (ui_screens.c accent_apply)
-		return s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT ?
+		return s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT_DRIVE ?
 			TR(SET_WHY_NIGHT_RED_ONLY, "Night theme: red only") : NULL;
 	case UI_SET_MIC_GAIN:
 		if (!mic_gain_available())
@@ -8372,6 +8844,54 @@ const char *ui_set_row_choice(uint16_t i, uint8_t k, int16_t *value)
 	return tr_en(s->names[k]);
 }
 
+bool ui_setdefault(uint8_t id, int32_t *value)
+{
+	if (id == UI_SET_MASTER_POWER) {
+		*value = board.power_default;
+		return true;
+	}
+#if CONFIG_KEY_ASSIGN
+	if (id >= UI_SET_KEY_FIRST && id <= UI_SET_KEY_LAST) {	// every key's factory function: the key map's
+		*value = KEYFN_DEFAULT;
+		return true;
+	}
+#endif
+	for (uint8_t k = 0; k < ui_setdefaults_n; k++) {
+		if (ui_setdefaults[k].id == id) {
+			*value = ui_setdefaults[k].value;
+			return true;
+		}
+	}
+	return false;
+}
+
+// A row showing its factory value (ui_setdefaults) says so: "100% (Default)", "100% (Def.)" where the label leaves no
+// room for that, or the value alone where it leaves none (text alternates, font.h). out holds the value already
+static void mark_default(const set_item_t *s, int32_t v, char *out, size_t len)
+{
+	int32_t def;
+	char v0[24];
+	// (a row that can only say "Default", a key the board doesn't name, stays so). Not on the smallest screens (128x64):
+	// their rows are a line of a few words, and the mark would only push the setting's name out
+	if (gfx_height() < 100 || s->type == ST_ACTION || !ui_setdefault(s->id, &def) || v != def || strlen(out) >= sizeof v0 ||
+	    strchr(out, TEXT_ALT_OPEN[0]) != NULL || strcmp(out, TR(VALUE_DEFAULT, "Default")) == 0)
+		return;
+	strcpy(v0, out);
+	sbuf_t b;
+	sb_init(&b, out, len);
+	sb_str(&b, TEXT_ALT_OPEN);
+	sb_str(&b, v0);
+	sb_str(&b, " (");
+	sb_str(&b, TR(VALUE_DEFAULT, "Default"));
+	sb_str(&b, ")" TEXT_ALT_NEXT);
+	sb_str(&b, v0);
+	sb_str(&b, " (");
+	sb_str(&b, TR(VALUE_DEFAULT_SHORT, "Def."));
+	sb_str(&b, ")" TEXT_ALT_NEXT);
+	sb_str(&b, v0);
+	sb_str(&b, TEXT_ALT_CLOSE);
+}
+
 static void group_item(uint16_t i, ui_item_t *it)
 {
 	const set_item_t *s = set_item_at(i);
@@ -8379,9 +8899,12 @@ static void group_item(uint16_t i, ui_item_t *it)
 		return;
 	str_copy(it->label, sizeof it->label, set_name(s, false));
 	bool edit = set_editing && i == ui_frame()->focus;
-	if (s->type != ST_ACTION)
-		set_value_text(s, edit ? set_value : ui_svc_setting_get(s->id), it->value, sizeof it->value);
-	else if (s->id == SA_LANGUAGE)
+	if (s->type != ST_ACTION) {
+		int32_t v = edit ? set_value : ui_svc_setting_get(s->id);
+		set_value_text(s, v, it->value, sizeof it->value);
+		if (!edit)	// a number being edited has its editor over the row: the value alone there
+			mark_default(s, v, it->value, sizeof it->value);
+	} else if (s->id == SA_LANGUAGE)
 		str_copy(it->value, sizeof it->value, lang_name(lang_current()));
 #if CONFIG_SIG_TONES
 	else if (s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE)
@@ -8489,6 +9012,9 @@ static void group_select(uint16_t i, bool hold)
 #endif
 #if CONFIG_CRASH_SCREEN
 		case SA_CRASH: ui_push(SCR_CRASH, 0); break;
+#endif
+#if CONFIG_BATT_LOG
+		case SA_BATTLOG: ui_push(SCR_BATTLOG, 0); break;
 #endif
 #if RFOUNDRY_HWOPTS
 		case SA_HARDWARE: ui_push(SCR_HWOPT, 0); break;
@@ -9036,6 +9562,8 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 	[SCR_HOME] = &home_screen, [SCR_QUICK] = &quick_screen, [SCR_HUB] = &hub_screen,
 	[SCR_FIND] = &ui_find_screen, [SCR_ACTIONS] = &actions_screen, [SCR_CONTACTS] = &contacts_screen,
 	[SCR_MESSAGES] = &messages_screen, [SCR_MESSAGE] = &message_screen, [SCR_COMPOSE] = &compose_screen,
+	[SCR_APRS_CHAT] = &chat_screen, [SCR_APRS_CHAT_MORE] = &chat_more_screen, [SCR_APRS_GROUP] = &agroup_screen,
+	[SCR_APRS_CONTACTS] = &acontacts_screen,
 	[SCR_MESSAGE_READ] = &message_read_screen,
 	[SCR_RECENT] = &recent_screen, [SCR_ZONES] = &channels_screen, [SCR_ZONE] = &zone_screen,
 	[SCR_TOOLS] = &tools_screen, [SCR_SETTINGS] = &settings_screen, [SCR_GROUP] = &group_screen,
@@ -9091,11 +9619,23 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #endif
 #endif
 #endif
+#if CONFIG_ACTIVITY_LOG
+	[SCR_ACTIVITY] = &ui_activity_screen,
+#endif
+#if CONFIG_FOXHUNT
+	[SCR_FOXHUNT] = &ui_foxhunt_screen,
+#endif
 #if CONFIG_SPECTRUM
 	[SCR_SPECTRUM] = &ui_spectrum_screen,
 #endif
 #if CONFIG_P25_MONITOR
 	[SCR_P25_MONITOR] = &ui_p25mon_screen,
+#endif
+#if CONFIG_BATT_LOG
+	[SCR_BATTLOG] = &ui_battlog_screen,
+#endif
+#if CONFIG_BCAST_FM
+	[SCR_FMRADIO] = &ui_fmradio_screen, [SCR_FMR_MENU] = &ui_fmr_menu_screen, [SCR_FMR_PRESETS] = &ui_fmr_presets_screen,
 #endif
 #if CONFIG_GPS_SKY
 	[SCR_GPS] = &ui_gps_screen,
@@ -9125,7 +9665,7 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #if UI_BT
 	[SCR_BT] = &ui_bt_screen, [SCR_BT_FOUND] = &ui_bt_found_screen, [SCR_BT_PAIRED] = &ui_bt_paired_screen,
 	[SCR_BT_DEVICE] = &ui_bt_device_screen, [SCR_BT_ASK] = &ui_bt_ask_screen,
-	[SCR_BT_FORGET_ALL] = &ui_bt_forget_all_screen,
+	[SCR_BT_FORGET_ALL] = &ui_bt_forget_all_screen, [SCR_BT_UPDATE] = &ui_bt_update_screen,
 #if !(CONFIG_CHANNEL_LIST && CONFIG_CHANNEL_EDIT)
 	[SCR_TEXT] = &text_screen,
 #endif

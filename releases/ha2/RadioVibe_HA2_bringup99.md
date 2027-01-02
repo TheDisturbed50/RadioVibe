@@ -1,0 +1,3 @@
+- **FM Radio**: new Tools > FM Radio page with seek (4/6), up to 20 presets (1/3, 5 saves), preset scan (7) and band scan (9), and the station's RDS name, type and text. Your channel stays monitored: a call pauses the station, and PTT transmits on the channel.
+- **Codeplug Editor**: FM Radio presets on the Radio tab.
+- **Speaker hum**: the amplifier now switches off as soon as a beep ends.

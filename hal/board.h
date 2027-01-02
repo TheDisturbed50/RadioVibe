@@ -113,6 +113,9 @@ typedef struct {
 	// is used only where a channel or the quick tile chooses it, never for a channel set to the radio's default
 	uint8_t power_default_levels;
 	bool power_cycle_all;	// the Power quick tile steps through every level, not low / default / high
+	// Optional: the quick menu's tiles 1..9 on this radio, UI_QFN_* (core/ui/ui_screens.h) each, 0 the built-in tile
+	// there; a tile the codeplug assigns overrides it. NULL: the built-in layout
+	const uint8_t *quick_tiles;
 	// Optional, where a firmware change gave the radio another level count and the channels' saved power bytes would
 	// name other powers now: the count they were saved under, and power_legacy[i], the level now nearest in power to
 	// that count's level i. A settings record of that count (or of 0, from before the count was stored) has the
@@ -133,6 +136,9 @@ typedef struct {
 	const uint8_t *side_keys;
 	const char *const *side_key_names;
 	uint8_t side_key_count;
+	// Optional: what Default does on each side key, as the function Settings would name (keyfn_t), press then long
+	// press for each, side_key_count pairs; Settings shows it as "Monitor (Default)". NULL: it shows Default
+	const uint8_t *side_key_defaults;
 	// Keys the menus need that are also programmable on Home (arrows printed P1, P2): their press and long press do
 	// the user's function on Home and stay the key map's elsewhere. Roles after the side keys (side_key_count + i),
 	// up to KEYASSIGN_HOME_KEYS, and side + home keys up to KEYASSIGN_ROLES. home_key_names as printed on the radio

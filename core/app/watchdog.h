@@ -27,6 +27,8 @@ typedef struct {
 	uint32_t link_limit_ms;	// the link watch: restart after this long without a debug frame, 0 off
 	volatile uint32_t link_last_ms;	// its last frame (the tick interrupt reads it, set before link_busy clears)
 	volatile bool link_busy;	// a command from the link is running: the watch waits for its end
+	uint32_t sleep_ms;	// CONFIG_IDLE_SLEEP: time the core slept in the idle task since start
+	uint32_t sleep_us;	// and the part not yet a whole millisecond
 } watchdog_state_t;
 
 // The stall check's limit: the host link's task blocked this long (waiting, so the idle task still feeds) is stuck. Far
