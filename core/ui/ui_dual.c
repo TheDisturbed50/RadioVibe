@@ -231,6 +231,12 @@ static void pane_fill(uint8_t i)
 	p->mode = shown_mode(&ui_tmp_ch);
 	p->am = p->mode == RADIO_MODE_FM && radio_am_channel(&ui_tmp_ch);	// as the receiver hears it (Home's mode word)
 	p->rx_hz = ui_tmp_ch.rx_hz;
+	p->tx_hz = ui_tmp_ch.rx_only ? ui_tmp_ch.rx_hz : ui_tmp_ch.tx_hz;
+	if (p->mode == RADIO_MODE_FM && !p->am) {
+		sbuf_t tb;
+		sb_init(&tb, p->tone, sizeof p->tone);
+		(void)sb_tone_tag(&tb, &ui_tmp_ch.tx_tone, &ui_tmp_ch.rx_tone);
+	}
 	if (p->mode == RADIO_MODE_P25 || p->mode == RADIO_MODE_NXDN || p->mode == RADIO_MODE_YSF)
 		return;	// no tone or slot: the engine's own squelch (the channel's settings say which)
 	sbuf_t b;
@@ -267,10 +273,7 @@ static void pane_fill(uint8_t i)
 	if (ui_tmp_ch.rx_tone.type == TONE_NONE && ui_tmp_ch.tx_tone.type == TONE_NONE) {
 		sb_str(&b, TR(CHIP_NO_TONE, "No tone"));
 	} else {
-		const subtone_t *t = ui_tmp_ch.tx_tone.type != TONE_NONE ? &ui_tmp_ch.tx_tone : &ui_tmp_ch.rx_tone;
-		if (t->type == TONE_CTCSS)
-			sb_chr(&b, 'T');
-		sb_tone(&b, t);
+		(void)sb_tone_tag(&b, &ui_tmp_ch.tx_tone, &ui_tmp_ch.rx_tone);
 	}
 	sb_str(&b, ui_tmp_ch.bw == RADIO_BW_25K ? " 25k" : " 12.5k");
 }

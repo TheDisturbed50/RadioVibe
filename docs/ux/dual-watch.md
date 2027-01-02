@@ -104,8 +104,10 @@ whole wait, and with a conversation on one channel it was seldom checked at all.
 
 The status strip shows **DUAL** (amber) and the selected channel's mode (the radio's own mode alternates). The mode is the one the pane's channel is received in: AM for an FM channel or VFO in the air band on a radio that receives AM there ([airband-and-broadcast.md](../spec/airband-and-broadcast.md) 3), on the pane, in the strip and in the picker. It says RX while a call comes in on either pane. Every color comes with a word (P5).
 
-**Large text** (Settings › Display): one line per channel, "A COUNTY DMR" / "B Metro DMR", as large as fits, the
-selected one marked with an arrow at its left, green while a call comes in on it. The line receiving a call has its letter in a filled box.
+**Large text** (Settings › Display): two lines per channel, its name ("VFO A" / "VFO B" on a VFO) as large as fits and
+under it, in the medium font (the small one when it doesn't fit), the frequency with the tone ("146.940 T100.0"; the
+transmit frequency while it transmits, the talk target on DMR, the digits being typed). The selected one is marked with
+an arrow at its left; the one a call comes in on is green, its first letter in a filled box.
 
 ### 3.1 Two receivers
 

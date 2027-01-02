@@ -50,6 +50,11 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- **Large text Home** (Settings > Display > Large text): three lines on a single channel: the channel name ("VFO A" on
+  the VFO), the frequency (the transmit frequency while transmitting, in red; green while receiving) and the mode with
+  the tone ("FM T100.0"). In dual watch, each channel has its name large and the frequency with the tone under it.
+  The power level is gone from this view (the status bar and the normal Home show it).
+
 - Codeplug Editor: the Night Drive and Hi-Fi Stack themes no longer show as an error on the Problems tab (the theme's
   range stopped at 10); a test now holds every setting's range to the radio's. Problems name a setting by its label
   ("Theme", not editor.field.theme), and Show opens the tab that holds it (Themes, Keys, APRS or Radio) with the setting

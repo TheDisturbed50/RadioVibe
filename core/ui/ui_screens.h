@@ -57,6 +57,8 @@ typedef struct {
 	uint8_t mode;		// radio_mode_t
 	bool am;		// an FM channel (or the VFO) received in AM: the air band (radio_am_channel)
 	uint32_t rx_hz;
+	uint32_t tx_hz;
+	char tone[8];		// the tone in short, "T100.0" or "D023N" ("" none; sb_tone_tag): Large text
 	char name[CODEPLUG_NAME_LEN + 1];
 	char zone[CODEPLUG_NAME_LEN + 1];	// the zone's name, "VFO" for the VFO
 	char target[32];	// what PTT talks to here on DMR: "TG 3100 USA" ("" on FM: Home shows the frequency)
@@ -134,7 +136,7 @@ typedef struct {
 	char clock_ap[3];	// "AM" or "PM" after a 12-hour clock where the strip has room, else empty
 	char tone[24];		// the tone monitor's text for the hint row ("A: DCS 065N"), "" none (ui_tone_text)
 	bool hints;		// the hint row is shown (Settings > Display)
-	bool large_text;	// Home shows only the channel and the talk target (Settings > Display)
+	bool large_text;	// Home shows the channel, frequency and mode with tone, large (Settings > Display)
 	bool privacy;		// the next DMR transmission is encrypted
 	bool hear_all;		// hear all latched (quick tile 5 on DMR); follows the radio view where the radio has it
 	// Here, in the byte before auto_lock_s that was padding: the radio with the least RAM has none to spare in its

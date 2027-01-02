@@ -3272,25 +3272,43 @@ static const font_t *large_font(const char *text, int room, char *out, size_t ca
 	return L->medium;	// out: the shortest form, shortened when drawn
 }
 
-// Large-text Home (accessibility): the status strip, the channel and the talk target, each as large as fits
+// One Large text line: text in the largest font no taller than room that fits the width (its alternates tried, font.h)
+static void large_line(const char *text, int y, int room, color_t c)
+{
+	char form[48], fit[48];
+	const font_t *f = large_font(text, room, form, sizeof form);
+	gfx_text_fit(f, form, gfx_width(), fit, sizeof fit);
+	gfx_text(f, 0, y, fit, c);
+}
+
+// Large-text Home (accessibility), three lines each as large as fits: the channel's name ("VFO A" on a VFO), the
+// frequency (the transmit one while transmitting, the digits being typed on the VFO), and the mode with the tone (on
+// DMR the talk target)
 static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
-	int w = gfx_width();
-	char buf[48], fit[48];
+	char buf[48];
 	sbuf_t b;
 	int y = L->strip_h + 2;
-	int room = (L->hint_y - y) / 2;
-	char form[48];
+	int room = (L->hint_y - y) / 3;
+	bool tx = v->state == RS_TX, rx = v->state == RS_RX;
 	sb_init(&b, buf, sizeof buf);
-	bool tx = v->state == RS_TX && v->vfo;
-	if (v->vfo)
-		sb_freq(&b, tx ? v->ch.tx_hz : v->ch.rx_hz);
-	else
+	if (v->vfo) {
+		sb_str(&b, "VFO ");
+		sb_chr(&b, (char)('A' + (v->vfo_index < 26u ? v->vfo_index : 0u)));
+	} else {
 		sb_str(&b, v->ch.name);
-	const font_t *f = large_font(buf, room, form, sizeof form);
-	gfx_text_fit(f, form, w, fit, sizeof fit);
-	gfx_text(f, 0, y, fit, tx ? ui_col.tx : ui_col.fg);
+	}
+	large_line(buf, y, room, ui_col.fg);
+	y += room;
+	if (s->entry) {
+		home_entry_text(s, buf, sizeof buf);
+		large_line(buf, y, room, ui_col.warn);
+	} else {
+		sb_init(&b, buf, sizeof buf);
+		sb_freq(&b, tx ? v->ch.tx_hz : v->ch.rx_hz);
+		large_line(buf, y, room, tx ? ui_col.tx : rx ? ui_col.rx : ui_col.fg);
+	}
 	y += room;
 	sb_init(&b, buf, sizeof buf);
 #if CONFIG_DMR
@@ -3310,12 +3328,15 @@ static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 #endif
 	{
 		sb_str(&b, mode_word(v));
-		sb_chr(&b, ' ');
-		sb_str(&b, ui_power_name(v->power, v->ch.tx_hz));
+		char tone[8];
+		sbuf_t tb;
+		sb_init(&tb, tone, sizeof tone);
+		if (v->ch.mode == RADIO_MODE_FM && !v->am && sb_tone_tag(&tb, &v->ch.tx_tone, &v->ch.rx_tone)) {
+			sb_chr(&b, ' ');
+			sb_str(&b, tone);
+		}
 	}
-	f = large_font(buf, room, form, sizeof form);
-	gfx_text_fit(f, form, w, fit, sizeof fit);
-	gfx_text(f, 0, y, fit, v->state == RS_TX ? ui_col.tx : v->state == RS_RX ? ui_col.rx : ui_col.fg);
+	large_line(buf, y, room, ui_col.fg);
 }
 
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
@@ -3778,8 +3799,10 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	}
 }
 
-// Large text (Settings > Display): the two channels only, each as large as fits. The selected one has the arrow;
-// the one a call comes in on is green and says RX (a word, for mono displays)
+// Large text (Settings > Display): each channel on two lines, its name ("VFO A" on a VFO) as large as fits, and under
+// it in a smaller font the frequency (the transmit one while it transmits, the digits being typed) with the tone. The
+// selected one has the arrow; the one a call comes in on is green with its first letter in a filled box (the box,
+// for mono displays)
 static void dual_large(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3791,26 +3814,41 @@ static void dual_large(const radio_view_t *v, const ui_state_t *s)
 		const ui_dual_pane_t *p = &d->pane[i];
 		char buf[48], form[48], fit[48];
 		sbuf_t b;
+		bool tx = v->state == RS_TX && d->sel == i, rx = !tx && p->rx;
+		bool typing = s->entry && d->sel == i && p->vfo;
+		// The second line first: the medium font, or the small one where it doesn't fit the width
 		sb_init(&b, buf, sizeof buf);
-		sb_str(&b, i ? "B " : "A ");
+		if (typing) {
+			home_entry_text(s, buf, sizeof buf);
+		} else if (p->mode == RADIO_MODE_DMR && p->target[0]) {
+			sb_str(&b, p->target);
+		} else {
+			sb_freq(&b, tx ? p->tx_hz : p->rx_hz);
+			if (p->tone[0]) {
+				sb_chr(&b, ' ');
+				sb_str(&b, p->tone);
+			}
+		}
+		const font_t *sf = gfx_text_width(L->medium, buf) <= w && 2 * L->medium->h <= room ? L->medium : L->small;
+		int name_room = room - sf->h;
+		sb_init(&b, form, sizeof form);
 		if (p->vfo) {
-			char name[24];
-			dual_name(s, i, name, sizeof name);
-			sb_str(&b, name);
-		} else
+			sb_str(&b, "VFO ");
+			sb_chr(&b, i ? 'B' : 'A');
+		} else {
 			sb_str(&b, p->name);
-		const font_t *f = large_font(buf, room, form, sizeof form);
+		}
+		const font_t *f = large_font(form, name_room, fit, sizeof fit);
+		memcpy(form, fit, sizeof form);
 		if (gfx_text_width(f, form) + (d->sel == i ? f->w / 3 + 2 : 0) > w) {
 			const font_t *smaller[] = { L->large, L->medium, L->small };
 			for (unsigned k = 0; k < sizeof smaller / sizeof smaller[0]; k++) {
 				f = smaller[k];
-				if (f->h <= room && gfx_text_width(f, form) + (d->sel == i ? f->w / 3 + 2 : 0) <= w)
+				if (f->h <= name_room && gfx_text_width(f, form) + (d->sel == i ? f->w / 3 + 2 : 0) <= w)
 					break;
 			}
 		}
-		bool tx = v->state == RS_TX && d->sel == i, rx = !tx && p->rx;
-		color_t c = s->entry && d->sel == i && p->vfo ? ui_col.warn :
-			    tx ? ui_col.tx : rx ? ui_col.rx : d->sel == i ? ui_col.fg : ui_col.dim;
+		color_t c = tx ? ui_col.tx : rx ? ui_col.rx : d->sel == i ? ui_col.fg : ui_col.dim;
 		// The arrow in the room a selection bar would take: f->w / 3 wide, half the letter high, a 2 px gap; the
 		// other line starts at 0
 		int aw = d->sel == i ? f->w / 3 + 2 : 0, ah = (f->h / 2) | 1;
@@ -3825,6 +3863,8 @@ static void dual_large(const radio_view_t *v, const ui_state_t *s)
 		} else {
 			gfx_text(f, aw, y, fit, c);
 		}
+		gfx_text_fit(sf, buf, w - aw, fit, sizeof fit);
+		gfx_text(sf, aw, y + f->h, fit, typing ? ui_col.warn : c);
 		y += room;
 	}
 }
