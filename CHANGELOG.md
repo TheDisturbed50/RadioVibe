@@ -39,6 +39,7 @@ bringup 103).
 
 Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
 
+- Bringup 106: Large text Home, the 1.25 m band (modified radios).
 - Bringup 105: processor sleep (battery, clock, timers, audio, keys).
 - Bringup 104: the Night Drive and Hi-Fi Stack themes and the LCD font.
 - Bringup 103: WX ALERT (first build that has it), the GPS icon, the RadioFoundry fixes.
@@ -49,6 +50,8 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 - Bringups 56-82.
 
 ## Unreleased
+
+## Bringup 106 (v27.1.106) — Alpha — Jan 1 — Large text Home, 1.25 m band for modified radios
 
 - **1.25 m band** (222–225 MHz): receive and transmit FM, for operators who have modified their radio for it. The
   factory calibration's 1.25 m power points set the levels. A stock HA2's filters and antenna are for 2 m and 70 cm:
