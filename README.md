@@ -36,7 +36,7 @@ Yep, this software is *vibe*-coded. I know, I know, you're seeing a lot of this 
 </tr>
 <tr>
 <td align="center"><img src="docs/radiovibe/images/screen-spectrum.png" width="240" alt="The spectrum analyzer"><br>Spectrum analyzer</td>
-<td align="center"><img src="docs/radiovibe/images/screen-fm-radio.png" width="240" alt="FM Radio with the station's name and song"><br>FM Radio with RDS, in the Hi-Fi Stack theme</td>
+<td align="center"><img src="docs/radiovibe/images/screen-fm-radio.png" width="240" alt="FM Radio with the station's name and song"><br>FM Radio (Hi-Fi Stack theme)</td>
 <td align="center"><img src="docs/radiovibe/images/screen-satellite.png" width="240" alt="A satellite pass drawn across the sky"><br>Satellite tracking</td>
 </tr>
 </table>
