@@ -4768,6 +4768,16 @@ msgid "Obsidian"
 msgstr "Obsidienne"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_NIGHT_DRIVE"
+msgid "Night Drive"
+msgstr "Conduite de nuit"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_HIFI"
+msgid "Hi-Fi Stack"
+msgstr "Chaîne hi-fi"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_CUSTOM"
 msgid "Custom"
 msgstr "Personnalisé"
@@ -4793,9 +4803,14 @@ msgid "High contrast"
 msgstr "Contraste élevé"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_NIGHT"
-msgid "Night (red)"
-msgstr "Nuit (rouge)"
+msgctxt "SET_VALUE_FONT_STANDARD"
+msgid "Standard"
+msgstr "Standard"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FONT_LCD"
+msgid "LCD"
+msgstr "LCD"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_RED"
@@ -5181,6 +5196,11 @@ msgstr "Rétroéclair. Dim/Off"
 msgctxt "SET_LABEL_THEME"
 msgid "Theme"
 msgstr "Thème"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FONT"
+msgid "Font"
+msgstr "Police"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HIGHLIGHT_COLOR"

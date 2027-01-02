@@ -10,7 +10,7 @@
 <a href="#contributing">Contributing</a>
 </p>
 
-<p align="center"><img src="docs/radiovibe/images/themes.png" width="720" alt="The HA2's home screen in five themes: Vapor Chrome, Desktop 95, Desktop XP, Obsidian and Pixel Pager"></p>
+<p align="center"><img src="docs/radiovibe/images/themes.png" width="860" alt="The HA2's home screen in seven themes: Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Night Drive, Hi-Fi Stack and Pixel Pager"></p>
 
 The HA2 is a solid foundation for Radio Hardware, and I hope this software can help prove that - and add value to your experience as a radio operator!
 
@@ -36,7 +36,7 @@ Yep, this software is *vibe*-coded. I know, I know, you're seeing a lot of this 
 </tr>
 <tr>
 <td align="center"><img src="docs/radiovibe/images/screen-spectrum.png" width="240" alt="The spectrum analyzer"><br>Spectrum analyzer</td>
-<td align="center"><img src="docs/radiovibe/images/screen-fm-radio.png" width="240" alt="FM Radio with the station's name and song"><br>FM Radio with RDS</td>
+<td align="center"><img src="docs/radiovibe/images/screen-fm-radio.png" width="240" alt="FM Radio with the station's name and song"><br>FM Radio with RDS, in the Hi-Fi Stack theme</td>
 <td align="center"><img src="docs/radiovibe/images/screen-satellite.png" width="240" alt="A satellite pass drawn across the sky"><br>Satellite tracking</td>
 </tr>
 </table>
@@ -50,7 +50,7 @@ Yep, this software is *vibe*-coded. I know, I know, you're seeing a lot of this 
 | **Listening** | FM Radio (88–108 MHz) with seek, presets and RDS. A NOAA weather alert tone heard on the VFO shows a banner |
 | **Bluetooth** | Headset audio, wireless PTT buttons, phone link for APRS apps |
 | **Battery** | Battery saver (Low, Medium or High), a battery log with graph and drain rate, and a charge-only mode when the radio is off |
-| **Make it yours** | Five retro themes plus your own, a boot picture, remappable keys and knob, and a quick menu you can rearrange |
+| **Make it yours** | Seven retro themes plus your own, an LCD-style font, a boot picture, remappable keys and knob, and a quick menu you can rearrange |
 
 Some of the newest features have passed their software tests but are still waiting for a check on the air. The
 [on-air checklist](docs/radiovibe/on-air-checks.md) shows which ones, and test reports are welcome. What may come next is

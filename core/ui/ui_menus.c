@@ -7393,15 +7393,22 @@ static const tr_id_t n_backlight[] = { TRX(SET_VALUE_BACKLIGHT_5S_20S, "5s/20s")
 };
 #if CONFIG_UI_COLOR
 // RadioVibe's 90s themes first (Vapor Chrome the default), then RadioFoundry's
-static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_CUSTOM, UI_THEME_PAGER, UI_THEME_DARK,
+static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_NIGHT_DRIVE, UI_THEME_HIFI,
+				   UI_THEME_CUSTOM, UI_THEME_PAGER, UI_THEME_DARK,
 				   UI_THEME_LIGHT,
-				   UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT };
+				   UI_THEME_HIGH_CONTRAST };
 static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
 	TRN(SET_VALUE_THEME_DESKTOP95, "Desktop 95"), TRN(SET_VALUE_THEME_XP, "Desktop XP"),
-	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"), TRN(SET_VALUE_THEME_CUSTOM, "Custom"),
+	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"),
+	TRN(SET_VALUE_THEME_NIGHT_DRIVE, "Night Drive"), TRN(SET_VALUE_THEME_HIFI, "Hi-Fi Stack"), TRN(SET_VALUE_THEME_CUSTOM, "Custom"),
 	TRN(SET_VALUE_THEME_PAGER, "Pixel Pager"),
 	TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
-	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)") };
+	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast") };
+#if CONFIG_FONT_LCD
+static const int16_t v_font[] = { SETTINGS_FONT_DEFAULT, SETTINGS_FONT_STANDARD, SETTINGS_FONT_LCD };
+static const tr_id_t n_font[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_FONT_STANDARD, "Standard"),
+	TRN(SET_VALUE_FONT_LCD, "LCD") };
+#endif
 static const int16_t v_accent[] = { UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL,
 				     UI_ACCENT_BLUE, UI_ACCENT_PURPLE, UI_ACCENT_PINK };
 static const tr_id_t n_accent[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_ACCENT_RED, "Red"),
@@ -7734,6 +7741,9 @@ static const set_item_t s_display[] = {
 		n_backlight),
 #if CONFIG_UI_COLOR	// a radio whose only screen is monochrome has no colors to set: no rows for them
 	LIST(TRN(SET_LABEL_THEME, "Theme"), "contrast", UI_SET_THEME, v_theme, n_theme),
+#if CONFIG_FONT_LCD
+	LIST(TRN(SET_LABEL_FONT, "Font"), "lcd segment dot", UI_SET_FONT, v_font, n_font),
+#endif
 	LIST(TRN(SET_LABEL_HIGHLIGHT_COLOR, "Highlight color"), "accent", UI_SET_ACCENT, v_accent, n_accent),
 	TOGGLE(TRN(SET_LABEL_FILLED_STATUS_BAR, "Filled status bar"), "top line", UI_SET_STRIP),
 	LIST(TRN(SET_LABEL_SCAN_LINES, "Scan lines"), "crt retro", UI_SET_SCANLINES, v_scan, n_scan),
@@ -8674,7 +8684,7 @@ static const char *set_why_reason(const set_item_t *s)
 		if (board.display != NULL && board.display->bpp == 1)
 			return TR(SET_WHY_COLOR_SCREENS_ONLY, "Colors are for color screens");
 		// Night shows red only: its highlight is always its own red (ui_screens.c accent_apply)
-		return s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT ?
+		return s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT_DRIVE ?
 			TR(SET_WHY_NIGHT_RED_ONLY, "Night theme: red only") : NULL;
 	case UI_SET_MIC_GAIN:
 		if (!mic_gain_available())

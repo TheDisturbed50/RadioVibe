@@ -85,4 +85,7 @@ const uint8_t *font_glyph(const font_t *f, uint8_t c, int *top, int *rows);
 // A Latin-1 byte (0xA0..0xFF) as plain ASCII, the letter without its accent ("\xF3" is 'o'); any other byte as it is
 char font_fold(char c);
 
+#if CONFIG_FONT_LCD
+extern bool font_lcd_on;	// draw the LCD font over the Spleen sizes (ui_screens.c)
+#endif
 #endif

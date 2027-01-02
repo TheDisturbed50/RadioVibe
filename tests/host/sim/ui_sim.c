@@ -5076,7 +5076,7 @@ static bool run_token(char *t, char *err, size_t len)
 	return press(t, false, err, len);
 }
 
-const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night", "vapor", "desktop95", "pager", "xp", "obsidian", "custom", "retired" };	// ui_theme_set's order
+const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night", "vapor", "desktop95", "pager", "xp", "obsidian", "custom", "retired", "night_drive", "hifi" };	// ui_theme_set's order
 
 int sim_theme_find(const char *name)
 {

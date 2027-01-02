@@ -2673,7 +2673,6 @@
  "editor.pref.theme.0": "Scuro",
  "editor.pref.theme.1": "Chiaro",
  "editor.pref.theme.2": "Alto contrasto",
- "editor.pref.theme.3": "Notte",
  "editor.pref.theme.4": "Vapor Chrome",
  "editor.pref.theme.5": "Desktop 95",
  "editor.pref.theme.6": "Pixel Pager",
@@ -2737,8 +2736,9 @@
  "editor.boot.preset_now": "{name}, un'immagine di questo editor",
  "editor.pref.theme.7": "Desktop XP",
  "editor.pref.theme.8": "Ossidiana",
+ "editor.pref.theme.11": "Guida notturna",
+ "editor.pref.theme.12": "Impianto hi-fi",
  "editor.pref.theme.page": "Tema visivo attuale ({name})",
  "editor.pref.theme.page_help": "Tema visivo attuale: la radio prende il tema di questa pagina (il selettore in alto) e lo segue se lo cambi prima di scrivere.",
- "editor.themes.preset.highContrast": "Alto contrasto",
- "editor.themes.preset.night": "Notte"
+ "editor.themes.preset.highContrast": "Alto contrasto"
 }

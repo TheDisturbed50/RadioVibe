@@ -253,6 +253,7 @@ extern ui_colors_t ui_col;
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_VAPOR, UI_THEME_DESKTOP95,
        UI_THEME_PAGER, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_CUSTOM,
        UI_THEME_RETIRED,	// retired (bringup 83): its stored value reads as Vapor Chrome, the menu doesn't offer it
+       UI_THEME_NIGHT_DRIVE, UI_THEME_HIFI,
        UI_THEME_COUNT };
 // A settings record without RadioVibe's byte (vibe_theme 0) reads Vapor Chrome: the default
 // After ui_layout_init; a value out of range is the dark theme
@@ -264,6 +265,8 @@ void ui_accent_set(uint8_t accent);
 void ui_strip_set(bool filled);
 // Settings > Display > Scan lines (SETTINGS_SCAN_*): drawn on a 4 bpp panel as it is sent (gfx_set_scanlines)
 void ui_scanlines_set(uint8_t mode);
+// Settings > Display > Font: SETTINGS_FONT_*
+void ui_font_set(uint8_t mode);
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);

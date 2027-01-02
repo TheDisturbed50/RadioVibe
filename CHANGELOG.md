@@ -33,13 +33,15 @@ Ideas in rough priority order. Nothing here is promised.
 
 ### On hold
 
-Audio over the Programming Cable, programming over Bluetooth, the HA1UV / HA1G port. Further RadioFoundry fixes are
-brought over when they help the HA2 (the last set is in bringup 103).
+Audio over the Programming Cable, programming over Bluetooth, the HA1UV / HA1G port, a transmit squelch tail (reverse
+burst, 55 Hz, DCS turn-off). Further RadioFoundry fixes are brought over when they help the HA2 (the last set is in
+bringup 103).
 
 ### On-air checks
 
 Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
 
+- Bringup 104: the Night Drive and Hi-Fi Stack themes and the LCD font.
 - Bringup 103: WX ALERT (first build that has it), the GPS icon, the RadioFoundry fixes.
 - Bringup 102: Bluetooth module update mode, deep sleep.
 - Bringup 101: the waterfall, activity log, fox hunt and digipeater.
@@ -48,6 +50,15 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 - Bringups 56-82.
 
 ## Unreleased
+
+## Bringup 104 (v27.1.104) — Jan 1 — Night Drive and Hi-Fi Stack themes, LCD font
+
+- Themes: **Night Drive**, red on black with a segmented signal meter, and **Hi-Fi Stack**, a charcoal faceplate with
+  ice-blue text, a brushed-metal status bar and a rising LED meter.
+- Settings > Display > **Font**: Default, Standard or LCD (dot-matrix letters and 7-segment numbers). Default follows
+  the theme, so Hi-Fi Stack uses LCD.
+- The classic Night (red) theme is retired. A radio or codeplug set to it shows Night Drive.
+- Web: both themes on RadioVibe Web and in the Codeplug Editor, which also has the Font setting.
 
 ## Bringup 103 (v27.1.103) — Jan 1 — WX ALERT built, GPS icon, RadioFoundry fixes
 

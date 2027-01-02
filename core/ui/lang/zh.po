@@ -4770,6 +4770,16 @@ msgid "Obsidian"
 msgstr "黑石"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_NIGHT_DRIVE"
+msgid "Night Drive"
+msgstr "Night Drive"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_HIFI"
+msgid "Hi-Fi Stack"
+msgstr "Hi-Fi Stack"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_CUSTOM"
 msgid "Custom"
 msgstr "自定义"
@@ -4795,9 +4805,14 @@ msgid "High contrast"
 msgstr "高对比度"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_NIGHT"
-msgid "Night (red)"
-msgstr "晚间（红色）"
+msgctxt "SET_VALUE_FONT_STANDARD"
+msgid "Standard"
+msgstr "标准"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FONT_LCD"
+msgid "LCD"
+msgstr "LCD"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_RED"
@@ -5183,6 +5198,11 @@ msgstr "背光变暗/关闭"
 msgctxt "SET_LABEL_THEME"
 msgid "Theme"
 msgstr "主题"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FONT"
+msgid "Font"
+msgstr "字体"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HIGHLIGHT_COLOR"

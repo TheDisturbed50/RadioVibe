@@ -37,6 +37,14 @@ estimates and can be corrected from them.
 | 7 | WX ALERT (in bringup 103; 102 did not have it) | VFO on a NOAA channel during the weekly test, or a second radio sending a 1050 Hz tone for 2 s | The red WX ALERT banner shows once, the screen lights, then times out | |
 | 8 | WX ALERT, no false alarm (103) | Listen to voice and APRS on the VFO for a while | No banner | |
 
+## New in bringup 104
+
+| # | Check | Steps | Pass when | Result |
+|---|---|---|---|---|
+| 1 | Theme and font kept | Pick a new theme and a font, wait 10 s, turn the radio off and on | Both are still set | |
+| 2 | Night Drive at night | Use Night Drive in a dark room | The dimmer text and the meter can be read | |
+| 3 | LCD font | With Hi-Fi Stack, check the small tone and power line, then dual watch | Text can be read | |
+
 ## New in bringup 103
 
 Save the codeplug to a file before installing this build: the way settings are saved has changed.
