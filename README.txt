@@ -9,3 +9,4 @@ while you use the pages.
   Satellites  send the orbits (TLEs) and frequencies of the FM satellites you pick to the radio; the AMSAT
               button needs an internet connection
   Debug     read a report, the screen, the receiver and the state of a running radio
+  Manual    how to install and use RadioVibe; also works without a radio

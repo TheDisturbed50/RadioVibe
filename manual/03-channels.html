@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioVibe Authors -->
+<!-- The Manual's pages: tools/radiovibe_web.py puts the firmware page's fonts, icons, header and footer in, and a chapter
+     of docs/radiovibe/manual/ (tools/radiovibe_manual.py) -->
+<html lang="en" data-theme="vapor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Channels, zones and the VFO - RadioVibe Manual</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Audiowide&family=Doto:wght@700;900&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../radiovibe/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../radiovibe/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../radiovibe/apple-touch-icon.png">
+<link rel="stylesheet" href="../radiovibe/radiovibe.css">
+<script>try{var t=localStorage.getItem("radiovibe-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="rv-page" data-root="../">
+<main>
+  <div class="win">
+    <div class="bar"><span>RadioVibe - HA2</span>
+      <label class="theme" for="theme">Theme: <select id="theme"><option value="vapor">Vapor Chrome</option><option value="desktop95">Desktop 95</option><option value="xp">Desktop XP</option><option value="obsidian">Obsidian</option><option value="pager">Pixel Pager</option><option value="nightdrive">Night Drive</option><option value="hifi">Hi-Fi Stack</option></select></label>
+    </div>
+    <div class="body row" style="gap:12px 26px">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 1024 1000" aria-hidden="true">
+          <defs><clipPath id="sun"><circle cx="512" cy="452" r="400"/></clipPath></defs>
+          <g clip-path="url(#sun)" class="sun">
+            <rect class="s1" x="0" y="0" width="1024" height="260"/><rect class="s2" x="0" y="260" width="1024" height="210"/>
+            <rect class="s3" x="0" y="470" width="1024" height="50"/><rect class="s3" x="0" y="548" width="1024" height="42"/>
+            <rect class="s3" x="0" y="626" width="1024" height="26"/>
+          </g>
+          <path class="floor" d="M112 724 L912 724 L992 1000 L32 1000 Z"/>
+          <g class="grid-lines">
+            <rect x="32" y="700" width="960" height="24"/>
+            <path d="M512 712 V1000 M512 712 L682 1000 M512 712 L342 1000 M512 712 L872 1000 M512 712 L152 1000
+                     M80 760 H944 M60 830 H964 M40 930 H984"/>
+          </g>
+          <g class="radio">
+            <polygon points="611,104 572,104 572,267 565,380 560,381 558,389 554,388 551,382 542,380 548,375 546,326 521,321 496,323 491,327 490,377 475,376 475,348 469,343 424,343 417,348 416,375 407,376 405,390 398,398 393,399 393,477 399,486 399,496 407,511 405,640 410,647 406,663 410,689 406,706 412,730 407,762 407,838 409,855 414,865 425,875 436,879 601,879 614,874 623,866 630,847 630,749 626,737 626,711 629,692 636,685 645,683 646,662 645,655 637,655 640,535 629,525 627,506 645,475 645,400 638,398 634,391 627,391 625,382 619,380 611,257"/>
+            <rect class="scr" x="449" y="601" width="140" height="115" rx="6"/>
+          </g>
+        </svg>
+        <h1><span class="w1">Radio</span><span class="w2">Vibe</span></h1>
+      </div>
+      <p style="flex:1 1 280px">How to install and use RadioVibe on the Ailunce HA2.</p>
+      <nav class="rv-nav" aria-label="Pages"><a href="../index.html">Firmware</a><a href="../codeplug/index.html">Codeplug</a><a href="../tools/satellite/index.html">Satellites</a><a href="../debug/index.html">Debug</a><a href="../manual/index.html" aria-current="page">Manual</a></nav>
+    </div>
+  </div>
+<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html" aria-current="page">3. Channels, zones and the VFO</a><ul><li><a href="#choosing-a-channel">Choosing a channel</a></li><li><a href="#finding-a-channel">Finding a channel</a></li><li><a href="#the-vfo">The VFO</a></li><li><a href="#editing-a-channel-on-the-radio">Editing a channel on the radio</a></li><li><a href="#transmit-power">Transmit power</a></li><li><a href="#the-codeplug-page">The Codeplug page</a></li></ul></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html">8. Settings</a></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="3-channels-zones-and-the-vfo">3. Channels, zones and the VFO</h1>
+<p>The radio holds up to 1,024 channels, grouped in up to 68 zones of 80 channels each. A channel can be in several zones.
+The Codeplug page is the quickest way to enter many channels, and everything can also be done on the radio.</p>
+<h2 id="choosing-a-channel">Choosing a channel</h2>
+<p><strong>Up</strong>, <strong>Down</strong> and the knob step through the zone's channels. To change the zone, press <strong>SK2</strong> for the previous one,
+or open <strong>Zones</strong> and choose one.</p>
+<p><img src="images/zones.png" alt="The zone list" loading="lazy" width="320" height="256" /> <img src="images/zone.png" alt="A zone's channels" loading="lazy" width="320" height="256" /></p>
+<p>In the zone list, <strong>#</strong> shows the channels in the highlighted zone. There, <strong>Menu</strong> goes to a channel, <strong>#</strong> edits the
+channel, and <strong>Add channel</strong> puts another channel in the zone.</p>
+<h2 id="finding-a-channel">Finding a channel</h2>
+<p><img src="images/find.png" alt="Find, with a frequency typed" loading="lazy" width="320" height="256" /></p>
+<p>Type on Home:</p>
+<ul>
+<li><strong>A number</strong> finds the channel at that place in the zone.</li>
+<li><strong>A frequency</strong>, such as 146520, offers to tune the VFO to 146.520 MHz.</li>
+<li><strong>Letters</strong> find channel names and settings. Press each letter's key once: 8 2 5 finds
+&quot;Valley&quot;.</li>
+</ul>
+<p><strong>Menu</strong> opens the highlighted result.</p>
+<h2 id="the-vfo">The VFO</h2>
+<p><img src="images/vfo.png" alt="The VFO" loading="lazy" width="320" height="256" /></p>
+<p>The VFO tunes to any frequency without a channel. Open <strong>Zones</strong> and choose <strong>VFO</strong>, the first row.</p>
+<ul>
+<li><strong>Type a frequency.</strong> 1 4 6 5 2 followed by <strong>Menu</strong> tunes to 146.520 MHz. Below 100 MHz, start with 0. An unfinished
+entry is dropped after 10 seconds.</li>
+<li><strong>Step</strong> with Up, Down or the knob. The step is set in <strong>Settings &gt; Talk &amp; listen &gt; VFO step</strong>.</li>
+<li><strong>Use a repeater.</strong> Go to a channel with the right offset and tone and choose <strong>To VFO</strong> in the quick menu. You can also
+put a <strong>TX freq</strong> tile on the quick menu (<a href="02-keys-and-screens.html#the-quick-menu">how</a>).</li>
+</ul>
+<p>To keep what you tuned to as a channel, choose <strong>Channels &gt; New from current</strong>.</p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Band</th>
+<th>What you can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>88–108 MHz</td>
+<td>Receive broadcast FM. <a href="07-tools.html#fm-radio">FM Radio</a> is the better page for this</td>
+</tr>
+<tr>
+<td>108–137 MHz</td>
+<td>Receive aircraft (AM)</td>
+</tr>
+<tr>
+<td>136–174 MHz</td>
+<td>Receive and transmit FM</td>
+</tr>
+<tr>
+<td>400–480 MHz</td>
+<td>Receive and transmit FM</td>
+</tr>
+<tr>
+<td>480–520 MHz</td>
+<td>Receive FM</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="editing-a-channel-on-the-radio">Editing a channel on the radio</h2>
+<p><img src="images/channel.png" alt="The channel editor" loading="lazy" width="320" height="256" /></p>
+<p>Open <strong>Channels</strong> and choose a channel, or press <strong>#</strong> on a channel in a zone. Change a row with <strong>Menu</strong>. Hold <strong>Menu</strong> to
+save.</p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What it sets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name, Number</td>
+<td>Up to 16 characters, and the channel's number</td>
+</tr>
+<tr>
+<td>RX, TX</td>
+<td>The two frequencies. The TX row shows the offset</td>
+</tr>
+<tr>
+<td>Power</td>
+<td><strong>Radio's</strong> follows the radio's default power. Otherwise Low, Medium, High or Ultra High</td>
+</tr>
+<tr>
+<td>RX only</td>
+<td><strong>Yes</strong> blocks transmitting on this channel</td>
+</tr>
+<tr>
+<td>Bandwidth</td>
+<td>12.5 or 25 kHz</td>
+</tr>
+<tr>
+<td>RX CTCSS/DCS, TX CTCSS/DCS</td>
+<td>The tone needed to open the squelch, and the tone that is sent</td>
+</tr>
+<tr>
+<td>Tone burst</td>
+<td>A tone sent at the start of a transmission</td>
+</tr>
+<tr>
+<td>TX time-out</td>
+<td>A time limit for this channel, or the radio's own</td>
+</tr>
+<tr>
+<td>Scan</td>
+<td>Whether a zone scan includes the channel</td>
+</tr>
+<tr>
+<td>Battery saver</td>
+<td>Whether the radio may sleep between checks on this channel</td>
+</tr>
+<tr>
+<td>Squelch</td>
+<td>The radio's default, or 1–9</td>
+</tr>
+<tr>
+<td>Zones</td>
+<td>The zones that hold the channel</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last rows tune to the channel, or save your changes as a new channel.</p>
+<h2 id="transmit-power">Transmit power</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>On the screen</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low, Medium, High</td>
+<td>L, M, H</td>
+<td>Set from your radio's own factory calibration</td>
+</tr>
+<tr>
+<td>Ultra High</td>
+<td>UH</td>
+<td>Above High, for channels where you choose it. Uses more battery and makes more heat</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Settings &gt; Talk &amp; listen &gt; Default power</strong> applies to every channel whose power is <strong>Radio's</strong>. The default can be
+Low, Medium or High, never Ultra High.</p>
+<h2 id="the-codeplug-page">The Codeplug page</h2>
+<p>The <a href="../codeplug/">Codeplug page</a> edits everything the radio stores. Files stay on
+your computer.</p>
+<ol>
+<li>Turn the radio on, connect the cable and select <strong>Read from Radio</strong>.</li>
+<li>Make your changes.</li>
+<li>Select <strong>Write to Radio</strong>. Only what changed is written, and the radio does not need to restart.</li>
+</ol>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Radio</td>
+<td>Every menu setting, and the FM Radio presets</td>
+</tr>
+<tr>
+<td>Themes</td>
+<td>Your own theme, and the boot picture</td>
+</tr>
+<tr>
+<td>Keys</td>
+<td>The side keys, Home keys and quick menu tiles</td>
+</tr>
+<tr>
+<td>Channels</td>
+<td>Frequencies, tones, power and squelch. <strong>Bulk Edit</strong> changes many channels at once</td>
+</tr>
+<tr>
+<td>Zones</td>
+<td>Which channels are in which zone, and their order</td>
+</tr>
+<tr>
+<td>DTMF Contacts</td>
+<td>Names and DTMF codes</td>
+</tr>
+<tr>
+<td>APRS</td>
+<td>Beacon settings, contacts, quick replies and the mute list</td>
+</tr>
+<tr>
+<td>Problems</td>
+<td>Mistakes and things to check before you write</td>
+</tr>
+</tbody>
+</table></div>
+<p>Save a file with <strong>Save</strong> before you make large changes. <strong>Open File</strong> brings a saved file back.</p>
+<nav class="rv-step" aria-label="Previous and next chapter"><a href="02-keys-and-screens.html">&larr; 2. Keys and screens</a><a class="next" href="04-scan-and-tones.html">4. Scan, dual watch and tones &rarr;</a></nav><p class="muted"><a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/docs/radiovibe/manual/03-channels.md">This page on GitHub</a></p></div></article></div>
+<footer class="rv-footer"><p><a href="https://github.com/TheDisturbed50/RadioVibe">RadioVibe on GitHub</a> &middot;
+    <a href="https://github.com/TheDisturbed50/RadioVibe#contributing">Contributing</a> &middot;
+    based on RadioFoundry (MIT).</p>
+    <p><a href="https://ko-fi.com/thedisturbed50" target="_blank" rel="noopener"><img src="../radiovibe/buy-me-a-coffee.svg"
+      height="40" alt="Buy me a coffee"></a></p></footer>
+</main>
+<script>
+// The theme switch, as on the firmware page
+(function () {
+	var sel = document.getElementById("theme") || document.getElementById("rv-theme");
+	if (!sel) return;
+	sel.value = document.documentElement.dataset.theme;
+	sel.addEventListener("change", function () {
+		document.documentElement.dataset.theme = sel.value;
+		try { localStorage.setItem("radiovibe-theme", sel.value); } catch (e) { /* private window: this page only */ }
+	});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioVibe Authors -->
+<!-- The Manual's pages: tools/radiovibe_web.py puts the firmware page's fonts, icons, header and footer in, and a chapter
+     of docs/radiovibe/manual/ (tools/radiovibe_manual.py) -->
+<html lang="en" data-theme="vapor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. APRS and GPS - RadioVibe Manual</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Audiowide&family=Doto:wght@700;900&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../radiovibe/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../radiovibe/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../radiovibe/apple-touch-icon.png">
+<link rel="stylesheet" href="../radiovibe/radiovibe.css">
+<script>try{var t=localStorage.getItem("radiovibe-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="rv-page" data-root="../">
+<main>
+  <div class="win">
+    <div class="bar"><span>RadioVibe - HA2</span>
+      <label class="theme" for="theme">Theme: <select id="theme"><option value="vapor">Vapor Chrome</option><option value="desktop95">Desktop 95</option><option value="xp">Desktop XP</option><option value="obsidian">Obsidian</option><option value="pager">Pixel Pager</option><option value="nightdrive">Night Drive</option><option value="hifi">Hi-Fi Stack</option></select></label>
+    </div>
+    <div class="body row" style="gap:12px 26px">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 1024 1000" aria-hidden="true">
+          <defs><clipPath id="sun"><circle cx="512" cy="452" r="400"/></clipPath></defs>
+          <g clip-path="url(#sun)" class="sun">
+            <rect class="s1" x="0" y="0" width="1024" height="260"/><rect class="s2" x="0" y="260" width="1024" height="210"/>
+            <rect class="s3" x="0" y="470" width="1024" height="50"/><rect class="s3" x="0" y="548" width="1024" height="42"/>
+            <rect class="s3" x="0" y="626" width="1024" height="26"/>
+          </g>
+          <path class="floor" d="M112 724 L912 724 L992 1000 L32 1000 Z"/>
+          <g class="grid-lines">
+            <rect x="32" y="700" width="960" height="24"/>
+            <path d="M512 712 V1000 M512 712 L682 1000 M512 712 L342 1000 M512 712 L872 1000 M512 712 L152 1000
+                     M80 760 H944 M60 830 H964 M40 930 H984"/>
+          </g>
+          <g class="radio">
+            <polygon points="611,104 572,104 572,267 565,380 560,381 558,389 554,388 551,382 542,380 548,375 546,326 521,321 496,323 491,327 490,377 475,376 475,348 469,343 424,343 417,348 416,375 407,376 405,390 398,398 393,399 393,477 399,486 399,496 407,511 405,640 410,647 406,663 410,689 406,706 412,730 407,762 407,838 409,855 414,865 425,875 436,879 601,879 614,874 623,866 630,847 630,749 626,737 626,711 629,692 636,685 645,683 646,662 645,655 637,655 640,535 629,525 627,506 645,475 645,400 638,398 634,391 627,391 625,382 619,380 611,257"/>
+            <rect class="scr" x="449" y="601" width="140" height="115" rx="6"/>
+          </g>
+        </svg>
+        <h1><span class="w1">Radio</span><span class="w2">Vibe</span></h1>
+      </div>
+      <p style="flex:1 1 280px">How to install and use RadioVibe on the Ailunce HA2.</p>
+      <nav class="rv-nav" aria-label="Pages"><a href="../index.html">Firmware</a><a href="../codeplug/index.html">Codeplug</a><a href="../tools/satellite/index.html">Satellites</a><a href="../debug/index.html">Debug</a><a href="../manual/index.html" aria-current="page">Manual</a></nav>
+    </div>
+  </div>
+<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html">3. Channels, zones and the VFO</a></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html" aria-current="page">5. APRS and GPS</a><ul><li><a href="#setting-up">Setting up</a></li><li><a href="#the-aprs-page">The APRS page</a></li><li><a href="#stations-and-packets">Stations and packets</a></li><li><a href="#messages">Messages</a></li><li><a href="#phone-and-computer-apps">Phone and computer apps</a></li><li><a href="#gps">GPS</a></li></ul></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html">8. Settings</a></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="5-aprs-and-gps">5. APRS and GPS</h1>
+<p>APRS shares positions and short messages on one frequency. An amateur radio license is needed to transmit.</p>
+<h2 id="setting-up">Setting up</h2>
+<ol>
+<li>Set <strong>Settings &gt; My radio &gt; Radio name</strong> to your callsign. APRS uses the first word of the name.</li>
+<li>Open <strong>Tools &gt; APRS</strong> and choose your region on the <strong>Frequency</strong> row.</li>
+<li>Wait for a GPS position, or set one in <strong>Settings &gt; Location &gt; Fixed position</strong>.</li>
+<li>Choose <strong>Send position now</strong> to send one beacon.</li>
+</ol>
+<p><img src="images/aprs.png" alt="The APRS page" loading="lazy" width="320" height="256" /></p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Region</th>
+<th>Frequency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>North America</td>
+<td>144.390 MHz</td>
+</tr>
+<tr>
+<td>Europe</td>
+<td>144.800 MHz</td>
+</tr>
+<tr>
+<td>Australia</td>
+<td>145.175 MHz</td>
+</tr>
+<tr>
+<td>New Zealand</td>
+<td>144.575 MHz</td>
+</tr>
+<tr>
+<td>Japan</td>
+<td>144.660 MHz</td>
+</tr>
+<tr>
+<td>China</td>
+<td>144.640 MHz</td>
+</tr>
+<tr>
+<td>Custom</td>
+<td>The one you type</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>APRS packets are received only while the radio is on the APRS frequency. Make a channel for your region's frequency and
+stay on that channel, or use dual watch.</p>
+</blockquote>
+<h2 id="the-aprs-page">The APRS page</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Row</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Send position now</td>
+<td>Sends one beacon</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Automatic beacons</td>
+<td>Sends beacons by the interval or SmartBeaconing</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Frequency</td>
+<td>Your region's frequency</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Power</td>
+<td>The channel's power, or a level for beacons only</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Path</td>
+<td>The digipeater path. WIDE1-1,WIDE2-1 suits most places</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Interval</td>
+<td>Off, or 1 to 30 minutes between beacons</td>
+</tr>
+<tr>
+<td>7</td>
+<td>SmartBeaconing</td>
+<td>Sends more often when you move fast or turn</td>
+</tr>
+<tr>
+<td>8</td>
+<td>KISS on USB</td>
+<td>Connects APRS programs (<a href="#phone-and-computer-apps">below</a>)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Stations heard</td>
+<td>Who was heard, how far away and when</td>
+</tr>
+<tr>
+<td>0</td>
+<td>Mute APRS audio</td>
+<td>Silences the sound of packets</td>
+</tr>
+<tr>
+<td></td>
+<td>Digipeater</td>
+<td>Repeats other stations' packets. Not yet checked on the air</td>
+</tr>
+<tr>
+<td></td>
+<td>Monitor Mode</td>
+<td>Shows each packet as it arrives</td>
+</tr>
+<tr>
+<td></td>
+<td>Monitor popup</td>
+<td>How long a packet stays on the screen</td>
+</tr>
+<tr>
+<td></td>
+<td>Packet log</td>
+<td>The last 16 packets</td>
+</tr>
+<tr>
+<td></td>
+<td>SSID</td>
+<td>The number after your callsign. Menu steps up, and a long press steps down</td>
+</tr>
+</tbody>
+</table></div>
+<p>Leave the <strong>Digipeater</strong> off unless you know your area needs one. <strong>Fill-in</strong> answers WIDE1-1 only, which is right for a
+home station. <strong>Wide</strong> is for high sites.</p>
+<h2 id="stations-and-packets">Stations and packets</h2>
+<p><img src="images/aprs-packet.png" alt="A packet with its compass" loading="lazy" width="320" height="256" /> <img src="images/aprs-station.png" alt="A station's page" loading="lazy" width="320" height="256" /></p>
+<p>With <strong>Monitor Mode</strong> on, each packet opens its own page with the distance, the bearing and a compass. The compass shows
+north at the top, not the way you are facing. <strong>Up</strong> and <strong>Down</strong> show the rest, and <strong>#</strong> answers the sender.</p>
+<p><strong>Stations heard</strong> lists the stations. Open one to send a message or see its details. With Monitor Mode on, the page also
+offers to mute a station that sends too often.</p>
+<h2 id="messages">Messages</h2>
+<p><img src="images/aprs-messages.png" alt="The message list" loading="lazy" width="320" height="256" /> <img src="images/aprs-chat.png" alt="A conversation" loading="lazy" width="320" height="256" /></p>
+<p>Open <strong>Messages</strong> from the main menu. Each conversation shows both sides. In a conversation, <strong>Menu</strong> writes a reply, and
+<strong>#</strong> shows more.</p>
+<p>To write to someone new, choose <strong>New APRS message</strong>, choose a contact or type a callsign, then choose a quick reply or
+<strong>Write</strong>.</p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sending</td>
+<td>Waiting for the other station's answer. The radio tries again at 30, 60 and 120 seconds</td>
+</tr>
+<tr>
+<td>delivered</td>
+<td>The other station confirmed the message</td>
+</tr>
+<tr>
+<td>no reply</td>
+<td>No confirmation came. The message may still have arrived</td>
+</tr>
+<tr>
+<td>refused</td>
+<td>The other station rejected the message</td>
+</tr>
+</tbody>
+</table></div>
+<p>The radio keeps the last 12 messages received, 8 sent and 8 group messages. They are cleared when the radio is turned off.
+Add up to 16 contacts and 6 quick replies in the <strong>APRS</strong> tab of the Codeplug page. Messaging between two stations is not
+yet checked on the air.</p>
+<h2 id="phone-and-computer-apps">Phone and computer apps</h2>
+<p>The radio can be the modem (a KISS TNC) for APRS apps such as APRSdroid, over Bluetooth.</p>
+<ol>
+<li>In <strong>Tools &gt; APRS</strong>, turn on <strong>KISS on USB</strong>. The same switch covers Bluetooth.</li>
+<li>In <strong>Settings &gt; Connections &gt; Bluetooth</strong>, turn on <strong>Computer link</strong>.</li>
+<li><a href="06-bluetooth.html#pairing">Pair the phone</a>, then open the phone in <strong>Paired devices</strong> and turn on its <strong>Computer link</strong>.</li>
+<li>In the app, choose a Bluetooth KISS TNC and pick the radio.</li>
+</ol>
+<p>Keep the radio on the APRS frequency. The app's packets are transmitted under the callsign that is set in the app.</p>
+<h2 id="gps">GPS</h2>
+<p><img src="images/gps.png" alt="GPS status" loading="lazy" width="320" height="256" /> <img src="images/gps-sky.png" alt="GPS sky" loading="lazy" width="320" height="256" /></p>
+<p><strong>Tools &gt; Position</strong> has four pages: 1 Status, 2 Sky, 3 Signal and 4 Grid. Go outdoors for the first position after
+power-on. The GPS also sets the clock. Turning the GPS off saves battery: press <strong>*</strong> then <strong>6</strong>.</p>
+<p><strong>Settings &gt; Location</strong> has the coordinate format, the time zone and a fixed position for a radio that stays in one place.</p>
+<nav class="rv-step" aria-label="Previous and next chapter"><a href="04-scan-and-tones.html">&larr; 4. Scan, dual watch and tones</a><a class="next" href="06-bluetooth.html">6. Bluetooth &rarr;</a></nav><p class="muted"><a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/docs/radiovibe/manual/05-aprs.md">This page on GitHub</a></p></div></article></div>
+<footer class="rv-footer"><p><a href="https://github.com/TheDisturbed50/RadioVibe">RadioVibe on GitHub</a> &middot;
+    <a href="https://github.com/TheDisturbed50/RadioVibe#contributing">Contributing</a> &middot;
+    based on RadioFoundry (MIT).</p>
+    <p><a href="https://ko-fi.com/thedisturbed50" target="_blank" rel="noopener"><img src="../radiovibe/buy-me-a-coffee.svg"
+      height="40" alt="Buy me a coffee"></a></p></footer>
+</main>
+<script>
+// The theme switch, as on the firmware page
+(function () {
+	var sel = document.getElementById("theme") || document.getElementById("rv-theme");
+	if (!sel) return;
+	sel.value = document.documentElement.dataset.theme;
+	sel.addEventListener("change", function () {
+		document.documentElement.dataset.theme = sel.value;
+		try { localStorage.setItem("radiovibe-theme", sel.value); } catch (e) { /* private window: this page only */ }
+	});
+})();
+</script>
+</body>
+</html>

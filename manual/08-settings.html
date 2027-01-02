@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioVibe Authors -->
+<!-- The Manual's pages: tools/radiovibe_web.py puts the firmware page's fonts, icons, header and footer in, and a chapter
+     of docs/radiovibe/manual/ (tools/radiovibe_manual.py) -->
+<html lang="en" data-theme="vapor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. Settings - RadioVibe Manual</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Audiowide&family=Doto:wght@700;900&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../radiovibe/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../radiovibe/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../radiovibe/apple-touch-icon.png">
+<link rel="stylesheet" href="../radiovibe/radiovibe.css">
+<script>try{var t=localStorage.getItem("radiovibe-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="rv-page" data-root="../">
+<main>
+  <div class="win">
+    <div class="bar"><span>RadioVibe - HA2</span>
+      <label class="theme" for="theme">Theme: <select id="theme"><option value="vapor">Vapor Chrome</option><option value="desktop95">Desktop 95</option><option value="xp">Desktop XP</option><option value="obsidian">Obsidian</option><option value="pager">Pixel Pager</option><option value="nightdrive">Night Drive</option><option value="hifi">Hi-Fi Stack</option></select></label>
+    </div>
+    <div class="body row" style="gap:12px 26px">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 1024 1000" aria-hidden="true">
+          <defs><clipPath id="sun"><circle cx="512" cy="452" r="400"/></clipPath></defs>
+          <g clip-path="url(#sun)" class="sun">
+            <rect class="s1" x="0" y="0" width="1024" height="260"/><rect class="s2" x="0" y="260" width="1024" height="210"/>
+            <rect class="s3" x="0" y="470" width="1024" height="50"/><rect class="s3" x="0" y="548" width="1024" height="42"/>
+            <rect class="s3" x="0" y="626" width="1024" height="26"/>
+          </g>
+          <path class="floor" d="M112 724 L912 724 L992 1000 L32 1000 Z"/>
+          <g class="grid-lines">
+            <rect x="32" y="700" width="960" height="24"/>
+            <path d="M512 712 V1000 M512 712 L682 1000 M512 712 L342 1000 M512 712 L872 1000 M512 712 L152 1000
+                     M80 760 H944 M60 830 H964 M40 930 H984"/>
+          </g>
+          <g class="radio">
+            <polygon points="611,104 572,104 572,267 565,380 560,381 558,389 554,388 551,382 542,380 548,375 546,326 521,321 496,323 491,327 490,377 475,376 475,348 469,343 424,343 417,348 416,375 407,376 405,390 398,398 393,399 393,477 399,486 399,496 407,511 405,640 410,647 406,663 410,689 406,706 412,730 407,762 407,838 409,855 414,865 425,875 436,879 601,879 614,874 623,866 630,847 630,749 626,737 626,711 629,692 636,685 645,683 646,662 645,655 637,655 640,535 629,525 627,506 645,475 645,400 638,398 634,391 627,391 625,382 619,380 611,257"/>
+            <rect class="scr" x="449" y="601" width="140" height="115" rx="6"/>
+          </g>
+        </svg>
+        <h1><span class="w1">Radio</span><span class="w2">Vibe</span></h1>
+      </div>
+      <p style="flex:1 1 280px">How to install and use RadioVibe on the Ailunce HA2.</p>
+      <nav class="rv-nav" aria-label="Pages"><a href="../index.html">Firmware</a><a href="../codeplug/index.html">Codeplug</a><a href="../tools/satellite/index.html">Satellites</a><a href="../debug/index.html">Debug</a><a href="../manual/index.html" aria-current="page">Manual</a></nav>
+    </div>
+  </div>
+<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html">3. Channels, zones and the VFO</a></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html" aria-current="page">8. Settings</a><ul><li><a href="#1-sound">1 Sound</a></li><li><a href="#2-display">2 Display</a></li><li><a href="#3-talk--listen">3 Talk & listen</a></li><li><a href="#4-location">4 Location</a></li><li><a href="#5-connections">5 Connections</a></li><li><a href="#6-power-saving">6 Power saving</a></li><li><a href="#7-keys">7 Keys</a></li><li><a href="#8-key-lock">8 Key lock</a></li><li><a href="#9-my-radio">9 My radio</a></li><li><a href="#0-signaling-tones">0 Signaling tones</a></li><li><a href="#advanced">Advanced</a></li></ul></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="8-settings">8. Settings</h1>
+<p>Every setting in the radio's <strong>Settings</strong> menu. The same settings are in the <strong>Radio</strong> tab of the Codeplug page. The radio
+saves a change a few seconds after you make it.</p>
+<p>The numbers below count <strong>Connections</strong>, which appears once the radio has found its Bluetooth module. Until then, the
+menus after Location are numbered one lower.</p>
+<h2 id="1-sound">1 Sound</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Key tones</td>
+<td>On, Off</td>
+<td>On</td>
+<td>A beep for each key</td>
+</tr>
+<tr>
+<td>Tone volume</td>
+<td>0–10</td>
+<td>5</td>
+<td>How loud the radio's own tones are</td>
+</tr>
+<tr>
+<td>TOT warning tone</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Warns 10 seconds before the transmit time-out</td>
+</tr>
+<tr>
+<td>Battery tone</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Warns when the battery is low</td>
+</tr>
+<tr>
+<td>TX denied tone</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Sounds when PTT can't transmit</td>
+</tr>
+<tr>
+<td>Scan stop tone</td>
+<td>On, Off</td>
+<td>Off</td>
+<td>Sounds when a scan stops on a signal</td>
+</tr>
+<tr>
+<td>Message tone</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Sounds when an APRS message arrives</td>
+</tr>
+<tr>
+<td>Talk permit tone</td>
+<td>Default, Single tone, Triple tone</td>
+<td>Default</td>
+<td>A tone in the speaker when the radio is ready for you to talk. Default is no tone</td>
+</tr>
+<tr>
+<td>TPT volume</td>
+<td>Same as tones, 0–10</td>
+<td>Same as tones</td>
+<td>How loud the talk permit tone is</td>
+</tr>
+</tbody>
+</table></div>
+<p>The volume itself is set with the volume knob.</p>
+<h2 id="2-display">2 Display</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Brightness</td>
+<td>10–100 %</td>
+<td>100 %</td>
+<td>How bright the screen is</td>
+</tr>
+<tr>
+<td>Backlight Dim/Off</td>
+<td>Pairs from 5s/20s to 2m/8m, dim only, Never</td>
+<td>30s/2m</td>
+<td>When the screen dims, and when it turns off</td>
+</tr>
+<tr>
+<td>Theme</td>
+<td><a href="02-keys-and-screens.html#themes">See the list</a></td>
+<td>Vapor Chrome</td>
+<td>Colors and style</td>
+</tr>
+<tr>
+<td>Font</td>
+<td>Default, Standard, LCD</td>
+<td>Default</td>
+<td>Default is the theme's own font</td>
+</tr>
+<tr>
+<td>Highlight color</td>
+<td>Default, or one of 7 colors</td>
+<td>Default</td>
+<td>The color of the highlighted row. Night Drive is always red</td>
+</tr>
+<tr>
+<td>Filled status bar</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Fills the top bar with the theme's color</td>
+</tr>
+<tr>
+<td>Scan lines</td>
+<td>Off, Background, All</td>
+<td>Off</td>
+<td>Lines across the screen, as on an old monitor</td>
+</tr>
+<tr>
+<td>Large text</td>
+<td>On, Off</td>
+<td>Off</td>
+<td>Home shows only the channel, mode and power, in large letters</td>
+</tr>
+<tr>
+<td>Hint row</td>
+<td>On, Off</td>
+<td>On</td>
+<td>The key hints at the bottom of the screen</td>
+</tr>
+<tr>
+<td>APRS popup</td>
+<td>Off, 5–60 s, Until Back</td>
+<td>15 s</td>
+<td>How long a packet stays on the screen in Monitor Mode</td>
+</tr>
+<tr>
+<td>Clock in status bar</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Shows the time at the top</td>
+</tr>
+<tr>
+<td>Language</td>
+<td>English</td>
+<td>English</td>
+<td>English is the only language in RadioVibe</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-talk--listen">3 Talk &amp; listen</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TX timeout</td>
+<td>Off, 30 s to 10 min</td>
+<td>3 min</td>
+<td>Ends a transmission that runs too long</td>
+</tr>
+<tr>
+<td>Default squelch</td>
+<td>0–9</td>
+<td>5</td>
+<td>The squelch of channels without their own level</td>
+</tr>
+<tr>
+<td>Default power</td>
+<td>Low, Medium, High</td>
+<td>High</td>
+<td>The power of channels set to Radio's</td>
+</tr>
+<tr>
+<td>VFO step</td>
+<td>Auto, 2.5–100 kHz</td>
+<td>Auto</td>
+<td>The step in the VFO. Auto follows the bandwidth</td>
+</tr>
+<tr>
+<td>FM broadcast step</td>
+<td>200 kHz, 100 kHz</td>
+<td>200 kHz</td>
+<td>The step in the FM broadcast band. Choose 100 kHz outside the Americas</td>
+</tr>
+<tr>
+<td>Mic gain</td>
+<td>0–10</td>
+<td>5</td>
+<td>How loud your voice is on the air</td>
+</tr>
+<tr>
+<td>Dual watch talk back</td>
+<td>On, Off</td>
+<td>Off</td>
+<td>PTT answers on the side that received last</td>
+</tr>
+<tr>
+<td>Dual watch delay</td>
+<td>0.5–5 s</td>
+<td>1 s</td>
+<td>How long the radio stays on a side after a signal</td>
+</tr>
+<tr>
+<td>Tone monitor</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Shows the tone that is being received</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-location">4 Location</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPS</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Turns the GPS receiver on</td>
+</tr>
+<tr>
+<td>Position format</td>
+<td>Degrees, Deg min, Deg min sec, Grid</td>
+<td>Degrees</td>
+<td>How coordinates are shown</td>
+</tr>
+<tr>
+<td>Send position</td>
+<td>Off, 1, 5 or 15 min</td>
+<td>Off</td>
+<td>Has no effect on this radio. Set up beacons in <a href="05-aprs.html">Tools &gt; APRS</a></td>
+</tr>
+<tr>
+<td>Position source</td>
+<td>Auto, GPS, Computer, Fixed</td>
+<td>Auto</td>
+<td>Auto uses the GPS, or the fixed position when there is none</td>
+</tr>
+<tr>
+<td>Fixed position</td>
+<td>Latitude, longitude, altitude</td>
+<td>Not set</td>
+<td>For a radio that stays in one place</td>
+</tr>
+<tr>
+<td>Save GPS position</td>
+<td></td>
+<td></td>
+<td>Stores the current GPS position as the fixed position</td>
+</tr>
+<tr>
+<td>Time zone</td>
+<td>Hours from UTC</td>
+<td>UTC</td>
+<td>The clock's time zone</td>
+</tr>
+<tr>
+<td>Clock</td>
+<td>12-hour, 24-hour</td>
+<td>12-hour</td>
+<td>How the time is shown</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-connections">5 Connections</h2>
+<p><strong>Bluetooth</strong> is described in <a href="06-bluetooth.html">chapter 6</a>.</p>
+<h2 id="6-power-saving">6 Power saving</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Battery saver</td>
+<td>Off, Low, Medium, High</td>
+<td>Off</td>
+<td><a href="07-tools.html#battery">Sleeps between checks for a signal</a></td>
+</tr>
+<tr>
+<td>Auto power off</td>
+<td>Off, 30 min, 1 h, 2 h</td>
+<td>Off</td>
+<td>Turns the radio off when it is not used</td>
+</tr>
+<tr>
+<td>Low battery warning</td>
+<td>Off, up to 30 %</td>
+<td>15 %</td>
+<td>When the radio starts to warn you</td>
+</tr>
+<tr>
+<td>Deep sleep</td>
+<td>On, Off</td>
+<td>Off</td>
+<td>Saves more power in each sleep. Not yet checked on the air</td>
+</tr>
+<tr>
+<td>Battery log</td>
+<td></td>
+<td></td>
+<td><a href="07-tools.html#battery">The battery's charge over time</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Backlight Dim/Off</strong>, <strong>GPS</strong>, <strong>Bluetooth</strong>, <strong>Send position</strong> and <strong>APRS beacons</strong> are listed here too, because they use
+the most battery. <strong>APRS beacons</strong> is the <strong>Automatic beacons</strong> switch of <a href="05-aprs.html#the-aprs-page">Tools &gt; APRS</a>.</p>
+<h2 id="7-keys">7 Keys</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Long press time</td>
+<td>400–1200 ms</td>
+<td>600 ms</td>
+<td>How long a hold is</td>
+</tr>
+<tr>
+<td>Key repeat</td>
+<td>60–300 ms</td>
+<td>120 ms</td>
+<td>How fast a held Up or Down steps</td>
+</tr>
+<tr>
+<td>Up/Down on Home</td>
+<td>Channel, Zone</td>
+<td>Channel</td>
+<td>What the keys change. Talk target is for digital modes</td>
+</tr>
+<tr>
+<td>Knob on Home</td>
+<td>Channel, Zone, Squelch</td>
+<td>Channel</td>
+<td>What the channel knob changes</td>
+</tr>
+<tr>
+<td>SK1, SK2, TK, Up, Down, Exit, Menu, *, #</td>
+<td><a href="02-keys-and-screens.html#functions-you-can-give-a-key">Functions</a></td>
+<td>Default</td>
+<td>A press and a hold for each key. Menu, * and # offer a hold only</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-key-lock">8 Key lock</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auto lock</td>
+<td>Off, 30 s, 1 min, 5 min</td>
+<td>Off</td>
+<td>Locks the keys when they are not used</td>
+</tr>
+<tr>
+<td>PTT when locked</td>
+<td>On, Off</td>
+<td>On</td>
+<td>Allows PTT while the keys are locked</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-my-radio">9 My radio</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Radio name</td>
+<td>Your callsign, and a name if you like. The first word is the APRS callsign</td>
+</tr>
+<tr>
+<td>About</td>
+<td>The release and version the radio runs</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="0-signaling-tones">0 Signaling tones</h2>
+<p>Tones at the start of a transmission, at the end, and after the other station stops. <strong>FM start tone</strong>, <strong>FM end tone</strong> and <strong>FM idle tone</strong>
+turn each one on and choose where the tone is heard. <strong>Start steps</strong>, <strong>End steps</strong> and <strong>Idle steps</strong> set the notes. Tones sent on the air are heard by
+everyone, so leave them off on repeaters that don't want them.</p>
+<h2 id="advanced">Advanced</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>About</td>
+<td>The release and version the radio runs</td>
+</tr>
+<tr>
+<td>Codeplug</td>
+<td>How many channels, zones and contacts are stored</td>
+</tr>
+<tr>
+<td>Diagnostics</td>
+<td>Readings for testing</td>
+</tr>
+<tr>
+<td>Factory reset</td>
+<td>Sets every setting back to its default. Channels are kept. The radio asks first</td>
+</tr>
+<tr>
+<td>Crash log</td>
+<td>What happened before an unexpected restart, for a <a href="09-help.html#reporting-a-problem">report</a></td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>How much space is used</td>
+</tr>
+<tr>
+<td>Freq trim</td>
+<td>Corrects the radio's frequency by up to 10 ppm. Change this only with a frequency counter or a known signal</td>
+</tr>
+</tbody>
+</table></div>
+<nav class="rv-step" aria-label="Previous and next chapter"><a href="07-tools.html">&larr; 7. Tools</a><a class="next" href="09-help.html">9. Help and going back to stock &rarr;</a></nav><p class="muted"><a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/docs/radiovibe/manual/08-settings.md">This page on GitHub</a></p></div></article></div>
+<footer class="rv-footer"><p><a href="https://github.com/TheDisturbed50/RadioVibe">RadioVibe on GitHub</a> &middot;
+    <a href="https://github.com/TheDisturbed50/RadioVibe#contributing">Contributing</a> &middot;
+    based on RadioFoundry (MIT).</p>
+    <p><a href="https://ko-fi.com/thedisturbed50" target="_blank" rel="noopener"><img src="../radiovibe/buy-me-a-coffee.svg"
+      height="40" alt="Buy me a coffee"></a></p></footer>
+</main>
+<script>
+// The theme switch, as on the firmware page
+(function () {
+	var sel = document.getElementById("theme") || document.getElementById("rv-theme");
+	if (!sel) return;
+	sel.value = document.documentElement.dataset.theme;
+	sel.addEventListener("change", function () {
+		document.documentElement.dataset.theme = sel.value;
+		try { localStorage.setItem("radiovibe-theme", sel.value); } catch (e) { /* private window: this page only */ }
+	});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioVibe Authors -->
+<!-- The Manual's pages: tools/radiovibe_web.py puts the firmware page's fonts, icons, header and footer in, and a chapter
+     of docs/radiovibe/manual/ (tools/radiovibe_manual.py) -->
+<html lang="en" data-theme="vapor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. Keys and screens - RadioVibe Manual</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Audiowide&family=Doto:wght@700;900&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../radiovibe/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../radiovibe/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../radiovibe/apple-touch-icon.png">
+<link rel="stylesheet" href="../radiovibe/radiovibe.css">
+<script>try{var t=localStorage.getItem("radiovibe-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="rv-page" data-root="../">
+<main>
+  <div class="win">
+    <div class="bar"><span>RadioVibe - HA2</span>
+      <label class="theme" for="theme">Theme: <select id="theme"><option value="vapor">Vapor Chrome</option><option value="desktop95">Desktop 95</option><option value="xp">Desktop XP</option><option value="obsidian">Obsidian</option><option value="pager">Pixel Pager</option><option value="nightdrive">Night Drive</option><option value="hifi">Hi-Fi Stack</option></select></label>
+    </div>
+    <div class="body row" style="gap:12px 26px">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 1024 1000" aria-hidden="true">
+          <defs><clipPath id="sun"><circle cx="512" cy="452" r="400"/></clipPath></defs>
+          <g clip-path="url(#sun)" class="sun">
+            <rect class="s1" x="0" y="0" width="1024" height="260"/><rect class="s2" x="0" y="260" width="1024" height="210"/>
+            <rect class="s3" x="0" y="470" width="1024" height="50"/><rect class="s3" x="0" y="548" width="1024" height="42"/>
+            <rect class="s3" x="0" y="626" width="1024" height="26"/>
+          </g>
+          <path class="floor" d="M112 724 L912 724 L992 1000 L32 1000 Z"/>
+          <g class="grid-lines">
+            <rect x="32" y="700" width="960" height="24"/>
+            <path d="M512 712 V1000 M512 712 L682 1000 M512 712 L342 1000 M512 712 L872 1000 M512 712 L152 1000
+                     M80 760 H944 M60 830 H964 M40 930 H984"/>
+          </g>
+          <g class="radio">
+            <polygon points="611,104 572,104 572,267 565,380 560,381 558,389 554,388 551,382 542,380 548,375 546,326 521,321 496,323 491,327 490,377 475,376 475,348 469,343 424,343 417,348 416,375 407,376 405,390 398,398 393,399 393,477 399,486 399,496 407,511 405,640 410,647 406,663 410,689 406,706 412,730 407,762 407,838 409,855 414,865 425,875 436,879 601,879 614,874 623,866 630,847 630,749 626,737 626,711 629,692 636,685 645,683 646,662 645,655 637,655 640,535 629,525 627,506 645,475 645,400 638,398 634,391 627,391 625,382 619,380 611,257"/>
+            <rect class="scr" x="449" y="601" width="140" height="115" rx="6"/>
+          </g>
+        </svg>
+        <h1><span class="w1">Radio</span><span class="w2">Vibe</span></h1>
+      </div>
+      <p style="flex:1 1 280px">How to install and use RadioVibe on the Ailunce HA2.</p>
+      <nav class="rv-nav" aria-label="Pages"><a href="../index.html">Firmware</a><a href="../codeplug/index.html">Codeplug</a><a href="../tools/satellite/index.html">Satellites</a><a href="../debug/index.html">Debug</a><a href="../manual/index.html" aria-current="page">Manual</a></nav>
+    </div>
+  </div>
+<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html" aria-current="page">2. Keys and screens</a><ul><li><a href="#the-home-screen">The home screen</a></li><li><a href="#keys">Keys</a></li><li><a href="#the-menus">The menus</a></li><li><a href="#the-quick-menu">The quick menu</a></li><li><a href="#key-lock">Key lock</a></li><li><a href="#typing-text">Typing text</a></li><li><a href="#themes">Themes</a></li></ul></li><li><a href="03-channels.html">3. Channels, zones and the VFO</a></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html">8. Settings</a></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="2-keys-and-screens">2. Keys and screens</h1>
+<h2 id="the-home-screen">The home screen</h2>
+<p><img src="images/home.png" alt="The home screen" loading="lazy" width="320" height="256" /> <img src="images/temporary.png" alt="The home screen with a temporary change" loading="lazy" width="320" height="256" /></p>
+<p>From top to bottom, the home screen shows:</p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status bar</td>
+<td>IDLE, RX or TX; the mode; the time; icons for the key lock, messages, Bluetooth and GPS; the battery</td>
+</tr>
+<tr>
+<td>Zone</td>
+<td>The zone's name, and the channel's place in the zone</td>
+</tr>
+<tr>
+<td>Channel</td>
+<td>The channel's number and name</td>
+</tr>
+<tr>
+<td>Frequency</td>
+<td>The receive frequency, and the repeater offset if there is one. While you transmit, the transmit frequency</td>
+</tr>
+<tr>
+<td>Details</td>
+<td>The tone, bandwidth, power (L, M, H or UH) and squelch. A yellow value with a dot is a <a href="#the-quick-menu">temporary change</a></td>
+</tr>
+<tr>
+<td>Activity</td>
+<td>The signal strength while receiving, and the time left while transmitting</td>
+</tr>
+<tr>
+<td>Hint row</td>
+<td>What the keys do here. With the tone monitor on, also the tone that is being received</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="keys">Keys</h2>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Press</th>
+<th>Hold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PTT</strong></td>
+<td>Transmit while held</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>PF1</strong> (SK1 in the menus)</td>
+<td>Opens the squelch while held, to hear weak signals</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>SK2</strong>, the second side key</td>
+<td>Previous zone</td>
+<td>Dual watch on or off</td>
+</tr>
+<tr>
+<td><strong>TK</strong></td>
+<td>Next power level</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Up / Down</strong></td>
+<td>Next or previous channel</td>
+<td>Keeps stepping</td>
+</tr>
+<tr>
+<td><strong>Channel knob</strong></td>
+<td>Channel</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Menu</strong></td>
+<td>Opens the menu, or chooses the highlighted item</td>
+<td>Saves, in editors, the quick menu and on Home</td>
+</tr>
+<tr>
+<td><strong>Exit</strong></td>
+<td>Back one level</td>
+<td>Home, from anywhere</td>
+</tr>
+<tr>
+<td><strong>*</strong></td>
+<td>The <a href="#the-quick-menu">quick menu</a></td>
+<td>Locks or unlocks the keys</td>
+</tr>
+<tr>
+<td><strong>#</strong></td>
+<td>More options for the highlighted item</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>0–9</strong></td>
+<td>On Home, <a href="03-channels.html#finding-a-channel">finds a channel</a>. In a menu, opens the item with that number</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>The side keys, the knob and most Home keys can do other jobs. Choose them in <strong>Settings &gt; Keys</strong>, or in the <strong>Keys</strong> tab
+of the Codeplug page.</p>
+<h3 id="functions-you-can-give-a-key">Functions you can give a key</h3>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Monitor, Monitor toggle</td>
+<td>Opens the squelch while held, or until you press again</td>
+</tr>
+<tr>
+<td>Power level</td>
+<td>Steps through the power levels</td>
+</tr>
+<tr>
+<td>Next zone, Prev zone, Home zone</td>
+<td>Changes the zone</td>
+</tr>
+<tr>
+<td>Scan, Scan skip</td>
+<td>Starts or stops a scan, or skips the channel that the scan stopped on</td>
+</tr>
+<tr>
+<td>Talkaround/Rev</td>
+<td>Transmits on the repeater's output, or swaps the two frequencies</td>
+</tr>
+<tr>
+<td>VFO/Channel, Copy to VFO</td>
+<td>Switches between the channels and the VFO, or copies the channel to the VFO</td>
+</tr>
+<tr>
+<td>Dual watch, A/B</td>
+<td>Turns dual watch on or off, or changes the side you talk on</td>
+</tr>
+<tr>
+<td>Tone burst</td>
+<td>Sends a tone while held, for repeaters that need one</td>
+</tr>
+<tr>
+<td>Key lock</td>
+<td>Locks the keys</td>
+</tr>
+<tr>
+<td>Send APRS beacon</td>
+<td>Sends your position now</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Opens the spectrum analyzer</td>
+</tr>
+<tr>
+<td>Nothing, Default</td>
+<td>Turns the key off, or returns the key to its normal job</td>
+</tr>
+</tbody>
+</table></div>
+<p>Monitor and Tone burst need the key held down, so only a press can have them, not a hold.</p>
+<h2 id="the-menus">The menus</h2>
+<p><img src="images/menu.png" alt="The main menu" loading="lazy" width="320" height="256" /> <img src="images/tools.png" alt="Tools" loading="lazy" width="320" height="256" /> <img src="images/settings.png" alt="Settings" loading="lazy" width="320" height="256" /></p>
+<p>Press <strong>Menu</strong> on Home. Move with <strong>Up</strong>, <strong>Down</strong> or the knob, and choose with <strong>Menu</strong>, or press the number in front of
+the item. Numbers can follow each other quickly: <strong>Menu</strong>, <strong>5</strong>, <strong>4</strong> opens Tools &gt; APRS.</p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Menu</th>
+<th>What is inside</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Contacts</td>
+<td>DTMF contacts</td>
+</tr>
+<tr>
+<td>2 Messages</td>
+<td><a href="05-aprs.html#messages">APRS messages</a></td>
+</tr>
+<tr>
+<td>3 Zones</td>
+<td>The VFO and your zones</td>
+</tr>
+<tr>
+<td>4 Channels</td>
+<td>Every channel, and a new one from the current channel</td>
+</tr>
+<tr>
+<td>5 Tools</td>
+<td>1 Scan, 2 Position, 3 Diagnostics, 4 APRS, 5 Satellite, 6 Spectrum, 7 FM Radio, 8 Activity log, 9 Fox hunt</td>
+</tr>
+<tr>
+<td>6 Settings</td>
+<td><a href="08-settings.html">Every setting</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Settings &gt; Connections</strong> appears once the radio has found its Bluetooth module, a few seconds after power-on.</p>
+<h2 id="the-quick-menu">The quick menu</h2>
+<p><img src="images/quick.png" alt="The quick menu" loading="lazy" width="320" height="256" /></p>
+<p>Press <strong>*</strong> on Home. Each tile has the number of its key.</p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Tile</th>
+<th>What a press does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Power</td>
+<td>Steps through L, M, H and UH</td>
+</tr>
+<tr>
+<td>2</td>
+<td>SQL</td>
+<td>Changes the squelch with Up and Down</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Tone</td>
+<td><a href="04-scan-and-tones.html#tones">Changes the CTCSS or DCS tone</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>To VFO</td>
+<td>Copies the channel to the VFO</td>
+</tr>
+<tr>
+<td>5</td>
+<td>BT</td>
+<td>Bluetooth on or off</td>
+</tr>
+<tr>
+<td>6</td>
+<td>GPS</td>
+<td>GPS on or off</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Dual</td>
+<td>Dual watch on or off</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Width</td>
+<td>12.5 or 25 kHz</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Saver</td>
+<td>Battery saver level</td>
+</tr>
+<tr>
+<td>0</td>
+<td></td>
+<td>Opens Settings</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>Watch the power tile.</strong> From High, the next press is Ultra High. Check the value before you transmit.</p>
+</blockquote>
+<p>Changes made here to power, squelch, tone and bandwidth are temporary. They show in yellow with a dot on Home, and apply
+until you change the channel or press <strong>Exit</strong> on Home.</p>
+<ul>
+<li>To keep the changes in the channel, hold <strong>Menu</strong> on Home or in the quick menu.</li>
+<li>In the VFO, the changes are kept by themselves.</li>
+</ul>
+<p>To put other functions on the tiles, open the <strong>Keys</strong> tab of the Codeplug page and find <strong>Quick menu</strong>. The choices also
+include the transmit frequency, Monitor, Brightness, Talkaround/Rev, Spectrum and Send APRS beacon.</p>
+<h2 id="key-lock">Key lock</h2>
+<p><img src="images/locked.png" alt="Locked keys" loading="lazy" width="320" height="256" /></p>
+<p>Hold <strong>*</strong> on Home to lock the keys, and hold <strong>*</strong> again to unlock them. PTT and Monitor keep working while the keys
+are locked. <strong>Settings &gt; Key lock</strong> can lock the keys after a time, or stop PTT from working while locked.</p>
+<h2 id="typing-text">Typing text</h2>
+<p>Press a number key several times to step through its letters. <strong>#</strong> switches between capitals, numbers and small letters.
+<strong>Exit</strong> deletes the last character, and <strong>Menu</strong> keeps the text. A channel name holds 16 characters.</p>
+<h2 id="themes">Themes</h2>
+<p><strong>Settings &gt; Display &gt; Theme</strong> has Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Night Drive, Hi-Fi Stack, Pixel Pager,
+Dark, Light and High contrast. <strong>Custom</strong> is a theme of your own, made in the <strong>Themes</strong> tab of the Codeplug page. The boot
+picture is set there too. Night Drive uses dim red only, to keep your eyes adjusted to the dark.</p>
+<nav class="rv-step" aria-label="Previous and next chapter"><a href="01-install.html">&larr; 1. Install and update</a><a class="next" href="03-channels.html">3. Channels, zones and the VFO &rarr;</a></nav><p class="muted"><a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/docs/radiovibe/manual/02-keys-and-screens.md">This page on GitHub</a></p></div></article></div>
+<footer class="rv-footer"><p><a href="https://github.com/TheDisturbed50/RadioVibe">RadioVibe on GitHub</a> &middot;
+    <a href="https://github.com/TheDisturbed50/RadioVibe#contributing">Contributing</a> &middot;
+    based on RadioFoundry (MIT).</p>
+    <p><a href="https://ko-fi.com/thedisturbed50" target="_blank" rel="noopener"><img src="../radiovibe/buy-me-a-coffee.svg"
+      height="40" alt="Buy me a coffee"></a></p></footer>
+</main>
+<script>
+// The theme switch, as on the firmware page
+(function () {
+	var sel = document.getElementById("theme") || document.getElementById("rv-theme");
+	if (!sel) return;
+	sel.value = document.documentElement.dataset.theme;
+	sel.addEventListener("change", function () {
+		document.documentElement.dataset.theme = sel.value;
+		try { localStorage.setItem("radiovibe-theme", sel.value); } catch (e) { /* private window: this page only */ }
+	});
+})();
+</script>
+</body>
+</html>

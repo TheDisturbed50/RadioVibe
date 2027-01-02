@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioVibe Authors -->
+<!-- The Manual's pages: tools/radiovibe_web.py puts the firmware page's fonts, icons, header and footer in, and a chapter
+     of docs/radiovibe/manual/ (tools/radiovibe_manual.py) -->
+<html lang="en" data-theme="vapor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RadioVibe Manual</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Audiowide&family=Doto:wght@700;900&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../radiovibe/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../radiovibe/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../radiovibe/apple-touch-icon.png">
+<link rel="stylesheet" href="../radiovibe/radiovibe.css">
+<script>try{var t=localStorage.getItem("radiovibe-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="rv-page" data-root="../">
+<main>
+  <div class="win">
+    <div class="bar"><span>RadioVibe - HA2</span>
+      <label class="theme" for="theme">Theme: <select id="theme"><option value="vapor">Vapor Chrome</option><option value="desktop95">Desktop 95</option><option value="xp">Desktop XP</option><option value="obsidian">Obsidian</option><option value="pager">Pixel Pager</option><option value="nightdrive">Night Drive</option><option value="hifi">Hi-Fi Stack</option></select></label>
+    </div>
+    <div class="body row" style="gap:12px 26px">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 1024 1000" aria-hidden="true">
+          <defs><clipPath id="sun"><circle cx="512" cy="452" r="400"/></clipPath></defs>
+          <g clip-path="url(#sun)" class="sun">
+            <rect class="s1" x="0" y="0" width="1024" height="260"/><rect class="s2" x="0" y="260" width="1024" height="210"/>
+            <rect class="s3" x="0" y="470" width="1024" height="50"/><rect class="s3" x="0" y="548" width="1024" height="42"/>
+            <rect class="s3" x="0" y="626" width="1024" height="26"/>
+          </g>
+          <path class="floor" d="M112 724 L912 724 L992 1000 L32 1000 Z"/>
+          <g class="grid-lines">
+            <rect x="32" y="700" width="960" height="24"/>
+            <path d="M512 712 V1000 M512 712 L682 1000 M512 712 L342 1000 M512 712 L872 1000 M512 712 L152 1000
+                     M80 760 H944 M60 830 H964 M40 930 H984"/>
+          </g>
+          <g class="radio">
+            <polygon points="611,104 572,104 572,267 565,380 560,381 558,389 554,388 551,382 542,380 548,375 546,326 521,321 496,323 491,327 490,377 475,376 475,348 469,343 424,343 417,348 416,375 407,376 405,390 398,398 393,399 393,477 399,486 399,496 407,511 405,640 410,647 406,663 410,689 406,706 412,730 407,762 407,838 409,855 414,865 425,875 436,879 601,879 614,874 623,866 630,847 630,749 626,737 626,711 629,692 636,685 645,683 646,662 645,655 637,655 640,535 629,525 627,506 645,475 645,400 638,398 634,391 627,391 625,382 619,380 611,257"/>
+            <rect class="scr" x="449" y="601" width="140" height="115" rx="6"/>
+          </g>
+        </svg>
+        <h1><span class="w1">Radio</span><span class="w2">Vibe</span></h1>
+      </div>
+      <p style="flex:1 1 280px">How to install and use RadioVibe on the Ailunce HA2.</p>
+      <nav class="rv-nav" aria-label="Pages"><a href="../index.html">Firmware</a><a href="../codeplug/index.html">Codeplug</a><a href="../tools/satellite/index.html">Satellites</a><a href="../debug/index.html">Debug</a><a href="../manual/index.html" aria-current="page">Manual</a></nav>
+    </div>
+  </div>
+<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html" aria-current="page">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html">3. Channels, zones and the VFO</a></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html">8. Settings</a></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="radiovibe-manual">RadioVibe Manual</h1>
+<p>How to install and use RadioVibe on the Ailunce / Retevis HA2. Read it here or on
+<a href="../manual/">RadioVibe Web</a>. It describes the latest release; what changed in
+each release is in the <a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/CHANGELOG.md">changelog</a>.</p>
+<p><img src="images/home.png" alt="The home screen on an FM channel" loading="lazy" width="320" height="256" /> <img src="images/receive.png" alt="The home screen while receiving" loading="lazy" width="320" height="256" /> <img src="images/transmit.png" alt="The home screen while transmitting" loading="lazy" width="320" height="256" /></p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>Chapter</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="01-install.html">1. Install and update</a></td>
+<td>Installing from the stock firmware, updating, and bringing in your channels</td>
+</tr>
+<tr>
+<td><a href="02-keys-and-screens.html">2. Keys and screens</a></td>
+<td>The home screen, every key, the menus and the quick menu</td>
+</tr>
+<tr>
+<td><a href="03-channels.html">3. Channels, zones and the VFO</a></td>
+<td>Picking, typing and editing channels on the radio and on the Codeplug page</td>
+</tr>
+<tr>
+<td><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></td>
+<td>Scanning, watching two channels, CTCSS and DCS, DTMF</td>
+</tr>
+<tr>
+<td><a href="05-aprs.html">5. APRS and GPS</a></td>
+<td>Beacons, stations heard, messages, phone apps and the GPS pages</td>
+</tr>
+<tr>
+<td><a href="06-bluetooth.html">6. Bluetooth</a></td>
+<td>Headsets, PTT buttons and phones</td>
+</tr>
+<tr>
+<td><a href="07-tools.html">7. Tools</a></td>
+<td>Spectrum, FM Radio, activity log, fox hunt, satellites and the battery</td>
+</tr>
+<tr>
+<td><a href="08-settings.html">8. Settings</a></td>
+<td>Every setting, its choices and its default</td>
+</tr>
+<tr>
+<td><a href="09-help.html">9. Help and going back to stock</a></td>
+<td>Common problems, reports, and returning to the Ailunce firmware</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="before-you-transmit">Before you transmit</h2>
+<blockquote>
+<p><strong>You are responsible for where you transmit.</strong> RadioVibe transmits on 136–174 MHz and 400–480 MHz, the same wide
+range as the stock firmware. Transmit only where your license allows. Receiving needs no such care.</p>
+</blockquote>
+<p>RadioVibe is a hobby project tested mostly on one radio. Keep a copy of your stock firmware and codeplug. Features marked
+<strong>not yet checked on the air</strong> have passed their software tests only. The <a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/docs/radiovibe/on-air-checks.md">on-air checklist</a> lists
+them, and test reports are welcome.</p>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li><strong>Menu</strong>, <strong>Exit</strong>, <strong>*</strong> and <strong>#</strong> are the keys on the front of the radio. The hint row at the bottom of the screen
+calls Exit <strong>Back</strong>.</li>
+<li><strong>Tools &gt; APRS</strong> means: press Menu, choose Tools, then choose APRS.</li>
+<li><em>Hold</em> means until the radio reacts, a little over half a second. <em>Press</em> means a short press.</li>
+</ul>
+<nav class="rv-step" aria-label="Previous and next chapter"><a class="next" href="01-install.html">1. Install and update &rarr;</a></nav><p class="muted"><a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/docs/radiovibe/manual/README.md">This page on GitHub</a></p></div></article></div>
+<footer class="rv-footer"><p><a href="https://github.com/TheDisturbed50/RadioVibe">RadioVibe on GitHub</a> &middot;
+    <a href="https://github.com/TheDisturbed50/RadioVibe#contributing">Contributing</a> &middot;
+    based on RadioFoundry (MIT).</p>
+    <p><a href="https://ko-fi.com/thedisturbed50" target="_blank" rel="noopener"><img src="../radiovibe/buy-me-a-coffee.svg"
+      height="40" alt="Buy me a coffee"></a></p></footer>
+</main>
+<script>
+// The theme switch, as on the firmware page
+(function () {
+	var sel = document.getElementById("theme") || document.getElementById("rv-theme");
+	if (!sel) return;
+	sel.value = document.documentElement.dataset.theme;
+	sel.addEventListener("change", function () {
+		document.documentElement.dataset.theme = sel.value;
+		try { localStorage.setItem("radiovibe-theme", sel.value); } catch (e) { /* private window: this page only */ }
+	});
+})();
+</script>
+</body>
+</html>
