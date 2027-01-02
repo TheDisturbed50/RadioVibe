@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioVibe Authors
-"""radiovibe_boot_art: draw the Desktop 95, Desktop XP, Obsidian and Pixel Pager boot pictures the codeplug editor offers (160 x 128).
+"""radiovibe_boot_art: draw the Desktop 95, Desktop XP, Obsidian, Pixel Pager, Night Drive and Hi-Fi Stack boot pictures the codeplug editor offers (160 x 128).
 
 Vapor Chrome's is the radio's own splash (tests/host/uiSim --geom 160x128 --script "theme:vapor splash:art"). The
 other two are drawn here in their themes' own manner: Desktop 95 as a beveled window on the teal desktop with a
 chunky pixel wordmark, Desktop XP as the mark in a sun over a blue sky and a green hill with a glossy wordmark, Pixel
-Pager as an amber dot-matrix screen; each the mark and the name alone, as Vapor's. Both use the RadioVibe mark
+Pager as an amber dot-matrix screen, Night Drive as a red sunset over the grid road with a lit-segment wordmark and
+the theme's rising meter, Hi-Fi Stack as a component's front panel (brushed aluminum, an LCD window with the name in
+dot-matrix letters, two LED level meters); each the mark and the name, as Vapor's. Both use the RadioVibe mark
 (the sun, the grid floor and the radio's traced outline, as core/ui/ui_screens.c draws it), restyled. Fonts: Press
 Start 2P and Silkscreen (SIL OFL), drawn without smoothing, and PT Sans Bold (SIL OFL) for Desktop XP, smoothed; from
 the Google Fonts repository (ofl/ptsans/PT_Sans-Web-Bold.ttf saved as PTSans-Bold.ttf).
@@ -185,6 +187,99 @@ def pager(fonts):
     return img
 
 
+def dots(img, xy, s, font, lit, unlit=None, cell=2, anchor="ma"):
+    """s as a dot matrix: the font drawn at 1x, each pixel a cell-wide dot with a dark pixel between (the radio's LCD
+    font), unlit cells of the text's box in unlit. xy: the top center (anchor ma) or top left (la)"""
+    mask = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(mask)
+    md.fontmode = "1"
+    md.text((0, 0), s, font=font, fill=255)
+    box = mask.getbbox()
+    if box is None:
+        return
+    bx, by = box[0], box[1]
+    tw, th = box[2] - bx, box[3] - by
+    step = cell + 1
+    x0 = xy[0] - (tw * step - 1) // 2 if anchor == "ma" else xy[0]
+    d = ImageDraw.Draw(img)
+    px = mask.load()
+    for y in range(-1, th + 1):	# a row of unlit dots above and below, as a display's
+        for x in range(-1, tw + 1):
+            on = 0 <= x < tw and 0 <= y < th and px[bx + x, by + y] > 0
+            if on or unlit is not None:
+                d.rectangle((x0 + x * step, xy[1] + y * step, x0 + x * step + cell - 1, xy[1] + y * step + cell - 1),
+                            fill=lit if on else unlit)
+
+
+def nightdrive(fonts):
+    """Night Drive: red on black. The sun sets red over the grid road, the radio standing against it, a red wordmark in
+    the radio's segment manner, and the theme's segmented meter rising under it"""
+    red, mid, dark, bg = (255, 40, 24), (184, 16, 0), (64, 6, 0), (0, 0, 0)
+    img = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(img)
+    # a low red glow along the horizon
+    for r in range(48, 0, -2):
+        t = r / 48
+        d.ellipse((80 - r * 2.2, 62 - r * 0.5, 80 + r * 2.2, 62 + r * 0.5), fill=(int(70 * (1 - t) ** 1.5), 0, 0))
+    mark(img, 44, 0, 72, {"sun": [(255, 96, 56), (240, 40, 24), (176, 8, 0)], "floor": (20, 0, 0),
+                          "grid": (255, 40, 24), "radio": (0, 0, 0), "screen": (96, 8, 0)})
+    # the wordmark as lit segments on a dark glass, the unlit dots showing faintly
+    small = ImageFont.truetype(os.path.join(fonts, "Silkscreen-Regular.ttf"), 8)
+    dots(img, (80, 80), "RADIOVIBE", small, red, (28, 2, 0))
+    # the segmented meter: twelve bars rising, the last three dim
+    n, bw, gap = 12, 7, 2
+    x = 80 - (n * (bw + gap) - gap) // 2
+    for i in range(n):
+        h = 3 + i
+        col = red if i < 9 else dark
+        d.rectangle((x, 122 - h, x + bw - 1, 121), fill=col)
+        x += bw + gap
+    return img
+
+
+def hifi(fonts):
+    """Hi-Fi Stack: a component's front panel. A brushed-aluminum top strip with its screws, the charcoal faceplate, an
+    LCD window with the mark in ice blue and the name in dot-matrix letters, and two rising LED level meters"""
+    face, ice, icedim, glass = (24, 28, 32), (144, 216, 255), (40, 64, 84), (6, 12, 18)
+    img = Image.new("RGB", (W, H), face)
+    d = ImageDraw.Draw(img)
+    # brushed aluminum: fine streaks across a light gray band, darker at its foot
+    import random
+    rnd = random.Random(7)
+    for y in range(0, 14):
+        base = 176 - y * 2
+        for x in range(W):
+            v = base + rnd.randint(-8, 8) + (6 if (x * 7 + y * 13) % 29 == 0 else 0)
+            img.putpixel((x, y), (v - 8, v - 2, v + 4))
+    d.line([(0, 14), (W, 14)], fill=(90, 96, 104))
+    d.line([(0, 15), (W, 15)], fill=(12, 14, 16))
+    for sx in (6, 153):	# screws
+        d.ellipse((sx - 3, 4, sx + 3, 10), fill=(120, 126, 134))
+        d.line([(sx - 2, 7), (sx + 2, 7)], fill=(60, 64, 70))
+    small = ImageFont.truetype(os.path.join(fonts, "Silkscreen-Regular.ttf"), 8)
+    text(d, (80, 3), "HI-FI STACK", small, (40, 44, 50), "ma")
+    # the LCD window: a recessed dark glass with a lit edge below
+    win = (8, 22, 151, 97)
+    d.rectangle(win, fill=glass)
+    d.line([(win[0], win[1]), (win[2], win[1])], fill=(8, 10, 12))
+    d.line([(win[0], win[3]), (win[2], win[3])], fill=(60, 66, 74))
+    mark(img, 56, 24, 48, {"sun": [(208, 240, 255), (144, 216, 255), (72, 176, 255)], "floor": (10, 24, 38),
+                           "grid": (144, 216, 255), "radio": glass, "screen": (40, 64, 84)})
+    dots(img, (80, 76), "RADIOVIBE", small, ice, (14, 24, 32))
+    # two LED level meters under the window, rising to amber and red at the top end
+    for row, lit in ((104, 17), (113, 14)):
+        x = 16
+        for i in range(20):
+            on = i < lit
+            col = (72, 176, 255) if i < 14 else (255, 176, 64) if i < 18 else (200, 32, 40)
+            if not on:
+                col = (36, 42, 50)
+            d.rectangle((x, row, x + 4, row + 5), fill=col)
+            x += 6 + (1 if i % 5 == 4 else 0)
+        text(d, (144, row - 1), "LR"[row > 108], small, icedim, "ra")
+    return img
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--fonts", required=True, help="a folder with PressStart2P-Regular.ttf, Silkscreen-Regular.ttf, VT323-Regular.ttf and PTSans-Bold.ttf")
@@ -195,6 +290,8 @@ def main():
     xp(a.fonts).save(os.path.join(a.out, "xp.png"))
     obsidian(a.fonts).save(os.path.join(a.out, "obsidian.png"))
     pager(a.fonts).save(os.path.join(a.out, "pager.png"))
+    nightdrive(a.fonts).save(os.path.join(a.out, "nightdrive.png"))
+    hifi(a.fonts).save(os.path.join(a.out, "hifi.png"))
     print("radiovibe_boot_art: %s" % a.out)
 
 
