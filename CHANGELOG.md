@@ -51,6 +51,9 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- Large text Home, single watch: the mode and tone line is a size smaller than the channel name (which itself gets
+  smaller for a long name), so the name stands out.
+
 ## Alpha 106 (v27.1.106) — Jan 1 — Large text Home, 1.25 m band for modified radios
 
 - **1.25 m band** (222–225 MHz): receive and transmit FM, for operators who have modified their radio for it. The
