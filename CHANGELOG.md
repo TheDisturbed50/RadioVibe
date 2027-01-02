@@ -53,6 +53,10 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- **Codeplug Editor fix**: a setting set to its factory value (Large text Off, Scan lines Off, and the others marked
+  "(Default)") now reaches the radio. Since alpha 108 picking the factory value left the setting out of the codeplug,
+  which leaves the radio as it is, so a radio showing On stayed On. Every value picked is written now. A setting the
+  codeplug doesn't hold shows the connected radio's own value where the editor has it, not the factory one.
 - **Receive audio on the Debug page**: **Listen** plays what the radio receives over the Programming Cable, a fraction
   of a second behind the speaker, with **Follow the squelch** (quiet between calls), a volume and **Save WAV**. The
   radio sends the audio it samples for APRS, IMA ADPCM coded at 9600 samples a second (DL_CMD_RXAUDIO); it stops by

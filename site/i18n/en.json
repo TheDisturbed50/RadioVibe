@@ -2663,7 +2663,7 @@
  "flash.second.part.first": "Receiver A",
  "flash.second.done.lead": "Next, this page confirms that RadioFoundry is running on both receivers.",
  "editor.pref.title": "Settings",
- "editor.pref.help": "The radio's own settings, as in Settings on the radio. Each row shows its current setting, and the one a factory-fresh radio uses is marked (Default): picking it leaves the setting to the radio. A setting changed on the radio updates the one set here.",
+ "editor.pref.help": "The radio's own settings, as in Settings on the radio. Each row shows its setting, and the one a factory-fresh radio uses is marked (Default). A setting you pick here is written to the radio; a setting changed on the radio updates the one set here.",
  "editor.pref.g.display": "Display",
  "editor.pref.g.sound": "Sound",
  "editor.pref.g.talk": "Talk and listen",

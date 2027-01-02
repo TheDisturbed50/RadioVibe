@@ -569,18 +569,20 @@ function radioTab(section = "radio") {
 		const text = def === undefined ? null : t("editor.general.default_is", { value: name(def) });
 		return text || help ? h("span", { class: "small muted" }, [text, help].filter(Boolean).join(" ")) : null;
 	};
-	// A setting's select showing what the radio will do: an absent key reads as the radio's own value, marked
-	// "(Default)" in the list, and picking that value leaves the key absent again. Without a known default, the old
-	// Default entry (an absent key) stays. opts: [value, text]; set(value or null)
-	const defSelect = (id, opts, now, def, set) => {
+	// A setting's select: the factory value marked "(Default)" in the list. It shows the codeplug's value, or without
+	// one the connected radio's (onRadio), else the factory value. Picking a value always writes it, the factory one
+	// too: an absent key leaves the radio as it is, so leaving it absent would never change a radio set otherwise
+	// (alpha 108 did that, and Off never reached a radio showing On). Without a known default, the old Default entry
+	// (an absent key) stays. opts: [value, text]; set(value, or null for that entry)
+	const defSelect = (id, opts, now, def, set, onRadio = null) => {
 		const known = def != null && opts.some(([v]) => v === def);
-		const list = now == null || opts.some(([v]) => v === now) ? opts : [[now, String(now)], ...opts];
+		const shown = now ?? (onRadio != null && opts.some(([v]) => v === onRadio) ? onRadio : null);
+		const list = shown == null || opts.some(([v]) => v === shown) ? opts : [[shown, String(shown)], ...opts];
 		const sel = h("select", { id }, known ? null : h("option", { value: "" }, t("editor.general.not_set")),
 			...list.map(([v, text]) => h("option", { value: String(v) }, known && v === def ? t("editor.general.is_default", { value: text }) : text)));
-		sel.value = now == null ? (known ? String(def) : "") : String(now);
+		sel.value = shown == null ? (known ? String(def) : "") : String(shown);
 		sel.addEventListener("change", () => {
-			const raw = sel.value === "" ? null : list.find(([v]) => String(v) === sel.value)?.[0] ?? null;
-			set(known && raw === def ? null : raw);
+			set(sel.value === "" ? null : list.find(([v]) => String(v) === sel.value)?.[0] ?? null);
 		});
 		return sel;
 	};
@@ -615,7 +617,7 @@ function radioTab(section = "radio") {
 		sel.value = page ? "page" : String(now ?? def);
 		sel.addEventListener("change", () => {
 			setFollowing(sel.value === "page");
-			const v = sel.value === "page" ? pageTheme() : Number(sel.value) === def ? null : Number(sel.value);
+			const v = sel.value === "page" ? pageTheme() : Number(sel.value);	// written, the factory theme too (defSelect)
 			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, theme: v }));
 		});
 		return h("div", { class: "form-row" }, h("label", { for: "g-theme" }, t("editor.pref.theme")), sel,
@@ -873,7 +875,7 @@ function radioTab(section = "radio") {
 				: !scale && (r.max - r.min) / r.step <= 80 ? range(r.min, r.max, r.step, r.unit ? ` ${r.unit.trim()}` : "") : null;
 			let input;
 			if (opts) {
-				input = defSelect(id, opts, now, defOf(r), (v) => put(r.key, v));
+				input = defSelect(id, opts, now, defOf(r), (v) => put(r.key, v), S.conn?.settings ? r.value ?? null : null);
 			} else {
 				const d = defOf(r);
 				input = h("input", { type: "number", id, min: shown(r.min), max: shown(r.max), step: scale ? String(1 / div) : String(r.step),
@@ -911,13 +913,13 @@ function radioTab(section = "radio") {
 		};
 		const tptRow = () => {
 			const now = tptNow();
-			// None is the radio's own (no record): marked (Default), and picking it leaves no record
+			// None is the factory choice: marked (Default)
 			const sel = h("select", { id: "g-tpt" },
 				...["none", "single", "triple"].map((p) => h("option", { value: p }, p === "none" ? t("editor.general.is_default", { value: t(`editor.tpt.${p}`) }) : t(`editor.tpt.${p}`))),
 				now === "custom" ? h("option", { value: "custom", disabled: "" }, t("editor.tpt.custom")) : null);
 			sel.value = now || "none";
 			sel.addEventListener("change", () => change(t("editor.undo.edit"),
-				() => (S.model.general = { ...S.model.general, sigBegin: sel.value === "none" ? null : tptRec(sel.value) })));
+				() => (S.model.general = { ...S.model.general, sigBegin: tptRec(sel.value) })));	// None too: written, as defSelect
 			return h("div", { class: "form-row" }, h("label", { for: "g-tpt" }, t("editor.tpt.label")), sel,
 				h("span", { class: "small muted" }, `${t("editor.general.default_is", { value: t("editor.tpt.none") })} ${t("editor.tpt.help")}`));
 		};
