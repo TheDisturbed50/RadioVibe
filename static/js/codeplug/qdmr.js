@@ -5,12 +5,12 @@
 // form qdmr 0.15 writes for this codeplug. Both return notes: what the other side can't hold, so the page can say what
 // was left out. The mapping was learned from qdmr's manual and from files qdmr writes and reads, never its source.
 
-import { standardPower } from "./powers.js?v=1443654150";
-import { parse, stringify, flow, Tag } from "./yaml.js?v=1443654150";
-import { LIMITS } from "./records.js?v=1443654150";
-import { parseTone } from "./fields.js?v=1443654150";
-import { exportModes, importModes } from "./qdmrmodes.js?v=1443654150";
-import { syncModes } from "./channelmodes.js?v=1443654150";
+import { standardPower } from "./powers.js?v=413b9b7698";
+import { parse, stringify, flow, Tag } from "./yaml.js?v=413b9b7698";
+import { LIMITS } from "./records.js?v=413b9b7698";
+import { parseTone } from "./fields.js?v=413b9b7698";
+import { exportModes, importModes } from "./qdmrmodes.js?v=413b9b7698";
+import { syncModes } from "./channelmodes.js?v=413b9b7698";
 
 export class QdmrError extends Error {
 	constructor(code, params = {}) {

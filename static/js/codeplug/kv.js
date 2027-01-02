@@ -4,8 +4,8 @@
 // for settings the open-firmware layout has no field for. Entries are {key, value: Uint8Array}, in the area's order.
 // A writer keeps the keys it doesn't know byte for byte and never writes over an area of a version it doesn't know.
 
-import { EE } from "./image.js?v=1443654150";
-import { crc32 } from "../flasher/bytes.js?v=1443654150";
+import { EE } from "./image.js?v=413b9b7698";
+import { crc32 } from "../flasher/bytes.js?v=413b9b7698";
 
 export const KV_ADDR = EE + 0x0E000;
 export const KV_SIZE = 0x1000;
@@ -28,7 +28,7 @@ export const KEYS = [
 	{ name: "batteryTone", key: 0x0005, type: "bool", size: 1, min: 0, max: 1, def: true },
 	{ name: "txDenyTone", key: 0x0006, type: "bool", size: 1, min: 0, max: 1, def: true },
 	// The radio's preferences (RadioVibe; the Radio tab's Preferences): each the value its menu row stores
-	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 10, def: 4 },
+	{ name: "theme", key: 0x000A, type: "enum", size: 1, min: 0, max: 12, def: 4 },	// max: the last UI_THEME_* (Hi-Fi Stack)
 	{ name: "brightness", key: 0x000B, type: "uint", size: 1, min: 10, max: 100, def: 100 },
 	{ name: "backlight", key: 0x000C, type: "int", size: 2, min: -600, max: 600, def: 30 },
 	{ name: "keyTones", key: 0x000D, type: "bool", size: 1, min: 0, max: 1, def: true },

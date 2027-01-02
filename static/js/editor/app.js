@@ -4,35 +4,35 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=1443654150";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=1443654150";
-import { equal } from "../flasher/bytes.js?v=1443654150";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=1443654150";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=1443654150";
-import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=1443654150";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=413b9b7698";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=413b9b7698";
+import { equal } from "../flasher/bytes.js?v=413b9b7698";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=413b9b7698";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=413b9b7698";
+import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=413b9b7698";
 import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
 	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES, FMP_MAX, FMP_NAME, fmpMhzValid,
-	fmpNameValid } from "../codeplug/records.js?v=1443654150";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=1443654150";
-import { FastError } from "../codeplug/fastlink.js?v=1443654150";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=1443654150";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=1443654150";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=1443654150";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=1443654150";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=1443654150";
-import { Grid } from "./grid.js?v=1443654150";
-import { History } from "./undo.js?v=1443654150";
-import { adoptPowers } from "../codeplug/powers.js?v=1443654150";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=1443654150";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=1443654150";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=1443654150";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=1443654150";
-import { extensions } from "./extensions.js?v=1443654150";
-import "./parts.js?v=1443654150";
-import * as diag from "../diag.js?v=1443654150";
-import { initReporting, reportedLine } from "../report.js?v=1443654150";
-import { updateFor } from "../flasher/version.js?v=1443654150";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=1443654150";
+	fmpNameValid } from "../codeplug/records.js?v=413b9b7698";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=413b9b7698";
+import { FastError } from "../codeplug/fastlink.js?v=413b9b7698";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=413b9b7698";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=413b9b7698";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=413b9b7698";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=413b9b7698";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=413b9b7698";
+import { Grid } from "./grid.js?v=413b9b7698";
+import { History } from "./undo.js?v=413b9b7698";
+import { adoptPowers } from "../codeplug/powers.js?v=413b9b7698";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=413b9b7698";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=413b9b7698";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=413b9b7698";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=413b9b7698";
+import { extensions } from "./extensions.js?v=413b9b7698";
+import "./parts.js?v=413b9b7698";
+import * as diag from "../diag.js?v=413b9b7698";
+import { initReporting, reportedLine } from "../report.js?v=413b9b7698";
+import { updateFor } from "../flasher/version.js?v=413b9b7698";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=413b9b7698";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -1197,6 +1197,26 @@ function sigPlay(rec, btn, t) {
 
 // --- Problems tab ---
 
+// A radio setting's problem: the tab that holds its row (Radio, Themes, Keys or APRS), scrolled to it and focused
+function showSetting(field) {
+	for (const tab of ["radio", "themes", "keys", "aprs"]) {
+		show(tab);
+		const el = field ? document.getElementById(`g-${field}`) : null;
+		if (el) {
+			el.scrollIntoView({ block: "center" });
+			el.focus();
+			return;
+		}
+	}
+	show("radio");
+}
+
+// A problem's field in words: a table's column name, else a Radio tab setting's label, else its own name
+const fieldLabel = (f) => {
+	for (const k of [`editor.field.${f}`, `editor.pref.${f}`, `editor.general.${f}`]) if (t(k) !== k) return t(k);
+	return f;
+};
+
 function problemsTab(p) {
 	if (!p.length) return notice(t("editor.problems.none"), "ok");
 	const rows = p.map((x) => {
@@ -1204,9 +1224,9 @@ function problemsTab(p) {
 		const go = x.item ? button(t("editor.problems.show"), () => {
 			show(x.table);
 			S.grid?.g.focusRow(x.item);
-		}, { quiet: true }) : button(t("editor.problems.show"), () => show(x.table === "general" ? "radio" : x.table), { quiet: true });
+		}, { quiet: true }) : button(t("editor.problems.show"), () => (x.table === "general" ? showSetting(x.field) : show(x.table)), { quiet: true });
 		return h("tr", {}, h("td", {}, h("span", { class: `badge ${x.level === "error" ? "badge-bad" : "badge-testing"}` }, t(`editor.level.${x.level}`))),
-			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...x.params, field: x.field ? t(`editor.field.${x.field}`) : "" })), h("td", {}, go));
+			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...x.params, field: x.field ? fieldLabel(x.field) : "" })), h("td", {}, go));
 	});
 	return h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("tbody", {}, ...rows)));
 }

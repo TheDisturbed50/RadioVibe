@@ -10,13 +10,13 @@
 // 0x700000 on the DM-32UV) on the wire. Writes send only changed bytes inside the codeplug's regions, never whole
 // sectors: a sector the codeplug shares with the radio's own settings (0x6000) keeps them.
 
-import { CodeplugImage, EDITOR_REGIONS, IDDB_HEADER, CODEPLUG_SPAN, regionsFor } from "./image.js?v=1443654150";
-import { readHeader, extent, AREA1, AREA1_SIZE, AREA2 } from "./iddb.js?v=1443654150";
-import { GENERAL, BOOT_TEXT } from "./records.js?v=1443654150";
-import { Link, probe, whyNoAnswer } from "../flasher/link.js?v=1443654150";
-import { crc32, sleep } from "../flasher/bytes.js?v=1443654150";
-import { FastLink, FastError, BLOCK, REASON } from "./fastlink.js?v=1443654150";
-import { note } from "../diag.js?v=1443654150";
+import { CodeplugImage, EDITOR_REGIONS, IDDB_HEADER, CODEPLUG_SPAN, regionsFor } from "./image.js?v=413b9b7698";
+import { readHeader, extent, AREA1, AREA1_SIZE, AREA2 } from "./iddb.js?v=413b9b7698";
+import { GENERAL, BOOT_TEXT } from "./records.js?v=413b9b7698";
+import { Link, probe, whyNoAnswer } from "../flasher/link.js?v=413b9b7698";
+import { crc32, sleep } from "../flasher/bytes.js?v=413b9b7698";
+import { FastLink, FastError, BLOCK, REASON } from "./fastlink.js?v=413b9b7698";
+import { note } from "../diag.js?v=413b9b7698";
 
 export class TransportError extends Error {
 	constructor(code, params = {}) {
