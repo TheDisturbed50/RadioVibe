@@ -24,8 +24,17 @@ export const EDITOR_REGIONS = [...REGIONS, SETTINGS_AREA].sort((x, y) => x[0] - 
 // The boot picture (open-firmware-cps.md 7.1, flash image 0x2000): a 16 byte header and up to 160 x 128 RGB565 pixels.
 // Read and written only for a radio that shows one (radios.json boot_image)
 export const BOOT_IMAGE = [FL + 0x02000, FL + 0x02000 + 16 + 160 * 128 * 2];
+// The background picture (flash image 0x20000): the same header, and 160 x 114 pixels. Only for a radio with one
+// (radios.json background)
+export const BACKGROUND_IMAGE = [FL + 0x20000, FL + 0x20000 + 16 + 160 * 114 * 2];
+// The user's font (flash image 0x29000), for a radio that takes one (radios.json custom_font)
+export const FONT_REGION = [FL + 0x29000, FL + 0x29000 + 16 + 8316];
 // The regions for a radio (null: the editor's own)
-export const regionsFor = (radio) => (radio?.boot_image ? [...EDITOR_REGIONS, BOOT_IMAGE].sort((x, y) => x[0] - y[0]) : EDITOR_REGIONS);
+export const regionsFor = (radio) => {
+	const more = [...(radio?.boot_image ? [BOOT_IMAGE] : []), ...(radio?.background ? [BACKGROUND_IMAGE] : []),
+		...(radio?.custom_font ? [FONT_REGION] : [])];
+	return more.length ? [...EDITOR_REGIONS, ...more].sort((x, y) => x[0] - y[0]) : EDITOR_REGIONS;
+};
 // The DMR ID database header (7.5; format C's is 32 bytes, iddb-compact.md 3.1): enough to tell whether one is there,
 // its format and how big it is
 export const IDDB_HEADER = [FL + 0x30000, FL + 0x30020];

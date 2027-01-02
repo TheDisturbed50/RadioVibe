@@ -2,9 +2,9 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // The Tools page: codeplug conversion (the framework in flasher/codeplug.js). Files are read in the page only.
 
-import { detect, convertersFor } from "./flasher/codeplug.js?v=1da4064ef8";
+import { detect, convertersFor } from "./flasher/codeplug.js?v=90ee60945b";
 
-import { page } from "./i18n.js?v=1da4064ef8";
+import { page } from "./i18n.js?v=90ee60945b";
 
 const { t, opt } = page;
 const input = document.getElementById("convert-file");

@@ -889,6 +889,30 @@
    "notes": "Dot-matrix letters and 7-segment digits; about 6 KB on the HA2 (no effect with FONT_AA)"
   },
   {
+   "name": "FONT_CUSTOM",
+   "title": "FONT_CUSTOM",
+   "group": "Other",
+   "help": "A font of the user's own (Settings > Display > Font: Custom), loaded with the codeplug editor. Needs CONFIG_FONT_LCD (the Font setting). The board's flash layout must keep flash image 0x29000..0x2C000",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {},
+   "notes": ""
+  },
+  {
+   "name": "BACKDROP",
+   "title": "BACKDROP",
+   "group": "Other",
+   "help": "A background of one's own (Settings > Display > Background): a solid color, or a picture from the codeplug behind a 16-color frame buffer (GFX_INDEXED). The board's flash layout must keep flash image 0x20000..0x29000 for the picture",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {},
+   "notes": ""
+  },
+  {
    "name": "FONT_AA",
    "title": "Anti-aliased fonts",
    "group": "User interface",

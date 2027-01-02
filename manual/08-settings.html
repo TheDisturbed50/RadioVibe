@@ -47,7 +47,7 @@
       <nav class="rv-nav" aria-label="Pages"><a href="../index.html">Firmware</a><a href="../codeplug/index.html">Codeplug</a><a href="../tools/satellite/index.html">Satellites</a><a href="../debug/index.html">Debug</a><a href="../manual/index.html" aria-current="page">Manual</a></nav>
     </div>
   </div>
-<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html">3. Channels, zones and the VFO</a></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html" aria-current="page">8. Settings</a><ul><li><a href="#1-sound">1 Sound</a></li><li><a href="#2-display">2 Display</a></li><li><a href="#3-talk--listen">3 Talk & listen</a></li><li><a href="#4-location">4 Location</a></li><li><a href="#5-connections">5 Connections</a></li><li><a href="#6-power-saving">6 Power saving</a></li><li><a href="#7-keys">7 Keys</a></li><li><a href="#8-key-lock">8 Key lock</a></li><li><a href="#9-my-radio">9 My radio</a></li><li><a href="#0-signaling-tones">0 Signaling tones</a></li><li><a href="#advanced">Advanced</a></li></ul></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="8-settings">8. Settings</h1>
+<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html">3. Channels, zones and the VFO</a></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html" aria-current="page">8. Settings</a><ul><li><a href="#1-sound">1 Sound</a></li><li><a href="#2-display">2 Display</a></li><li><a href="#3-talk--listen">3 Talk & listen</a></li><li><a href="#4-location">4 Location</a></li><li><a href="#5-connections">5 Connections</a></li><li><a href="#6-power-saving">6 Power saving</a></li><li><a href="#7-keys">7 Keys</a></li><li><a href="#8-key-lock">8 Key lock</a></li><li><a href="#9-my-radio">9 My radio</a></li><li><a href="#0-signaling-tones">0 Signaling tones</a></li><li><a href="#advanced">Advanced</a></li><li><a href="#custom-font">Custom font</a></li></ul></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="8-settings">8. Settings</h1>
 <p>Every setting in the radio's <strong>Settings</strong> menu. The same settings are in the <strong>Radio</strong> tab of the Codeplug page. The radio
 saves a change a few seconds after you make it.</p>
 <p>Each row shows its current setting. When that is the factory setting, <strong>(Default)</strong> follows it, or <strong>(Def.)</strong> when the
@@ -153,9 +153,27 @@ menus after Location are numbered one lower.</p>
 </tr>
 <tr>
 <td>Font</td>
-<td>Theme, Standard, LCD</td>
+<td>Theme, Standard, LCD, Custom</td>
 <td>Theme</td>
-<td>Theme uses the theme's own font (LCD for Hi-Fi Stack)</td>
+<td>Theme uses the theme's own font (LCD for Hi-Fi Stack). Custom uses the font the Codeplug Editor loads, see below</td>
+</tr>
+<tr>
+<td>Background</td>
+<td>Theme, Solid color, Image</td>
+<td>Theme</td>
+<td>Image shows the picture the Codeplug Editor loads (Themes tab)</td>
+</tr>
+<tr>
+<td>Background color</td>
+<td>Black, Navy, Purple, Maroon, Teal, Green, Gray, Light gray, White</td>
+<td>Black</td>
+<td>Used with Solid color. The Codeplug Editor can pick any color, shown as Custom</td>
+</tr>
+<tr>
+<td>Image dim</td>
+<td>25%, 50%, 75%</td>
+<td>50%</td>
+<td>How much the picture is darkened</td>
 </tr>
 <tr>
 <td>Highlight color</td>
@@ -512,6 +530,40 @@ everyone, so leave them off on repeaters that don't want them.</p>
 </tr>
 </tbody>
 </table></div>
+<hr />
+<p>Previous: <a href="07-tools.html">7. Tools</a> · <a href="index.html">Contents</a> · Next: <a href="09-help.html">9. Help and going back to stock</a></p>
+<h2 id="custom-font">Custom font</h2>
+<p>Load a font on the Codeplug Editor's Themes tab, write the codeplug to the radio, then set Font to Custom. Not yet
+checked on a radio.</p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>To</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Use a font file</td>
+<td>Load a TTF or OTF. Pixel and monospaced fonts come out best, because every character has the same width</td>
+</tr>
+<tr>
+<td>Draw your own</td>
+<td>Download the font sheet template, edit it in a pixel editor (black pixels are the letters) and load the PNG. Keep the picture 209 x 464 pixels</td>
+</tr>
+<tr>
+<td>Replace only some sizes</td>
+<td>Untick the other sizes before loading, or leave their blocks empty in the sheet</td>
+</tr>
+<tr>
+<td>Fix a converted font</td>
+<td>Download the font as a PNG, edit it and load it again</td>
+</tr>
+</tbody>
+</table></div>
+<p>A size or character left empty uses the standard font. The letters in the template are Spleen, BSD-2-Clause, so keep
+that notice if you share a sheet based on the template. Check that a font's license allows it before sharing a
+converted copy.</p>
 <nav class="rv-step" aria-label="Previous and next chapter"><a href="07-tools.html">&larr; 7. Tools</a><a class="next" href="09-help.html">9. Help and going back to stock &rarr;</a></nav><p class="muted"><a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/docs/radiovibe/manual/08-settings.md">This page on GitHub</a></p></div></article></div>
 <footer class="rv-footer"><p><a href="https://github.com/TheDisturbed50/RadioVibe">RadioVibe on GitHub</a> &middot;
     <a href="https://github.com/TheDisturbed50/RadioVibe#contributing">Contributing</a> &middot;

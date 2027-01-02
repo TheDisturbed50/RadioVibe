@@ -6,10 +6,10 @@
 // their references cleared. A file may hold only some columns: the others keep their values. Problems come back as
 // {row, column, code, params}, and the page words them.
 
-import { parseFreq, parseTone, mhz } from "./fields.js?v=1da4064ef8";
-import { ownPowers, ownPowerParse, ownPowerText, ownPowerWords } from "./powers.js?v=1da4064ef8";
-import { LIMITS, POWER_NAMES, CALL_TYPES, validDtmf } from "./records.js?v=1da4064ef8";
-import { newChannel, newContact, remove, assignNumbers } from "./model.js?v=1da4064ef8";
+import { parseFreq, parseTone, mhz } from "./fields.js?v=90ee60945b";
+import { ownPowers, ownPowerParse, ownPowerText, ownPowerWords } from "./powers.js?v=90ee60945b";
+import { LIMITS, POWER_NAMES, CALL_TYPES, validDtmf } from "./records.js?v=90ee60945b";
+import { newChannel, newContact, remove, assignNumbers } from "./model.js?v=90ee60945b";
 
 // --- RFC 4180 ---
 

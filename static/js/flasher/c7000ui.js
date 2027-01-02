@@ -15,30 +15,30 @@
 // it is written, and a second pass checks them all; a failed or interrupted install is resumed by running it again
 // (only what still differs is written).
 
-import { h, t, HOME, notice, button, panel, progressBar, logBox, download, filePicker, localTime, partNames, spinner } from "./dom.js?v=1da4064ef8";
-import { hex, sha256, sleep } from "./bytes.js?v=1da4064ef8";
-import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts, returnedPorts, CABLES } from "./link.js?v=1da4064ef8";
-import { Stub, stubImages, univForBoard, StubError, DONE_LED, MEM, RX2_F, ROM_REPEAT, SECTOR, hasRomFlag, keepWriting, romFlagSector } from "./stub.js?v=1da4064ef8";
-import * as c7 from "./c7000.js?v=1da4064ef8";
-import { nandSize } from "./nandparts.js?v=1da4064ef8";
-import { openVendorFile, describe as describeVendorFile, analysisCandidate, whyNot } from "./vendorfile.js?v=1da4064ef8";
-import { pickProblem } from "./explain.js?v=1da4064ef8";
-import { upgradeSlot } from "./c7000v1.js?v=1da4064ef8";
-import { radioTop, hasNoScreen } from "./radiotop.js?v=1da4064ef8";
-import { putBlob, getBlob } from "./codecsave.js?v=1da4064ef8";
-import { makeBundle, describeFirmware, bundleName } from "./backup.js?v=1da4064ef8";
-import { register } from "./backends.js?v=1da4064ef8";
-import { makeStockRoutes, variantVerdict, noCodecNotice } from "./iapui.js?v=1da4064ef8";
-import { confirmNoCodec } from "./nocodec.js?v=1da4064ef8";
-import { acceptVariant } from "./variantdialogs.js?v=1da4064ef8";
-import { versionText, writable } from "./variant.js?v=1da4064ef8";
-import { Usmart, stockVersion, stockName } from "./usmart.js?v=1da4064ef8";
-import { Iap, socPages, checkInstallImage } from "./iap.js?v=1da4064ef8";
-import { BfLoader } from "./bfloader.js?v=1da4064ef8";
-import { errorNotice, reportLine, reportButton } from "../report.js?v=1da4064ef8";
-import * as diag from "../diag.js?v=1da4064ef8";
-import { fromSerialInfo, isCh340 } from "./adapter.js?v=1da4064ef8";
-import * as crumbs from "./trail.js?v=1da4064ef8";
+import { h, t, HOME, notice, button, panel, progressBar, logBox, download, filePicker, localTime, partNames, spinner } from "./dom.js?v=90ee60945b";
+import { hex, sha256, sleep } from "./bytes.js?v=90ee60945b";
+import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts, returnedPorts, CABLES } from "./link.js?v=90ee60945b";
+import { Stub, stubImages, univForBoard, StubError, DONE_LED, MEM, RX2_F, ROM_REPEAT, SECTOR, hasRomFlag, keepWriting, romFlagSector } from "./stub.js?v=90ee60945b";
+import * as c7 from "./c7000.js?v=90ee60945b";
+import { nandSize } from "./nandparts.js?v=90ee60945b";
+import { openVendorFile, describe as describeVendorFile, analysisCandidate, whyNot } from "./vendorfile.js?v=90ee60945b";
+import { pickProblem } from "./explain.js?v=90ee60945b";
+import { upgradeSlot } from "./c7000v1.js?v=90ee60945b";
+import { radioTop, hasNoScreen } from "./radiotop.js?v=90ee60945b";
+import { putBlob, getBlob } from "./codecsave.js?v=90ee60945b";
+import { makeBundle, describeFirmware, bundleName } from "./backup.js?v=90ee60945b";
+import { register } from "./backends.js?v=90ee60945b";
+import { makeStockRoutes, variantVerdict, noCodecNotice } from "./iapui.js?v=90ee60945b";
+import { confirmNoCodec } from "./nocodec.js?v=90ee60945b";
+import { acceptVariant } from "./variantdialogs.js?v=90ee60945b";
+import { versionText, writable } from "./variant.js?v=90ee60945b";
+import { Usmart, stockVersion, stockName } from "./usmart.js?v=90ee60945b";
+import { Iap, socPages, checkInstallImage } from "./iap.js?v=90ee60945b";
+import { BfLoader } from "./bfloader.js?v=90ee60945b";
+import { errorNotice, reportLine, reportButton } from "../report.js?v=90ee60945b";
+import * as diag from "../diag.js?v=90ee60945b";
+import { fromSerialInfo, isCh340 } from "./adapter.js?v=90ee60945b";
+import * as crumbs from "./trail.js?v=90ee60945b";
 
 const CH340 = 0x1A86;
 const ROM_WAIT = 180000;		// how long the page listens for the boot ROM per try

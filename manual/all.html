@@ -1295,9 +1295,27 @@ menus after Location are numbered one lower.</p>
 </tr>
 <tr>
 <td>Font</td>
-<td>Theme, Standard, LCD</td>
+<td>Theme, Standard, LCD, Custom</td>
 <td>Theme</td>
-<td>Theme uses the theme's own font (LCD for Hi-Fi Stack)</td>
+<td>Theme uses the theme's own font (LCD for Hi-Fi Stack). Custom uses the font the Codeplug Editor loads, see below</td>
+</tr>
+<tr>
+<td>Background</td>
+<td>Theme, Solid color, Image</td>
+<td>Theme</td>
+<td>Image shows the picture the Codeplug Editor loads (Themes tab)</td>
+</tr>
+<tr>
+<td>Background color</td>
+<td>Black, Navy, Purple, Maroon, Teal, Green, Gray, Light gray, White</td>
+<td>Black</td>
+<td>Used with Solid color. The Codeplug Editor can pick any color, shown as Custom</td>
+</tr>
+<tr>
+<td>Image dim</td>
+<td>25%, 50%, 75%</td>
+<td>50%</td>
+<td>How much the picture is darkened</td>
 </tr>
 <tr>
 <td>Highlight color</td>
@@ -1654,6 +1672,40 @@ everyone, so leave them off on repeaters that don't want them.</p>
 </tr>
 </tbody>
 </table></div>
+<hr />
+<p>Previous: <a href="#07-tools">7. Tools</a> · <a href="#README">Contents</a> · Next: <a href="#09-help">9. Help and going back to stock</a></p>
+<h2 id="08-settings--custom-font">Custom font</h2>
+<p>Load a font on the Codeplug Editor's Themes tab, write the codeplug to the radio, then set Font to Custom. Not yet
+checked on a radio.</p>
+<div class="rv-table"><table>
+<thead>
+<tr>
+<th>To</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Use a font file</td>
+<td>Load a TTF or OTF. Pixel and monospaced fonts come out best, because every character has the same width</td>
+</tr>
+<tr>
+<td>Draw your own</td>
+<td>Download the font sheet template, edit it in a pixel editor (black pixels are the letters) and load the PNG. Keep the picture 209 x 464 pixels</td>
+</tr>
+<tr>
+<td>Replace only some sizes</td>
+<td>Untick the other sizes before loading, or leave their blocks empty in the sheet</td>
+</tr>
+<tr>
+<td>Fix a converted font</td>
+<td>Download the font as a PNG, edit it and load it again</td>
+</tr>
+</tbody>
+</table></div>
+<p>A size or character left empty uses the standard font. The letters in the template are Spleen, BSD-2-Clause, so keep
+that notice if you share a sheet based on the template. Check that a font's license allows it before sharing a
+converted copy.</p>
 </section><section><h1 id="09-help">9. Help and going back to stock</h1>
 <h2 id="09-help--common-problems">Common problems</h2>
 <div class="rv-table"><table>

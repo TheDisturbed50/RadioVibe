@@ -5,19 +5,19 @@
 // stock TYT-family codeplug, docs/spec/codeplug-stock-tyt.md, or a stock DM-32UV one, dm32-stock-codeplug.md) is
 // converted, or reported as foreign.
 
-import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=1da4064ef8";
-import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=1da4064ef8";
-import { openBundle, bundleFolder } from "../flasher/backup.js?v=1da4064ef8";
-import { unzip } from "../flasher/zip.js?v=1da4064ef8";
-import { startsWith, toHex } from "../flasher/bytes.js?v=1da4064ef8";
-import { classify } from "../codeplug/detect.js?v=1da4064ef8";
-import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=1da4064ef8";
-import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=1da4064ef8";
-import { HA2_CPS, parseHa2Cps, importHa2Cps } from "../codeplug/stock_ailunce.js?v=1da4064ef8";
-import { empty, encode } from "../codeplug/model.js?v=1da4064ef8";
-import { isChirp } from "../codeplug/chirp.js?v=1da4064ef8";
-import { decodeText } from "../codeplug/csv.js?v=1da4064ef8";
-import { isChirpImg } from "../codeplug/chirp_img.js?v=1da4064ef8";
+import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=90ee60945b";
+import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=90ee60945b";
+import { openBundle, bundleFolder } from "../flasher/backup.js?v=90ee60945b";
+import { unzip } from "../flasher/zip.js?v=90ee60945b";
+import { startsWith, toHex } from "../flasher/bytes.js?v=90ee60945b";
+import { classify } from "../codeplug/detect.js?v=90ee60945b";
+import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=90ee60945b";
+import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=90ee60945b";
+import { HA2_CPS, parseHa2Cps, importHa2Cps } from "../codeplug/stock_ailunce.js?v=90ee60945b";
+import { empty, encode } from "../codeplug/model.js?v=90ee60945b";
+import { isChirp } from "../codeplug/chirp.js?v=90ee60945b";
+import { decodeText } from "../codeplug/csv.js?v=90ee60945b";
+import { isChirpImg } from "../codeplug/chirp_img.js?v=90ee60945b";
 
 // code: the editor.err.* text; params: what the file was, for the error report (never its contents)
 export class FileError extends Error {

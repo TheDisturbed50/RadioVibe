@@ -47,14 +47,14 @@
 //
 // The stock firmware and codec here are random bytes shaped like the real ones: no vendor code is in RadioFoundry.
 
-import { concat, crc32, le32, sha256, sleep, u32le } from "./bytes.js?v=1da4064ef8";
-import { frame, parseFrames } from "./link.js?v=1da4064ef8";
-import { ACK, NAK, CRC_REQ, STX, EOT, BLOCK, HEADER_BLOCK, xmodem } from "./bfloader.js?v=1da4064ef8";
-import { encodeBlock } from "./lz4.js?v=1da4064ef8";
-import { BRIDGE_EXIT, OP_PASS, RX2_STUB, RX2_STUB_MAGIC, rx2Frame, CRASH_BOOT_SOFT, CRASH_SOFT_MARK, STUB_MAGIC, SSI_PROG, SYS_SOFT_RSTN, TIMER2_VALUE, WDT_EN, ROM_FLAG, hasRomFlag } from "./stub.js?v=1da4064ef8";
-import { HIJACK, STUB_WINDOW, BUILDS, FLASH_BASE, buildTail, seriesOf } from "./usmart.js?v=1da4064ef8";
-import { rng, randomBytes } from "./fake.js?v=1da4064ef8";
-import { sigBytes } from "./c7000.js?v=1da4064ef8";
+import { concat, crc32, le32, sha256, sleep, u32le } from "./bytes.js?v=90ee60945b";
+import { frame, parseFrames } from "./link.js?v=90ee60945b";
+import { ACK, NAK, CRC_REQ, STX, EOT, BLOCK, HEADER_BLOCK, xmodem } from "./bfloader.js?v=90ee60945b";
+import { encodeBlock } from "./lz4.js?v=90ee60945b";
+import { BRIDGE_EXIT, OP_PASS, RX2_STUB, RX2_STUB_MAGIC, rx2Frame, CRASH_BOOT_SOFT, CRASH_SOFT_MARK, STUB_MAGIC, SSI_PROG, SYS_SOFT_RSTN, TIMER2_VALUE, WDT_EN, ROM_FLAG, hasRomFlag } from "./stub.js?v=90ee60945b";
+import { HIJACK, STUB_WINDOW, BUILDS, FLASH_BASE, buildTail, seriesOf } from "./usmart.js?v=90ee60945b";
+import { rng, randomBytes } from "./fake.js?v=90ee60945b";
+import { sigBytes } from "./c7000.js?v=90ee60945b";
 
 const IO_DIPLEX0 = 0x11000034, SECTOR = 4096, OK = 0x05, BADSUM = 0x0A, BADOP = 0x0B;
 const sum8 = (b) => b.reduce((a, x) => (a + x) & 0xFF, 0);

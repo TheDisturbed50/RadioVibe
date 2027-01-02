@@ -5,9 +5,9 @@
 // "4444" to start the new firmware. The bootloader itself is never written.
 
 const SOH = 0x01, STX = 0x02, EOT = 0x04, ACK = 0x06, NAK = 0x15, CAN = 0x18, C = 0x43;
-// The application area: to 0x080B5000, below the storage (boards/ha2/memory.ld). OLD_MAX: what fits below the storage
+// The application area: to 0x080A9000, below the background picture and the storage (boards/ha2/memory.ld). OLD_MAX: what fits below the storage
 // of bringup 32 and older (0x08050000), the most a radio that hasn't moved its storage up may be given
-export const APP_BASE = 0x08004000, APP_MAX = 0x080B5000 - APP_BASE, OLD_MAX = 0x08050000 - APP_BASE, SRAM_LO = 0x20000000, SRAM_HI = 0x20038000;
+export const APP_BASE = 0x08004000, APP_MAX = 0x080A9000 - APP_BASE, OLD_MAX = 0x08050000 - APP_BASE, SRAM_LO = 0x20000000, SRAM_HI = 0x20038000;
 export const BLOCK = 1024, RETRIES = 5;
 const enc = s => new TextEncoder().encode(s);
 

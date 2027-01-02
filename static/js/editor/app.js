@@ -4,35 +4,36 @@
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
 
-import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=1da4064ef8";
-import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=1da4064ef8";
-import { equal } from "../flasher/bytes.js?v=1da4064ef8";
-import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=1da4064ef8";
-import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=1da4064ef8";
-import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=1da4064ef8";
+import { SIZES, CHARS, SHEET_W, SHEET_H, getPixel, fontFromSheet, fontFromFace, sheetFromFont } from "../codeplug/font.js?v=90ee60945b";
+import { h, t, ROOT, HOME, button, notice, download, progressBar, filePicker, num as fmtNum, date as fmtDate } from "../flasher/dom.js?v=90ee60945b";
+import { FIELDS, GROUPS, STYLES, PRESET_ORDER, themeFrom, themeToJson, themeFromJson, drawPreview, to565, from565 } from "./themes.js?v=90ee60945b";
+import { equal } from "../flasher/bytes.js?v=90ee60945b";
+import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js?v=90ee60945b";
+import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codeplug/image.js?v=90ee60945b";
+import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js?v=90ee60945b";
 import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
 	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES, FMP_MAX, FMP_NAME, fmpMhzValid,
-	fmpNameValid } from "../codeplug/records.js?v=1da4064ef8";
-import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=1da4064ef8";
-import { FastError } from "../codeplug/fastlink.js?v=1da4064ef8";
-import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=1da4064ef8";
-import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=1da4064ef8";
-import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=1da4064ef8";
-import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=1da4064ef8";
-import { FakeCpsRadio } from "../codeplug/fakecps.js?v=1da4064ef8";
-import { Grid } from "./grid.js?v=1da4064ef8";
-import { History } from "./undo.js?v=1da4064ef8";
-import { adoptPowers } from "../codeplug/powers.js?v=1da4064ef8";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=1da4064ef8";
-import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=1da4064ef8";
-import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=1da4064ef8";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=1da4064ef8";
-import { extensions } from "./extensions.js?v=1da4064ef8";
-import "./parts.js?v=1da4064ef8";
-import * as diag from "../diag.js?v=1da4064ef8";
-import { initReporting, reportedLine } from "../report.js?v=1da4064ef8";
-import { updateFor } from "../flasher/version.js?v=1da4064ef8";
-import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=1da4064ef8";
+	fmpNameValid, BG_W, BG_H } from "../codeplug/records.js?v=90ee60945b";
+import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js?v=90ee60945b";
+import { FastError } from "../codeplug/fastlink.js?v=90ee60945b";
+import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js?v=90ee60945b";
+import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=90ee60945b";
+import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=90ee60945b";
+import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/output.js?v=90ee60945b";
+import { FakeCpsRadio } from "../codeplug/fakecps.js?v=90ee60945b";
+import { Grid } from "./grid.js?v=90ee60945b";
+import { History } from "./undo.js?v=90ee60945b";
+import { adoptPowers } from "../codeplug/powers.js?v=90ee60945b";
+import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey, dmrHidden } from "./views.js?v=90ee60945b";
+import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js?v=90ee60945b";
+import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js?v=90ee60945b";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js?v=90ee60945b";
+import { extensions } from "./extensions.js?v=90ee60945b";
+import "./parts.js?v=90ee60945b";
+import * as diag from "../diag.js?v=90ee60945b";
+import { initReporting, reportedLine } from "../report.js?v=90ee60945b";
+import { updateFor } from "../flasher/version.js?v=90ee60945b";
+import { fetchSettings, keepSettings, settingsRows } from "../codeplug/menusettings.js?v=90ee60945b";
 
 // the tables only DMR uses: left out for a radio without DMR (views.js dmrHidden)
 const DMR_TABS = ["contacts", "rxLists", "iddb"];
@@ -485,6 +486,8 @@ if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") 
 
 // --- Boot pictures: RGB565 little endian, as the radio keeps them (records.js) ---
 
+const BG_COLOR_KEY = 0x0082, BG_DIM_KEY = 0x0083;	// core/ui/ui_setkeys.c UI_SET_BG_COLOR, _DIM
+
 function rgb565Image(ctx, px, w, h) {
 	const data = ctx.createImageData(w, h);
 	for (let i = 0; i < w * h; i++) {
@@ -495,6 +498,62 @@ function rgb565Image(ctx, px, w, h) {
 }
 
 // A picture file's bytes as w x h RGB565: scaled to cover the panel, the rest cropped evenly
+// The sizes a font being loaded replaces (bits, SIZES)
+let fontSizes = 0x0F;
+
+// A .png is the designer sheet; anything else is a font file the browser can load
+async function readFont(bytes, wanted) {
+	const canvas = document.createElement("canvas");
+	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+	if (bytes[0] === 0x89 && bytes[1] === 0x50) {
+		const bmp = await createImageBitmap(new Blob([bytes]), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+		if (bmp.width !== SHEET_W || bmp.height !== SHEET_H) throw new Error("sheet size");
+		canvas.width = SHEET_W;
+		canvas.height = SHEET_H;
+		ctx.drawImage(bmp, 0, 0);
+		return fontFromSheet(ctx.getImageData(0, 0, SHEET_W, SHEET_H).data, wanted);
+	}
+	const face = new FontFace("rv-user-font", bytes.slice().buffer);
+	await face.load();
+	document.fonts.add(face);
+	try {
+		return fontFromFace(ctx, "rv-user-font", wanted);
+	} finally {
+		document.fonts.delete(face);
+	}
+}
+
+// A line of sample text in each size the font holds
+function fontPreview(font) {
+	const lines = SIZES.map((size, i) => ({ size, i })).filter(({ i }) => font.sizes & (1 << i));
+	const samples = ["Valley rpt 147.060", "The quick brown fox", "abcdefg 0123456789"];
+	const W = 232, H = lines.reduce((n, { size }) => n + size[1] + 3, 3);
+	const c = h("canvas", { width: String(W), height: String(H), "aria-label": t("editor.font.title") });
+	c.style.cssText = `width:${W * 2}px;max-width:100%;image-rendering:pixelated`;
+	const ctx = c.getContext("2d");
+	ctx.fillStyle = "#000";
+	ctx.fillRect(0, 0, W, H);
+	ctx.fillStyle = "#fff";
+	let y = 3;
+	for (const { size: [w, hh], i } of lines) {
+		const text = samples[i % samples.length];
+		for (let k = 0; k < text.length && 3 + (k + 1) * w <= W; k++) {
+			const n = CHARS.indexOf(text[k]);
+			for (let py = 0; py < hh; py++) for (let px = 0; px < w; px++) if (getPixel(font.data, i, n, px, py)) ctx.fillRect(3 + k * w + px, y + py, 1, 1);
+		}
+		y += hh + 3;
+	}
+	return c;
+}
+
+function saveSheet(font) {
+	const c = document.createElement("canvas");
+	c.width = SHEET_W;
+	c.height = SHEET_H;
+	c.getContext("2d").putImageData(new ImageData(sheetFromFont(font), SHEET_W, SHEET_H), 0, 0);
+	c.toBlob(async (blob) => download("radiovibe-font.png", new Uint8Array(await blob.arrayBuffer()), "image/png"));
+}
+
 async function pictureToRgb565(bytes, w, h) {
 	const bmp = await createImageBitmap(new Blob([bytes]));
 	const c = document.createElement("canvas");
@@ -742,6 +801,82 @@ function radioTab(section = "radio") {
 				h("span", { class: "small muted" }, chosen === "none" ? t("editor.boot.none") : chosen === "custom" ? t("editor.boot.custom_now")
 					: t("editor.boot.preset_now", { name: presets.find((p) => p.id === chosen)?.name || "" }))))];
 	};
+	// The background's picture and its solid color (Settings > Display > Background; radios.json background). The mode
+	// and the dimming are the radio's own menu rows above
+	const bgPart = () => {
+		if (!radio?.background) return [];
+		const img = g.bgImage;
+		const put = (next) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, bgImage: next }));
+		const picker = filePicker(t("editor.bg.pick"), "image/*", async (f) => {
+			try {
+				put({ w: BG_W, h: BG_H, px: await pictureToRgb565(f.data, BG_W, BG_H) });
+			} catch (e) {
+				say(t("editor.boot.bad"), "warn");
+			}
+		});
+		const big = h("canvas", { width: String(BG_W), height: String(BG_H), class: "boot-preview", "aria-label": t("editor.bg.title") });
+		const ctx = big.getContext("2d");
+		ctx.fillStyle = "#000";
+		ctx.fillRect(0, 0, BG_W, BG_H);
+		if (img && img.w === BG_W && img.h === BG_H) {
+			ctx.putImageData(rgb565Image(ctx, img.px, BG_W, BG_H), 0, 0);
+			// dimmed as the radio does it: 25, 50 (the default) or 75 % toward a dark theme's black
+			const dim = (g.menuKeys || {})[BG_DIM_KEY];
+			ctx.fillStyle = `rgba(0, 0, 0, ${dim === 1 ? 0.25 : dim === 2 ? 0.75 : 0.5})`;
+			ctx.fillRect(0, 0, BG_W, BG_H);
+		}
+		return [h("h3", {}, t("editor.bg.title")), h("p", { class: "small muted" }, t("editor.bg.help")),
+			h("div", { class: "boot-row" }, big, h("div", { class: "boot-actions" }, picker,
+				img ? h("button", { type: "button", onclick: () => put(null) }, t("editor.bg.remove")) : null,
+				h("span", { class: "small muted" }, img ? t("editor.bg.loaded") : t("editor.bg.none"))))];
+	};
+	// A font of the user's own (Settings > Display > Font: Custom; radios.json custom_font): a TTF or OTF drawn into the
+	// radio's cells, or the designer sheet as a PNG
+	const fontPart = () => {
+		if (!radio?.custom_font) return [];
+		const font = g.customFont;
+		const put = (next) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, customFont: next }));
+		const picker = filePicker(t("editor.font.pick"), ".ttf,.otf,.png", async (f) => {
+			try {
+				const next = await readFont(f.data, fontSizes);
+				if (next) put(next);
+				else say(t("editor.font.empty"), "warn");
+			} catch (e) {
+				say(t("editor.font.bad", { w: SHEET_W, h: SHEET_H }), "warn");
+			}
+		});
+		const sizes = h("div", { class: "form-row" }, h("span", {}, t("editor.font.sizes")), ...SIZES.map(([w, hh], i) => {
+			const box = h("input", { type: "checkbox", id: `font-size-${i}` });
+			box.checked = !!(fontSizes & (1 << i));
+			box.addEventListener("change", () => (fontSizes = box.checked ? fontSizes | (1 << i) : fontSizes & ~(1 << i)));
+			return h("label", { for: `font-size-${i}` }, box, ` ${w}×${hh}`);
+		}));
+		return [h("h3", {}, t("editor.font.title")), h("p", { class: "small muted" }, t("editor.font.help")), sizes,
+			font ? fontPreview(font) : null,
+			h("div", { class: "boot-actions" }, picker,
+				font ? h("button", { type: "button", onclick: () => put(null) }, t("editor.font.remove")) : null,
+				font ? h("button", { type: "button", onclick: () => saveSheet(font) }, t("editor.font.save")) : null,
+				h("a", { href: `${ROOT}static/img/font-template.png`, download: "radiovibe-font-template.png" }, t("editor.font.template")),
+				h("span", { class: "small muted" }, font ? t("editor.font.loaded", {
+					sizes: SIZES.filter((_, i) => font.sizes & (1 << i)).map(([w, hh]) => `${w}×${hh}`).join(", ") }) : t("editor.font.none")))];
+	};
+	// The solid background's color: any color, stored as the radio's RGB565 (a signed 16-bit value)
+	const bgColorRow = (r) => {
+		const now = (g.menuKeys || {})[r.key] ?? 0;
+		const v = now & 0xFFFF;
+		const r8 = (v >> 11) * 255 / 31, g8 = ((v >> 5) & 63) * 255 / 63, b8 = (v & 31) * 255 / 31;
+		const hex = (x) => Math.round(x).toString(16).padStart(2, "0");
+		const input = h("input", { type: "color", id: "g-bg-color", value: `#${hex(r8)}${hex(g8)}${hex(b8)}` });
+		input.addEventListener("change", () => {
+			const n = parseInt(input.value.slice(1), 16);
+			const c = ((n >> 19) << 11) | (((n >> 10) & 63) << 5) | ((n & 255) >> 3);
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general,
+				menuKeys: { ...(S.model.general.menuKeys || {}), [r.key]: c > 0x7FFF ? c - 0x10000 : c } }));
+		});
+		const light = 0.3 * r8 + 0.6 * g8 + 0.1 * b8 > 110;
+		return h("div", { class: "form-row" }, h("label", { for: "g-bg-color" }, r.name), input,
+			light ? h("span", { class: "small muted" }, t("editor.bg.light")) : null);
+	};
 	// The fields of their own (kv.js KEYS), by the id of the radio's menu row that sets the same setting
 	// (tools/settings_keys.py layout), with what the editor keeps beside a row and the radio has no row for
 	const ownRow = {
@@ -952,7 +1087,7 @@ function radioTab(section = "radio") {
 		const own = typeof id === "string" ? ownRow[id] : null;
 		const key = typeof id === "string" ? keyOf(id) : id;
 		const r = key != null ? menu.rows.find((x) => x.key === key) : null;
-		return [own ? own() : r ? menu.el(r) : null, typeof id === "string" && afterRow[id] ? afterRow[id]() : null].flat();
+		return [own ? own() : r ? (r.key === BG_COLOR_KEY ? bgColorRow(r) : menu.el(r)) : null, typeof id === "string" && afterRow[id] ? afterRow[id]() : null].flat();
 	}).filter(Boolean);
 	const groupPart = (gr, extra = []) => {
 		const rows = [...rowsOf(gr), ...extra].filter(Boolean);
@@ -971,7 +1106,7 @@ function radioTab(section = "radio") {
 			h("div", { class: "form-grid ed-radio-form" },
 				field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),
 				field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText))),
-			...bootPart());
+			...bgPart(), ...fontPart(), ...bootPart());
 	}
 	if (section === "keys") {
 		return h("div", {}, ...keysPart(), ...quickPart(), ...tabGroups("keys").flatMap((gr) => groupPart(gr)));

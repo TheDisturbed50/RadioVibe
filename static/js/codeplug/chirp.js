@@ -5,11 +5,11 @@
 // The notes count skipped rows. The column layout is the one CHIRP's documentation shows for
 // its CSV files, not CHIRP's source.
 
-import { parse } from "./csv.js?v=1da4064ef8";
-import { listenBand } from "./model.js?v=1da4064ef8";
-import { LIMITS } from "./records.js?v=1da4064ef8";
-import { parseTone } from "./fields.js?v=1da4064ef8";
-import { ownPowers, ownWatts } from "./powers.js?v=1da4064ef8";
+import { parse } from "./csv.js?v=90ee60945b";
+import { listenBand } from "./model.js?v=90ee60945b";
+import { LIMITS } from "./records.js?v=90ee60945b";
+import { parseTone } from "./fields.js?v=90ee60945b";
+import { ownPowers, ownWatts } from "./powers.js?v=90ee60945b";
 
 export class ChirpError extends Error {
 	constructor(code, params = {}) {
