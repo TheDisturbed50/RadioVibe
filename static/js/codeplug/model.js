@@ -7,17 +7,17 @@
 // the image it came from and touches only records whose fields changed, so an unedited codeplug round-trips byte for
 // byte.
 
-import { CodeplugImage } from "./image.js?v=413b9b7698";
+import { CodeplugImage } from "./image.js?v=5b2e6cd76a";
 import {
 	LIMITS, CH_SIZE, bankBitmap, channelAddr, decodeChannel, encodeChannel, zoneLayout, decodeZone, encodeZone,
 	ZONE_BITMAP, ZONE_DATA, ZONE_RECORD, CONTACTS, CONTACT_SIZE, decodeContact, encodeContact, LIST_COUNTS, LISTS,
 	LIST_SIZE, decodeList, encodeList, DTMF_CONTACTS, decodeDtmf, encodeDtmf, validDtmf, APRS_BASE, APRS_SIZE,
 	decodeAprs, encodeAprs, decodeGeneral, encodeGeneral, VFO, LUCZ,
-} from "./records.js?v=413b9b7698";
-import { parseTone, nameBytes } from "./fields.js?v=413b9b7698";
-import { readHeader } from "./iddb.js?v=413b9b7698";
-import { decodeArea, keyValid, recordValid, KEYS, RECORD_KEYS } from "./kv.js?v=413b9b7698";
-import { decodeModes, encodeModes, syncModes, removeModes, validateModes, MODE_LIMITS } from "./channelmodes.js?v=413b9b7698";
+} from "./records.js?v=5b2e6cd76a";
+import { parseTone, nameBytes } from "./fields.js?v=5b2e6cd76a";
+import { readHeader } from "./iddb.js?v=5b2e6cd76a";
+import { decodeArea, keyValid, recordValid, KEYS, RECORD_KEYS } from "./kv.js?v=5b2e6cd76a";
+import { decodeModes, encodeModes, syncModes, removeModes, validateModes, MODE_LIMITS } from "./channelmodes.js?v=5b2e6cd76a";
 
 const REFS = ["contact", "rxList", "aprs"];
 

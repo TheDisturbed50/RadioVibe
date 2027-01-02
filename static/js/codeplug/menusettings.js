@@ -4,8 +4,8 @@
 // (DL_CMD_SETTINGS, core/debuglink/debuglink_settings.c), else the last radio's (kept in this browser), else this
 // build's (radios.json "settings", tools/settings_keys.py --manifest). A row is
 // {group, name, id, key, type: "toggle"|"list"|"number", min, max, step, unit?, choices?: [[value, name]], value?}
-import { CMD } from "../flasher/link.js?v=413b9b7698";
-import { isMenuKey } from "./kv.js?v=413b9b7698";
+import { CMD } from "../flasher/link.js?v=5b2e6cd76a";
+import { isMenuKey } from "./kv.js?v=5b2e6cd76a";
 
 const STORE = "radiovibe.settings.v1";
 
