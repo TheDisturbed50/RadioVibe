@@ -45,7 +45,7 @@ estimates and can be corrected from them.
 | 2 | Night Drive at night | Use Night Drive in a dark room | The dimmer text and the meter can be read | |
 | 3 | LCD font | With Hi-Fi Stack, check the small tone and power line, then dual watch | Text can be read | |
 
-## Next build: processor sleep
+## New in bringup 105: processor sleep
 
 The processor now sleeps between tasks. It should change nothing you can see or hear, only the battery drain.
 

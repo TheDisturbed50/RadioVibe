@@ -39,6 +39,7 @@ bringup 103).
 
 Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
 
+- Bringup 105: processor sleep (battery, clock, timers, audio, keys).
 - Bringup 104: the Night Drive and Hi-Fi Stack themes and the LCD font.
 - Bringup 103: WX ALERT (first build that has it), the GPS icon, the RadioFoundry fixes.
 - Bringup 102: Bluetooth module update mode, deep sleep.
@@ -48,6 +49,8 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 - Bringups 56-82.
 
 ## Unreleased
+
+## Bringup 105 (v27.1.105) — Jan 1 — Processor sleep
 
 - **Processor sleep**: the processor now sleeps whenever every task is waiting, instead of running at full clock
   between them, and wakes on the next interrupt (at least once a millisecond). The millisecond clock keeps time through
