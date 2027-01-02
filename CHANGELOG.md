@@ -54,6 +54,10 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- **Satellites page: the AMSAT button works on the published site.** It needed the local launcher to fetch the
+  bulletin, so on GitHub Pages the TLEs had to be pasted in. The site now keeps today's bulletin beside its pages
+  (data/amsat-tle.txt), refreshed every six hours by a scheduled job in the repository (.github/workflows/amsat-tle.yml),
+  and the button reads it when there is no launcher.
 ## Alpha 109 (v27.1.109) — Jan 1 — Receive audio on the Debug page, new boot pictures, editor defaults fix
 
 - **Codeplug Editor fix**: a setting set to its factory value (Large text Off, Scan lines Off, and the others marked

@@ -203,13 +203,16 @@ test("the page refreshes AMSAT before export and retains checked satellites thro
 		requests.length = 4;
 		globalThis.navigator.serial.requestPort = async () => ({});
 
-		globalThis.fetch = async () => new Response("", { status: 404 });
+		// neither the local route nor the site's copy (data/amsat-tle.txt): both asked, in that order
+		const tried = [];
+		globalThis.fetch = async (url) => { tried.push(url); return new Response("", { status: 404 }); };
 		await elements["satellite-tle-build"].fire("click");
 		assert.equal(downloads.length, 1);
-		assert.match(elements["satellite-tle-status"].textContent, /AMSAT API route was not found/);
+		assert.match(elements["satellite-tle-status"].textContent, /AMSAT bulletin was not found/);
+		assert.deepEqual(tried.slice(0, 2), ["/api/amsat-tle", "data/amsat-tle.txt"]);
 		await elements["satellite-tle-push"].fire("click");
 		assert.equal(opened, 2);
-		assert.match(elements["satellite-tle-status"].textContent, /AMSAT API route was not found/);
+		assert.match(elements["satellite-tle-status"].textContent, /AMSAT bulletin was not found/);
 		const fileText = catalogAt(1);
 		elements["satellite-tle-file"].files = [{ size: fileText.length, text: async () => fileText }];
 		await elements["satellite-tle-file"].fire("change");

@@ -9,7 +9,8 @@ Four pages over the programming cable (Web Serial, Chrome or Edge), and the manu
   codeplug/index.html  Codeplug: RadioFoundry's Codeplug Editor (channels, zones, contacts, APRS, settings), read from
                        and written to the radio, or to a file
   tools/satellite/index.html  Satellites: RadioFoundry's TLE loader: today's AMSAT bulletin (fetched by the launcher,
-                       /api/amsat-tle) or a file, the satellites picked, their orbits and frequencies sent to the radio
+                       /api/amsat-tle; on GitHub Pages the copy .github/workflows/amsat-tle.yml keeps in
+                       data/amsat-tle.txt) or a file, the satellites picked, their orbits and frequencies sent to the radio
   debug/index.html     Debug: a report (as ha2_update.py --report-only), the radio's screen and keys, a receiver
                        monitor and a console, over the debug link (site/radiovibe/debug.html, debuglink.js)
   manual/index.html    Manual: docs/radiovibe/manual/ as web pages (tools/radiovibe_manual.py). Any browser

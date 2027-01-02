@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2027 The RadioVibe Authors
+# Today's AMSAT TLE bulletin on the published site (gh-pages: data/amsat-tle.txt), for the Satellites page's AMSAT
+# button: the page can't fetch amsat.org itself (a static host has no route to it, and amsat.org sends no CORS
+# header). Every six hours, and when this file changes. tools/publish_pages.sh keeps the copy when it publishes.
+name: AMSAT TLE bulletin
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/amsat-tle.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+jobs:
+  bulletin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Fetch the bulletin
+        run: |
+          curl -fsSL --retry 3 --max-time 60 -A "RadioVibe Web TLE mirror (github.com/TheDisturbed50/RadioVibe)" \
+            https://www.amsat.org/tle/daily-bulletin.txt -o /tmp/tle.txt
+          size=$(wc -c < /tmp/tle.txt)
+          # the page refuses more than 1 MB; a bulletin is a few tens of KB with both lines of many element sets
+          test "$size" -gt 1000 && test "$size" -lt 1000000
+          test "$(grep -c '^1 [0-9]' /tmp/tle.txt)" -ge 10 && test "$(grep -c '^2 [0-9]' /tmp/tle.txt)" -ge 10
+          mkdir -p data
+          cp /tmp/tle.txt data/amsat-tle.txt
+      - name: Publish it
+        run: |
+          git add data/amsat-tle.txt
+          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
+          git -c user.name="RadioVibe TLE" -c user.email="radiovibe@localhost" commit -q -m "AMSAT TLE bulletin $(date -u +%F)"
+          for i in 1 2 3; do
+            git push -q origin HEAD:gh-pages && exit 0
+            git pull -q --rebase origin gh-pages
+          done
+          exit 1
