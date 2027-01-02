@@ -386,7 +386,11 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 			return SETTINGS_THEME_HIFI;
 		if (vibe == SETTINGS_VIBE_RETIRED)
 			return SETTINGS_THEME_VIBE_BASE;	// a retired theme (bringup 83): Vapor Chrome, the default
-		return vibe < SETTINGS_VIBE_THEMES ? SETTINGS_THEME_VIBE_BASE + vibe : settings_theme_of(SETTINGS_FIELD(theme));
+		if (vibe < SETTINGS_VIBE_THEMES)
+			return SETTINGS_THEME_VIBE_BASE + vibe;
+		uint8_t classic = settings_theme_of(SETTINGS_FIELD(theme));
+		// the classic Night (red) is retired: Night Drive
+		return classic == SETTINGS_THEME_NIGHT ? SETTINGS_THEME_NIGHT_DRIVE : classic;
 	}
 	case UI_SET_ACCENT:
 		return SETTINGS_FIELD(accent) & SETTINGS_ACCENT_COLOR;
@@ -661,6 +665,8 @@ static bool setting_set(uint8_t id, int32_t value)
 			} else {
 				st->vibe_theme = SETTINGS_VIBE_CLASSIC;
 				st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
+				if (clamp16(value, 0, 3) == SETTINGS_THEME_NIGHT)	// retired: Night Drive
+					st->vibe_theme = SETTINGS_VIBE_NIGHT_DRIVE;
 			}
 		} else if (id == UI_SET_FONT) {
 			st->ui_font = (uint8_t)clamp16(value, 0, SETTINGS_FONT_LCD);

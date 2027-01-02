@@ -2673,7 +2673,6 @@
  "editor.pref.theme.0": "Dark",
  "editor.pref.theme.1": "Light",
  "editor.pref.theme.2": "High contrast",
- "editor.pref.theme.3": "Night",
  "editor.pref.theme.4": "Vapor Chrome",
  "editor.pref.theme.5": "Desktop 95",
  "editor.pref.theme.6": "Pixel Pager",
@@ -2872,6 +2871,5 @@
  "editor.tpt.triple": "Triple tone",
  "editor.tpt.custom": "Custom (Signaling tones below)",
  "editor.tpt.help": "The tone you hear when you key up: Single is a short low tone like Motorola conventional, Triple the trunking-style chirp. It sets the FM start tone below.",
- "editor.themes.preset.highContrast": "High contrast",
- "editor.themes.preset.night": "Night"
+ "editor.themes.preset.highContrast": "High contrast"
 }

@@ -2673,7 +2673,6 @@
  "editor.pref.theme.0": "深色",
  "editor.pref.theme.1": "浅色",
  "editor.pref.theme.2": "高对比度",
- "editor.pref.theme.3": "夜间",
  "editor.pref.theme.4": "Vapor Chrome",
  "editor.pref.theme.5": "Desktop 95",
  "editor.pref.theme.6": "Pixel Pager",
@@ -2741,6 +2740,5 @@
  "editor.pref.theme.12": "高保真音响",
  "editor.pref.theme.page": "当前视觉主题（{name}）",
  "editor.pref.theme.page_help": "当前视觉主题：电台使用本页面的主题（顶部的切换），写入前更改页面主题时随之更新。",
- "editor.themes.preset.highContrast": "高对比度",
- "editor.themes.preset.night": "夜间"
+ "editor.themes.preset.highContrast": "高对比度"
 }

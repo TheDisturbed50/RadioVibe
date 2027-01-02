@@ -4803,11 +4803,6 @@ msgid "High contrast"
 msgstr "Alto contraste"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_THEME_NIGHT"
-msgid "Night (red)"
-msgstr "Noche (rojo)"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_FONT_STANDARD"
 msgid "Standard"
 msgstr "Estándar"

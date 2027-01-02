@@ -596,8 +596,8 @@ function radioTab(section = "radio") {
 	};
 	// Theme: the radio's themes, and, on a page with a theme of its own, the one of the same look
 	const themeRow = () => {
-		const opts = [4, 5, 7, 8, 11, 12, 9, 6, 0, 1, 2, 3].map((v) => [v, t(`editor.pref.theme.${v}`)]);
-		const pv = pageTheme(), now = g.theme;
+		const opts = [4, 5, 7, 8, 11, 12, 9, 6, 0, 1, 2].map((v) => [v, t(`editor.pref.theme.${v}`)]);
+		const pv = pageTheme(), now = g.theme === 3 ? 11 : g.theme;	// 3, the retired Night (red): Night Drive
 		const page = pv !== null && followingPage() && now === pv;
 		const sel = h("select", { id: "g-theme" }, h("option", { value: "" }, t("editor.general.not_set")),
 			pv !== null ? h("option", { value: "page" }, t("editor.pref.theme.page", { name: t(`editor.pref.theme.${pv}`) })) : null,

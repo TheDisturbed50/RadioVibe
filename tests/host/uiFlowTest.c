@@ -1787,9 +1787,9 @@ static const flow_t flows_k[] = {
 	{ "S font: Standard (the first after Default)", "", "ok 7 2 down down down ok", "set188=1", 7, false },
 	{ "S highlight color red (the first after Default)", "", "ok 7 2 down down down down ok", "set61=1", 8, false },
 	{ "S filled status bar off (on by default)", "", "ok 7 2 down down down down down ok", "set62=0", 9, false },
-	{ "S theme night, the last", "", "ok 7 2 down down ok ok ok", "set7=3", 8, false },
-	// Night shows red only: its highlight is its own red, so the row is dimmed and says why
-	{ "S night: the highlight color is red only", "theme:night ok 7 2 down down down down", "ok",
+	{ "S theme high contrast, the last", "", "ok 7 2 down down ok ok", "set7=2", 8, false },
+	// Night Drive shows red only: its highlight is its own red, so the row is dimmed and says why
+	{ "S night: the highlight color is red only", "theme:night_drive ok 7 2 down down down down", "ok",
 	  "toast=Night_theme set61=0", 1, false },
 #else
 	// Built without CONFIG_UI_COLOR: Display has no color rows; the third row is Large text

@@ -35,7 +35,7 @@ SEG = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "
 # stroke, top and left
 CELLS = {
     (6, 12): ([1] * 5, [1, 1, 1, 1, 1, 1, 1, 1, 1], 0, 0, 2, 0, None),
-    (8, 16): ([1, 2, 1, 2, 1], [2, 1, 2, 1, 2, 1, 2, 1, 1], 0, 0, 1, 0, (7, 13, 2, 1, 0)),
+    (8, 16): (None, None, 0, 0, 0, 0, (6, 14, 2, 0, 0)),    # letters: medium()
     (12, 24): ([2] * 5, [3, 3, 3, 3, 3, 3, 3, 2, 2], 0, 1, 0, 1, (10, 20, 2, 1, 1)),
 }
 
@@ -47,7 +47,33 @@ def rows_of(ch):
     return [[(b[x] >> y) & 1 for x in range(5)] for y in range(7)] + [[0] * 5, [0] * 5]
 
 
+# The 8x16 size (channel names and frequencies in dual watch) has 2 px strokes throughout, as its digits do: each dot is
+# 2 x 2, overlapping the next. M, W, m and w are 7 wide, or those strokes close them up
+_M = ["1100011"] * 2 + ["1110111"] * 2 + ["1111111"] * 2 + ["1101011"] * 2 + ["1100011"] * 6
+_m = ["1110110"] * 2 + ["1111111"] * 2 + ["1101011"] * 6
+WIDE = {"M": (0, _M), "W": (0, _M[::-1]), "m": (4, _m),
+        "w": (4, ["1100011"] * 4 + ["1101011"] * 2 + ["1111111"] * 2 + ["0110110"] * 2)}
+
+
+def medium(ch, w, h):
+    cell = [[0] * w for _ in range(h)]
+    if ch in WIDE:
+        top, art = WIDE[ch]
+        for y, row in enumerate(art, top):
+            for x, v in enumerate(row):
+                cell[y][x] = int(v)
+        return cell
+    for r, row in enumerate(rows_of(ch)):
+        for y in ((r * 2, r * 2 + 1) if r < 7 else (14 + r - 7,)):   # the two rows of a tail are 1 px each
+            for x in range(5):
+                if row[x]:
+                    cell[y][x] = cell[y][x + 1] = 1
+    return cell
+
+
 def letter(ch, w, h):
+    if (w, h) == (8, 16):
+        return medium(ch, w, h)
     cols, rows, gapx, gapy, top, left, _ = CELLS[w, h]
     cell = [[0] * w for _ in range(h)]
     y = top

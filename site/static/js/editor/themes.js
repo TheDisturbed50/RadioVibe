@@ -65,11 +65,8 @@ export const PRESETS = {
 	highContrast: P("flat", false, base({ bg: "#000000", fg: "#ffffff", dim: "#ffffff", line: "#ffffff", tx: "#ff0000", rx: "#00ff00",
 		warn: "#ffff00", idle: "#ffffff", idleFg: "#000000", focus: "#0000ff", hintBg: "#000000", priv: "#00ffff",
 		stripBg: "#ffffff" })),
-	night: P("flat", false, base({ bg: "#000000", fg: "#ff0000", dim: "#b00000", line: "#700000", tx: "#ff0000", rx: "#b00000",
-		warn: "#ff0000", idle: "#380000", idleFg: "#ff0000", pillFg: "#000000", focus: "#ff0000", focusFg: "#000000",
-		hintBg: "#380000", priv: "#b00000", stripBg: "#ff0000", stripWarn: "#000000", chnum: "#ff0000" })),
 };
-export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "nightDrive", "hifi", "pager", "dark", "light", "highContrast", "night"];
+export const PRESET_ORDER = ["vapor", "desktop95", "xp", "obsidian", "nightDrive", "hifi", "pager", "dark", "light", "highContrast"];
 
 // A theme in the editor's model: {name, style, light, colors: {id: "#rrggbb"}}
 export function themeFrom(preset, name = "") {

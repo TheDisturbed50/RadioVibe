@@ -7396,14 +7396,14 @@ static const tr_id_t n_backlight[] = { TRX(SET_VALUE_BACKLIGHT_5S_20S, "5s/20s")
 static const int16_t v_theme[] = { UI_THEME_VAPOR, UI_THEME_DESKTOP95, UI_THEME_XP, UI_THEME_OBSIDIAN, UI_THEME_NIGHT_DRIVE, UI_THEME_HIFI,
 				   UI_THEME_CUSTOM, UI_THEME_PAGER, UI_THEME_DARK,
 				   UI_THEME_LIGHT,
-				   UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT };
+				   UI_THEME_HIGH_CONTRAST };
 static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
 	TRN(SET_VALUE_THEME_DESKTOP95, "Desktop 95"), TRN(SET_VALUE_THEME_XP, "Desktop XP"),
 	TRN(SET_VALUE_THEME_OBSIDIAN, "Obsidian"),
 	TRN(SET_VALUE_THEME_NIGHT_DRIVE, "Night Drive"), TRN(SET_VALUE_THEME_HIFI, "Hi-Fi Stack"), TRN(SET_VALUE_THEME_CUSTOM, "Custom"),
 	TRN(SET_VALUE_THEME_PAGER, "Pixel Pager"),
 	TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
-	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)") };
+	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast") };
 #if CONFIG_FONT_LCD
 static const int16_t v_font[] = { SETTINGS_FONT_DEFAULT, SETTINGS_FONT_STANDARD, SETTINGS_FONT_LCD };
 static const tr_id_t n_font[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_FONT_STANDARD, "Standard"),
@@ -8684,8 +8684,7 @@ static const char *set_why_reason(const set_item_t *s)
 		if (board.display != NULL && board.display->bpp == 1)
 			return TR(SET_WHY_COLOR_SCREENS_ONLY, "Colors are for color screens");
 		// Night shows red only: its highlight is always its own red (ui_screens.c accent_apply)
-		return s->id == UI_SET_ACCENT && (ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT ||
-						  ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT_DRIVE) ?
+		return s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT_DRIVE ?
 			TR(SET_WHY_NIGHT_RED_ONLY, "Night theme: red only") : NULL;
 	case UI_SET_MIC_GAIN:
 		if (!mic_gain_available())

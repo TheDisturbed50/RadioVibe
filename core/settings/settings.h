@@ -421,6 +421,7 @@ static inline uint8_t settings_theme(const settings_t *s) { return settings_them
 #define SETTINGS_THEME_CUSTOM	9u	// its UI value (UI_THEME_CUSTOM)
 #define SETTINGS_VIBE_RETIRED	7u	// a retired theme (bringup 83): read as Vapor Chrome
 #define SETTINGS_THEME_RETIRED	10u	// its UI value (UI_THEME_RETIRED)
+#define SETTINGS_THEME_NIGHT	3u	// the classic Night (red), retired: reads and stores as Night Drive
 #define SETTINGS_VIBE_NIGHT_DRIVE	8u	// Night Drive, after Custom the same way
 #define SETTINGS_THEME_NIGHT_DRIVE	11u	// its UI value (UI_THEME_NIGHT_DRIVE)
 #define SETTINGS_VIBE_HIFI	9u	// Hi-Fi Stack
