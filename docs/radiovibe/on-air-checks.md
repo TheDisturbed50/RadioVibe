@@ -53,7 +53,7 @@ estimates and can be corrected from them.
 | 2 | Side keys | Settings > Keys | SK1, SK2 and TK name their own function with (Default), and still do that function | |
 | 3 | Settings kept | Compare your changed settings before and after the update | Nothing changed by itself | |
 
-## Next alpha
+## New in alpha 109
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|

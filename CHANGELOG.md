@@ -39,6 +39,7 @@ alpha 103).
 
 Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
 
+- Alpha 109: receive audio over the cable, the Night Drive and Hi-Fi Stack boot pictures.
 - Alpha 108: (Default) on settings, radio and editor; the Large text mode line at one size.
 - Alpha 107: the Large text mode and tone line.
 - Alpha 106: Large text Home, the 1.25 m band (modified radios).
@@ -52,6 +53,8 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 - Alphas 56-82.
 
 ## Unreleased
+
+## Alpha 109 (v27.1.109) — Jan 1 — Receive audio on the Debug page, new boot pictures, editor defaults fix
 
 - **Codeplug Editor fix**: a setting set to its factory value (Large text Off, Scan lines Off, and the others marked
   "(Default)") now reaches the radio. Since alpha 108 picking the factory value left the setting out of the codeplug,
