@@ -32,7 +32,7 @@ Ideas in rough priority order. Nothing here is promised.
 
 ### On hold
 
-Audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G port.
+Audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G port, a transmit squelch tail (reverse burst, 55 Hz, DCS turn-off).
 
 ### On-air checks
 
