@@ -6,6 +6,9 @@
 Every setting in the radio's **Settings** menu. The same settings are in the **Radio** tab of the Codeplug page. The radio
 saves a change a few seconds after you make it.
 
+Each row shows its current setting. When that is the factory setting, **(Default)** follows it, or **(Def.)** when the
+row's name leaves less room. The Codeplug page marks the factory choice in each list the same way.
+
 The numbers below count **Connections**, which appears once the radio has found its Bluetooth module. Until then, the
 menus after Location are numbered one lower.
 
@@ -20,7 +23,7 @@ menus after Location are numbered one lower.
 | TX denied tone | On, Off | On | Sounds when PTT can't transmit |
 | Scan stop tone | On, Off | Off | Sounds when a scan stops on a signal |
 | Message tone | On, Off | On | Sounds when an APRS message arrives |
-| Talk permit tone | Default, Single tone, Triple tone | Default | A tone in the speaker when the radio is ready for you to talk. Default is no tone |
+| Talk permit tone | None, Single tone, Triple tone | None | A tone in the speaker when the radio is ready for you to talk |
 | TPT volume | Same as tones, 0–10 | Same as tones | How loud the talk permit tone is |
 
 The volume itself is set with the volume knob.
@@ -32,8 +35,8 @@ The volume itself is set with the volume knob.
 | Brightness | 10–100 % | 100 % | How bright the screen is |
 | Backlight Dim/Off | Pairs from 5s/20s to 2m/8m, dim only, Never | 30s/2m | When the screen dims, and when it turns off |
 | Theme | [See the list](02-keys-and-screens.md#themes) | Vapor Chrome | Colors and style |
-| Font | Default, Standard, LCD | Default | Default is the theme's own font |
-| Highlight color | Default, or one of 7 colors | Default | The color of the highlighted row. Night Drive is always red |
+| Font | Theme, Standard, LCD | Theme | Theme uses the theme's own font (LCD for Hi-Fi Stack) |
+| Highlight color | Theme, or one of 7 colors | Theme | The color of the highlighted row; Theme uses the theme's own. Night Drive is always red |
 | Filled status bar | On, Off | On | Fills the top bar with the theme's color |
 | Scan lines | Off, Background, All | Off | Lines across the screen, as on an old monitor |
 | Large text | On, Off | Off | Home shows the channel name, the frequency and the mode with the tone, in large letters (in dual watch, each channel with its frequency and tone) |
@@ -94,7 +97,7 @@ the most battery. **APRS beacons** is the **Automatic beacons** switch of [Tools
 | Key repeat | 60–300 ms | 120 ms | How fast a held Up or Down steps |
 | Up/Down on Home | Channel, Zone | Channel | What the keys change. Talk target is for digital modes |
 | Knob on Home | Channel, Zone, Squelch | Channel | What the channel knob changes |
-| SK1, SK2, TK, Up, Down, Exit, Menu, *, # | [Functions](02-keys-and-screens.md#functions-you-can-give-a-key) | Default | A press and a hold for each key. Menu, \* and # offer a hold only |
+| SK1, SK2, TK, Up, Down, Exit, Menu, *, # | [Functions](02-keys-and-screens.md#functions-you-can-give-a-key) | Each key's own (SK1 Monitor, SK2 Prev zone and Dual watch, TK Power level) | A press and a hold for each key. Menu, \* and # offer a hold only. The key's own function shows with (Default) |
 
 ## 8 Key lock
 

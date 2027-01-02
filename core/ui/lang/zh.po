@@ -4805,6 +4805,11 @@ msgid "High contrast"
 msgstr "高对比度"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FOLLOW_THEME"
+msgid "Theme"
+msgstr "主题"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_FONT_STANDARD"
 msgid "Standard"
 msgstr "标准"
@@ -5803,6 +5808,11 @@ msgstr "本机无 GPS"
 msgctxt "WHY_DMR_POSITION_NOT_IN_BUILD"
 msgid "DMR position: not in this build"
 msgstr "DMR 定位：本版本无"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_DEFAULT_SHORT"
+msgid "Def."
+msgstr "默认"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"

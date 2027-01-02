@@ -52,6 +52,11 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- **"(Default)" instead of "Default"**, on the radio and in the Codeplug Editor: every setting shows its current value,
+  and the factory one has "(Default)" after it ("(Def.)" where a long row name leaves less room). In the editor each
+  list marks the factory choice and selects it when the codeplug leaves the setting to the radio. Font and Highlight
+  color call their theme-following choice **Theme**; a side key at its own function shows it ("Monitor (Default)");
+  Talk permit tone's default reads **None**; a channel on the radio's squelch shows the level ("5 (Default)").
 - Large text Home, single watch: the mode and tone line always uses one size, the smaller of the two Alpha 107 could
   pick, whatever the channel name's length.
 

@@ -475,6 +475,46 @@ def layout(board):
     return [[name, [i for i in ids if seen[i] == gi]] for gi, (name, ids) in enumerate(out)]
 
 
+# The factory value of each Settings row, for the radio itself (core/ui/ui_setdefaults.c): its menus mark the value a
+# row has on a radio reset to its factory settings "(Default)". Made from the same two sources the editor reads, so
+# the radio and the editor never disagree: DEFAULTS above (the rows with keys of their own, 0x0040 on) and the
+# codeplug editor's KEYS (site/static/js/codeplug/kv.js def) for the preference keys ui_svc_storage.c's ui_keys maps
+# to settings (ui_key_ids). The default power is the board's (board.power_default), and a row without a known value has
+# no entry
+DEFAULTS_C = os.path.join(ROOT, "core", "ui", "ui_setdefaults.c")
+KV_JS = os.path.join(ROOT, "site", "static", "js", "codeplug", "kv.js")
+KV_H = os.path.join(ROOT, "core", "codeplug", "codeplug_kv.h")
+
+
+def factory_values():
+    out = {sid: v for sid, v in DEFAULTS.items() if v is not None}
+    text = open(STORAGE, encoding="utf-8").read()
+    rows = re.search(r"ui_keys\[\]\s*=\s*\{(.*?)\};", text, re.S).group(1)
+    ckeys = re.findall(r"CODEPLUG_KEY_ROW\((CODEPLUG_KEY_\w+),", rows)
+    ids = [norm(x) for x in re.search(r"ui_key_ids\[\]\s*=\s*\{(.*?)\};", text, re.S).group(1).split(",") if x.strip()]
+    if len(ckeys) != len(ids):
+        raise SystemExit("settings_keys: ui_keys and ui_key_ids differ in length")
+    nums = {n: int(v, 16) for n, v in re.findall(r"#define (CODEPLUG_KEY_\w+)\s+(0x[0-9A-Fa-f]+)u", open(KV_H, encoding="utf-8").read())}
+    defs = {}
+    for key, d in re.findall(r"key: (0x[0-9A-Fa-f]+),[^}]*?def: (true|false|-?\d+)", open(KV_JS, encoding="utf-8").read()):
+        defs[int(key, 16)] = 1 if d == "true" else 0 if d == "false" else int(d)
+    for ck, sid in zip(ckeys, ids):
+        if nums.get(ck) in defs:
+            out.setdefault(sid, defs[nums[ck]])
+    return out
+
+
+def defaults_c():
+    lines = ["// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 The RadioVibe Authors\n",
+             "// Each Settings row's value on a radio reset to its factory settings (ui_setdefaults.h): written by\n",
+             "// tools/settings_keys.py --fix from its DEFAULTS and the codeplug editor's KEYS, checked by --check. Don't edit\n",
+             "#include \"ui_setdefaults.h\"\n\nconst ui_setdefault_t ui_setdefaults[] = {\n"]
+    for sid, v in sorted(factory_values().items()):
+        lines.append("\t{ %s, %d },\n" % (sid, v))
+    lines.append("};\nconst uint8_t ui_setdefaults_n = (uint8_t)(sizeof ui_setdefaults / sizeof ui_setdefaults[0]);\n")
+    return "".join(lines)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
@@ -506,6 +546,7 @@ def main(argv=None):
             keys[e] = nxt
             used.add(nxt)
         write(keys, retired)
+        open(DEFAULTS_C, "w", encoding="utf-8").write(defaults_c())
         print("settings_keys: %d rows, %d new, %d retired" % (len(keys), len(missing), len(gone)))
         return 0
     if missing or gone:
@@ -514,6 +555,10 @@ def main(argv=None):
         for e in gone:
             print("settings_keys: a key whose Settings row is gone: %s" % e)
         print("settings_keys: run python3 tools/settings_keys.py --fix (then rebuild the firmware and RadioVibe Web)")
+        return 1
+    if not os.path.exists(DEFAULTS_C) or open(DEFAULTS_C, encoding="utf-8").read() != defaults_c():
+        print("settings_keys: core/ui/ui_setdefaults.c is out of step with DEFAULTS or the editor's KEYS")
+        print("settings_keys: run python3 tools/settings_keys.py --fix")
         return 1
     bad = screen_problems()
     for e in bad:

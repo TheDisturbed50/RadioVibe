@@ -4803,6 +4803,11 @@ msgid "High contrast"
 msgstr "Alto contraste"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FOLLOW_THEME"
+msgid "Theme"
+msgstr "Tema"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_FONT_STANDARD"
 msgid "Standard"
 msgstr "Estándar"
@@ -5801,6 +5806,11 @@ msgstr "Sin GPS en esta radio"
 msgctxt "WHY_DMR_POSITION_NOT_IN_BUILD"
 msgid "DMR position: not in this build"
 msgstr "Posición DMR: no disponible"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_DEFAULT_SHORT"
+msgid "Def."
+msgstr "Pred."
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"

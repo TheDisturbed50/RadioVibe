@@ -296,7 +296,7 @@ void ui_draw_banner(const ui_state_t *s);
 
 typedef struct {
 	char label[36];
-	char value[44];		// may hold text alternates (font.h); an empty last alternate leaves the value out
+	char value[80];		// may hold text alternates (font.h); an empty last alternate leaves the value out
 	char num;		// key shown before the label ('1'..'9', '0'), 0 = none
 	uint8_t flags;
 } ui_item_t;

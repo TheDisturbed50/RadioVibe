@@ -34,6 +34,7 @@
 #include "radio/radio_squelch.h"
 #include "settings/settings.h"
 #include "input/keyassign.h"
+#include "ui_setdefaults.h"
 #if CONFIG_BT
 #include "bt/bt.h"
 #endif
@@ -3843,9 +3844,12 @@ static void chinfo_item(uint16_t i, ui_item_t *it)
 	case CE_BW:
 		sb_str(&b, ch->bw == RADIO_BW_25K ? "25 kHz" : "12.5 kHz");
 		break;
-	case CE_SQUELCH:	// the channel's own level, 0: the radio's default
+	case CE_SQUELCH:	// the channel's own level, 0: the radio's default squelch, shown as its level
 		if (ch->squelch == 0) {
+			sb_i32(&b, ui_svc_setting_get(UI_SET_SQUELCH));
+			sb_str(&b, " (");
 			sb_str(&b, TR(VALUE_DEFAULT, "Default"));
+			sb_chr(&b, ')');
 		} else {
 			sb_u32(&b, ch->squelch, 1);
 		}
@@ -7406,12 +7410,13 @@ static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
 	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast") };
 #if CONFIG_FONT_LCD
 static const int16_t v_font[] = { SETTINGS_FONT_DEFAULT, SETTINGS_FONT_STANDARD, SETTINGS_FONT_LCD };
-static const tr_id_t n_font[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_FONT_STANDARD, "Standard"),
+// Default: the theme's own font (Hi-Fi Stack's LCD), named so; the menu adds "(Default)" to the factory value
+static const tr_id_t n_font[] = { TRN(SET_VALUE_FOLLOW_THEME, "Theme"), TRN(SET_VALUE_FONT_STANDARD, "Standard"),
 	TRN(SET_VALUE_FONT_LCD, "LCD") };
 #endif
 static const int16_t v_accent[] = { UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL,
 				     UI_ACCENT_BLUE, UI_ACCENT_PURPLE, UI_ACCENT_PINK };
-static const tr_id_t n_accent[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_ACCENT_RED, "Red"),
+static const tr_id_t n_accent[] = { TRN(SET_VALUE_FOLLOW_THEME, "Theme"), TRN(SET_VALUE_ACCENT_RED, "Red"),
 	TRN(SET_VALUE_ACCENT_ORANGE, "Orange"), TRN(SET_VALUE_ACCENT_YELLOW, "Yellow"),
 	TRN(SET_VALUE_ACCENT_TEAL, "Teal"), TRN(SET_VALUE_ACCENT_LIGHT_BLUE, "Light blue"),
 	TRN(SET_VALUE_ACCENT_PURPLE, "Purple"), TRN(SET_VALUE_ACCENT_PINK, "Pink") };
@@ -8501,7 +8506,7 @@ static uint8_t tpt_now(void)
 static const char *tpt_name(uint8_t p)
 {
 	return p == TPT_SINGLE ? TR(TPT_VALUE_SINGLE, "Single tone") : p == TPT_TRIPLE ? TR(TPT_VALUE_TRIPLE, "Triple tone") :
-	       p == TPT_DEFAULT ? TR(VALUE_DEFAULT, "Default") : TR(TPT_VALUE_CUSTOM, "Custom");
+	       p == TPT_DEFAULT ? TR(VALUE_NONE, "None") : TR(TPT_VALUE_CUSTOM, "Custom");
 }
 
 // The next preset: its chain and where it sounds, one record in one write
@@ -8576,6 +8581,11 @@ static void set_value_text(const set_item_t *s, int32_t v, char *out, size_t len
 				sb_str(&b, home);
 				break;
 			}
+			// a side key at Default: the function the board's key map gives it, by the list's own name for it
+			uint8_t k = (uint8_t)(s->id - UI_SET_KEY_FIRST);
+			if (v == KEYFN_DEFAULT && s->id >= UI_SET_KEY_FIRST && s->id <= UI_SET_KEY_LAST && board.side_key_defaults &&
+			    k / 2u < board.side_key_count)
+				v = board.side_key_defaults[k];
 		}
 #endif
 		for (uint8_t k = 0; k < s->n; k++) {
@@ -8827,6 +8837,54 @@ const char *ui_set_row_choice(uint16_t i, uint8_t k, int16_t *value)
 	return tr_en(s->names[k]);
 }
 
+bool ui_setdefault(uint8_t id, int32_t *value)
+{
+	if (id == UI_SET_MASTER_POWER) {
+		*value = board.power_default;
+		return true;
+	}
+#if CONFIG_KEY_ASSIGN
+	if (id >= UI_SET_KEY_FIRST && id <= UI_SET_KEY_LAST) {	// every key's factory function: the key map's
+		*value = KEYFN_DEFAULT;
+		return true;
+	}
+#endif
+	for (uint8_t k = 0; k < ui_setdefaults_n; k++) {
+		if (ui_setdefaults[k].id == id) {
+			*value = ui_setdefaults[k].value;
+			return true;
+		}
+	}
+	return false;
+}
+
+// A row showing its factory value (ui_setdefaults) says so: "100% (Default)", "100% (Def.)" where the label leaves no
+// room for that, or the value alone where it leaves none (text alternates, font.h). out holds the value already
+static void mark_default(const set_item_t *s, int32_t v, char *out, size_t len)
+{
+	int32_t def;
+	char v0[24];
+	// (a row that can only say "Default", a key the board doesn't name, stays so). Not on the smallest screens (128x64):
+	// their rows are a line of a few words, and the mark would only push the setting's name out
+	if (gfx_height() < 100 || s->type == ST_ACTION || !ui_setdefault(s->id, &def) || v != def || strlen(out) >= sizeof v0 ||
+	    strchr(out, TEXT_ALT_OPEN[0]) != NULL || strcmp(out, TR(VALUE_DEFAULT, "Default")) == 0)
+		return;
+	strcpy(v0, out);
+	sbuf_t b;
+	sb_init(&b, out, len);
+	sb_str(&b, TEXT_ALT_OPEN);
+	sb_str(&b, v0);
+	sb_str(&b, " (");
+	sb_str(&b, TR(VALUE_DEFAULT, "Default"));
+	sb_str(&b, ")" TEXT_ALT_NEXT);
+	sb_str(&b, v0);
+	sb_str(&b, " (");
+	sb_str(&b, TR(VALUE_DEFAULT_SHORT, "Def."));
+	sb_str(&b, ")" TEXT_ALT_NEXT);
+	sb_str(&b, v0);
+	sb_str(&b, TEXT_ALT_CLOSE);
+}
+
 static void group_item(uint16_t i, ui_item_t *it)
 {
 	const set_item_t *s = set_item_at(i);
@@ -8834,9 +8892,12 @@ static void group_item(uint16_t i, ui_item_t *it)
 		return;
 	str_copy(it->label, sizeof it->label, set_name(s, false));
 	bool edit = set_editing && i == ui_frame()->focus;
-	if (s->type != ST_ACTION)
-		set_value_text(s, edit ? set_value : ui_svc_setting_get(s->id), it->value, sizeof it->value);
-	else if (s->id == SA_LANGUAGE)
+	if (s->type != ST_ACTION) {
+		int32_t v = edit ? set_value : ui_svc_setting_get(s->id);
+		set_value_text(s, v, it->value, sizeof it->value);
+		if (!edit)	// a number being edited has its editor over the row: the value alone there
+			mark_default(s, v, it->value, sizeof it->value);
+	} else if (s->id == SA_LANGUAGE)
 		str_copy(it->value, sizeof it->value, lang_name(lang_current()));
 #if CONFIG_SIG_TONES
 	else if (s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE)
