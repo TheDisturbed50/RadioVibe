@@ -1782,6 +1782,12 @@ TESTS   += gd32TimeFoldTest
 gd32TimeFoldTest: gd32TimeFoldTest.c $(ROOT)/platform/gd32f30x/time_fold.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ gd32TimeFoldTest.c
 
+# The AT32F403A clocks' sleep correction (platform/at32f403a/time_fold.h): a counter stopped through each sleep
+TESTS   += at32TimeFoldTest
+
+at32TimeFoldTest: at32TimeFoldTest.c $(ROOT)/platform/at32f403a/time_fold.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ at32TimeFoldTest.c
+
 # The HR_C7000 codec slot (platform/hrc7000/codec_slot.h): versions 1 and 2, the move, the refusals, and the slot
 # tools/hrc7000_codec.py writes (docs/spec/codec-placement.md)
 TESTS   += hrc7000CodecSlotTest
@@ -1805,6 +1811,7 @@ run-platform: bk4819Test at1141Test fd6818shTest superhetTest superhetChipsTest 
 	./hrc7000IrqStallTest
 	./hrc7000RfburstTest
 	./gd32TimeFoldTest
+	./at32TimeFoldTest
 	./rfbus3wTest
 	python3 -I $(ROOT)/tools/hrc7000_codec.py --test-slot hrc7000_test_slot.bin
 	./hrc7000CodecSlotTest hrc7000_test_slot.bin

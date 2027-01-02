@@ -13,5 +13,8 @@ uint32_t hal_micros(void);
 void hal_delay_ms(uint32_t ms);
 // Always a busy wait
 void hal_delay_us(uint32_t us);
+// CONFIG_IDLE_SLEEP: the core sleeps until the next interrupt, from the RTOS idle task with the scheduler running, and
+// the clocks above keep counting through it. Returns how long it slept in microseconds (0: it didn't)
+uint32_t hal_idle_wait(void);
 
 #endif

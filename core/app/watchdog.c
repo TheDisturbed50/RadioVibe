@@ -133,4 +133,10 @@ void vApplicationIdleHook(void);
 void vApplicationIdleHook(void)
 {
 	watchdog_idle(hal_millis());
+#if CONFIG_IDLE_SLEEP
+	// Nothing else to run: the core sleeps until the next interrupt (the tick at most 1 ms away)
+	uint32_t us = st.sleep_us + hal_idle_wait();
+	st.sleep_ms += us / 1000u;
+	st.sleep_us = us % 1000u;
+#endif
 }

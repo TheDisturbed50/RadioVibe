@@ -11,8 +11,6 @@ Ideas in rough priority order. Nothing here is promised.
 
 ### Next
 
-- **Processor asleep when idle**: the processor runs at full clock between tasks today. Sleeping it in the idle task
-  (WFI) first needs the millisecond clock moved off the DWT cycle counter, which stops while the core sleeps.
 - **NOAA weather mode**: the US weather channels ready to pick, and an alert monitor that watches them (the WX ALERT
   banner on the VFO is the first step).
 
@@ -51,6 +49,11 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- **Processor sleep**: the processor now sleeps whenever every task is waiting, instead of running at full clock
+  between them, and wakes on the next interrupt (at least once a millisecond). The millisecond clock keeps time through
+  each sleep: its cycle counter stops while the processor sleeps, so the tick timer measures the sleep and the clock
+  adds it back. The debug report's `watchdog.sleep_ms` shows how long it slept; against the uptime, the share of time
+  nothing needed the processor. Compare a battery log run with bringup 104's.
 ## Bringup 104 (v27.1.104) — Jan 1 — Night Drive and Hi-Fi Stack themes, LCD font
 
 - Themes: **Night Drive**, red on black with a segmented signal meter, and **Hi-Fi Stack**, a charcoal faceplate with

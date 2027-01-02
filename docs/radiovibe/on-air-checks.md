@@ -45,6 +45,19 @@ estimates and can be corrected from them.
 | 2 | Night Drive at night | Use Night Drive in a dark room | The dimmer text and the meter can be read | |
 | 3 | LCD font | With Hi-Fi Stack, check the small tone and power line, then dual watch | Text can be read | |
 
+## Next build: processor sleep
+
+The processor now sleeps between tasks. It should change nothing you can see or hear, only the battery drain.
+
+| # | Check | Steps | Pass when | Result |
+|---|---|---|---|---|
+| 1 | Battery | A battery log run with the same settings as a bringup 104 run (GPS, Bluetooth, battery saver) | Lower %/h in the same range | |
+| 2 | Clock | Note the status bar clock against a phone, then again after a few hours | Still within a few seconds | |
+| 3 | Timers | Backlight dim and off, auto lock, TX timeout | They take as long as before | |
+| 4 | Audio | Key beeps, a received call, FM Radio, a Bluetooth headset | No crackle, stutter or gaps | |
+| 5 | Keys and knob | Fast key presses and knob turns, scanning a zone | Nothing missed, scan as fast as before | |
+| 6 | APRS and debug link | Receive APRS packets; take a report and a screenshot on the Debug page | Packets decode; the report shows `watchdog.sleep_ms` | |
+
 ## New in bringup 103
 
 Save the codeplug to a file before installing this build: the way settings are saved has changed.
