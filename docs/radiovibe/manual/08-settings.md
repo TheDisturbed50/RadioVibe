@@ -35,7 +35,7 @@ The volume itself is set with the volume knob.
 | Brightness | 10–100 % | 100 % | How bright the screen is |
 | Backlight Dim/Off | Pairs from 5s/20s to 2m/8m, dim only, Never | 30s/2m | When the screen dims, and when it turns off |
 | Theme | [See the list](02-keys-and-screens.md#themes) | Vapor Chrome | Colors and style |
-| Font | Theme, Standard, LCD | Theme | Theme uses the theme's own font (LCD for Hi-Fi Stack) |
+| Font | Theme, Standard, LCD, Custom | Theme | Theme uses the theme's own font (LCD for Hi-Fi Stack). Custom uses the font the Codeplug Editor loads, see below |
 | Background | Theme, Solid color, Image | Theme | Image shows the picture the Codeplug Editor loads (Themes tab) |
 | Background color | Black, Navy, Purple, Maroon, Teal, Green, Gray, Light gray, White | Black | Used with Solid color. The Codeplug Editor can pick any color, shown as Custom |
 | Image dim | 25%, 50%, 75% | 50% | How much the picture is darkened |
@@ -137,3 +137,19 @@ everyone, so leave them off on repeaters that don't want them.
 ---
 
 Previous: [7. Tools](07-tools.md) · [Contents](README.md) · Next: [9. Help and going back to stock](09-help.md)
+
+## Custom font
+
+Load a font on the Codeplug Editor's Themes tab, write the codeplug to the radio, then set Font to Custom. Not yet
+checked on a radio.
+
+| To | Do |
+|---|---|
+| Use a font file | Load a TTF or OTF. Pixel and monospaced fonts come out best, because every character has the same width |
+| Draw your own | Download the font sheet template, edit it in a pixel editor (black pixels are the letters) and load the PNG. Keep the picture 209 x 464 pixels |
+| Replace only some sizes | Untick the other sizes before loading, or leave their blocks empty in the sheet |
+| Fix a converted font | Download the font as a PNG, edit it and load it again |
+
+A size or character left empty uses the standard font. The letters in the template are Spleen, BSD-2-Clause, so keep
+that notice if you share a sheet based on the template. Check that a font's license allows it before sharing a
+converted copy.

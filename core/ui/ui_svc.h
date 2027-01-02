@@ -675,6 +675,11 @@ void ui_svc_boot_text(char line1[17], char line2[17]);
 int ui_svc_custom_theme(uint8_t *rec, uint16_t max);
 bool ui_svc_boot_image(uint16_t *w, uint16_t *h);
 bool ui_svc_boot_image_row(uint16_t y, uint16_t w, uint16_t *px);
+#if CONFIG_FONT_CUSTOM
+// The codeplug's font (codeplug.h CODEPLUG_FONT): the sizes it holds (0: none), and n bytes of its glyph data
+uint8_t ui_svc_font(void);
+bool ui_svc_font_read(uint32_t off, uint8_t *buf, unsigned n);
+#endif
 #if CONFIG_BACKDROP
 // The codeplug's background picture (codeplug_bg_image): whether there is one, and its rows
 bool ui_svc_bg_image(void);

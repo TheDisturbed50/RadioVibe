@@ -777,6 +777,15 @@ run-backdrop: backdropTest
 	./backdropTest
 .PHONY: run-text
 
+# The user's own font (fonts.c font_custom_set)
+TESTS   += fontCustomTest
+fontCustomTest: fontCustomTest.c $(CORE)/ui/fonts.c $(CORE)/ui/font.h
+	$(CC) $(CFLAGS) -DCONFIG_FONT_CUSTOM=1 -DCONFIG_FONT_AA=0 -DCONFIG_FONT_LCD=0 -I../../hal -o $@ fontCustomTest.c $(CORE)/ui/fonts.c
+run-text: run-fontcustom
+run-fontcustom: fontCustomTest
+	./fontCustomTest
+.PHONY: run-fontcustom
+
 # The same without format C (CONFIG_IDDB_COMPACT=0): a format C database is no database (iddb-compact.md 3.1)
 TESTS   += codeplugNoCompactTest
 

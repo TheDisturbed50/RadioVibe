@@ -4878,6 +4878,11 @@ msgid "LCD"
 msgstr "LCD"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_FONT_CUSTOM"
+msgid "Custom"
+msgstr "Personnalisée"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_RED"
 msgid "Red"
 msgstr "Rouge"

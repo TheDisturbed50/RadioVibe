@@ -200,6 +200,15 @@ bool codeplug_boot_image_row(uint16_t y, uint16_t w, uint16_t *px);
 bool codeplug_bg_image(void);
 bool codeplug_bg_image_row(uint16_t y, uint16_t *px);
 #endif
+#if CONFIG_FONT_CUSTOM
+// The user's font (open-firmware-cps.md 7.1, flash image 0x29000): a 16 byte header ("RVFN", version 1, the sizes it
+// holds as bits, two bytes 0, the CRC-32 of the glyph data, four bytes 0), then FONT_CUSTOM_BYTES of glyphs (font.h)
+#define CODEPLUG_FONT		0x29000u
+#define CODEPLUG_FONT_HDR	16u
+// The sizes the font holds when a whole one is there (reads all of it for its CRC), else 0
+uint8_t codeplug_font(void);
+bool codeplug_font_read(uint32_t off, uint8_t *buf, unsigned n);
+#endif
 bool codeplug_quick_keys(uint16_t out[CODEPLUG_QUICK_KEYS]);
 bool codeplug_set_quick_keys(const uint16_t in[CODEPLUG_QUICK_KEYS]);
 

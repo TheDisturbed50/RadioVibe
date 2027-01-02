@@ -6,6 +6,9 @@
 // Edits rewrite records through the sector journal (core/storage) and keep every byte the model doesn't own.
 #include <string.h>
 #include "codeplug.h"
+#if CONFIG_FONT_CUSTOM
+#include "ui/font.h"
+#endif
 #include "codeplug_kv.h"	// CODEPLUG_KV_ADDR: Start new clears the settings area
 #include "codeplug_tag.h"
 #include "board.h"
@@ -1488,6 +1491,36 @@ bool codeplug_bg_image(void)
 bool codeplug_bg_image_row(uint16_t y, uint16_t *px)
 {
 	return y < CODEPLUG_BG_IMAGE_H && image_row(CODEPLUG_BG_IMAGE, y, CODEPLUG_BG_IMAGE_W, px);
+}
+#endif
+
+#if CONFIG_FONT_CUSTOM
+uint8_t codeplug_font(void)
+{
+	uint8_t hdr[CODEPLUG_FONT_HDR];
+	storage_lock();
+	bool ok = source == CODEPLUG_OPENFW && flash_read(FL(CODEPLUG_FONT), hdr, sizeof hdr) &&
+		  memcmp(hdr, "RVFN", 4) == 0 && hdr[4] == 1u;
+	uint32_t crc = 0;
+	for (uint32_t off = 0; ok && off < FONT_CUSTOM_BYTES;) {
+		uint8_t b[128];
+		uint32_t k = FONT_CUSTOM_BYTES - off < sizeof b ? FONT_CUSTOM_BYTES - off : sizeof b;
+		ok = flash_read(FL(CODEPLUG_FONT + CODEPLUG_FONT_HDR + off), b, k);
+		crc = storage_crc32(crc, b, k);
+		off += k;
+	}
+	storage_unlock();
+	ok = ok && crc == ((uint32_t)hdr[8] | (uint32_t)hdr[9] << 8 | (uint32_t)hdr[10] << 16 | (uint32_t)hdr[11] << 24);
+	return ok ? (uint8_t)(hdr[5] & 0x0Fu) : 0;
+}
+
+bool codeplug_font_read(uint32_t off, uint8_t *buf, unsigned n)
+{
+	storage_lock();
+	bool ok = source == CODEPLUG_OPENFW && off + n <= FONT_CUSTOM_BYTES &&
+		  flash_read(FL(CODEPLUG_FONT + CODEPLUG_FONT_HDR + off), buf, n);
+	storage_unlock();
+	return ok;
 }
 #endif
 

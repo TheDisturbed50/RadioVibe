@@ -7,6 +7,7 @@
 
 import { EE, FL } from "./image.js";
 import { crc32 } from "../flasher/bytes.js";
+import { DATA_BYTES as FONT_BYTES } from "./font.js";
 import {
 	getFreq, putFreq, getBcdId, putBcdId, getTone, putTone, getName, putName, getCoord, coordBytes, u16, put16,
 } from "./fields.js";
@@ -48,6 +49,8 @@ export const BOOT_IMG_MAX = 160 * 128;
 // The background picture (codeplug.h CODEPLUG_BG_IMAGE): the boot picture's format, always 160 x 114
 export const BG_IMG = FL + 0x20000;
 export const BG_W = 160, BG_H = 114;
+// The user's own font (flash image 0x29000): "RVFN", version 1, the sizes, the CRC-32 of the glyph data, the data
+export const FONT_AT = FL + 0x29000;
 export const VFO = [EE + 0x7590, EE + 0x75C8];
 export const ZONE_BITMAP = EE + 0x8010;
 export const ZONE_DATA = EE + 0x8030;
@@ -359,6 +362,27 @@ export function decodeBootImage(b, at = BOOT_IMG) {
 	return crc32(px) >>> 0 === want ? { w, h, px } : null;
 }
 
+export function decodeFont(b) {
+	const at = FONT_AT;
+	if (b.length < at + 16 + FONT_BYTES || String.fromCharCode(...b.subarray(at, at + 4)) !== "RVFN" || b[at + 4] !== 1) return null;
+	const data = b.slice(at + 16, at + 16 + FONT_BYTES);
+	const want = (b[at + 8] | (b[at + 9] << 8) | (b[at + 10] << 16) | (b[at + 11] << 24)) >>> 0;
+	return crc32(data) >>> 0 === want && (b[at + 5] & 0x0F) ? { sizes: b[at + 5] & 0x0F, data } : null;
+}
+
+function encodeFont(font, b) {
+	if (b.length < FONT_AT + 16 + FONT_BYTES) return;
+	if (!font) {
+		b.fill(0xFF, FONT_AT, FONT_AT + 16);
+		return;
+	}
+	const crc = crc32(font.data) >>> 0;
+	b.set([0x52, 0x56, 0x46, 0x4E, 1, font.sizes, 0, 0, crc & 0xFF, (crc >>> 8) & 0xFF, (crc >>> 16) & 0xFF, crc >>> 24, 0, 0, 0, 0], FONT_AT);
+	b.set(font.data, FONT_AT + 16);
+}
+
+const sameFont = (x, y) => (x === y) || (!!x && !!y && x.sizes === y.sizes && x.data.every((v, i) => v === y.data[i]));
+
 function encodeBootImage(img, b, at = BOOT_IMG) {
 	if (!img) {
 		b.fill(0xFF, at, at + 16);	// the header gone: no picture
@@ -520,6 +544,7 @@ export function decodeGeneral(b) {
 		sideKeys: decodeSideKeys(b),
 		bootImage: decodeBootImage(b),
 		bgImage: decodeBootImage(b, BG_IMG),
+		customFont: decodeFont(b),
 		// the Custom theme's record (editor/themes.js), null when absent
 		customTheme: decodeTheme(getValue(kv, THEME_KEY)),
 		// the beacon alerts' mute list (key 0x001E: 10-byte NUL padded callsigns) as "N0CALL, N0CALL-7"
@@ -552,6 +577,7 @@ export function encodeGeneral(s, b) {
 	if (s.sideKeys && JSON.stringify(was.sideKeys) !== JSON.stringify(s.sideKeys)) encodeSideKeys(s.sideKeys, b);
 	if (s.bootImage !== undefined && !samePixels(was.bootImage, s.bootImage)) encodeBootImage(s.bootImage, b);
 	if (s.bgImage !== undefined && !samePixels(was.bgImage, s.bgImage)) encodeBootImage(s.bgImage, b, BG_IMG);
+	if (s.customFont !== undefined && !sameFont(was.customFont, s.customFont)) encodeFont(s.customFont, b);
 	// the settings area only when one of its keys changed; an area of a newer version is never written (model.js
 	// validate() warns), nor is a value out of range (validate()'s error)
 	const vals = {};

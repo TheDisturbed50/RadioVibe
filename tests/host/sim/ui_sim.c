@@ -3363,6 +3363,23 @@ void ui_svc_next_aes_key(channel_t *c)
 }
 #endif
 
+#if CONFIG_FONT_CUSTOM
+// The user's font: the raw glyph data (FONT_CUSTOM_BYTES, every size) of the file UI_FONT names
+uint8_t ui_svc_font(void)
+{
+	return getenv("UI_FONT") != NULL ? 0x0F : 0;
+}
+
+bool ui_svc_font_read(uint32_t off, uint8_t *buf, unsigned n)
+{
+	const char *path = getenv("UI_FONT");
+	FILE *f = path != NULL ? fopen(path, "rb") : NULL;
+	bool ok = f != NULL && fseek(f, (long)off, SEEK_SET) == 0 && fread(buf, 1, n, f) == n;
+	if (f != NULL)
+		fclose(f);
+	return ok;
+}
+#endif
 #if CONFIG_BACKDROP
 // The background picture: the raw RGB565 rows (160 x 114, little endian) of the file UI_BG names
 bool ui_svc_bg_image(void)
@@ -4787,6 +4804,14 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(1100);
 		return true;
 	}
+#if CONFIG_FONT_CUSTOM
+	if (strcmp(t, "font") == 0 && arg != NULL && strcmp(arg, "custom") == 0) {	// font:custom (UI_FONT's)
+		ui_svc_setting_set(UI_SET_FONT, SETTINGS_FONT_CUSTOM);
+		ui_apply_setting(UI_SET_FONT, SETTINGS_FONT_CUSTOM);
+		advance(200);
+		return true;
+	}
+#endif
 #if CONFIG_BACKDROP
 	if (strcmp(t, "bg") == 0 && arg != NULL) {	// bg:theme|solid|image (Settings > Display > Background)
 		int v = strcmp(arg, "solid") == 0 ? SETTINGS_BG_SOLID : strcmp(arg, "image") == 0 ? SETTINGS_BG_IMAGE :

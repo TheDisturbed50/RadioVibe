@@ -13,6 +13,8 @@ CONFIG_UI_HIDE_ABSENT ?= y
 CONFIG_DMR ?= n
 # The LCD font choice (Settings > Display > Font)
 CONFIG_FONT_LCD ?= y
+# ...and a Custom one, loaded with the codeplug editor
+CONFIG_FONT_CUSTOM ?= y
 # A solid color or a picture behind the screens (Settings > Display > Background)
 CONFIG_BACKDROP ?= y
 # 160x128 like the other 160x128 radios

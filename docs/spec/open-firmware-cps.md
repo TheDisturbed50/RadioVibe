@@ -492,6 +492,12 @@ The background picture (radios whose registry entry says `background`): flash im
 format as the boot picture, always 160 x 114 (`codeplug_bg_image`). It is shown between the status strip and the hint
 row when Settings > Display > Background is Image. It is not part of what qdmr transfers.
 
+The custom font (radios whose registry entry says `custom_font`): flash image 0x29000, a 16 byte header (`RVFN`,
+version 1, the sizes held as bits: 0 5x8, 1 6x12, 2 8x16, 3 12x24, two bytes 0, the CRC-32 of the glyph data as u32 LE,
+four bytes 0), then 8316 bytes: for each of the four sizes in that order, 99 cells (ASCII 0x20-0x7E, ellipsis, middle
+dot, right arrow, degree) of height rows of (width + 7) / 8 bytes, MSB left. An empty cell is drawn with the built-in
+font. Shown when Settings > Display > Font is Custom (`codeplug_font`).
+
 Channel banks in the flash image: banks 1-7 (channels 129-1024) start at flash image 0x7B1B0. Each bank is a 16 byte
 in-use bitmap followed by 128 channels of 56 bytes (0x1C10 bytes per bank), so channel n (n >= 129) is at
 0x7B1C0 + 16 x ((n-129) / 128) + 56 x (n-129). Bitmaps: bit (k % 8) of byte k / 8 marks the bank's channel k (0-based)

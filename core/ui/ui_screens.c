@@ -445,11 +445,14 @@ static void font_apply(void)
 #if CONFIG_FONT_LCD
 	font_lcd_on = ui_font == SETTINGS_FONT_LCD || (ui_font == SETTINGS_FONT_DEFAULT && ui_theme == UI_THEME_HIFI);
 #endif
+#if CONFIG_FONT_CUSTOM
+	font_custom_set(ui_font == SETTINGS_FONT_CUSTOM ? ui_svc_font() : 0, ui_svc_font_read);
+#endif
 }
 
 void ui_font_set(uint8_t mode)
 {
-	ui_font = mode <= SETTINGS_FONT_LCD ? mode : SETTINGS_FONT_DEFAULT;
+	ui_font = mode <= SETTINGS_FONT_CUSTOM ? mode : SETTINGS_FONT_DEFAULT;
 	font_apply();
 }
 

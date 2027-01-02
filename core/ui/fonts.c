@@ -77,6 +77,54 @@ static const uint8_t *lcd_glyph(const font_t *f, uint8_t c)
 }
 #endif
 
+#if CONFIG_FONT_CUSTOM
+static uint8_t custom_sizes;
+static bool (*custom_read)(uint32_t off, uint8_t *buf, unsigned n);
+static uint8_t custom_cell[FONT_CUSTOM_CELL_MAX];	// the glyph last asked for, drawn before the next one
+
+void font_custom_set(uint8_t sizes, bool (*read)(uint32_t off, uint8_t *buf, unsigned n))
+{
+	custom_sizes = read != NULL ? sizes : 0;
+	custom_read = read;
+}
+
+// The custom font's glyph for one of the four sizes, its blank rows trimmed as the built-in glyphs are, or NULL (not
+// replaced, or an empty cell: the built-in glyph is drawn)
+static const uint8_t *custom_glyph(const font_t *f, uint8_t c, unsigned slot, int *top, int *rows)
+{
+	if (custom_sizes == 0 || slot >= FONT_CUSTOM_GLYPHS || c >= FONT_LATIN1_FIRST)
+		return NULL;
+	const font_t *const fonts[] = { &font_5x8, &font_6x12, &font_8x16, &font_12x24 };
+	uint32_t at = 0;
+	unsigned i = 0;
+	for (; i < 4u && f != fonts[i]; i++)
+		at += FONT_CUSTOM_GLYPHS * fonts[i]->h * ((fonts[i]->w + 7u) / 8u);
+	if (i == 4u || !(custom_sizes & (1u << i)) || f->bpp != 1)
+		return NULL;
+	unsigned bpr = (f->w + 7u) / 8u, n = f->h * bpr;
+	if (n > sizeof custom_cell || !custom_read(at + slot * n, custom_cell, n))
+		return NULL;
+	int first = -1, last = -1;
+	for (unsigned k = 0; k < n; k++) {
+		if (custom_cell[k]) {
+			if (first < 0)
+				first = (int)(k / bpr);
+			last = (int)(k / bpr);
+		}
+	}
+	if (first < 0) {
+		if (c != ' ')
+			return NULL;
+		*top = 0;
+		*rows = 0;
+		return custom_cell;
+	}
+	*top = first;
+	*rows = last - first + 1;
+	return custom_cell + (unsigned)first * bpr;
+}
+#endif
+
 // Latin-1 0xA0..0xFF as plain ASCII, for a font or a build without those glyphs
 static const char fold[] = " !cLoY|S ca<--r-o+23'uP.,1o>///?"
 			     "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPs"
@@ -93,9 +141,14 @@ const uint8_t *font_glyph(const font_t *f, uint8_t c, int *top, int *rows)
 	if (c >= 0x20 && c < 0x7F) {
 		slot = c - 0x20u;
 	} else if (c >= GLYPH_FIRST_EXTRA && c < GLYPH_FIRST_EXTRA + GLYPH_EXTRA_COUNT) {
+		slot = 95u + (c - GLYPH_FIRST_EXTRA);
+#if CONFIG_FONT_CUSTOM
+		const uint8_t *own = custom_glyph(f, c, slot, top, rows);
+		if (own != NULL)
+			return own;
+#endif
 		if (f->missing & (1u << (c - GLYPH_FIRST_EXTRA)))
 			return NULL;
-		slot = 95u + (c - GLYPH_FIRST_EXTRA);
 	} else if (c >= FONT_LATIN1_FIRST && f->latin1) {
 		slot = 95u + GLYPH_EXTRA_COUNT + (c - FONT_LATIN1_FIRST);
 	} else if (c >= FONT_LATIN1_FIRST) {
@@ -103,6 +156,11 @@ const uint8_t *font_glyph(const font_t *f, uint8_t c, int *top, int *rows)
 	} else {
 		return NULL;
 	}
+#if CONFIG_FONT_CUSTOM
+	const uint8_t *custom = custom_glyph(f, c, slot, top, rows);
+	if (custom != NULL)
+		return custom;
+#endif
 	const uint8_t *g = f->bits + f->index[slot];
 #if CONFIG_FONT_LCD
 	const uint8_t *lcd = lcd_glyph(f, c);

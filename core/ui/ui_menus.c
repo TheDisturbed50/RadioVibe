@@ -7423,10 +7423,18 @@ static const int16_t v_bgdim[] = { SETTINGS_DIM_25, SETTINGS_DIM_50, SETTINGS_DI
 static const tr_id_t n_bgdim[] = { TRX(VALUE_25_PCT, "25%"), TRX(VALUE_50_PCT, "50%"), TRX(VALUE_75_PCT, "75%") };
 #endif
 #if CONFIG_FONT_LCD
-static const int16_t v_font[] = { SETTINGS_FONT_DEFAULT, SETTINGS_FONT_STANDARD, SETTINGS_FONT_LCD };
+static const int16_t v_font[] = { SETTINGS_FONT_DEFAULT, SETTINGS_FONT_STANDARD, SETTINGS_FONT_LCD,
+#if CONFIG_FONT_CUSTOM
+	SETTINGS_FONT_CUSTOM,
+#endif
+};
 // Default: the theme's own font (Hi-Fi Stack's LCD), named so; the menu adds "(Default)" to the factory value
 static const tr_id_t n_font[] = { TRN(SET_VALUE_FOLLOW_THEME, "Theme"), TRN(SET_VALUE_FONT_STANDARD, "Standard"),
-	TRN(SET_VALUE_FONT_LCD, "LCD") };
+	TRN(SET_VALUE_FONT_LCD, "LCD"),
+#if CONFIG_FONT_CUSTOM
+	TRN(SET_VALUE_FONT_CUSTOM, "Custom"),
+#endif
+};
 #endif
 static const int16_t v_accent[] = { UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL,
 				     UI_ACCENT_BLUE, UI_ACCENT_PURPLE, UI_ACCENT_PINK };

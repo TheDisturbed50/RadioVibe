@@ -20,6 +20,7 @@ home_keys = ["Up", "Down", "Exit", "Menu", "*", "#"]
 hold_only_keys = ["Menu", "*", "#"]
 boot_image = true
 background = true
+custom_font = true
 
 # One-line summaries for the site and the generated tables
 [hardware]

@@ -115,9 +115,9 @@ int main(void)
 	CHECK(er(0x50000), "erasing a part not kept: nothing to do");
 	// The background picture sits below the storage, so writing one is no overrun
 	b[0] = 0x42;
-	CHECK(wr(0x40000, b, 1) && FL[0xAC000] == 0x42, "the background picture, below the storage");
+	CHECK(wr(0x40000, b, 1) && FL[0xA9000] == 0x42, "the picture and font part, below the storage");
 	CHECK(!ha2_flash_overrun(), "a background picture is no overrun");
-	CHECK(er(0x40000) && FL[0xAC000] == 0xFF, "erased there");
+	CHECK(er(0x40000) && FL[0xA9000] == 0xFF, "erased there");
 	b[0] = 0x11;
 	CHECK(wr(0x9B000, b, 1) && FL[0xEB000] == 0x11, "channels 129-1024 where they always were");
 	CHECK(er(0x9B000) && FL[0xEB000] == 0xFF, "erased there");

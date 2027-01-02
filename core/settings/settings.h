@@ -434,6 +434,7 @@ static inline uint8_t settings_theme(const settings_t *s) { return settings_them
 #define SETTINGS_FONT_DEFAULT	0u	// the theme's own: the LCD font with Hi-Fi Stack, else the standard one
 #define SETTINGS_FONT_STANDARD	1u
 #define SETTINGS_FONT_LCD	2u
+#define SETTINGS_FONT_CUSTOM	3u	// the codeplug's own (CONFIG_FONT_CUSTOM)
 // settings_t.bg_mode
 #define SETTINGS_BG_THEME	0u
 #define SETTINGS_BG_SOLID	1u

@@ -1882,6 +1882,18 @@ bool ui_svc_factory_reset(void)
 	return storage_job_post(factory_reset_job, NULL);
 }
 
+#if CONFIG_FONT_CUSTOM
+uint8_t ui_svc_font(void)
+{
+	return codeplug_font();
+}
+
+bool ui_svc_font_read(uint32_t off, uint8_t *buf, unsigned n)
+{
+	return codeplug_font_read(off, buf, n);
+}
+#endif
+
 #if CONFIG_BACKDROP
 bool ui_svc_bg_image(void)
 {

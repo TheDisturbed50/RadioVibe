@@ -85,6 +85,18 @@ const uint8_t *font_glyph(const font_t *f, uint8_t c, int *top, int *rows);
 // A Latin-1 byte (0xA0..0xFF) as plain ASCII, the letter without its accent ("\xF3" is 'o'); any other byte as it is
 char font_fold(char c);
 
+#if CONFIG_FONT_CUSTOM
+// A font of the user's own (Settings > Display > Font: Custom), from the codeplug (codeplug.h CODEPLUG_FONT). It holds
+// any of the four 1-bit sizes, each as 99 cells (ASCII 0x20..0x7E, then the four extra glyphs) of h rows of
+// (w + 7) / 8 bytes, MSB = left, at a fixed place: FONT_CUSTOM_BYTES in all
+#define FONT_CUSTOM_GLYPHS	99u
+#define FONT_CUSTOM_BYTES	(FONT_CUSTOM_GLYPHS * (8u + 12u + 16u + 24u * 2u))
+#define FONT_CUSTOM_CELL_MAX	48u
+// sizes: bit 0 5x8, 1 6x12, 2 8x16, 3 12x24; 0: none. read fills buf with n bytes from offset off of the glyph data.
+// An empty cell in a size it holds is drawn with the standard font (except the space's)
+void font_custom_set(uint8_t sizes, bool (*read)(uint32_t off, uint8_t *buf, unsigned n));
+#endif
+
 #if CONFIG_FONT_LCD
 extern bool font_lcd_on;	// draw the LCD font over the Spleen sizes (ui_screens.c)
 #endif

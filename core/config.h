@@ -191,6 +191,9 @@
 #ifndef CONFIG_BACKDROP
 #define CONFIG_BACKDROP			0
 #endif
+#ifndef CONFIG_FONT_CUSTOM
+#define CONFIG_FONT_CUSTOM		0
+#endif
 #ifndef CONFIG_FONT_AA
 #define CONFIG_FONT_AA			1
 #endif
