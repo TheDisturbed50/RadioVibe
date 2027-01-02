@@ -68,7 +68,7 @@ function setMode(m) {
 // STORE_TOP); in update mode nothing answers, so the person says it
 const big = () => S.img != null && S.img.length > OLD_MAX;
 const OLD_END = 0x08050000;
-const STORE_WHY = "this file is larger than 304 KB, and on a radio still running bringup 32 or older it would overwrite the settings and codeplug. Install bringup 33 first (it moves them up on its first start), then this file";
+const STORE_WHY = "this file is larger than 304 KB, and on a radio still running alpha 32 or older it would overwrite the settings and codeplug. Install alpha 33 first (it moves them up on its first start), then this file";
 function bigRow() { $("moved-row").hidden = !(S.mode === "boot" && big()); }
 $("tab-live").addEventListener("click", () => setMode("live"));
 $("tab-boot").addEventListener("click", () => setMode("boot"));
@@ -210,7 +210,7 @@ async function liveUpdate() {
 	try {
 		const link = new Link(s);
 		const p = await probe(link);
-		if (!p) throw new Error("the radio doesn't answer on this port. Is it on and running RadioVibe (bringup 14 or later), and is this the programming cable's port? A radio in update mode or on the stock firmware: use the Update mode tab");
+		if (!p) throw new Error("the radio doesn't answer on this port. Is it on and running RadioVibe (alpha 14 or later), and is this the programming cable's port? A radio in update mode or on the stock firmware: use the Update mode tab");
 		showRadio(p);
 		log(`radio: ${p.board}, firmware ${p.git || "?"}`);
 		if (!HA2_NAMES.includes(p.board)) throw new Error(`this radio says it is a ${p.board}, not an HA2: nothing was written`);
@@ -220,8 +220,8 @@ async function liveUpdate() {
 		const moved = String(p.features || "").split(",").includes("STORE_TOP");
 		if (big() && !moved) throw new Error(`${STORE_WHY}. Nothing was written`);
 		const owned = moved ? board.owned : board.owned.map(([lo, hi]) => [lo, Math.min(hi, OLD_END)]);
-		const guarded = moved ? board : { ...board, protect: [...(board.protect || []), { mem: "progmem", start: OLD_END - 0x08000000, end: 0x100000, what: "the settings and codeplug of bringup 32 and older" }] };
-		log(moved ? "storage at the top of the flash (bringup 33 or later)" : "storage below the top (bringup 32 or older): writing below 0x08050000 only");
+		const guarded = moved ? board : { ...board, protect: [...(board.protect || []), { mem: "progmem", start: OLD_END - 0x08000000, end: 0x100000, what: "the settings and codeplug of alpha 32 and older" }] };
+		log(moved ? "storage at the top of the flash (alpha 33 or later)" : "storage below the top (alpha 32 or older): writing below 0x08050000 only");
 		stub = new F4Stub(s, { log, reopen: async () => (s = await SerialStream.open(S.port, 115200)), board: guarded });
 		progress(0, 1, "handing over to the loader ...");
 		await stub.enterFromRFoundry(f4Image(stubJson, stub.t.key), (d, n) => progress(d, n, `sending the loader: ${d} / ${n} bytes`), { entry: f4StubEntry(stubJson, stub.t.key).run });
