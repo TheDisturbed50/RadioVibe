@@ -3,7 +3,7 @@
 # Copyright (c) 2026 The RadioVibe Authors
 """radiovibe_web: build RadioVibe's web tools for the HA2, a folder to run on the user's own computer.
 
-Four pages over the programming cable (Web Serial, Chrome or Edge):
+Four pages over the programming cable (Web Serial, Chrome or Edge), and the manual:
   index.html           Firmware: a live update of a radio running RadioVibe (the AT32F403A loader, no key
                        combination), or the vendor bootloader's update mode (PTT + PF1 at power-on)
   codeplug/index.html  Codeplug: RadioFoundry's Codeplug Editor (channels, zones, contacts, APRS, settings), read from
@@ -12,6 +12,7 @@ Four pages over the programming cable (Web Serial, Chrome or Edge):
                        /api/amsat-tle) or a file, the satellites picked, their orbits and frequencies sent to the radio
   debug/index.html     Debug: a report (as ha2_update.py --report-only), the radio's screen and keys, a receiver
                        monitor and a console, over the debug link (site/radiovibe/debug.html, debuglink.js)
+  manual/index.html    Manual: docs/radiovibe/manual/ as web pages (tools/radiovibe_manual.py). Any browser
 
 Codeplug and Satellites come from RadioFoundry's web site (site/), built here and cut down to the HA2: its scripts, its data and the
 editor's page, with RadioVibe's header and colors (site/radiovibe/). Web Serial needs a page served from localhost or
@@ -145,9 +146,10 @@ def header(mark, current):
     return ('<div class="win rv-top"><div class="bar"><span>RadioVibe - HA2</span>'
             '<label class="rv-theme" for="rv-theme">Theme: <select id="rv-theme">%s</select></label></div>'
             '<div class="body"><a class="rv-brand" href="%sindex.html">%s<b><span class="w1">Radio</span><span class="w2">Vibe</span></b></a>'
-            '<p>%s</p><nav class="rv-nav" aria-label="Pages">%s%s%s%s</nav></div></div>'
+            '<p>%s</p><nav class="rv-nav" aria-label="Pages">%s%s%s%s%s</nav></div></div>'
             % (themes, up, mark, line, link("index.html", "Firmware", "firmware"), link("codeplug/index.html", "Codeplug", "codeplug"),
-               link("tools/satellite/index.html", "Satellites", "satellite"), link("debug/index.html", "Debug", "debug")))
+               link("tools/satellite/index.html", "Satellites", "satellite"), link("debug/index.html", "Debug", "debug"),
+               link("manual/index.html", "Manual", "manual")))
 
 
 THEMES = (("vapor", "Vapor Chrome"), ("desktop95", "Desktop 95"), ("xp", "Desktop XP"), ("obsidian", "Obsidian"),
@@ -212,8 +214,8 @@ def skin_page(html, mark, current, title, credit):
     return html.replace("</body>", THEME_SWITCH + "\n</body>", 1)
 
 
-def debug_page(index):
-    """The Debug page (site/radiovibe/debug.html) with the firmware page's fonts and icons, header and footer"""
+def own_page(html, index, line, page, credit):
+    """One of RadioVibe's own pages in the firmware page's fonts and icons, header and footer"""
     def one(pattern):
         found = re.findall(pattern, index, re.S)
         if len(found) != 1:
@@ -221,14 +223,37 @@ def debug_page(index):
         return found[0]
     head = one(r'<link href="https://fonts.*?</script>')
     top = one(r'<main>\n(.*?</nav>\s*</div>\s*</div>)')
-    foot = one(r'<footer class="rv-footer">.*?</footer>').replace("flasher (MIT)", "debug link (MIT)")
-    top = re.sub(r'(<p style="[^"]*">).*?</p>', r"\1Reports, the screen, a receiver monitor and a console for the Ailunce HA2, "
-                 "over its programming cable, to find out what a radio is doing.</p>", top, count=1, flags=re.S)
-    top = top.replace(' aria-current="page"', "").replace('href="debug/index.html"', 'href="debug/index.html" aria-current="page"')
-    html = open(os.path.join(SKIN, "debug.html"), encoding="utf-8").read()
+    foot = one(r'<footer class="rv-footer">.*?</footer>').replace("RadioFoundry's flasher (MIT)", credit)
+    top = re.sub(r'(<p style="[^"]*">).*?</p>', lambda m: m.group(1) + line + "</p>", top, count=1, flags=re.S)
+    here = 'href="%s/index.html"' % page
+    top = top.replace(' aria-current="page"', "").replace(here, here + ' aria-current="page"')
     for mark, part in (("<!--head-->", head), ("<!--header-->", top), ("<!--footer-->", foot)):
         html = html.replace(mark, re.sub(r'(href|src)="(?!https?:|#)', r'\1="../', part), 1)
     return html
+
+
+def debug_page(index):
+    """The Debug page (site/radiovibe/debug.html)"""
+    return own_page(open(os.path.join(SKIN, "debug.html"), encoding="utf-8").read(), index,
+                    "Reports, the screen, a receiver monitor and a console for the Ailunce HA2, over its programming "
+                    "cable, to find out what a radio is doing.", "debug", "RadioFoundry's debug link (MIT)")
+
+
+def manual(index, out):
+    """The manual's pages (docs/radiovibe/manual/) and pictures. A manual behind the radio's settings stops the build"""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import radiovibe_manual
+    bad = radiovibe_manual.problems()
+    if bad:
+        raise SystemExit("radiovibe_web: the manual is out of step:\n  " + "\n  ".join(bad))
+    shell = open(os.path.join(SKIN, "manual.html"), encoding="utf-8").read()
+    os.makedirs(out)
+    shutil.copytree(os.path.join(radiovibe_manual.SRC, "images"), os.path.join(out, "images"))
+    for name, title, body in radiovibe_manual.pages():
+        html = own_page(shell, index, "How to install and use RadioVibe on the Ailunce HA2.", "manual", "RadioFoundry (MIT)")
+        title = title if title.startswith("RadioVibe Manual") else title + " - RadioVibe Manual"
+        html = html.replace("<!--title-->", title.replace("&", "&amp;")).replace("<!--body-->", body)
+        open(os.path.join(out, name), "w", encoding="utf-8").write(html)
 
 
 # The HA2's keys on Default: SK1 monitors (held), SK2 steps the zone back and its long press switches dual watch, TK
@@ -366,6 +391,7 @@ def bundle(site, out):
         skin_page(html, mark, "satellite", "Satellites", "Satellite TLE page"))
     os.makedirs(os.path.join(out, "debug"))
     open(os.path.join(out, "debug", "index.html"), "w", encoding="utf-8").write(debug_page(index))
+    manual(index, os.path.join(out, "manual"))
     open(os.path.join(out, "Start RadioVibe Web.py"), "w", encoding="utf-8", newline="\n").write(LAUNCHER)
     open(os.path.join(out, "README.txt"), "w", encoding="utf-8").write(
         "RadioVibe Web for the Ailunce HA2\n\n"
@@ -376,7 +402,8 @@ def bundle(site, out):
         "  Codeplug  read, edit and write the radio's channels, zones, contacts, APRS and settings, or a file\n"
         "  Satellites  send the orbits (TLEs) and frequencies of the FM satellites you pick to the radio; the AMSAT\n"
         "              button needs an internet connection\n"
-        "  Debug     read a report, the screen, the receiver and the state of a running radio\n")
+        "  Debug     read a report, the screen, the receiver and the state of a running radio\n"
+        "  Manual    how to install and use RadioVibe; also works without a radio\n")
 
 
 def main(argv=None):

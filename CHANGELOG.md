@@ -51,6 +51,9 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- Web: a **Manual** page. The [RadioVibe Manual](docs/radiovibe/manual/README.md) covers installing, every key and
+  setting, APRS, Bluetooth and the tools, with pictures of the screens and a one-page version to print.
+
 ## Bringup 104 (v27.1.104) — Jan 1 — Night Drive and Hi-Fi Stack themes, LCD font
 
 - Themes: **Night Drive**, red on black with a segmented signal meter, and **Hi-Fi Stack**, a charcoal faceplate with
