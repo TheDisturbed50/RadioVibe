@@ -64,6 +64,7 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 - **Boot pictures**: Night Drive's is a red sunset over the grid road with its name in lit segments and the theme's
   rising meter; Hi-Fi Stack's a component's front panel, brushed aluminum over an LCD window with the name in
   dot-matrix letters and two LED level meters. Pick them on the Codeplug page's Themes tab.
+
 ## Alpha 108 (v27.1.108) — Jan 1 — Settings show (Default); Large text mode line at one size
 
 - **"(Default)" instead of "Default"**, on the radio and in the Codeplug Editor: every setting shows its current value,
