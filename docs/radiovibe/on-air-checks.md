@@ -60,7 +60,7 @@ The processor now sleeps between tasks. It should change nothing you can see or 
 
 | # | Check | Steps | Pass when | Result |
 |---|---|---|---|---|
-| 1 | Battery | A battery log run with the same settings as a alpha 104 run (GPS, Bluetooth, battery saver) | Lower %/h in the same range | |
+| 1 | Battery | A battery log run with the same settings as an alpha 104 run (GPS, Bluetooth, battery saver) | Lower %/h in the same range | |
 | 2 | Clock | Note the status bar clock against a phone, then again after a few hours | Still within a few seconds | |
 | 3 | Timers | Backlight dim and off, auto lock, TX timeout | They take as long as before | |
 | 4 | Audio | Key beeps, a received call, FM Radio, a Bluetooth headset | No crackle, stutter or gaps | |

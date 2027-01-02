@@ -36,7 +36,7 @@ The volume itself is set with the volume knob.
 | Highlight color | Default, or one of 7 colors | Default | The color of the highlighted row. Night Drive is always red |
 | Filled status bar | On, Off | On | Fills the top bar with the theme's color |
 | Scan lines | Off, Background, All | Off | Lines across the screen, as on an old monitor |
-| Large text | On, Off | Off | Home shows the channel name, the frequency and the mode with the tone, in large letters (in dual watch, each channel with its frequency and tone) |
+| Large text | On, Off | Off | [Home with larger letters](02-keys-and-screens.md#large-text) and fewer details |
 | Hint row | On, Off | On | The key hints at the bottom of the screen |
 | APRS popup | Off, 5–60 s, Until Back | 15 s | How long a packet stays on the screen in Monitor Mode |
 | Clock in status bar | On, Off | On | Shows the time at the top |

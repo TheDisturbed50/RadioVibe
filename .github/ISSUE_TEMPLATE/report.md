@@ -3,7 +3,7 @@ name: Radio report
 about: Something not working on the HA2
 ---
 
-**Bringup** (Settings > Advanced > About):
+**Alpha number** (Settings > Advanced > About):
 
 **What happened, and what you expected:**
 

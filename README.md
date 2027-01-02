@@ -146,7 +146,7 @@ Needs `arm-none-eabi-gcc`, GNU Make and Python 3. Clone with the submodules
 
 ```sh
 make BOARD=ha2 -j2                    # build/ha2/rfoundry_ha2.bin
-make BOARD=ha2 HA2_WIDE_TX=0 -j2      # transmit on the 2 m and 70 cm amateur bands only
+make BOARD=ha2 HA2_WIDE_TX=0 -j2      # transmit on the 2 m, 1.25 m and 70 cm amateur bands only
 make BOARD=ha2 stack-check            # task stack headroom
 make -C tests/host run                # host tests and UI flow tests
 python3 tools/radiovibe_web.py --out build/radiovibe-web    # RadioVibe Web

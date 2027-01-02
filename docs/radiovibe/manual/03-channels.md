@@ -46,7 +46,7 @@ To keep what you tuned to as a channel, choose **Channels > New from current**.
 | Band | What you can do |
 |---|---|
 | 88–108 MHz | Receive broadcast FM. [FM Radio](07-tools.md#fm-radio) is the better page for this |
-| 108–137 MHz | Receive aircraft (AM) |
+| 108–136 MHz | Receive aircraft (AM) |
 | 136–174 MHz | Receive and transmit FM |
 | 222–225 MHz | Receive and transmit FM, **for modified radios only** ([below](#the-125-m-band)) |
 | 400–480 MHz | Receive and transmit FM |
@@ -62,6 +62,8 @@ for it. The factory calibration already has power points there, so the power lev
 > and send out harmonics above what the rules allow. **You alone are responsible** for the modification, for checking
 > what the radio then transmits, and for transmitting only where your license allows: the band is for amateurs only in
 > the Americas, and not in every country there. RadioVibe checks neither. Modifying the radio can void its warranty.
+
+RadioVibe on 1.25 m is not yet checked on the air.
 
 Before keying up on 1.25 m, check the power and the reflected power into a dummy load, start on **L**, and use an antenna
 made for the band. [The 1.25 m band](../1.25m-band.md) has the details.
@@ -118,7 +120,7 @@ your computer.
 | Zones | Which channels are in which zone, and their order |
 | DTMF Contacts | Names and DTMF codes |
 | APRS | Beacon settings, contacts, quick replies and the mute list |
-| Problems | Mistakes and things to check before you write |
+| Problems | Mistakes and things to check before you write. **Show** opens the place to fix |
 
 Save a file with **Save** before you make large changes. **Open File** brings a saved file back.
 

@@ -19,6 +19,17 @@ From top to bottom, the home screen shows:
 | Activity | The signal strength while receiving, and the time left while transmitting |
 | Hint row | What the keys do here. With the tone monitor on, also the tone that is being received |
 
+### Large text
+
+![Large text on a channel](images/large-text.png) ![Large text in dual watch](images/large-text-dual.png)
+
+**Settings > Display > Large text** shows less on Home, in larger letters: the channel name, the frequency, and the mode
+with the tone. The frequency is green while you receive, and while you transmit, the transmit frequency is shown in red. In
+dual watch, each channel has its name with the frequency and tone under it.
+
+This view doesn't show the power level, the squelch or temporary changes. Press **\*** to check them in the quick menu
+before you transmit.
+
 ## Keys
 
 | Key | Press | Hold |
