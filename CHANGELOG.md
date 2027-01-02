@@ -39,6 +39,7 @@ alpha 103).
 
 Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/on-air-checks.md)):
 
+- Alpha 108: (Default) on settings, radio and editor; the Large text mode line at one size.
 - Alpha 107: the Large text mode and tone line.
 - Alpha 106: Large text Home, the 1.25 m band (modified radios).
 - Alpha 105: processor sleep (battery, clock, timers, audio, keys).
@@ -51,6 +52,8 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 - Alphas 56-82.
 
 ## Unreleased
+
+## Alpha 108 (v27.1.108) — Jan 1 — Settings show (Default); Large text mode line at one size
 
 - **"(Default)" instead of "Default"**, on the radio and in the Codeplug Editor: every setting shows its current value,
   and the factory one has "(Default)" after it ("(Def.)" where a long row name leaves less room). In the editor each
