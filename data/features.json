@@ -1518,6 +1518,18 @@
    "notes": "Needs the board's receive audio path (hal_afsk_t rx_); HA2 only so far"
   },
   {
+   "name": "IDLE_SLEEP",
+   "title": "IDLE_SLEEP",
+   "group": "Other",
+   "help": "Processor sleep: the idle task stops the core until the next interrupt (hal_idle_wait), which saves battery while every task waits. Needs a platform whose clocks keep time through it. Off unless a board turns it on",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {},
+   "notes": ""
+  },
+  {
    "name": "ACTIVITY_LOG",
    "title": "Activity log, Tools > Activity log",
    "group": "Radio and voice",

@@ -1,0 +1,1 @@
+Processor sleep: the processor now sleeps whenever every task is waiting and wakes on the next interrupt, to cut battery drain. The clock keeps time through each sleep. The debug report's watchdog.sleep_ms shows how long it slept. Also the new Manual page on RadioVibe Web.
