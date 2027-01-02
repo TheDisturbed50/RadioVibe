@@ -4,6 +4,7 @@
 
 <p align="center">
 <a href="https://thedisturbed50.github.io/RadioVibe/"><b>🌐 Install from your browser</b></a> ·
+<a href="https://thedisturbed50.github.io/RadioVibe/manual/"><b>📖 Manual</b></a> ·
 <a href="#what-it-does">What it does</a> ·
 <a href="#install">Install</a> ·
 <a href="CHANGELOG.md">Changelog</a> ·
@@ -83,9 +84,13 @@ your settings and channels are kept.
 **Going back to stock**
 
 Flash the Ailunce firmware through the same update mode (**PTT** + **PF1** at power-on). RadioVibe never writes the
-bootloader or the memory that holds your stock codeplug and calibration.
+bootloader or the memory that holds your stock codeplug and calibration. If something goes wrong, see the manual's
+[help chapter](docs/radiovibe/manual/09-help.md).
 
 ## First steps on the radio
+
+The **[RadioVibe Manual](https://thedisturbed50.github.io/RadioVibe/manual/)** covers every key, menu and setting. It is also
+[in this repository](docs/radiovibe/manual/README.md), and [all on one page](https://thedisturbed50.github.io/RadioVibe/manual/all.html) to print or save as a PDF.
 
 | Key | What it does |
 |---|---|
@@ -109,6 +114,7 @@ knob and several Home keys can be changed in **Settings > Keys** or on the Codep
 | [Codeplug](https://thedisturbed50.github.io/RadioVibe/codeplug/) | Edits channels, zones, keys, themes, APRS and every menu setting |
 | [Satellites](https://thedisturbed50.github.io/RadioVibe/tools/satellite/) | Loads satellite orbits. Download AMSAT's daily TLE bulletin first and open it with **Browse for TLE file**, because the AMSAT button doesn't work on the hosted page |
 | [Debug](https://thedisturbed50.github.io/RadioVibe/debug/) | Takes screenshots, makes problem reports and shows a receiver monitor and the battery log |
+| [Manual](https://thedisturbed50.github.io/RadioVibe/manual/) | Explains how to install and use RadioVibe, with pictures of the screens |
 
 Earlier releases are in [releases/ha2](releases/ha2/). To install one, download the `.bin` file and choose it under
 **Use a file instead** on the Firmware page.
