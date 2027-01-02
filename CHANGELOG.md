@@ -5,6 +5,13 @@ Firmware builds are called *alphas* while the port is young. Releases install st
 [releases/ha2](releases/ha2/). This file is the running summary. Alphas up to 102 are from
 2026, later ones from 2027. "Web" marks changes to [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/).
 
+## Next alpha (test build)
+
+- Settings > Display > Background: Theme, Solid color or Image, with Image dim. The Codeplug Editor loads the picture
+  and picks any color. Web and firmware
+- The S-meter reading (for example S9+9) under the dBm figure while receiving
+- The background picture takes the top 36 KB of the application area
+
 ## Planned
 
 Ideas in rough priority order. Nothing here is promised.

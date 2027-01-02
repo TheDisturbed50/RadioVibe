@@ -19,6 +19,7 @@ side_keys = ["SK1", "SK2", "TK"]
 home_keys = ["Up", "Down", "Exit", "Menu", "*", "#"]
 hold_only_keys = ["Menu", "*", "#"]
 boot_image = true
+background = true
 
 # One-line summaries for the site and the generated tables
 [hardware]

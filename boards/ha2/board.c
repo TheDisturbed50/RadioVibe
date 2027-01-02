@@ -77,7 +77,7 @@ static const band_t bands[] = {
 
 // The AT32F403A's 1 MB: the vendor bootloader (16 KB, never written), the firmware's room (the linker script's), then
 // RadioVibe's storage, the top 300 KB (flash_ha2.c DATA_BASE)
-static const board_flash_layout_t ha2_flash_layout = { 0x08000000u, 0x08004000u, 0x080B5000u, 0x08100000u };
+static const board_flash_layout_t ha2_flash_layout = { 0x08000000u, 0x08004000u, 0x080AC000u, 0x08100000u };
 
 // Ailunce's power levels for the HA2 (low, middle, high, ultra), driven from the factory calibration (powercal_ha2.c)
 static const char *const power_names[] = { "L", "M", "H", "UH" };	// UH: stock's Ultra High, scaled

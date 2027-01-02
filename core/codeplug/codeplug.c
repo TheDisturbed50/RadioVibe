@@ -1434,11 +1434,12 @@ bool codeplug_quick_keys(uint16_t out[CODEPLUG_QUICK_KEYS])
 	return ok;
 }
 
-bool codeplug_boot_image(uint16_t *w, uint16_t *h)
+// A picture in the boot picture's format at flash image address at (codeplug.h CODEPLUG_BOOT_IMAGE)
+static bool image_check(uint32_t at, uint16_t *w, uint16_t *h)
 {
 	uint8_t hdr[CODEPLUG_BOOT_IMAGE_HDR];
 	storage_lock();
-	bool ok = source == CODEPLUG_OPENFW && flash_read(FL(CODEPLUG_BOOT_IMAGE), hdr, sizeof hdr);
+	bool ok = source == CODEPLUG_OPENFW && flash_read(FL(at), hdr, sizeof hdr);
 	uint32_t n = 0;
 	if (ok) {
 		*w = le16(&hdr[4]);
@@ -1450,7 +1451,7 @@ bool codeplug_boot_image(uint16_t *w, uint16_t *h)
 	for (uint32_t off = 0; ok && off < n;) {	// the pixels' CRC, a chunk at a time
 		uint8_t b[256];
 		uint32_t k = n - off < sizeof b ? n - off : sizeof b;
-		ok = flash_read(FL(CODEPLUG_BOOT_IMAGE + CODEPLUG_BOOT_IMAGE_HDR + off), b, k);
+		ok = flash_read(FL(at + CODEPLUG_BOOT_IMAGE_HDR + off), b, k);
 		crc = storage_crc32(crc, b, k);
 		off += k;
 	}
@@ -1458,14 +1459,37 @@ bool codeplug_boot_image(uint16_t *w, uint16_t *h)
 	return ok && crc == ((uint32_t)hdr[12] | (uint32_t)hdr[13] << 8 | (uint32_t)hdr[14] << 16 | (uint32_t)hdr[15] << 24);
 }
 
-bool codeplug_boot_image_row(uint16_t y, uint16_t w, uint16_t *px)
+static bool image_row(uint32_t at, uint16_t y, uint16_t w, uint16_t *px)
 {
 	storage_lock();
 	bool ok = source == CODEPLUG_OPENFW &&
-		  flash_read(FL(CODEPLUG_BOOT_IMAGE + CODEPLUG_BOOT_IMAGE_HDR + (uint32_t)y * w * 2u), px, (uint32_t)w * 2u);
+		  flash_read(FL(at + CODEPLUG_BOOT_IMAGE_HDR + (uint32_t)y * w * 2u), px, (uint32_t)w * 2u);
 	storage_unlock();
 	return ok;	// little endian, as every target is
 }
+
+bool codeplug_boot_image(uint16_t *w, uint16_t *h)
+{
+	return image_check(CODEPLUG_BOOT_IMAGE, w, h);
+}
+
+bool codeplug_boot_image_row(uint16_t y, uint16_t w, uint16_t *px)
+{
+	return image_row(CODEPLUG_BOOT_IMAGE, y, w, px);
+}
+
+#if CONFIG_BACKDROP
+bool codeplug_bg_image(void)
+{
+	uint16_t w, h;
+	return image_check(CODEPLUG_BG_IMAGE, &w, &h) && w == CODEPLUG_BG_IMAGE_W && h == CODEPLUG_BG_IMAGE_H;
+}
+
+bool codeplug_bg_image_row(uint16_t y, uint16_t *px)
+{
+	return y < CODEPLUG_BG_IMAGE_H && image_row(CODEPLUG_BG_IMAGE, y, CODEPLUG_BG_IMAGE_W, px);
+}
+#endif
 
 bool codeplug_set_quick_keys(const uint16_t in[CODEPLUG_QUICK_KEYS])
 {

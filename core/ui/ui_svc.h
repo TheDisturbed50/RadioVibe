@@ -585,6 +585,9 @@ typedef enum {
 	UI_SET_APRS_DIGI,	// the digipeater: aprs_digi_mode_t (Tools > APRS, CONFIG_APRS_RX)
 	UI_SET_SAVER_DEEP,	// the battery saver's deep sleep 0 / 1 (Settings > Power saving; radio_settings_t.rx_save_deep)
 	UI_SET_FONT,		// the font: SETTINGS_FONT_* (Settings > Display; CONFIG_FONT_LCD)
+	UI_SET_BG_MODE,		// the background: SETTINGS_BG_* (Settings > Display; CONFIG_BACKDROP)
+	UI_SET_BG_COLOR,	// its solid color, RGB565 (an int16_t: negative past 0x7FFF)
+	UI_SET_BG_DIM,		// the picture's dimming: SETTINGS_DIM_*
 	UI_SET_COUNT
 } ui_setting_t;
 _Static_assert(UI_SET_COUNT <= 255, "a setting's id is a byte (ui_set_row_t.id, the codeplug key registry)");
@@ -672,6 +675,11 @@ void ui_svc_boot_text(char line1[17], char line2[17]);
 int ui_svc_custom_theme(uint8_t *rec, uint16_t max);
 bool ui_svc_boot_image(uint16_t *w, uint16_t *h);
 bool ui_svc_boot_image_row(uint16_t y, uint16_t w, uint16_t *px);
+#if CONFIG_BACKDROP
+// The codeplug's background picture (codeplug_bg_image): whether there is one, and its rows
+bool ui_svc_bg_image(void);
+bool ui_svc_bg_image_row(uint16_t y, uint16_t *px);
+#endif
 // The codeplug's name fields (Settings > My radio): the radio name (8 characters; APRS takes its first word as the
 // callsign) and the two boot screen lines (16 each). Set is a storage job: false while another one is pending
 enum { UI_NAME_RADIO, UI_NAME_BOOT1, UI_NAME_BOOT2, UI_NAME_YSF_CALL, UI_NAME_COUNT };	// YSF_CALL: CONFIG_YSF

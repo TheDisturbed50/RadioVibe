@@ -51,6 +51,12 @@ bool sim_save_png(const char *path, int scale)
 		r[0] = 0;	// filter: none
 		for (int x = 0; x < w; x++) {
 			color_t c = gfx_get_pixel(x / scale, y / scale);
+#if CONFIG_BACKDROP
+			// what the panel gets where a background picture is shown
+			const uint16_t *shown = x / scale < GFX_BACKDROP_W ? gfx_backdrop_shown(y / scale) : NULL;
+			if (shown != NULL)
+				c = shown[x / scale];
+#endif
 			if (mono) {
 				if (c)
 					r[1 + x / 8] |= (unsigned char)(0x80u >> (x & 7));

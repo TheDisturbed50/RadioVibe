@@ -4803,6 +4803,66 @@ msgid "High contrast"
 msgstr "Alto contrasto"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_THEME"
+msgid "Theme"
+msgstr "Tema"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_SOLID"
+msgid "Solid color"
+msgstr "Tinta unita"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_IMAGE"
+msgid "Image"
+msgstr "Immagine"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_BLACK"
+msgid "Black"
+msgstr "Nero"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_NAVY"
+msgid "Navy"
+msgstr "Blu navy"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_ACCENT_PURPLE"
+msgid "Purple"
+msgstr "Viola"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_MAROON"
+msgid "Maroon"
+msgstr "Bordeaux"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_ACCENT_TEAL"
+msgid "Teal"
+msgstr "Turchese"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_GREEN"
+msgid "Green"
+msgstr "Verde"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_GRAY"
+msgid "Gray"
+msgstr "Grigio"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_LIGHT_GRAY"
+msgid "Light gray"
+msgstr "Grigio chiaro"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_BG_WHITE"
+msgid "White"
+msgstr "Bianco"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_FOLLOW_THEME"
 msgid "Theme"
 msgstr "Tema"
@@ -4833,19 +4893,9 @@ msgid "Yellow"
 msgstr "Giallo"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_ACCENT_TEAL"
-msgid "Teal"
-msgstr "Turchese"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_LIGHT_BLUE"
 msgid "Light blue"
 msgstr "Azzurro"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_VALUE_ACCENT_PURPLE"
-msgid "Purple"
-msgstr "Viola"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_ACCENT_PINK"
@@ -5206,6 +5256,21 @@ msgstr "Tema"
 msgctxt "SET_LABEL_FONT"
 msgid "Font"
 msgstr "Carattere"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_BACKGROUND"
+msgid "Background"
+msgstr "Sfondo"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_BG_COLOR"
+msgid "Background color"
+msgstr "Colore sfondo"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_BG_DIM"
+msgid "Image dim"
+msgstr "Attenua immagine"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HIGHLIGHT_COLOR"

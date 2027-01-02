@@ -86,6 +86,7 @@
 //   expect:<key>=<value>   check (see check()); value "*" = anything; shows=<text> / hides=<text>: a drawn
 //                          text contains it / none does; markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
 //                          centered=<text>: a text that contains it is centered on the screen, to a character cell
+#include "settings/settings.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -3362,6 +3363,24 @@ void ui_svc_next_aes_key(channel_t *c)
 }
 #endif
 
+#if CONFIG_BACKDROP
+// The background picture: the raw RGB565 rows (160 x 114, little endian) of the file UI_BG names
+bool ui_svc_bg_image(void)
+{
+	return getenv("UI_BG") != NULL;
+}
+
+bool ui_svc_bg_image_row(uint16_t y, uint16_t *px)
+{
+	const char *path = getenv("UI_BG");
+	FILE *f = path != NULL ? fopen(path, "rb") : NULL;
+	bool ok = f != NULL && fseek(f, (long)y * 160 * 2, SEEK_SET) == 0 && fread(px, 2, 160, f) == 160;
+	if (f != NULL)
+		fclose(f);
+	return ok;
+}
+#endif
+
 void sim_reset(const sim_geom_t *g, sim_map_t map)
 {
 	emergency_on = false;
@@ -4768,6 +4787,18 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(1100);
 		return true;
 	}
+#if CONFIG_BACKDROP
+	if (strcmp(t, "bg") == 0 && arg != NULL) {	// bg:theme|solid|image (Settings > Display > Background)
+		int v = strcmp(arg, "solid") == 0 ? SETTINGS_BG_SOLID : strcmp(arg, "image") == 0 ? SETTINGS_BG_IMAGE :
+			SETTINGS_BG_THEME;
+		ui_svc_setting_set(UI_SET_BG_COLOR, RGB565(56, 16, 72));
+		ui_apply_setting(UI_SET_BG_COLOR, RGB565(56, 16, 72));
+		ui_svc_setting_set(UI_SET_BG_MODE, v);
+		ui_apply_setting(UI_SET_BG_MODE, v);
+		advance(200);
+		return true;
+	}
+#endif
 	if ((strcmp(t, "color") == 0 || strcmp(t, "strip") == 0 || strcmp(t, "theme") == 0) && arg != NULL) {
 		bool color = t[0] == 'c', theme = t[0] == 't';
 		int v = color ? sim_color_find(arg) : theme ? sim_theme_find(arg) :

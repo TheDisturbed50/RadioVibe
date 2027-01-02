@@ -28,6 +28,21 @@
 #define GFX_INDEXED	0
 #endif
 
+#if CONFIG_BACKDROP
+#if !GFX_INDEXED
+#error "CONFIG_BACKDROP needs the 16-color frame buffer (GFX_INDEXED)"
+#endif
+// A picture behind the screens, on the 16-color frame buffer (bpp 4). The buffer can't hold the picture's colors, so it
+// is added as each row goes to the panel: in rows y0 .. y0 + rows - 1, pixels in the key color (the background) show
+// the picture, blended with the key by fade quarters (1..3). Key pixels next to anything drawn stay plain, which gives
+// text and shapes a one pixel edge. row reads picture row r (160 pixels), false when it can't. NULL: no picture
+#define GFX_BACKDROP_W	160
+void gfx_backdrop(bool (*row)(uint16_t r, uint16_t *px), uint16_t key, int y0, int rows, uint8_t fade);
+// Frame buffer row y as the panel shows it with the picture (GFX_BACKDROP_W pixels, valid until the next call), or
+// NULL where the picture plays no part
+const uint16_t *gfx_backdrop_shown(int y);
+#endif
+
 // RGB565. On a 1 bpp panel any nonzero color is ink (pixel set), zero is paper
 typedef uint16_t color_t;
 #define RGB565(r, g, b)	((color_t)((((r) & 0xF8u) << 8) | (((g) & 0xFCu) << 3) | ((b) >> 3)))

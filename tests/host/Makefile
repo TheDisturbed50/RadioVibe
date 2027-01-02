@@ -767,6 +767,14 @@ textEditTest: textEditTest.c $(CORE)/ui/text_edit.h
 run: run-text
 run-text: textEditTest
 	./textEditTest
+
+# The picture behind the screens (gfx.c gfx_backdrop)
+TESTS += backdropTest
+backdropTest: backdropTest.c $(CORE)/ui/gfx.c $(CORE)/ui/gfx.h $(CORE)/ui/fonts.c
+	$(CC) $(CFLAGS) -DCONFIG_BACKDROP=1 -DGFX_INDEXED=1 -DGFX_FB_BYTES=10240u -DGFX_MAX_ROWS=128u -DCONFIG_FONT_AA=0 -DCONFIG_FONT_LCD=0 -I../../hal -o $@ backdropTest.c $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c
+run-text: run-backdrop
+run-backdrop: backdropTest
+	./backdropTest
 .PHONY: run-text
 
 # The same without format C (CONFIG_IDDB_COMPACT=0): a format C database is no database (iddb-compact.md 3.1)
@@ -1014,7 +1022,7 @@ uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese
 UI_LANG_FLAG := $(if $(UI_LANG),-DCONFIG_LANG_$(shell echo '$(UI_LANG)' | tr a-z A-Z)=1)
 uiSim: uiSim.c $(UIDEPS) $(CJK)
-	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
+	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 $(UISIM_FLAGS) -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
 # The beep reel (tools/beep_reel.py). BEEP_DIR picks the beep.c and beep.h to build with, so CI can build the base
 # commit's beeps for a before and after comparison. We copy that beep.h into out/beep/radio/ and put out/beep first on

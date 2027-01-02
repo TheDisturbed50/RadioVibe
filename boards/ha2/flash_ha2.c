@@ -21,7 +21,10 @@
 //   area 0x00000-0x20000 (the EEPROM image, settings, journal, mark)   at 0x080CB000
 //   area 0x20000-0x2D000 (flash image 0x0000-0xD000: custom data, the boot picture)   at 0x080BE000
 //   area 0x9B000-0xB0000 (flash image 0x7B000-0x90000: channels 129-1024)   at 0x080EB000, where it always was
-//   0x080B5000-0x080BE000 (36 KB) stays free for what comes next
+//   area 0x40000-0x49000 (flash image 0x20000-0x29000: the background picture)          at 0x080AC000
+//   0x080B5000-0x080BE000 (36 KB) stays free: bytes there tell an overrun (ha2_flash_overrun)
+// The background picture is below the storage, at the top of the application's room (memory.ld ends the image there).
+// Older firmware never looks there, so going back to it with a picture loaded leaves the storage alone
 // The rest of the area reads blank; a write there of anything but blank bytes fails, an erase does nothing.
 // Bringup 32 and older kept the whole area at 0x08050000 (format mark "store1"). The first start of this layout copies
 // the first two parts up (the third is already in place), checks the copies, and only then writes its own mark
@@ -75,10 +78,11 @@ typedef struct {
 static const seg_t segs[] = {
 	{ 0x00000u, 0x20000u, 0x080CB000u },	// the EEPROM image, settings, journal, mark
 	{ 0x20000u, 0x2D000u, 0x080BE000u },	// flash image 0x0000-0xD000: custom data, the boot picture
+	{ 0x40000u, 0x49000u, 0x080AC000u },	// flash image 0x20000-0x29000: the background picture
 	{ 0x9B000u, 0xB0000u, 0x080EB000u },	// flash image 0x7B000-0x90000: channels 129-1024 (OLD_BASE + 0x9B000)
 };
 #define SEGS	(sizeof segs / sizeof segs[0])
-_Static_assert(0x080BE000u >= DATA_BASE && 0x080EB000u + 0x15000u == DATA_END, "the storage's parts (flash_ha2.c)");
+_Static_assert(0x080AC000u + 0x9000u <= DATA_BASE && 0x080BE000u >= DATA_BASE && 0x080EB000u + 0x15000u == DATA_END, "the storage's parts (flash_ha2.c)");
 
 // The part holding area offset a, or NULL; *n: the bytes from a to the end of that part, or to the next part
 static const seg_t *seg_of(uint32_t a, uint32_t *n)

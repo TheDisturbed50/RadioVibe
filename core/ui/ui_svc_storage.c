@@ -273,6 +273,12 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
 	case UI_SET_FONT:
 		return SETTINGS_FIELD(ui_font);
+	case UI_SET_BG_MODE:
+		return SETTINGS_FIELD(bg_mode);
+	case UI_SET_BG_COLOR:
+		return (int16_t)SETTINGS_FIELD(bg_color);
+	case UI_SET_BG_DIM:
+		return SETTINGS_FIELD(bg_dim);
 	case UI_SET_SCANLINES: {
 		uint8_t m = (uint8_t)((SETTINGS_FIELD(sound_flags) & SETTINGS_SCAN_MASK) >> SETTINGS_SCAN_SHIFT);
 		return m == SETTINGS_SCAN_AUTO ? SETTINGS_SCAN_OFF : m;	// Auto, an older record's: Off
@@ -641,6 +647,9 @@ static bool setting_set(uint8_t id, int32_t value)
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
 	case UI_SET_FONT:
+	case UI_SET_BG_MODE:
+	case UI_SET_BG_COLOR:
+	case UI_SET_BG_DIM:
 	case UI_SET_STRIP:
 	case UI_SET_UPDOWN_HOME:
 	case UI_SET_LOW_BATTERY:
@@ -670,6 +679,12 @@ static bool setting_set(uint8_t id, int32_t value)
 			}
 		} else if (id == UI_SET_FONT) {
 			st->ui_font = (uint8_t)clamp16(value, 0, SETTINGS_FONT_LCD);
+		} else if (id == UI_SET_BG_MODE) {
+			st->bg_mode = (uint8_t)clamp16(value, 0, SETTINGS_BG_IMAGE);
+		} else if (id == UI_SET_BG_COLOR) {
+			st->bg_color = (uint16_t)value;
+		} else if (id == UI_SET_BG_DIM) {
+			st->bg_dim = (uint8_t)clamp16(value, 0, SETTINGS_DIM_75);
 		} else if (id == UI_SET_ACCENT) {
 			st->accent = (uint8_t)((st->accent & ~SETTINGS_ACCENT_COLOR) |
 					       clamp16(value, 0, SETTINGS_ACCENT_COLOR));
@@ -1866,6 +1881,18 @@ bool ui_svc_factory_reset(void)
 {
 	return storage_job_post(factory_reset_job, NULL);
 }
+
+#if CONFIG_BACKDROP
+bool ui_svc_bg_image(void)
+{
+	return codeplug_bg_image();
+}
+
+bool ui_svc_bg_image_row(uint16_t y, uint16_t *px)
+{
+	return codeplug_bg_image_row(y, px);
+}
+#endif
 
 bool ui_svc_boot_image(uint16_t *w, uint16_t *h)
 {

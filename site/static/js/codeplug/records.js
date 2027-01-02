@@ -45,6 +45,9 @@ const KEYS_MARKER = 0x4B02, KEYS_MARKER_V1 = 0x4B01;
 // the pixels' CRC-32; then the pixels
 export const BOOT_IMG = FL + 0x2000;
 export const BOOT_IMG_MAX = 160 * 128;
+// The background picture (codeplug.h CODEPLUG_BG_IMAGE): the boot picture's format, always 160 x 114
+export const BG_IMG = FL + 0x20000;
+export const BG_W = 160, BG_H = 114;
 export const VFO = [EE + 0x7590, EE + 0x75C8];
 export const ZONE_BITMAP = EE + 0x8010;
 export const ZONE_DATA = EE + 0x8030;
@@ -347,8 +350,7 @@ function encodeSideKeys(keys, b) {
 }
 
 // The boot picture: {w, h, px} (px: the RGB565 pixels' bytes, little endian), null without a valid one
-export function decodeBootImage(b) {
-	const at = BOOT_IMG;
+export function decodeBootImage(b, at = BOOT_IMG) {
 	if (b.length < at + 16 || String.fromCharCode(...b.subarray(at, at + 4)) !== "BIMG" || b[at + 8] !== 1) return null;
 	const w = b[at + 4] | (b[at + 5] << 8), h = b[at + 6] | (b[at + 7] << 8);
 	if (!w || !h || w * h > BOOT_IMG_MAX || b.length < at + 16 + w * h * 2) return null;
@@ -357,8 +359,7 @@ export function decodeBootImage(b) {
 	return crc32(px) >>> 0 === want ? { w, h, px } : null;
 }
 
-function encodeBootImage(img, b) {
-	const at = BOOT_IMG;
+function encodeBootImage(img, b, at = BOOT_IMG) {
 	if (!img) {
 		b.fill(0xFF, at, at + 16);	// the header gone: no picture
 		return;
@@ -518,6 +519,7 @@ export function decodeGeneral(b) {
 		...Object.fromEntries(RECORD_KEYS.map((row) => [row.name, getRecord(kv, row)])),
 		sideKeys: decodeSideKeys(b),
 		bootImage: decodeBootImage(b),
+		bgImage: decodeBootImage(b, BG_IMG),
 		// the Custom theme's record (editor/themes.js), null when absent
 		customTheme: decodeTheme(getValue(kv, THEME_KEY)),
 		// the beacon alerts' mute list (key 0x001E: 10-byte NUL padded callsigns) as "N0CALL, N0CALL-7"
@@ -549,6 +551,7 @@ export function encodeGeneral(s, b) {
 	if (was.bootLine2 !== s.bootLine2) putName(b, BOOT_TEXT + 16, 16, s.bootLine2);
 	if (s.sideKeys && JSON.stringify(was.sideKeys) !== JSON.stringify(s.sideKeys)) encodeSideKeys(s.sideKeys, b);
 	if (s.bootImage !== undefined && !samePixels(was.bootImage, s.bootImage)) encodeBootImage(s.bootImage, b);
+	if (s.bgImage !== undefined && !samePixels(was.bgImage, s.bgImage)) encodeBootImage(s.bgImage, b, BG_IMG);
 	// the settings area only when one of its keys changed; an area of a newer version is never written (model.js
 	// validate() warns), nor is a value out of range (validate()'s error)
 	const vals = {};

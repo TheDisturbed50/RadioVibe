@@ -488,6 +488,10 @@ the CRC-32 of the pixels as u32 LE), then the pixels row by row, RGB565 little e
 shown at power-on in place of the logo and boot text (`codeplug_boot_image`, `ui_draw_boot_image`); an erased header
 means none. Past the region qdmr transfers at flash image 0x0000-0x11A0, which stays as read.
 
+The background picture (radios whose registry entry says `background`): flash image 0x20000, the same header and row
+format as the boot picture, always 160 x 114 (`codeplug_bg_image`). It is shown between the status strip and the hint
+row when Settings > Display > Background is Image. It is not part of what qdmr transfers.
+
 Channel banks in the flash image: banks 1-7 (channels 129-1024) start at flash image 0x7B1B0. Each bank is a 16 byte
 in-use bitmap followed by 128 channels of 56 bytes (0x1C10 bytes per bank), so channel n (n >= 129) is at
 0x7B1C0 + 16 x ((n-129) / 128) + 56 x (n-129). Bitmaps: bit (k % 8) of byte k / 8 marks the bank's channel k (0-based)

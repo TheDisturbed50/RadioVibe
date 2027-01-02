@@ -189,6 +189,17 @@ bool codeplug_set_boot_text(const char *line1, const char *line2);
 bool codeplug_boot_image(uint16_t *w, uint16_t *h);
 // Row y of it (w pixels, as codeplug_boot_image gave): false when it can't be read
 bool codeplug_boot_image_row(uint16_t y, uint16_t w, uint16_t *px);
+#if CONFIG_BACKDROP
+// The background picture (open-firmware-cps.md 7.1, flash image 0x20000): the boot picture's header and rows, always
+// 160 x 114, the rows between the status strip and the hint row
+#define CODEPLUG_BG_IMAGE	0x20000u
+#define CODEPLUG_BG_IMAGE_W	160u
+#define CODEPLUG_BG_IMAGE_H	114u
+#define CODEPLUG_BG_IMAGE_Y	12
+// Whether a whole one is there (reads all of it for its CRC), and row y of it
+bool codeplug_bg_image(void);
+bool codeplug_bg_image_row(uint16_t y, uint16_t *px);
+#endif
 bool codeplug_quick_keys(uint16_t out[CODEPLUG_QUICK_KEYS]);
 bool codeplug_set_quick_keys(const uint16_t in[CODEPLUG_QUICK_KEYS]);
 

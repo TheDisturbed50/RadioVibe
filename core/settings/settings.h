@@ -287,6 +287,10 @@ typedef struct {
 	uint8_t rs_rx_save_deep;	// radio_settings_t.rx_save_deep (appended: an older record reads 0, the chip alone)
 	// Settings > Display > Font (was reserved_fmr: an older record reads 0, the theme's own): SETTINGS_FONT_*
 	uint8_t ui_font;
+	// Settings > Display > Background (appended: an older record reads 0, the theme's own, black, 50 %)
+	uint16_t bg_color;		// the solid color, RGB565
+	uint8_t bg_mode;		// SETTINGS_BG_*
+	uint8_t bg_dim;			// the picture's dimming: SETTINGS_DIM_*
 } settings_t;
 // settings_t.clock_mode: the local time in the status strip once GPS gives the time, in 12 or 24 hours, or none
 #define SETTINGS_CLOCK_12H	0u
@@ -430,6 +434,14 @@ static inline uint8_t settings_theme(const settings_t *s) { return settings_them
 #define SETTINGS_FONT_DEFAULT	0u	// the theme's own: the LCD font with Hi-Fi Stack, else the standard one
 #define SETTINGS_FONT_STANDARD	1u
 #define SETTINGS_FONT_LCD	2u
+// settings_t.bg_mode
+#define SETTINGS_BG_THEME	0u
+#define SETTINGS_BG_SOLID	1u
+#define SETTINGS_BG_IMAGE	2u
+// settings_t.bg_dim: how far the picture is taken toward the theme's background color
+#define SETTINGS_DIM_50		0u
+#define SETTINGS_DIM_25		1u
+#define SETTINGS_DIM_75		2u
 // The UI's value (Settings > Display > Theme) of RadioVibe's first theme: the classic four are 0..3, Desktop 95 is
 // 4 (the default, vibe_theme 0), then Desktop 95 and Pixel Pager (UI_THEME_VAPOR in core/ui/ui_screens.h, checked there)
 #define SETTINGS_THEME_VIBE_BASE	4u

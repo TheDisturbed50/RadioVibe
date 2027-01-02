@@ -269,6 +269,10 @@ void ui_strip_set(bool filled);
 void ui_scanlines_set(uint8_t mode);
 // Settings > Display > Font: SETTINGS_FONT_*
 void ui_font_set(uint8_t mode);
+#if CONFIG_BACKDROP
+// Settings > Display > Background: mode SETTINGS_BG_*, the solid color (RGB565), the picture's dimming SETTINGS_DIM_*
+void ui_background_set(uint8_t mode, uint16_t color, uint8_t dim);
+#endif
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);

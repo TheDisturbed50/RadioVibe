@@ -453,9 +453,41 @@ void ui_font_set(uint8_t mode)
 	font_apply();
 }
 
+#if CONFIG_BACKDROP
+static uint8_t bg_mode, bg_dim;		// SETTINGS_BG_*, SETTINGS_DIM_*
+static uint16_t bg_color;
+static bool bg_picture;			// the codeplug has one
+
+// The background over the theme's colors: a solid color takes the theme's place, a picture shows where it would be
+static void background_apply(void)
+{
+	bool color = CONFIG_UI_COLOR && gfx_bpp() == 4;
+	if (color && bg_mode == SETTINGS_BG_SOLID)
+		ui_col.bg = bg_color;
+	bool pic = color && bg_mode == SETTINGS_BG_IMAGE && bg_picture;
+	uint8_t fade = bg_dim == SETTINGS_DIM_25 ? 1u : bg_dim == SETTINGS_DIM_75 ? 3u : 2u;
+	gfx_backdrop(pic ? ui_svc_bg_image_row : NULL, ui_col.bg, CODEPLUG_BG_IMAGE_Y, CODEPLUG_BG_IMAGE_H, fade);
+}
+
+void ui_background_set(uint8_t mode, uint16_t color, uint8_t dim)
+{
+	if (mode == bg_mode && color == bg_color && dim == bg_dim)
+		return;
+	if (mode == SETTINGS_BG_IMAGE && bg_mode != mode)
+		bg_picture = ui_svc_bg_image();
+	bg_mode = mode;
+	bg_color = color;
+	bg_dim = dim;
+	ui_theme_set(ui_theme);
+}
+#endif
+
 void ui_theme_set(uint8_t theme)
 {
 	theme_colors(theme);
+#if CONFIG_BACKDROP
+	background_apply();
+#endif
 	font_apply();
 	scan_apply();
 }
@@ -1920,6 +1952,19 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 		gfx_text(f, x, y, buf, ui_col.fg);
 }
 
+// A signal in S units, as amateurs read it above 30 MHz: S9 is -93 dBm, 6 dB a unit, and dB over S9 past that
+static void sb_s_units(sbuf_t *b, int16_t dbm)
+{
+	sb_chr(b, 'S');
+	if (dbm > -93) {
+		sb_str(b, "9+");
+		sb_u32(b, (uint32_t)(dbm + 93), 1);
+	} else {
+		int s = 9 - (-93 - dbm + 5) / 6;
+		sb_u32(b, (uint32_t)(s < 0 ? 0 : s), 1);
+	}
+}
+
 // RX signal meter: segments for -120 .. -60 dBm
 void ui_draw_meter(int x, int y, int w, int h, int16_t dbm)
 {
@@ -3107,6 +3152,9 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 #endif
 		gfx_text(sm, 0, y2, v->monitor ? TR(ACTIVITY_STATE_SQUELCH_OPEN, "Squelch open") :
 			TR(STATE_RECEIVING, "Receiving"), ui_col.rx);
+		sb_init(&b, buf, sizeof buf);	// under the dBm reading, its S units
+		sb_s_units(&b, v->rssi_dbm);
+		gfx_text(sm, w - gfx_text_width(sm, buf), y2, buf, ui_col.fg);
 		break;
 	}
 	case RS_TX: {

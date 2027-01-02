@@ -36,6 +36,9 @@ The volume itself is set with the volume knob.
 | Backlight Dim/Off | Pairs from 5s/20s to 2m/8m, dim only, Never | 30s/2m | When the screen dims, and when it turns off |
 | Theme | [See the list](02-keys-and-screens.md#themes) | Vapor Chrome | Colors and style |
 | Font | Theme, Standard, LCD | Theme | Theme uses the theme's own font (LCD for Hi-Fi Stack) |
+| Background | Theme, Solid color, Image | Theme | Image shows the picture the Codeplug Editor loads (Themes tab) |
+| Background color | Black, Navy, Purple, Maroon, Teal, Green, Gray, Light gray, White | Black | Used with Solid color. The Codeplug Editor can pick any color, shown as Custom |
+| Image dim | 25%, 50%, 75% | 50% | How much the picture is darkened |
 | Highlight color | Theme, or one of 7 colors | Theme | The color of the highlighted row; Theme uses the theme's own. Night Drive is always red |
 | Filled status bar | On, Off | On | Fills the top bar with the theme's color |
 | Scan lines | Off, Background, All | Off | Lines across the screen, as on an old monitor |

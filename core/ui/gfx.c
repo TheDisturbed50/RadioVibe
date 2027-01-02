@@ -1027,7 +1027,63 @@ static color_t dim70(color_t c)
 }
 #endif
 
-static void send_rows(int y0, int y1)
+#if CONFIG_BACKDROP
+static bool (*bd_row)(uint16_t r, uint16_t *px);	// NULL: no picture
+static color_t bd_key;
+static int bd_y0, bd_rows;
+static uint8_t bd_fade;
+static color_t bd_line[GFX_BACKDROP_W];	// the row being composed
+
+void gfx_backdrop(bool (*row)(uint16_t r, uint16_t *px), uint16_t key, int y0, int rows, uint8_t fade)
+{
+	bd_row = bpp == 4 ? row : NULL;
+	bd_key = key;
+	bd_y0 = y0;
+	bd_rows = rows;
+	bd_fade = fade;
+	all_dirty = true;
+}
+
+static color_t half(color_t a, color_t b)
+{
+	return (color_t)(((a & 0xF7DEu) >> 1) + ((b & 0xF7DEu) >> 1));
+}
+
+// Whether anything but the key color is drawn next to (x, y)
+static bool beside_drawing(int x, int y)
+{
+	for (int yy = y > 0 ? y - 1 : 0; yy <= y + 1 && yy < height; yy++)
+		for (int xx = x > 0 ? x - 1 : 0; xx <= x + 1 && xx < width; xx++)
+			if (raw_pixel(xx, yy) != bd_key)
+				return true;
+	return false;
+}
+
+const uint16_t *gfx_backdrop_shown(int y)
+{
+	int r = y - bd_y0;
+	if (bd_row == NULL || r < 0 || r >= bd_rows || y >= height || width != GFX_BACKDROP_W ||
+	    !bd_row((uint16_t)r, bd_line))
+		return NULL;
+	bool odd_scan = (y & 1) && (scan_bg != 0 || scan_dark != 0);	// as send_plain darkens odd rows
+	bool bg_here = pal_sent[0] == scan_bg;
+	for (int x = 0; x < GFX_BACKDROP_W; x++) {
+		color_t c = raw_pixel(x, y);
+		if (c == bd_key && !beside_drawing(x, y)) {
+			color_t p = bd_line[x], m = half(p, bd_key);
+			c = bd_fade == 1 ? half(p, m) : bd_fade == 2 ? m : half(m, bd_key);
+		}
+		if (odd_scan && scan_all)
+			c = dim70(c);
+		else if (odd_scan && bg_here && c == bd_key)
+			c = scan_dark;
+		bd_line[x] = c;
+	}
+	return bd_line;
+}
+#endif
+
+static void send_plain(int y0, int y1)
 {
 #if GFX_INDEXED
 	if (bpp == 4) {
@@ -1051,9 +1107,32 @@ static void send_rows(int y0, int y1)
 	display->flush(fb_words, (uint16_t)y0, (uint16_t)y1);
 }
 
+static void send_rows(int y0, int y1)
+{
+#if CONFIG_BACKDROP
+	if (bd_row != NULL && display->draw_rgb565 != NULL) {	// one row a call: the picture's rows go composed
+		for (int y = y0; y < y1; y++) {
+			const color_t *line = gfx_backdrop_shown(y);
+			if (line != NULL)
+				display->draw_rgb565((uint16_t)fx, (uint16_t)(fy + y), GFX_BACKDROP_W, 1, line);
+			else
+				send_plain(y, y + 1);
+		}
+		return;
+	}
+#endif
+	send_plain(y0, y1);
+}
+
 // In bands that end on a multiple of GFX_SEND_ROWS, so a panel written in 8-row pages never gets a page twice
 static void send(int y0, int y1)
 {
+#if CONFIG_BACKDROP
+	if (bd_row != NULL) {	// a row's edges depend on the rows next to it
+		y0 = y0 > 0 ? y0 - 1 : 0;
+		y1 = y1 < height ? y1 + 1 : height;
+	}
+#endif
 	while (y0 < y1) {
 		int y = (y0 / GFX_SEND_ROWS + 1) * GFX_SEND_ROWS;
 

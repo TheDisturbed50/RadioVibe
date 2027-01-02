@@ -12,7 +12,7 @@ import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS, regionsFor } from "../codep
 import { decode, encode, empty, remove, moveTo, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
 import { LIMITS, decodeGeneral , muteCalls, muteListValid, MUTE_MAX, QUICK_NAMES, QUICK_LEN, quickReplyValid, CONTACTS_MAX,
 	CONTACT_CALL, CONTACT_NAME, contactCallValid, contactNameValid, QTILES, FMP_MAX, FMP_NAME, fmpMhzValid,
-	fmpNameValid } from "../codeplug/records.js";
+	fmpNameValid, BG_W, BG_H } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js";
 import { FastError } from "../codeplug/fastlink.js";
 import { areaForWrite, isMenuKey, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js";
@@ -485,6 +485,8 @@ if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") 
 
 // --- Boot pictures: RGB565 little endian, as the radio keeps them (records.js) ---
 
+const BG_COLOR_KEY = 0x0082, BG_DIM_KEY = 0x0083;	// core/ui/ui_setkeys.c UI_SET_BG_COLOR, _DIM
+
 function rgb565Image(ctx, px, w, h) {
 	const data = ctx.createImageData(w, h);
 	for (let i = 0; i < w * h; i++) {
@@ -742,6 +744,52 @@ function radioTab(section = "radio") {
 				h("span", { class: "small muted" }, chosen === "none" ? t("editor.boot.none") : chosen === "custom" ? t("editor.boot.custom_now")
 					: t("editor.boot.preset_now", { name: presets.find((p) => p.id === chosen)?.name || "" }))))];
 	};
+	// The background's picture and its solid color (Settings > Display > Background; radios.json background). The mode
+	// and the dimming are the radio's own menu rows above
+	const bgPart = () => {
+		if (!radio?.background) return [];
+		const img = g.bgImage;
+		const put = (next) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, bgImage: next }));
+		const picker = filePicker(t("editor.bg.pick"), "image/*", async (f) => {
+			try {
+				put({ w: BG_W, h: BG_H, px: await pictureToRgb565(f.data, BG_W, BG_H) });
+			} catch (e) {
+				say(t("editor.boot.bad"), "warn");
+			}
+		});
+		const big = h("canvas", { width: String(BG_W), height: String(BG_H), class: "boot-preview", "aria-label": t("editor.bg.title") });
+		const ctx = big.getContext("2d");
+		ctx.fillStyle = "#000";
+		ctx.fillRect(0, 0, BG_W, BG_H);
+		if (img && img.w === BG_W && img.h === BG_H) {
+			ctx.putImageData(rgb565Image(ctx, img.px, BG_W, BG_H), 0, 0);
+			// dimmed as the radio does it: 25, 50 (the default) or 75 % toward a dark theme's black
+			const dim = (g.menuKeys || {})[BG_DIM_KEY];
+			ctx.fillStyle = `rgba(0, 0, 0, ${dim === 1 ? 0.25 : dim === 2 ? 0.75 : 0.5})`;
+			ctx.fillRect(0, 0, BG_W, BG_H);
+		}
+		return [h("h3", {}, t("editor.bg.title")), h("p", { class: "small muted" }, t("editor.bg.help")),
+			h("div", { class: "boot-row" }, big, h("div", { class: "boot-actions" }, picker,
+				img ? h("button", { type: "button", onclick: () => put(null) }, t("editor.bg.remove")) : null,
+				h("span", { class: "small muted" }, img ? t("editor.bg.loaded") : t("editor.bg.none"))))];
+	};
+	// The solid background's color: any color, stored as the radio's RGB565 (a signed 16-bit value)
+	const bgColorRow = (r) => {
+		const now = (g.menuKeys || {})[r.key] ?? 0;
+		const v = now & 0xFFFF;
+		const r8 = (v >> 11) * 255 / 31, g8 = ((v >> 5) & 63) * 255 / 63, b8 = (v & 31) * 255 / 31;
+		const hex = (x) => Math.round(x).toString(16).padStart(2, "0");
+		const input = h("input", { type: "color", id: "g-bg-color", value: `#${hex(r8)}${hex(g8)}${hex(b8)}` });
+		input.addEventListener("change", () => {
+			const n = parseInt(input.value.slice(1), 16);
+			const c = ((n >> 19) << 11) | (((n >> 10) & 63) << 5) | ((n & 255) >> 3);
+			change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general,
+				menuKeys: { ...(S.model.general.menuKeys || {}), [r.key]: c > 0x7FFF ? c - 0x10000 : c } }));
+		});
+		const light = 0.3 * r8 + 0.6 * g8 + 0.1 * b8 > 110;
+		return h("div", { class: "form-row" }, h("label", { for: "g-bg-color" }, r.name), input,
+			light ? h("span", { class: "small muted" }, t("editor.bg.light")) : null);
+	};
 	// The fields of their own (kv.js KEYS), by the id of the radio's menu row that sets the same setting
 	// (tools/settings_keys.py layout), with what the editor keeps beside a row and the radio has no row for
 	const ownRow = {
@@ -952,7 +1000,7 @@ function radioTab(section = "radio") {
 		const own = typeof id === "string" ? ownRow[id] : null;
 		const key = typeof id === "string" ? keyOf(id) : id;
 		const r = key != null ? menu.rows.find((x) => x.key === key) : null;
-		return [own ? own() : r ? menu.el(r) : null, typeof id === "string" && afterRow[id] ? afterRow[id]() : null].flat();
+		return [own ? own() : r ? (r.key === BG_COLOR_KEY ? bgColorRow(r) : menu.el(r)) : null, typeof id === "string" && afterRow[id] ? afterRow[id]() : null].flat();
 	}).filter(Boolean);
 	const groupPart = (gr, extra = []) => {
 		const rows = [...rowsOf(gr), ...extra].filter(Boolean);
@@ -971,7 +1019,7 @@ function radioTab(section = "radio") {
 			h("div", { class: "form-grid ed-radio-form" },
 				field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),
 				field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText))),
-			...bootPart());
+			...bgPart(), ...bootPart());
 	}
 	if (section === "keys") {
 		return h("div", {}, ...keysPart(), ...quickPart(), ...tabGroups("keys").flatMap((gr) => groupPart(gr)));

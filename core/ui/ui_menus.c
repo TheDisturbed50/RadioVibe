@@ -7408,6 +7408,20 @@ static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_VAPOR, "Vapor Chrome"),
 	TRN(SET_VALUE_THEME_PAGER, "Pixel Pager"),
 	TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
 	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast") };
+#if CONFIG_BACKDROP
+static const int16_t v_bgmode[] = { SETTINGS_BG_THEME, SETTINGS_BG_SOLID, SETTINGS_BG_IMAGE };
+static const tr_id_t n_bgmode[] = { TRN(SET_VALUE_BG_THEME, "Theme"), TRN(SET_VALUE_BG_SOLID, "Solid color"),
+	TRN(SET_VALUE_BG_IMAGE, "Image") };
+// Swatches: RGB565 as signed 16-bit numbers (tools/settings_keys.py reads them as written), in the names' order.
+// The codeplug editor can pick any color, shown as Custom
+static const int16_t v_bgcolor[] = { 0, 135, 14473, 16386, 390, 320, 12679, -8485, -1 };
+static const tr_id_t n_bgcolor[] = { TRN(SET_VALUE_BG_BLACK, "Black"), TRN(SET_VALUE_BG_NAVY, "Navy"),
+	TRN(SET_VALUE_ACCENT_PURPLE, "Purple"), TRN(SET_VALUE_BG_MAROON, "Maroon"), TRN(SET_VALUE_ACCENT_TEAL, "Teal"),
+	TRN(SET_VALUE_BG_GREEN, "Green"), TRN(SET_VALUE_BG_GRAY, "Gray"), TRN(SET_VALUE_BG_LIGHT_GRAY, "Light gray"),
+	TRN(SET_VALUE_BG_WHITE, "White") };
+static const int16_t v_bgdim[] = { SETTINGS_DIM_25, SETTINGS_DIM_50, SETTINGS_DIM_75 };
+static const tr_id_t n_bgdim[] = { TRX(VALUE_25_PCT, "25%"), TRX(VALUE_50_PCT, "50%"), TRX(VALUE_75_PCT, "75%") };
+#endif
 #if CONFIG_FONT_LCD
 static const int16_t v_font[] = { SETTINGS_FONT_DEFAULT, SETTINGS_FONT_STANDARD, SETTINGS_FONT_LCD };
 // Default: the theme's own font (Hi-Fi Stack's LCD), named so; the menu adds "(Default)" to the factory value
@@ -7748,6 +7762,11 @@ static const set_item_t s_display[] = {
 	LIST(TRN(SET_LABEL_THEME, "Theme"), "contrast", UI_SET_THEME, v_theme, n_theme),
 #if CONFIG_FONT_LCD
 	LIST(TRN(SET_LABEL_FONT, "Font"), "lcd segment dot", UI_SET_FONT, v_font, n_font),
+#endif
+#if CONFIG_BACKDROP
+	LIST(TRN(SET_LABEL_BACKGROUND, "Background"), "wallpaper picture", UI_SET_BG_MODE, v_bgmode, n_bgmode),
+	LIST(TRN(SET_LABEL_BG_COLOR, "Background color"), "wallpaper solid", UI_SET_BG_COLOR, v_bgcolor, n_bgcolor),
+	LIST(TRN(SET_LABEL_BG_DIM, "Image dim"), "wallpaper picture darken", UI_SET_BG_DIM, v_bgdim, n_bgdim),
 #endif
 	LIST(TRN(SET_LABEL_HIGHLIGHT_COLOR, "Highlight color"), "accent", UI_SET_ACCENT, v_accent, n_accent),
 	TOGGLE(TRN(SET_LABEL_FILLED_STATUS_BAR, "Filled status bar"), "top line", UI_SET_STRIP),
@@ -8594,6 +8613,12 @@ static void set_value_text(const set_item_t *s, int32_t v, char *out, size_t len
 				return;
 			}
 		}
+#if CONFIG_BACKDROP
+		if (s->id == UI_SET_BG_COLOR) {	// a color picked in the codeplug editor
+			sb_str(&b, tr(TRN(SET_VALUE_THEME_CUSTOM, "Custom")));
+			break;
+		}
+#endif
 		sb_i32(&b, v);
 		break;
 	case ST_NUMBER:

@@ -70,6 +70,9 @@ const ui_setkey_t ui_setkeys[] = {
 	{ UI_SET_APRS_DIGI, 0x007Eu },
 	{ UI_SET_SAVER_DEEP, 0x007Fu },
 	{ UI_SET_FONT, 0x0080u },
+	{ UI_SET_BG_MODE, 0x0081u },
+	{ UI_SET_BG_COLOR, 0x0082u },
+	{ UI_SET_BG_DIM, 0x0083u },
 };
 const uint8_t ui_setkeys_n = (uint8_t)(sizeof ui_setkeys / sizeof ui_setkeys[0]);
 // retired 0x006A UI_SET_BLUETOOTH

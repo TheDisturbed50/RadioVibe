@@ -187,6 +187,7 @@ BOARD_SCHEMA = {
     "home_keys": _opt(STR_LIST),
     "hold_only_keys": _opt(STR_LIST),
     "boot_image": _opt(bool),
+    "background": _opt(bool),
     "docs": _opt({"hardware": _opt(str), "codec": _opt(str), "install": _opt(str), "bringup": _opt(str)}),
     # unconfirmed: a hardware switch (tests/hil/features.toml hardware) that is neither built nor in
     # BOARD_UNSUPPORTED or BOARD_NOT_WRITTEN because no source says yet whether the radio has the part: switch ->
@@ -1879,6 +1880,7 @@ def site_view(boards, root=ROOT):
             "backup": dict(fl["backup"]), "frame": json.loads(json.dumps(d["frame"])), "codeplug": b.codeplug(),
             "side_keys": list(d.get("side_keys", [])), "home_keys": list(d.get("home_keys", [])),
             "hold_only_keys": list(d.get("hold_only_keys", [])), "boot_image": bool(d.get("boot_image", False)),
+            "background": bool(d.get("background", False)),
             "looks": json.loads(json.dumps(d.get("looks", []))),
             "unsupported": dict(b.unsupported), "not_written": dict(b.not_written),
             "unconfirmed": dict(hw.get("unconfirmed", {})),
