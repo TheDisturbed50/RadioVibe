@@ -47,7 +47,7 @@
       <nav class="rv-nav" aria-label="Pages"><a href="../index.html">Firmware</a><a href="../codeplug/index.html">Codeplug</a><a href="../tools/satellite/index.html">Satellites</a><a href="../debug/index.html">Debug</a><a href="../manual/index.html" aria-current="page">Manual</a></nav>
     </div>
   </div>
-<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html" aria-current="page">3. Channels, zones and the VFO</a><ul><li><a href="#choosing-a-channel">Choosing a channel</a></li><li><a href="#finding-a-channel">Finding a channel</a></li><li><a href="#the-vfo">The VFO</a></li><li><a href="#editing-a-channel-on-the-radio">Editing a channel on the radio</a></li><li><a href="#transmit-power">Transmit power</a></li><li><a href="#the-codeplug-page">The Codeplug page</a></li></ul></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html">8. Settings</a></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="3-channels-zones-and-the-vfo">3. Channels, zones and the VFO</h1>
+<div class="rv-manual"><nav class="win rv-toc" aria-label="Manual"><div class="bar"><span>MANUAL</span></div><div class="body"><ul><li><a href="index.html">Contents</a></li><li><a href="01-install.html">1. Install and update</a></li><li><a href="02-keys-and-screens.html">2. Keys and screens</a></li><li><a href="03-channels.html" aria-current="page">3. Channels, zones and the VFO</a><ul><li><a href="#choosing-a-channel">Choosing a channel</a></li><li><a href="#finding-a-channel">Finding a channel</a></li><li><a href="#the-vfo">The VFO</a></li><li><a href="#the-125-m-band">The 1.25 m band</a></li><li><a href="#editing-a-channel-on-the-radio">Editing a channel on the radio</a></li><li><a href="#transmit-power">Transmit power</a></li><li><a href="#the-codeplug-page">The Codeplug page</a></li></ul></li><li><a href="04-scan-and-tones.html">4. Scan, dual watch and tones</a></li><li><a href="05-aprs.html">5. APRS and GPS</a></li><li><a href="06-bluetooth.html">6. Bluetooth</a></li><li><a href="07-tools.html">7. Tools</a></li><li><a href="08-settings.html">8. Settings</a></li><li><a href="09-help.html">9. Help and going back to stock</a></li><li><a href="all.html">All chapters, to print</a></li></ul></div></nav><article class="win rv-doc"><div class="body"><h1 id="3-channels-zones-and-the-vfo">3. Channels, zones and the VFO</h1>
 <p>The radio holds up to 1,024 channels, grouped in up to 68 zones of 80 channels each. A channel can be in several zones.
 The Codeplug page is the quickest way to enter many channels, and everything can also be done on the radio.</p>
 <h2 id="choosing-a-channel">Choosing a channel</h2>
@@ -98,6 +98,10 @@ put a <strong>TX freq</strong> tile on the quick menu (<a href="02-keys-and-scre
 <td>Receive and transmit FM</td>
 </tr>
 <tr>
+<td>222–225 MHz</td>
+<td>Receive and transmit FM, <strong>for modified radios only</strong> (<a href="#the-125-m-band">below</a>)</td>
+</tr>
+<tr>
 <td>400–480 MHz</td>
 <td>Receive and transmit FM</td>
 </tr>
@@ -107,6 +111,18 @@ put a <strong>TX freq</strong> tile on the quick menu (<a href="02-keys-and-scre
 </tr>
 </tbody>
 </table></div>
+<h2 id="the-125-m-band">The 1.25 m band</h2>
+<p>RadioVibe receives and transmits on 222–225 MHz, the 1.25 m amateur band, for operators who have modified their HA2
+for it. The factory calibration already has power points there, so the power levels work as on 2 m and 70 cm.</p>
+<blockquote>
+<p><strong>A stock HA2 is not made for this band.</strong> Its filters, amplifier and antenna are for 2 m and 70 cm. Transmitting on
+222–225 MHz without the modification can give little power out, reflect power back into the amplifier and damage it,
+and send out harmonics above what the rules allow. <strong>You alone are responsible</strong> for the modification, for checking
+what the radio then transmits, and for transmitting only where your license allows: the band is for amateurs only in
+the Americas, and not in every country there. RadioVibe checks neither. Modifying the radio can void its warranty.</p>
+</blockquote>
+<p>Before keying up on 1.25 m, check the power and the reflected power into a dummy load, start on <strong>L</strong>, and use an antenna
+made for the band. <a href="https://github.com/TheDisturbed50/RadioVibe/blob/main/docs/radiovibe/1.25m-band.md">The 1.25 m band</a> has the details.</p>
 <h2 id="editing-a-channel-on-the-radio">Editing a channel on the radio</h2>
 <p><img src="images/channel.png" alt="The channel editor" loading="lazy" width="320" height="256" /></p>
 <p>Open <strong>Channels</strong> and choose a channel, or press <strong>#</strong> on a channel in a zone. Change a row with <strong>Menu</strong>. Hold <strong>Menu</strong> to
