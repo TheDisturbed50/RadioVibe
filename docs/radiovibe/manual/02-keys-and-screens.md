@@ -64,7 +64,8 @@ of the Codeplug page.
 | Key lock | Locks the keys |
 | Send APRS beacon | Sends your position now |
 | Spectrum | Opens the spectrum analyzer |
-| Nothing, Default | Turns the key off, or returns the key to its normal job |
+| Nothing | Turns the key off |
+| The choice marked **(Default)** | Returns the key to its normal job. Keys without a named function show **Default** |
 
 Monitor and Tone burst need the key held down, so only a press can have them, not a hold.
 

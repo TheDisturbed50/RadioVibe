@@ -45,6 +45,14 @@ estimates and can be corrected from them.
 | 2 | Night Drive at night | Use Night Drive in a dark room | The dimmer text and the meter can be read | |
 | 3 | LCD font | With Hi-Fi Stack, check the small tone and power line, then dual watch | Text can be read | |
 
+## New in alpha 108
+
+| # | Check | Steps | Pass when | Result |
+|---|---|---|---|---|
+| 1 | (Default) marks | Open a few Settings pages, change a setting away from its default and back | The factory setting shows (Default) or (Def.) after it, and the mark goes and comes back | |
+| 2 | Side keys | Settings > Keys | SK1, SK2 and TK name their own function with (Default), and still do that function | |
+| 3 | Settings kept | Compare your changed settings before and after the update | Nothing changed by itself | |
+
 ## New in alpha 106
 
 | # | Check | Steps | Pass when | Result |

@@ -87,7 +87,7 @@ save.
 | TX time-out | A time limit for this channel, or the radio's own |
 | Scan | Whether a zone scan includes the channel |
 | Battery saver | Whether the radio may sleep between checks on this channel |
-| Squelch | The radio's default, or 1–9 |
+| Squelch | The radio's default, shown as its level (**5 (Default)**), or 1–9 |
 | Zones | The zones that hold the channel |
 
 The last rows tune to the channel, or save your changes as a new channel.
