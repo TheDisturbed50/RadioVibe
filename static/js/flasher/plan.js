@@ -12,8 +12,8 @@
 //
 // The tests (site/tests) check keep and merge against plan.py's output for the same inputs.
 
-import { hex } from "./bytes.js?v=b7e7a9d090";
-import * as protect from "./protect.js?v=b7e7a9d090";
+import { hex } from "./bytes.js?v=1443654150";
+import * as protect from "./protect.js?v=1443654150";
 
 export const KEEP = "keep", MERGE = "merge", RESTORE = "restore";
 export const BLOCK = 1024, FIRST_BLOCK = 2;

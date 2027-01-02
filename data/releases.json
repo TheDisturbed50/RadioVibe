@@ -4,17 +4,17 @@
   {
    "board": "ha2",
    "variant": "full",
-   "version": "v27.1.103",
-   "bringup": 103,
-   "title": "Bringup 103",
-   "summary": "WX ALERT built, GPS icon, RadioFoundry fixes",
+   "version": "v27.1.104",
+   "bringup": 104,
+   "title": "Bringup 104",
+   "summary": "Night Drive and Hi-Fi Stack themes, LCD font",
    "date": "2027-01-01",
-   "git": "53c8a0c7",
-   "git_time": 1798790433,
-   "file": "RadioVibe_HA2_bringup103.bin",
-   "notes": "RadioVibe_HA2_bringup103.md",
-   "size": 369220,
-   "sha256": "c6384228f3977e2cb1d658c42734ee799c09025cb09da51f18867e7483f15bf6",
+   "git": "f6dbf20e",
+   "git_time": 1798855273,
+   "file": "RadioVibe_HA2_bringup104.bin",
+   "notes": "RadioVibe_HA2_bringup104.md",
+   "size": 376184,
+   "sha256": "847a1df9a45ff3109fb27a2eade605e7b5bf852f0c7ae356ee9e1543c3cf03a8",
    "features": "FM,SUBTONE,GPS,SATELLITE_TLE,APRS,APRS_AFSK,APRS_RX,APRS_IGATE,SPECTRUM,BT,ACTIVITY_LOG,FOXHUNT,BATT_LOG,WX_ALERT,VFO,AM_RX,BCAST_FM,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,BATTERY_SAVE,CPS_FAST,DEBUGLINK,STORE_TOP,POWER_ULTRA,UHF_SQL,WIDE_TX,HOSTLINK"
   }
  ]

@@ -4,9 +4,9 @@
 // editing model, as tools/ha2_import.py does: stock channel N (0-based) becomes channel N + 1. The channels, the zones
 // and the radio's name (the first radio alias, else the APRS callsign) come over. Notes use qdmr.js's codes.
 
-import { followListen, newChannel } from "./model.js?v=b7e7a9d090";
-import { LIMITS } from "./records.js?v=b7e7a9d090";
-import { parseTone } from "./fields.js?v=b7e7a9d090";
+import { followListen, newChannel } from "./model.js?v=1443654150";
+import { LIMITS } from "./records.js?v=1443654150";
+import { parseTone } from "./fields.js?v=1443654150";
 
 export const HA2_CPS = "ailunce-ha2-cps";
 

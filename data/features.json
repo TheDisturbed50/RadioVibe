@@ -877,10 +877,22 @@
    "notes": "Only useful at 240 px and wider (MD-380 is 160 px). Anti-aliased on the DM-32 (7.4 KB of glyphs)"
   },
   {
+   "name": "FONT_LCD",
+   "title": "LCD font",
+   "group": "User interface",
+   "help": "anti-aliased fonts from 6x12 up (JetBrains Mono Bold, 2 bits a pixel) instead of the bitmap ones: smooth text on color panels. About 5 KB more flash, 12 KB more with FONT_XL; a mono panel draws them as plain ink and gains nothing. On a 4 bpp color panel the edge grays share the 16 palette entries with the screen's colors: some font sizes or colors can be slightly harder to read (docs/spec/ui.md 5) The LCD font (Settings > Display > Font): dot-matrix letters and 7-segment digits over the 1-bit Spleen sizes, so it has no effect with CONFIG_FONT_AA. About 7 KB more flash",
+   "needs": {
+    "all": [],
+    "any": []
+   },
+   "bytes": {},
+   "notes": "Dot-matrix letters and 7-segment digits; about 6 KB on the HA2 (no effect with FONT_AA)"
+  },
+  {
    "name": "FONT_AA",
    "title": "Anti-aliased fonts",
    "group": "User interface",
-   "help": "anti-aliased fonts from 6x12 up (JetBrains Mono Bold, 2 bits a pixel) instead of the bitmap ones: smooth text on color panels. About 5 KB more flash, 12 KB more with FONT_XL; a mono panel draws them as plain ink and gains nothing. On a 4 bpp color panel the edge grays share the 16 palette entries with the screen's colors: some font sizes or colors can be slightly harder to read (docs/spec/ui.md 5)",
+   "help": "anti-aliased fonts",
    "needs": {
     "all": [],
     "any": []

@@ -3,8 +3,8 @@
 // The variant probes of the AnyTone radios (detect.js): the bootloader's update mode answers the identify (02) with a
 // model name that differs by MCU (anytone.js variantOf). No DOM here.
 
-import { registerProbe } from "./detect.js?v=b7e7a9d090";
-import { AnytoneUpdate, ACK, BAUD, HELLO, HELLO_REPLY, variantOf } from "./anytone.js?v=b7e7a9d090";
+import { registerProbe } from "./detect.js?v=1443654150";
+import { AnytoneUpdate, ACK, BAUD, HELLO, HELLO_REPLY, variantOf } from "./anytone.js?v=1443654150";
 
 // The order the AnyTone backend tries them. The original firmware's USB ids name the MCU (board.toml usb_ids) with
 // nothing sent. Its PC mode can't: both builds of a model answer the identify with the same name, and leaving PC mode

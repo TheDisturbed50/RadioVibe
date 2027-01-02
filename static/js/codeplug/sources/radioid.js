@@ -9,7 +9,7 @@
 // goes only on direct requests, in X-API-Token: never through the proxy, which would see it. Pages come 200 users at
 // a time, one request after another, as RadioID asks of clients.
 
-import { COUNTRIES, ABBREV } from "./regions.js?v=b7e7a9d090";
+import { COUNTRIES, ABBREV } from "./regions.js?v=1443654150";
 
 export const ID = "radioid";
 export const API = "https://database.radioid.net/api/dmr/user/";
