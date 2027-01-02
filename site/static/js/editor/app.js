@@ -1197,6 +1197,26 @@ function sigPlay(rec, btn, t) {
 
 // --- Problems tab ---
 
+// A radio setting's problem: the tab that holds its row (Radio, Themes, Keys or APRS), scrolled to it and focused
+function showSetting(field) {
+	for (const tab of ["radio", "themes", "keys", "aprs"]) {
+		show(tab);
+		const el = field ? document.getElementById(`g-${field}`) : null;
+		if (el) {
+			el.scrollIntoView({ block: "center" });
+			el.focus();
+			return;
+		}
+	}
+	show("radio");
+}
+
+// A problem's field in words: a table's column name, else a Radio tab setting's label, else its own name
+const fieldLabel = (f) => {
+	for (const k of [`editor.field.${f}`, `editor.pref.${f}`, `editor.general.${f}`]) if (t(k) !== k) return t(k);
+	return f;
+};
+
 function problemsTab(p) {
 	if (!p.length) return notice(t("editor.problems.none"), "ok");
 	const rows = p.map((x) => {
@@ -1204,9 +1224,9 @@ function problemsTab(p) {
 		const go = x.item ? button(t("editor.problems.show"), () => {
 			show(x.table);
 			S.grid?.g.focusRow(x.item);
-		}, { quiet: true }) : button(t("editor.problems.show"), () => show(x.table === "general" ? "radio" : x.table), { quiet: true });
+		}, { quiet: true }) : button(t("editor.problems.show"), () => (x.table === "general" ? showSetting(x.field) : show(x.table)), { quiet: true });
 		return h("tr", {}, h("td", {}, h("span", { class: `badge ${x.level === "error" ? "badge-bad" : "badge-testing"}` }, t(`editor.level.${x.level}`))),
-			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...x.params, field: x.field ? t(`editor.field.${x.field}`) : "" })), h("td", {}, go));
+			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...x.params, field: x.field ? fieldLabel(x.field) : "" })), h("td", {}, go));
 	});
 	return h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("tbody", {}, ...rows)));
 }

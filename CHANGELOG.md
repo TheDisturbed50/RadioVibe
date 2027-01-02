@@ -50,6 +50,11 @@ Passed the host tests, not yet checked on the radio ([checklist](docs/radiovibe/
 
 ## Unreleased
 
+- Codeplug Editor: the Night Drive and Hi-Fi Stack themes no longer show as an error on the Problems tab (the theme's
+  range stopped at 10); a test now holds every setting's range to the radio's. Problems name a setting by its label
+  ("Theme", not editor.field.theme), and Show opens the tab that holds it (Themes, Keys, APRS or Radio) with the setting
+  focused.
+
 ## Bringup 105 (v27.1.105) — Jan 1 — Processor sleep
 
 - **Processor sleep**: the processor now sleeps whenever every task is waiting, instead of running at full clock
