@@ -2,8 +2,8 @@
 <!-- Copyright (c) 2026 The RadioVibe Authors -->
 # Releasing RadioVibe
 
-Releases are installed from [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/): the Firmware page lists
-the newest releases and writes the selected one to the radio, with no file to download. The codeplug editor offers
+Releases are installed from [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/): the Firmware page carries
+the latest release and writes it to the radio, with no file to download. The codeplug editor offers
 the update after it reads a radio running an older build.
 
 The release store is `releases/ha2/` on `main`: `releases.json`, plus one image (`.bin`) and one set of notes (`.md`)

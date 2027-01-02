@@ -2,7 +2,8 @@
 
 Firmware builds are called *bringups* while the port is young. Releases install straight from the Firmware page of
 [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/); the images and their notes are in
-[releases/ha2](releases/ha2/). This file is the running summary. Dates are 2026. "Web" marks changes to [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/).
+[releases/ha2](releases/ha2/). This file is the running summary. Bringups up to 102 are from
+2026, later ones from 2027. "Web" marks changes to [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/).
 
 ## Planned
 
@@ -32,7 +33,9 @@ Ideas in rough priority order. Nothing here is promised.
 
 ### On hold
 
-Audio over the Programming Cable, upstream RadioFoundry ports, programming over Bluetooth, the HA1UV / HA1G port, a transmit squelch tail (reverse burst, 55 Hz, DCS turn-off).
+Audio over the Programming Cable, programming over Bluetooth, the HA1UV / HA1G port, a transmit squelch tail (reverse
+burst, 55 Hz, DCS turn-off). Further RadioFoundry fixes are brought over when they help the HA2 (the last set is in
+bringup 103).
 
 ### On-air checks
 
@@ -89,7 +92,8 @@ From RadioFoundry, on top of bringup 102. Not yet checked on the radio:
 - **Battery saver deep sleep**: a new Deep sleep setting under Power saving also switches the receiver's front end off
   while the saver sleeps. Compare the drain with the battery log.
 - **WX ALERT**: the 1050 Hz NOAA weather alert tone heard on the VFO shows a red WX ALERT banner and lights the screen
-  once.
+  once. (Left out of this build by mistake; first built in bringup 103.)
+
 ## Bringup 101 (v26.12.101) — Dec 31 — Waterfall, activity log, fox hunt, digipeater
 
 - **Waterfall**: press 8 in Tools > Spectrum to switch between bars and a waterfall.

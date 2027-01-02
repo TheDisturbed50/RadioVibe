@@ -15,7 +15,8 @@ protocol through the same engine (`stub/common/stubeng.c`).
 | Host tool | `stub/f4stub.py` target `at32f403a` (through `stub/stubtool.py`); `tools/ha2_update.py` wraps an install and a report |
 | Host test | `tests/host/a4stubSim.c` with `f4stub_wire_check.py --a4`: the host tool against the real engine and record check |
 
-Status: built and host tested. Nothing has run on a radio yet (`tested = false` in the HA2's `[flash.stub]`).
+Status: host tested, and in use on the HA2 for updates with no key combination since bringup 15b. The registry still
+says `tested = false` (the HA2's `[flash.stub]`), because no bring-up record covers the stub.
 
 ## 1. Differences from the GD32F30x stub
 

@@ -1,96 +1,125 @@
 <h1 align="center"><img src="docs/radiovibe/images/logo.svg" width="640" alt="RadioVibe"></h1>
 
-**Retro-styled open firmware for the Ailunce / Retevis HA2 handheld.** RadioVibe is a port of
-[RadioFoundry](https://github.com/RadioFoundry/RadioFoundry) (MIT) to the HA2's AT32F403A MCU and BK4819 RF chip,
-with a 90s look: Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Pixel Pager, Night Drive, Hi-Fi Stack and your own Custom theme.
+<p align="center"><b>Retro-styled open firmware for the Ailunce / Retevis HA2 handheld radio.</b></p>
+
+<p align="center">
+<a href="https://thedisturbed50.github.io/RadioVibe/"><b>🌐 Install from your browser</b></a> ·
+<a href="#what-it-does">What it does</a> ·
+<a href="#install">Install</a> ·
+<a href="CHANGELOG.md">Changelog</a> ·
+<a href="#contributing">Contributing</a>
+</p>
+
+<p align="center"><img src="docs/radiovibe/images/themes.png" width="860" alt="The HA2's home screen in seven themes: Vapor Chrome, Desktop 95, Desktop XP, Obsidian, Night Drive, Hi-Fi Stack and Pixel Pager"></p>
 
 The HA2 is a solid foundation for Radio Hardware, and I hope this software can help prove that - and add value to your experience as a radio operator!
 
-**Early Success** - This firmware already feels *faster* than OEM. And we are able to add features easily with the RadioFoundry engine running the device.
+**Early Success** - This firmware already feels *faster* than OEM. And we are able to add features easily with the [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry) engine running the device.
 
-**Low Risk to Try** - Bootloader on the HA2 is isolated by design, so it will always exist as a fallback for OEM or other firmware flashes. The OEM memory is also kept in tact and isolated to a read-only rule for RadioVibe, so device calibration and fallback to OEM has a codeplug in place.
+**Low Risk to Try** - Bootloader on the HA2 is isolated by design, so it will always exist as a fallback for OEM or other firmware flashes. The OEM memory is also kept intact and isolated to a read-only rule for RadioVibe, so device calibration and fallback to OEM has a codeplug in place.
 
 **AI Disclosure**:
-Yep, this software is *vibe*-coded. I know, I know, you're seeing a lot of this lately... But this isn't just the raw output of a prompt - I used Claude in the role of the Dev Team, and we the users are the Project Managers (as well as the client). This allows changes to be made rapidly, concisely, and with purpose. but we have to take these changes one at a time and do some due diligence through testing.
+Yep, this software is *vibe*-coded. I know, I know, you're seeing a lot of this lately... But this isn't just the raw output of a prompt - I used Claude in the role of the Dev Team, and we the users are the Project Managers (as well as the client). This allows changes to be made rapidly, concisely, and with purpose. But we have to take these changes one at a time and do some due diligence through testing.
 
-### 🌐 [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/)
+> [!WARNING]
+> **Experimental firmware.** RadioVibe is a hobby project tested on one radio. Keep a copy of your stock firmware and
+> codeplug. The firmware transmits across the stock firmware's wide range (136–174 and 400–480 MHz), and **you are
+> responsible for transmitting only where you are licensed to**.
 
-Install and update firmware and edit the radio's codeplug from a Chromium browser (Chrome, Edge) over the
-Programming Cable. The latest release is built in, so there is nothing to download, and your files never leave your
-computer.
+## What it does
 
-**[RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/)** · **[Changelog](CHANGELOG.md)** ·
-**[Release images](releases/ha2/)**
+<table>
+<tr>
+<td align="center"><img src="docs/radiovibe/images/screen-receive.png" width="240" alt="Receiving on an FM channel, with the signal strength"><br>FM receive</td>
+<td align="center"><img src="docs/radiovibe/images/screen-aprs-packet.png" width="240" alt="An APRS packet with a compass, distance and bearing"><br>APRS packets with a compass</td>
+<td align="center"><img src="docs/radiovibe/images/screen-aprs-messages.png" width="240" alt="An APRS conversation with a delivered reply"><br>APRS conversations</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/radiovibe/images/screen-spectrum.png" width="240" alt="The spectrum analyzer"><br>Spectrum analyzer</td>
+<td align="center"><img src="docs/radiovibe/images/screen-fm-radio.png" width="240" alt="FM Radio with the station's name and song"><br>FM Radio (Hi-Fi Stack theme)</td>
+<td align="center"><img src="docs/radiovibe/images/screen-satellite.png" width="240" alt="A satellite pass drawn across the sky"><br>Satellite tracking</td>
+</tr>
+</table>
 
-<p><img src="docs/radiovibe/images/themes.png" width="640" alt="Vapor Chrome, Desktop 95, Desktop XP, Obsidian and Pixel Pager on the HA2's home screen"></p>
-<p><img src="docs/radiovibe/images/screens.png" width="640" alt="FM receive, airband AM in dual watch, the APRS packet page with its compass, and Tools > APRS"></p>
+| Area | Features |
+|---|---|
+| **Everyday radio** | FM on VHF and UHF, CTCSS/DCS with a tone monitor, 12.5 and 25 kHz, scan, dual watch, airband AM receive, talk permit tones |
+| **Power** | Low, Medium and High from the radio's own factory calibration, plus Ultra High (UH) for channels where you choose it |
+| **APRS** | Beacons by GPS or from a fixed position, a packet page with compass, distance and bearing, two-way messages and group bulletins, a digipeater, and a KISS TNC for phone apps over Bluetooth |
+| **Tools** | Spectrum analyzer with waterfall, fox hunt page with attenuator, activity log, satellite tracking, GPS position |
+| **Listening** | FM Radio (88–108 MHz) with seek, presets and RDS. A NOAA weather alert tone heard on the VFO shows a banner |
+| **Bluetooth** | Headset audio, wireless PTT buttons, phone link for APRS apps |
+| **Battery** | Battery saver (Low, Medium or High), a battery log with graph and drain rate, and a charge-only mode when the radio is off |
+| **Make it yours** | Seven retro themes plus your own, an LCD-style font, a boot picture, remappable keys and knob, and a quick menu you can rearrange |
 
-> ⚠️ **Experimental firmware.** RadioVibe is a hobby project tested on one radio. RadioVibe Web shows this notice
-> when the Firmware page first opens. Keep a backup of your stock
-> firmware and codeplug. The default build transmits across the stock firmware's wide range (136–174 and
-> 400–480 MHz); **you are responsible for transmitting only where you are licensed to**. Build with `HA2_WIDE_TX=0`
-> for amateur-band transmit only.
+Some of the newest features have passed their software tests but are still waiting for a check on the air. The
+[on-air checklist](docs/radiovibe/on-air-checks.md) shows which ones, and test reports are welcome. What may come next is
+in the [changelog's Planned list](CHANGELOG.md#planned).
 
-## What works on the HA2
+**Not supported:** DMR, P25, NXDN and other digital voice modes, because the HA2's hardware is analog only. VOX isn't
+written yet. The menus are in English only.
 
-- **FM** receive and transmit with the stock calibration (L/M/H power plus a scaled Ultra level), CTCSS/DCS,
-  12.5/25 kHz, airband AM receive, battery saver, UHF squelch tuned from on-air logs.
-- **APRS**: receive past the squelch, beacons (fixed or GPS), Monitor Mode with a full-screen packet page
-  (compass, distance and bearing, decoded fields, raw packet), packet log, beacon alerts and a mute list.
-- **GPS** receiver, position screens, degrees/minutes formats, fixed position with altitude.
-- **Satellite tracking** from TLEs loaded with RadioVibe Web.
-- **Themes**, a boot picture of your own, scan lines, remappable keys and knob function on Home.
-- **Codeplug editor**: channels, zones, side keys, every menu setting, synced both ways with the radio.
-- Talk permit tones (including a trunking-style preset), charging LED and charge-only mode, crash report.
+## Install
 
-DMR, P25 and NXDN are part of RadioFoundry but the HA2's hardware is FM only; P25 receive is an open experiment.
+You need an HA2, its Programming Cable, and Chrome or Edge on a computer.
 
-## Installing
+**From the stock firmware**
 
-1. Open [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/) in Chrome or Edge.
-2. On the **Firmware** page the latest release is already selected. Connect the radio with the Programming Cable,
-   choose the port, then select **Write to Radio**. A radio on the stock firmware goes through the **Update mode** tab
-   once; after that, updates run on the radio as it is, with no key combination.
-3. The page never writes the vendor bootloader (0x08000000–0x08003FFF), and it refuses files not built for the HA2.
-   Earlier releases are in the same list, and **Use a file instead** takes an image of your own.
+1. Save your codeplug with the Ailunce software, and keep a copy of the stock firmware file.
+2. Open [RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/). The latest release is already selected on the
+   **Firmware** page.
+3. Turn the radio off and connect the Programming Cable.
+4. Hold **PTT** and the **PF1** side key, and turn the radio on. The LED turns yellow and the screen stays dark.
+5. Select the **Update mode** tab, choose the cable's port, then select **Write to Radio**. Keep the cable connected until
+   the page says the update is done.
+6. On the **Codeplug** page, select **Open File** to bring in your channels from the Ailunce software's JSON export, or
+   from a CHIRP, qdmr or CSV file. Check the channels, then select **Write to Radio**.
 
-To go back to stock, flash the Ailunce firmware through the radio's own update mode. RadioVibe keeps its settings in
-the MCU's flash and only reads the stock EEPROM (for calibration); it never writes it.
+**Updating RadioVibe**
 
-The AMSAT button on the Satellites page needs the local launcher (`Start RadioVibe Web.py` in RadioVibe Web's zip);
-on the hosted page, paste TLEs instead.
+Leave the radio on, connect the cable, choose the port and select **Write to Radio**. No key combination is needed, and
+your settings and channels are kept.
 
-The [Debug page](https://thedisturbed50.github.io/RadioVibe/debug/) reads a running radio over the Programming Cable:
-a report for a problem, the screen with on-screen keys, a receiver monitor (signal, noise, squelch) and a console.
+**Going back to stock**
 
-## Building
+Flash the Ailunce firmware through the same update mode (**PTT** + **PF1** at power-on). RadioVibe never writes the
+bootloader or the memory that holds your stock codeplug and calibration.
 
-```sh
-make BOARD=ha2 -j2                    # build/ha2/rfoundry_ha2.bin
-make BOARD=ha2 stack-check            # task stack headroom
-make -C tests/host run                # host tests and UI flow tests
-python3 tools/radiovibe_web.py --out build/radiovibe-web --zip build/radiovibe-web.zip
-tools/publish_pages.sh                # rebuild the web tools, with the releases, and publish them on Pages
-```
+## First steps on the radio
 
-Needs `arm-none-eabi-gcc` and Python 3. Board code is in `boards/ha2/`, the AT32F403A platform in
-`platform/at32f403a/`, the web tools in `site/radiovibe/`. Making a release:
-[docs/radiovibe/releasing.md](docs/radiovibe/releasing.md).
+| Key | What it does |
+|---|---|
+| **Menu** | Opens the menu from Home. In a list, opens or chooses the highlighted item |
+| **Exit** | Goes back one level. Hold to return Home |
+| **\*** | Opens the quick menu: power, squelch, tone, dual watch, Bluetooth, GPS and more. Hold to lock the keys |
+| **#** | Shows more options for the highlighted item |
+| **0–9** | On Home, finds a channel. On the VFO, types a frequency |
+| **PF1** | Monitor: opens the squelch while held. The menus call this key SK1 |
 
-## Upstream and credits
+Good places to start are **Settings > Display** for the theme and **Tools > APRS** for your beacon. The side keys, the
+knob and several Home keys can be changed in **Settings > Keys** or on the Codeplug page.
 
-RadioVibe keeps RadioFoundry's full history so upstream fixes can be cherry-picked. RadioFoundry's own README is at
-[docs/RADIOFOUNDRY-README.md](docs/RADIOFOUNDRY-README.md) and its developer docs under [docs/](docs/).
-Licensed under the [MIT License](LICENSE), copyright the RadioFoundry Authors; see [NOTICE.md](NOTICE.md).
+## RadioVibe Web
 
-RadioVibe is not affiliated with Ailunce, Retevis or the RadioFoundry project.
+[RadioVibe Web](https://thedisturbed50.github.io/RadioVibe/) runs in your browser. Your files never leave your computer.
+
+| Page | What it is for |
+|---|---|
+| [Firmware](https://thedisturbed50.github.io/RadioVibe/) | Installs the latest release, or an image of your own |
+| [Codeplug](https://thedisturbed50.github.io/RadioVibe/codeplug/) | Edits channels, zones, keys, themes, APRS and every menu setting |
+| [Satellites](https://thedisturbed50.github.io/RadioVibe/tools/satellite/) | Loads satellite orbits. Download AMSAT's daily TLE bulletin first and open it with **Browse for TLE file**, because the AMSAT button doesn't work on the hosted page |
+| [Debug](https://thedisturbed50.github.io/RadioVibe/debug/) | Takes screenshots, makes problem reports and shows a receiver monitor and the battery log |
+
+Earlier releases are in [releases/ha2](releases/ha2/). To install one, download the `.bin` file and choose it under
+**Use a file instead** on the Firmware page.
 
 ## Contributing
 
 Bug reports, test results and pull requests are welcome.
 
 - **Report a problem.** [Open an issue](https://github.com/TheDisturbed50/RadioVibe/issues/new/choose) with the
-  bringup number from Settings > About, and attach a report from RadioVibe Web's Debug page if you can (**Read report**, then **Save all**).
+  bringup number from **Settings > Advanced > About**. Attach a report from the Debug page if you can (**Read report**,
+  then **Save all**).
 - **Share test results.** Transmit power measurements and on-air reports from other HA2 radios are especially useful.
 - **Contribute code.** Fork the repository, create a branch from `main`, run `make -C tests/host run`, then open a pull
   request that says what changed and how you tested the change. Read the
@@ -100,3 +129,32 @@ Bug reports, test results and pull requests are welcome.
 *Not a coder? You can also support the developer with a coffee.*
 
 <a href="https://ko-fi.com/thedisturbed50"><img src="docs/radiovibe/images/buy-me-a-coffee.svg" height="48" alt="Buy me a coffee"></a>
+
+<details>
+<summary><b>Building from source</b></summary>
+
+Needs `arm-none-eabi-gcc`, GNU Make and Python 3. Clone with the submodules
+(`git clone --recurse-submodules https://github.com/TheDisturbed50/RadioVibe.git`).
+
+```sh
+make BOARD=ha2 -j2                    # build/ha2/rfoundry_ha2.bin
+make BOARD=ha2 HA2_WIDE_TX=0 -j2      # transmit on the 2 m and 70 cm amateur bands only
+make BOARD=ha2 stack-check            # task stack headroom
+make -C tests/host run                # host tests and UI flow tests
+python3 tools/radiovibe_web.py --out build/radiovibe-web    # RadioVibe Web
+```
+
+Board code is in `boards/ha2/`, the AT32F403A platform in `platform/at32f403a/` and the web tools in `site/radiovibe/`.
+How a release is made: [docs/radiovibe/releasing.md](docs/radiovibe/releasing.md).
+
+</details>
+
+## Credits and license
+
+RadioVibe is a port of [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry) to the HA2 (AT32F403A processor,
+BK4819 RF chip), and keeps RadioFoundry's full history so its fixes can be brought over. The [docs](docs/) folder is mostly
+RadioFoundry's own, so parts of it describe other radios and digital modes. RadioFoundry's README is
+[here](docs/RADIOFOUNDRY-README.md).
+
+Released under the [MIT License](LICENSE); see [NOTICE.md](NOTICE.md). RadioVibe is not affiliated with Ailunce, Retevis
+or the RadioFoundry project.

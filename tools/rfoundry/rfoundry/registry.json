@@ -8279,7 +8279,7 @@
    "loader_sign": "",
    "bootloader_steps": [
     "Turn the radio off and connect the programming cable.",
-    "Hold PTT and side key 1 (PF1) and turn the radio on. The LED lights red and the screen stays dark."
+    "Hold PTT and side key 1 (PF1) and turn the radio on. The LED lights yellow and the screen stays dark."
    ],
    "stock_download": null,
    "key_sha256": null,
